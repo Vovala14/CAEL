@@ -52,7 +52,7 @@ Reproduce it with `python evaluate_arc.py --data ARC-AGI/data/evaluation` (from 
 [fchollet/ARC-AGI](https://github.com/fchollet/ARC-AGI)), and compare task by task with
 `results/arc_agi_1_evaluation_0.4.5.jsonl` in the source zip. Development used the training set only.
 
-Full notes: [RELEASE_0_4_5.md](RELEASE_0_4_5.md).
+Full notes: [RELEASE_0_4_5.md](docs/RELEASE_0_4_5.md).
 
 ## Install and run
 

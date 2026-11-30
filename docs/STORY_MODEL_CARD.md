@@ -54,6 +54,6 @@ requests cumulative state.
 
 ## License and provenance
 
-Personal/non-commercial research terms in [LICENSE](LICENSE); provenance and
-required source attribution in [NOTICE.md](NOTICE.md). CAEL is a separate hybrid
+Personal/non-commercial research terms in [LICENSE](../LICENSE); provenance and
+required source attribution in [NOTICE.md](../NOTICE.md). CAEL is a separate hybrid
 family, not an original native MICA release.

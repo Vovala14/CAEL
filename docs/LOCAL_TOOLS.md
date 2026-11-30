@@ -94,4 +94,4 @@ Vynly has a separate staged, opt-in admin workflow documented in its
 has not been deployed or enabled in production. Existing moderation still runs.
 
 Evidence: a functional report was kept locally with the development notes (not published).
-Third-party notices: [local dependencies](licenses/local_tools/NOTICE.md).
+Third-party notices: [local dependencies](../licenses/local_tools/NOTICE.md).

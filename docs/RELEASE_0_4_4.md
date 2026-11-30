@@ -31,8 +31,8 @@ Everything here can be checked on your own machine, as shown below.
   failure.
 - **Ordinary hardware.** The published run used 16 tasks side by side on a desktop CPU (Ryzen 9 9900X).
 - **Per-task results ship with the release:**
-  - [`results/arc_agi_1_evaluation_0.4.4.jsonl`](results/arc_agi_1_evaluation_0.4.4.jsonl)
-  - [`results/arc_agi_1_training_0.4.4.jsonl`](results/arc_agi_1_training_0.4.4.jsonl)
+  - [`results/arc_agi_1_evaluation_0.4.4.jsonl`](../results/arc_agi_1_evaluation_0.4.4.jsonl)
+  - [`results/arc_agi_1_training_0.4.4.jsonl`](../results/arc_agi_1_training_0.4.4.jsonl)
 
 ### Reproduce it
 
@@ -179,5 +179,5 @@ the main open problem, and it is where outside help is most welcome.
 - **Resources:** the resource bundle is unchanged (byte-identical 0.3.7), and `python -m cael_unified --download`
   fetches it as before.
 
-CAEL is [source-available, non-commercial](LICENSE). ARC-AGI is by François Chollet (Apache-2.0); this is our
+CAEL is [source-available, non-commercial](../LICENSE). ARC-AGI is by François Chollet (Apache-2.0); this is our
 evaluation, not an official leaderboard entry.

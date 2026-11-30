@@ -95,7 +95,7 @@ structural/interface tests also pass, including local updates and session isolat
 world semantics. They are not ToM, a general language benchmark or evidence of
 human-level understanding.** Of 20 historical natural prompts, 18 are supported
 and 2 are rejected; support is not a new independent quality rating. All raw
-outputs, hashes and protocol are included under [results](results/cael-story-0.1)
+outputs, hashes and protocol are included under [results](../results/cael-story-0.1)
 and in the [report](REPORT.md).
 
 ## Reproduce training and evaluation
@@ -113,7 +113,7 @@ Training refuses to overwrite an existing model. Default seed and dataset sizes
 are fixed in `train.py`. Splits use canonical semantic-frame hashes; training,
 development and confirmation frames are disjoint. Related irrelevant slot values
 cannot manufacture novelty. Supported natural-prompt frames are excluded from
-training. See [PROTOCOL.md](PROTOCOL.md) and [MODEL_CARD.md](MODEL_CARD.md).
+training. See [PROTOCOL.md](../PROTOCOL.md) and [MODEL_CARD.md](../MODEL_CARD.md).
 
 ## Current limits
 
@@ -133,8 +133,8 @@ The family is **CAEL**; this first variant is **CAEL Story 0.1.0**. Future varia
 must report their scope and architecture separately.
 
 Code and model are **source-available, non-commercial**: personal and research use
-under the preserved [license](LICENSE). It is not an OSI-approved licence.
-See [NOTICE.md](NOTICE.md) for provenance and required attribution to
+under the preserved [license](../LICENSE). It is not an OSI-approved licence.
+See [NOTICE.md](../NOTICE.md) for provenance and required attribution to
 [MICA Ember / MICA Flame by Vovala14](https://github.com/Vovala14/Mica-Ai).
 
 ## CAEL 0.2 (assistant, image and emoji CA models, chat v6.7 code)

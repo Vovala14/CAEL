@@ -123,10 +123,10 @@ training and evaluation remain: [documentation](STORY_MODEL.md),
 
 ## Licenses
 
-CAEL code and owned modifications retain the [non-commercial license](LICENSE)
-and [provenance notices](NOTICE.md). Public emoji references retain Apache and
+CAEL code and owned modifications retain the [non-commercial license](../LICENSE)
+and [provenance notices](../NOTICE.md). Public emoji references retain Apache and
 Unicode notices. Synthetic-data-derived general-image weights are also subject
-to [CreativeML OpenRAIL-M](licenses/LICENSE-stable-diffusion-v1-5.txt), including
+to [CreativeML OpenRAIL-M](../licenses/LICENSE-stable-diffusion-v1-5.txt), including
 paragraph 5 and Attachment A. Those restrictions apply to use and redistribution
 of these weights and downstream derivatives. Notices are inside the bundle.
 

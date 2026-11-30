@@ -62,9 +62,9 @@ an accurate length breakdown.
 
 ## Evidence and reproduction
 
-- Input: [final.jsonl](benchmarks/context_036/final.jsonl), SHA-256
+- Input: [final.jsonl](../benchmarks/context_036/final.jsonl), SHA-256
   `525aa74580014013838254a6b7e2d5dc5d358d00042a766e6323754ea3427fbd`.
-- Protocol: [evaluator brief](benchmarks/context_036/EVALUATOR_BRIEF.md).
+- Protocol: [evaluator brief](../benchmarks/context_036/EVALUATOR_BRIEF.md).
 - Saved outputs and summaries: `benchmarks/context_035/results/*-final.jsonl`
   and `*-final.summary.json` for the five systems above.
 - Runner and grader: `benchmarks/context_035/run_cael.py`, `run_llm.py`,

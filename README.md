@@ -25,7 +25,7 @@ A chat assistant with no neural network: cellular automata, rules and retrieval,
 - **ARC-AGI-1:** a compositional program search and a per-cell rule learner were added. The solver now solves **83 of 400
   evaluation tasks (20.75%, pass@2)**, at 60 seconds per task on a CPU.
 
-Release notes: [RELEASE_0_4_5.md](RELEASE_0_4_5.md). Architecture (0.4.4 base): [ARCHITECTURE_0_4_4.md](ARCHITECTURE_0_4_4.md).
+Release notes: [RELEASE_0_4_5.md](docs/RELEASE_0_4_5.md). Architecture (0.4.4 base): [ARCHITECTURE_0_4_4.md](docs/ARCHITECTURE_0_4_4.md).
 
 ## Reproduce the ARC result
 

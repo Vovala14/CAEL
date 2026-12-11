@@ -57,7 +57,7 @@ def _measure(body):
         deadline = re.search(rf'\b({DATE})\s+(?:arrival|delivery|pickup)\b', body, re.I)
     if deadline:
         values['arrival'] = deadline[1].casefold()
-    seats = re.search(r'\b(?:seats?|holds|fits)\s+(\d+)\b|\b(\d+)\s+seats\b', body, re.I)
+    seats = re.search(r'\b(?:seats?|holds|fits|(?:space|room|capacity)\s+for)\s+(\d+)\b|\b(\d+)\s+seats\b', body, re.I)
     if seats:
         values['seats'] = int(seats[1] or seats[2])
     access = (
@@ -73,7 +73,7 @@ def _measure(body):
     return values
 
 
-def facts_from_turn(text, names=()):
+def facts_from_turn(text, names=(), spans=None):
     """Discover named rows and collect field/value pairs without borrowing an adjacent row."""
     from .turn_clauses import mask_quotes
     text = mask_quotes(text)
@@ -90,7 +90,10 @@ def facts_from_turn(text, names=()):
     for index, start in enumerate(ordered):
         name, end = anchors[start]
         stop = ordered[index+1] if index+1 < len(ordered) else len(text)
-        row, *following = _PARTS.split(text[end:stop].strip())
+        tail = text[end:stop]
+        row, *following = _PARTS.split(tail.strip())
+        first_end = end + len(tail) - len(tail.lstrip()) + len(row)
+        evidence_end = first_end
         row = re.split(r'(?i)\b(?:my budget|our budget|budget cap|the deadline|which |i need|we need)\b', row, maxsplit=1)[0]
         values = _measure(row)
         for clause in following:
@@ -98,10 +101,18 @@ def facts_from_turn(text, names=()):
                 break
             if re.search(r'(?i)\b(?:must|requires?|should|has to|needs to)\b', clause):
                 break
-            values.update(_measure(clause))
+            additions = _measure(clause)
+            if additions:
+                start_of_clause = text.find(clause, evidence_end, stop)
+                if start_of_clause >= 0:
+                    evidence_end = start_of_clause + len(clause)
+                values.update(additions)
         if values:
             record = result.setdefault(name.casefold(), (name, {}))
             record[1].update(values)
+            if spans is not None:
+                for key in values:
+                    spans[(name.casefold(), key)] = (start, evidence_end)
     return result
 
 

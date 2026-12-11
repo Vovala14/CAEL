@@ -76,9 +76,10 @@ def invitation(state, ask=True):
 
 def choice_reply(picked, rationale, ask, venue_required, questions_allowed):
     from .message_tasks import choice_text
-    if not picked and venue_required and questions_allowed:
-        missing = re.match(r'I need these details to check the options: ([^:]+): ([^,.]+)', rationale)
-        if missing:
+    if not picked and questions_allowed:
+        pattern = r'I need these details to check the options: ([^:]+): ([^,.]+)'
+        missing = re.match(pattern, rationale) if venue_required else re.fullmatch(pattern + r'\.', rationale)
+        if missing and (venue_required or ' and ' not in missing[2]):
             return f'What is the {missing[2]} for {missing[1]}?'
     return choice_text(picked, rationale, ask, grounded=True)
 

@@ -70,6 +70,7 @@ class Reading:
     decision: object = None
     decision_facts: dict = field(default_factory=dict)
     draft_record: object = None
+    choice_sources: dict = field(default_factory=dict)
     tasks: tuple = ()
     action: str = 'listen'
     object: str = ''
@@ -723,6 +724,7 @@ def _complete_reading(r, messages):
     if any(task.action == 'decide' for task in r.tasks):
         bounds = choice_constraints(r.sourced_facts)
         bounds.update(evidence.limits)
+        r.choice_sources = evidence.sources
         r.hard_constraints['choice'] = bounds
         choice = next((task for task in r.tasks if task.action == 'decide' and task.options), None)
         if choice:

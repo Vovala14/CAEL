@@ -19,6 +19,7 @@ def offer(answer):
 def describe(r):
     return dict(action=r.action, object=r.object, deliverable=r.deliverable, constraints=r.hard_constraints,
                 options=r.options, facts=r.sourced_facts,
+                choice_sources=r.choice_sources,
                 tasks=[dict(action=t.action, object=t.object, outputs=t.outputs,
                             requires=t.requires, depends_on=t.depends_on, span=t.span) for t in r.tasks])
 

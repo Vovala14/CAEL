@@ -26,7 +26,7 @@ REVISION = re.compile(
     r"|the (?:time|day|date)\s+(?:should|must|needs to)\s+(?:move|change|shift)\s+to\s+"
     r"|(?:the (?:correct|new|confirmed) (?:slot|pickup|appointment|time|date)\s+is\s+))", re.I)
 LISTEN = re.compile(r"(?:^|[.!?;]\s*|,\s*)(?:please\s+)?(?:just listen|I just want to vent|no advice|don't give me advice)\b", re.I)
-ASK_REASON = re.compile(r"\b(?:why|explain (?:your|the) (?:choice|decision)|give (?:me )?(?:a|the) reason)\b", re.I)
+ASK_REASON = re.compile(r"\b(?:why|justify(?:\s+(?:it|your choice|your decision))?|explain (?:your|the) (?:choice|decision)|give (?:me )?(?:a|the) reason)\b", re.I)
 SENTENCE_BREAK = re.compile(r"(?<![AaPp]\.[Mm]\.)(?<=[.!?])\s+|(?<=[AaPp]\.[Mm]\.)\s+(?=[A-Z])")
 
 
@@ -117,7 +117,7 @@ def read(messages, facts, options, primary, evidence=None, draft_record=None):
     priced = option_prices(facts) if pick or shopping else {}
     named_pick = False
     if pick:
-        raw = re.split(r"(?:\s*,\s*(?:and\s+)?|\s+and\s+)(?=(?:why|tell|say|explain|give|write|draft|compose)\b)",
+        raw = re.split(r"(?:\s*,\s*(?:and\s+)?|\s+and\s+)(?=(?:why|tell|say|explain|justify|give|write|draft|compose)\b)",
                        pick[1], maxsplit=1, flags=re.I)[0]
         labels = [label.strip() for label in re.split(r",\s*(?:or\s+)?|\s+(?:or|and)\s+", raw, flags=re.I)]
         if 2 <= len(labels) <= 8 and all(labels):

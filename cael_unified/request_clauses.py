@@ -38,6 +38,16 @@ _LABELLED = re.compile(r'^([\w][\w -]{0,55}?)\s*[:—–]\s*(.+)$')
 _BOUND_LEAD = {'budget','maximum','max','minimum','min','cap','limit','before','by','choices','options','alternatives','prices'}
 _ASK_VERBS = {'go','lean','take','recommend','pick','choose','fits','qualifies','option','works','meet','meets'}
 _COMPARATIVE = {'which','what','either','both','better','recommend','recommendation','decide'}
+# A judgement question can request a choice without an explicit choosing verb.
+_JUDGEMENT = re.compile(
+    r'(?i)^(?:what|which)(?: one)?\s+(?:is|seems|looks|(?:would|might) be)\s+'
+    r'(?:the|a|your|our)\s+(?:most\s+)?'
+    r'(?:best|better|sensible|wise|wiser|wisest|prudent|safer|safest|sound|right|reasonable|'
+    r'smart(?:er|est)?|logical|practical|strongest)\s+'
+    r'(?:choice|option|move|call|decision|pick|bet)\b'
+    r'(?:\s+(?:here|for (?:me|us)|under (?:these|those) (?:limits|constraints)))?'
+    r'(?:\s*,?\s*and why)?\s*\?$')
+
 
 
 @dataclass
@@ -212,6 +222,27 @@ def _entity_relation(text):
     return name, values
 
 
+def _judgement_span(frame, turn, parts):
+    if len(frame.options) < 2:
+        return ()
+    relevant = {'cost' if field == 'budget' else 'arrival' if field == 'deadline' else field
+                for field in frame.limits if not field.endswith('_exclusive')}
+    if frame.preference:
+        relevant.add(frame.preference)
+    if not any(relevant.intersection(fields) for _, fields in frame.options.values()):
+        return ()
+    if 'deadline' in frame.limits:
+        date_evidence = [span for key, spans in frame.sources.items()
+                         if key == 'limit.deadline' or key.endswith('.arrival') for span in spans if span[0] == turn]
+        # An unbound date can supersede the stored deadline. Leave it for the existing fallback.
+        for part in parts:
+            for date in re.finditer(rf'(?i)\b{df.DATE}\b', part.text):
+                if not any(start <= part.start + date.start() and part.start + date.end() <= end
+                           for _, start, end in date_evidence):
+                    return ()
+    return next(((turn, part.start, part.end) for part in parts if _JUDGEMENT.fullmatch(part.text)), ())
+
+
 def compile_evidence(messages):
     """Collect option facts and user bounds from asserted clauses before reading the ask."""
     result = Evidence()
@@ -312,4 +343,7 @@ def compile_evidence(messages):
     from .message_tasks import _comparison_priority
     result.preference = _comparison_priority('\n'.join(part for _, part in result.clauses
                                                     if not _TENTATIVE.search(part) and mask_quotes(part) == part))
+    if users and not result.intent_span:
+        last_turn, last_text = users[-1]
+        result.intent_span = _judgement_span(result, last_turn, tuple(clauses(mask_quotes(last_text))))
     return result

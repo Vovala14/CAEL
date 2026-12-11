@@ -540,9 +540,36 @@ def evaluate(tokens):
     return values[0]
 
 
+_N = r"(-?\d[\d,]*(?:\.\d+)?)"
+IMPERATIVES = [
+    (re.compile(rf"(?i)^\s*(?:please\s+)?add\s+{_N}\s+(?:and|to|plus)\s+{_N}(?:\s+together)?\s*(?:please)?[.!?]*\s*$"), '{0} plus {1}'),
+    (re.compile(rf"(?i)^\s*(?:please\s+)?subtract\s+{_N}\s+from\s+{_N}\s*(?:please)?[.!?]*\s*$"), '{1} minus {0}'),
+    (re.compile(rf"(?i)^\s*(?:please\s+)?take\s+{_N}\s+(?:away\s+)?from\s+{_N}\s*(?:please)?[.!?]*\s*$"), '{1} minus {0}'),
+    (re.compile(rf"(?i)^\s*(?:please\s+)?multiply\s+{_N}\s+(?:by|and|with|times)\s+{_N}\s*(?:please)?[.!?]*\s*$"), '{0} times {1}'),
+    (re.compile(rf"(?i)^\s*(?:please\s+)?divide\s+{_N}\s+(?:by|into)\s+{_N}\s*(?:please)?[.!?]*\s*$"), '{0} divided by {1}'),
+    # "How much is a 15% tip on a 48 dollar bill?", "What's a 20% discount on £60?": a percentage of the amount
+    (re.compile(rf"(?i)^\s*(?:how much is|what(?:'s| is)|work out|calculate)\s+(?:an?\s+|the\s+)?{_N}\s*(?:%|percent|per cent)\s+"
+                rf"(?:tip|discount|tax|vat|service charge|deposit|commission|off|cut|raise|increase)\s+(?:on|of|for|from)\s+"
+                rf"(?:an?\s+|the\s+)?[£$€]?\s?{_N}(?:\s*(?:dollars?|pounds?|euros?|bucks|quid))?(?:\s+(?:bill|meal|order|price|total|purchase))?"
+                r"\s*[.!?]*\s*$"), '{0} percent of {1}'),
+]
+
+
+def imperative(text):
+    """'Divide 350 by 10.' -> '350 divided by 10'; a 15% tip on 48 -> '15 percent of 48'; None for anything else."""
+    for rx, form in IMPERATIVES:
+        m = rx.match(text)
+        if m:
+            return form.format(*(g.replace(',', '') for g in m.groups()))
+    return None
+
+
 def expression(text):
     """'What is 7 squared minus 9?', 'could you tell me what three dozen minus five is?' -> the value, with the sum shown."""
     asks = [s for s in re.split(r'(?<=[.!?])\s+', text.strip()) if s.strip().endswith('?')] or [text.strip()]
+    said = imperative(asks[-1])
+    if said:
+        asks[-1] = f'What is {said}?'                   # "Divide 350 by 10." asks the same as "What is 350 divided by 10?"
     m = ASK_SUM.search(asks[-1])
     if not m:
         return None

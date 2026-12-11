@@ -905,6 +905,13 @@ def decision_reply(messages):
             lines.append('That way the decision rests on things you can find out, not on a probability you would be making up.' if uncertain else
                          'If you tell me roughly what each option costs, I can work through the numbers with you.')
             return out('decision', '\n'.join(lines))
+        try:
+            from .chat_plus import _waits_for        # one option waits for something the question names as useful
+            leaned = _waits_for(a, b)
+        except Exception:
+            leaned = None
+        if leaned:
+            return out('decision', leaned)
         lines = [f'Here is a simple way to compare "{a}" and "{b}":',
                  '1. **What you gain** from each, now and in a year.',
                  '2. **What it costs**: money, time, effort, and what you give up by not choosing the other.',
@@ -1344,7 +1351,50 @@ def open_reply(messages):
         return None      # said to CAEL ("Can we be friends?"): the social replies answer it, not a stranger's forum post
     from .open_chat import reply as retrieve
     found = retrieve(messages)
+    if found and ROLEPLAY.search(str(found.get('response', ''))[:400]):
+        return None      # a stored answer written in a role-play voice (pirate, rapper) is not CAEL's answer to a plain question
+    if found:
+        cleaned = forum_voice(str(found.get('response', '')), last)
+        if cleaned is None:
+            return None  # a stranger's anecdote or a reply to someone else's post: let the checked sources try instead
+        if cleaned != found.get('response'):
+            return dict(found, response=cleaned, route='chat/core-open-cleaned',
+                        details='A stored answer with its first-person and forum-reply sentences removed (chat_core.forum_voice).')
     return dict(found, route='chat/core-open') if found else None
+
+
+FIRST_PERSON = re.compile(r"(?i)\b(?:i|i'm|i've|i'd|i'll|me|my|mine|myself|we|we're|we've|our|us)\b")
+FORUM = re.compile(r"(?i)\b(?:op\b|original poster|your question|this question|the question is|the answer to whether|this answer|answer above|"
+                   r"edit:|update:|upvote|downvote|hope (?:this|that) helps|good luck|you have dealt with|in your (?:case|circumstances|situation)|"
+                   r"as (?:others|someone) (?:have |has )?(?:said|mentioned)|already mentioned|the poster|thanks for (?:asking|the question)|yup\b|"
+                   r"let's talk a bit|strictly speaking|that being said|tl;?dr|imho|imo\b|lol\b|source:? (?:me|personal))")
+STARTS_REPLY = re.compile(r"(?i)^\s*(?:yes|no|yup|nope|well|so|actually|sure|right|exactly|agreed|ultimately|basically)\b[,.!]|^\s*[\"“>]")
+
+
+def forum_voice(text, question):
+    """None when the stored answer reads as a forum reply (anecdotes, answering someone else's post, the poster's own
+    situation); the answer without a few stray first-person sentences when those are rare and not at the start; the
+    text unchanged when it is already written impersonally."""
+    body = re.sub(r'```.*?```', ' ', text, flags=re.S)
+    pieces = []
+    for line in body.splitlines():
+        line = re.sub(r'^\s*(?:\d+[.)]|[-*•])\s+', '', line).strip()
+        if line:
+            pieces += [x.strip() for x in re.split(r'(?<=[.!?])\s+(?=[A-Z"“(])', line) if x.strip()]
+    if not pieces:
+        return text
+    bad = [x for x in pieces if FIRST_PERSON.search(x) or FORUM.search(x) or STARTS_REPLY.match(x)
+           or re.match(r"(?i)(?:it's|it is|this is|that's) (?:a|an|winter|summer|spring|autumn|fall|your|the) ", x)]
+    if not bad:
+        return text
+    if any(x in bad for x in pieces[:2]) or len(bad) > len(pieces) * 0.25 or chr(10) in text.strip():
+        return None
+    keep = [x for x in pieces if x not in bad]
+    return ' '.join(keep) if sum(len(x.split()) for x in keep) >= 25 else None
+
+
+ROLEPLAY = re.compile(r"(?i)\b(?:arr+!?|ahoy|me hearties|matey|ye be|homeboy|homie|yo,? (?:let me|listen|dawg|bro)|dawg|fo' ?shizzle|"
+                      r"thou art|verily|forsooth|beep boop|as a pirate|in the voice of|uwu)\b|\bo'\s|\bta find\b|\bbe a tricky\b")
 
 
 SKILLS = [availability_reply, time_reply, quantity_reply, order_reply, logic_reply, recall_reply, decision_reply,

@@ -2410,11 +2410,36 @@ def held_out(solver, name, pairs, budget):
     return right / len(pairs)
 
 
+NAMES = {}           # prediction -> (lowest cost, description of the rule that produced it), for the current call
+LAST_RULES = []      # descriptions of the answers the last attempts() call returned, best first
+LEDGER = {}          # demonstrations (as JSON) -> (seconds spent on them, when the last call ended)
+_USED = [0.0]
+
+
 def attempts(train, query, seconds=8.0, views=(0, 1, 2, 3, 4, 5, 6, 7)):
+    """As _attempts, with one time budget per task: a task with several test inputs is called once per input, and
+    each later call gets only what the earlier ones left (at least a tenth of the budget)."""
+    key = json.dumps(train, sort_keys=True)
+    used, last = LEDGER.get(key, (0.0, 0.0))
+    if time.monotonic() - last > 2 * seconds:
+        used = 0.0                   # a fresh request for the same task, not the next test input of this one
+    _USED[0] = used
+    t0 = time.monotonic()
+    try:
+        return _attempts(train, query, max(seconds * 0.1, seconds - used), views)
+    finally:
+        if len(LEDGER) > 64:
+            LEDGER.clear()
+        LEDGER[key] = (used + time.monotonic() - t0, time.monotonic())
+
+
+def _attempts(train, query, seconds=8.0, views=(0, 1, 2, 3, 4, 5, 6, 7)):
     """Up to two different predicted grids (lists), best first. Each view solves the task under one symmetry; answers are
     mapped back and pooled: a prediction's score adds 1 / (1 + cost) for every view and solver that produced it."""
     pairs = [(grid(p['input']), grid(p['output'])) for p in train]
     q = grid(query)
+    NAMES.clear()
+    LAST_RULES.clear()
     score = defaultdict(float)
     best_cost = {}
     makers = {}
@@ -2423,13 +2448,30 @@ def attempts(train, query, seconds=8.0, views=(0, 1, 2, 3, 4, 5, 6, 7)):
     # symmetry themselves, so each of their answers counts as if every view had found it.
     general = []
     if os.environ.get('CAEL_ARC_GENERAL', '1') != '0':
-        from . import arc_cellrules, arc_dsl
+        from . import arc_cellrules, arc_dsl, arc_families
         ins, outs = [p['input'] for p in train], [p['output'] for p in train]
-        for maker, run in (('cell', lambda: arc_cellrules.solve(list(zip(ins, outs)), [query])),
-                           ('dsl', lambda: arc_dsl.search(ins, outs, [query], seconds=min(12.0, seconds * 0.4)))):
+        for maker, run in (('fam', lambda: arc_families.solve(list(zip(ins, outs)), [query], seconds=seconds * 0.15)),  # 0.4.6 families
+                           ('cell', lambda: arc_cellrules.solve(list(zip(ins, outs)), [query])),
+                           ('dsl', lambda: arc_dsl.search(ins, outs, [query], seconds=min(12.0, seconds * 0.4))),
+                           # 0.4.6: the same two learners with colours renamed by frequency rank (a colour's role gets
+                           # one name in every demonstration)
+                           ('cellR', lambda: arc_families.rank_view(lambda vp, vq: arc_cellrules.solve(vp, vq),
+                                                                    list(zip(ins, outs)), [query], ties=True)),
+                           ('dslR', lambda: arc_families.rank_view(
+                               lambda vp, vq: arc_dsl.search([a for a, _ in vp], [b for _, b in vp], vq,
+                                                     seconds=max(1.0, min(9.0, seconds * 0.5 - (time.monotonic() - started)))),
+                               list(zip(ins, outs)), [query], ties=True)),
+                           # 0.4.6: cell rules and program search fitted on single objects (each object a demonstration);
+                           # last, weighted like the renamed views
+                           ('obj', lambda: arc_families.solve_objects_learners(list(zip(ins, outs)), [query], seconds=min(6.0, seconds * 0.1)))):
+            if maker.endswith('R') and (os.environ.get('CAEL_ARC_RANKS', '1') == '0' or
+                                        _USED[0] + time.monotonic() - started > seconds * 0.35):
+                continue                # the renamed views are extras: only when the budget has room
             try:
                 for cost, name, preds in run()[:4]:
-                    general.append((cost, maker + ':' + name, grid(preds[0])))
+                    general.append((cost, maker + ':' + name, grid(preds[0]), 0.6 if maker.endswith('R') or maker == 'obj' else 1.0))
+                    if cost < NAMES.get(grid(preds[0]), (99, ''))[0]:
+                        NAMES[grid(preds[0])] = (cost, maker + ':' + name)
             except Exception:
                 pass
         seconds = max(1.0, seconds - (time.monotonic() - started))
@@ -2445,6 +2487,8 @@ def attempts(train, query, seconds=8.0, views=(0, 1, 2, 3, 4, 5, 6, 7)):
         origin = ORIGIN.pop(id(found), {})
         for cost, name, p in found:
             back = undihedral(p, k)
+            if cost < NAMES.get(back, (99, ''))[0]:
+                NAMES[back] = (cost, name + (f' (symmetry view {k})' if k else ''))
             if back == q:
                 continue                     # copying the test input is never an answer
             view[back] = max(view.get(back, 0.0), 1.0 / (1.0 + cost))      # one vote per view: its best description
@@ -2453,10 +2497,10 @@ def attempts(train, query, seconds=8.0, views=(0, 1, 2, 3, 4, 5, 6, 7)):
                 makers.setdefault(back, origin[p])
         for back, v in view.items():
             score[back] += v
-    for cost, name, p in general:     # several learners agreeing on one answer each add their weight
+    for cost, name, p, wt in general:     # several learners agreeing on one answer each add their weight
         if p == q:
             continue
-        score[p] += len(views) / (1.0 + cost) * (1.0 if len(train) >= 3 else 0.5)   # unverified on 2 pairs
+        score[p] += wt * len(views) / (1.0 + cost) * (1.0 if len(train) >= 3 else 0.5)   # unverified on 2 pairs
         best_cost[p] = min(best_cost.get(p, 99), cost)
     ranked = sorted(score, key=lambda g: (-score[g], best_cost[g]))
     # Think before answering: when several different answers compete, each of the leading ones is checked by holding out
@@ -2472,4 +2516,5 @@ def attempts(train, query, seconds=8.0, views=(0, 1, 2, 3, 4, 5, 6, 7)):
             if share is not None:
                 score[g] += 1.0 * share
         ranked = sorted(score, key=lambda g: (-score[g], best_cost[g]))
+    LAST_RULES[:] = [NAMES.get(g, (0, 'pooled answer'))[1] for g in ranked[:2]]
     return [[list(r) for r in g] for g in ranked[:2]]

@@ -1,0 +1,168 @@
+[
+  {
+    "id": "food.food-safety",
+    "area": "food",
+    "goal": [
+      "fix"
+    ],
+    "needs": [
+      "\\b(?:left out|out (?:all|over) ?night|past (?:its|the) (?:use[- ]by|best before|date)|use[- ]by|best before|gone off|still (?:safe|ok|okay) to eat|safe to eat|reheat\\w*|mouldy (?:bread|cheese|food)|leftovers? (?:last|keep)|how long (?:do|does|can|will) (?:\\w+ ){1,3}last in the fridge)\\b",
+      ".*"
+    ],
+    "points": [
+      "Cooked food or raw meat left out at room temperature for more than about two hours (or overnight) isn't safe to eat: throw it away, even if it smells fine.",
+      "Use-by dates are about safety: don't eat food after them. Best-before dates are about quality; it's usually fine after, if it looks and smells OK.",
+      "Reheat food only once, until steaming hot all the way through; rice needs extra care.",
+      "Mould on hard cheese can be cut off generously; throw away mouldy bread, soft foods, jams and leftovers."
+    ],
+    "yes": [
+      "I left the chicken out overnight. Is it still safe to eat?",
+      "The yoghurt is past its use-by date."
+    ],
+    "no": []
+  },
+  {
+    "id": "food.meat-cooking",
+    "area": "food",
+    "goal": [
+      "fix",
+      "make"
+    ],
+    "needs": [
+      "\\b(?:chicken|steak|beef|pork|lamb|turkey|roast|burgers?|sausages?|meat)\\b",
+      "\\b(?:dry|tough|chewy|overcooked|undercooked|pink|raw|cooked through|how long|temperature|rare|rest\\w*)\\b"
+    ],
+    "points": [
+      "Use a meat thermometer: chicken, turkey, pork, sausages and burgers should reach 75 C in the thickest part; steaks and lamb can be pink inside.",
+      "Bring meat out of the fridge 20 to 30 minutes before cooking, and pat it dry for a better sear.",
+      "Rest meat after cooking (5 minutes for steak, 15 to 30 for a roast) so juices stay in.",
+      "For tender results, cook lean cuts quickly, and tough cuts low and slow (stews, slow cooker)."
+    ],
+    "yes": [
+      "My chicken always comes out dry.",
+      "How long should I rest a steak?"
+    ],
+    "no": [],
+    "avoid": [
+      "\\b(?:in the fridge|leftovers?|how long (?:can|does|will) (?:it|cooked)|keep (?:in|for)|still (?:ok|safe|good))\\b"
+    ]
+  },
+  {
+    "id": "food.pasta-sauce",
+    "area": "food",
+    "goal": [
+      "fix",
+      "make"
+    ],
+    "needs": [
+      "\\b(?:pasta|spaghetti|sauce|gravy|soup|curry|stew|risotto)\\b",
+      "\\b(?:too (?:salty|spicy|thin|thick|watery|bland|sour)|bland|watery|lumpy|split|curdled|tasteless|no flavour|burnt)\\b"
+    ],
+    "points": [
+      "Too salty: add more of the other ingredients, a splash of cream or unsalted stock, or a squeeze of lemon; a potato doesn't really work.",
+      "Too spicy: stir in yoghurt, cream, coconut milk or a little sugar, and serve with rice or bread.",
+      "Too thin: simmer uncovered to reduce, or stir in a little cornflour mixed with cold water; too thick: add stock or pasta water.",
+      "Bland: salt, acid (lemon, vinegar), and something savoury (parmesan, soy sauce, tomato paste) bring it to life."
+    ],
+    "yes": [
+      "My curry is too spicy.",
+      "The soup tastes bland."
+    ],
+    "no": []
+  },
+  {
+    "id": "food.baking-cookies",
+    "area": "food",
+    "goal": [
+      "fix"
+    ],
+    "needs": [
+      "\\b(?:cookies|biscuits|pastry|pie crust|scones|pancakes|yorkshire puddings?)\\b",
+      "\\b(?:flat|spread\\w*|hard|tough|soggy|burnt|crumbly|rubbery|didn't rise|won't rise|dense|stuck)\\b"
+    ],
+    "points": [
+      "Cookies spreading flat: chill the dough for 30 minutes, check the butter isn't too soft, and measure flour by weight.",
+      "Tough pastry or scones: handle the dough as little as possible and keep fat and water cold.",
+      "Soggy pastry base: blind-bake it, and put the tin on a hot baking tray.",
+      "An oven thermometer solves many baking problems; most ovens are off by 10 to 20 degrees."
+    ],
+    "yes": [
+      "My cookies always spread flat.",
+      "My pastry is always tough."
+    ],
+    "no": []
+  },
+  {
+    "id": "food.vegetarian",
+    "area": "food",
+    "goal": [
+      "plan",
+      "make"
+    ],
+    "needs": [
+      "\\b(?:go(?:ing)? (?:vegetarian|vegan|veggie|plant-based)|becom\\w* (?:a )?(?:vegetarian|vegan)|(?:try|trying|switch\\w*) (?:to )?(?:being )?(?:vegetarian|vegan|plant-based)|meat-free|stop eating meat|eat(?:ing)? less meat|vegetarian (?:meals|recipes|protein)|vegan (?:meals|recipes|protein))\\b",
+      ".*"
+    ],
+    "points": [
+      "Build meals around beans, lentils, chickpeas, tofu, eggs (if vegetarian) and whole grains for protein.",
+      "Start with familiar dishes made meat-free: chilli with beans, lentil bolognese, vegetable curry, stir-fries with tofu.",
+      "Vegans need a vitamin B12 supplement and should check vitamin D, iodine, iron and omega-3 sources.",
+      "Going gradually (a few meat-free days a week) is easier to stick to than all at once."
+    ],
+    "yes": [
+      "I want to go vegetarian.",
+      "We're trying to eat less meat."
+    ],
+    "no": [
+      "I'm vegan."
+    ]
+  },
+  {
+    "id": "food.healthy-eating",
+    "area": "food",
+    "goal": [
+      "plan",
+      "fix"
+    ],
+    "needs": [
+      "\\b(?:eat (?:more )?health(?:y|ier|ily)|healthy (?:diet|eating|meals|snacks)|eat better|junk food|too much sugar|cut (?:down on|out) sugar|balanced diet|hate vegetables|don't like vegetables|more (?:veg|vegetables|fruit))\\b",
+      ".*"
+    ],
+    "points": [
+      "Aim for half your plate as vegetables or salad, a quarter protein and a quarter wholegrain carbs.",
+      "Swap rather than ban: fruit or nuts instead of biscuits, water or sparkling water instead of fizzy drinks.",
+      "Cook more at home; ready meals and takeaways are where most hidden salt, sugar and fat come from.",
+      "Plan and shop with a list, and keep healthy snacks visible and treats out of sight."
+    ],
+    "yes": [
+      "I want to eat healthier.",
+      "I eat too much junk food."
+    ],
+    "no": []
+  },
+  {
+    "id": "food.kitchen-equipment",
+    "area": "food",
+    "goal": [
+      "fix"
+    ],
+    "needs": [
+      "\\b(?:non-?stick|frying pan|pan|pans|cast iron|wok|saucepan|baking tray|chopping board|knife|knives)\\b",
+      "\\b(?:stick\\w*|burnt|scratched|rust\\w*|blunt|dull|clean\\w*|season\\w*|warped)\\b"
+    ],
+    "avoid": [
+      "\\b(?:buy|which pan|best pan)\\b"
+    ],
+    "points": [
+      "Food sticking: heat the pan before adding oil, then the food, and don't move it until it releases.",
+      "Burnt pans: simmer water with a spoonful of bicarbonate of soda for 10 minutes, then scrub; avoid metal scourers on non-stick.",
+      "Cast iron: dry it straight after washing and rub with a thin layer of oil; re-season rusty pans in the oven.",
+      "Blunt knives are more dangerous than sharp ones: a simple pull-through sharpener or a steel used regularly keeps them sharp."
+    ],
+    "yes": [
+      "Everything sticks to my frying pan.",
+      "I burnt the bottom of my saucepan."
+    ],
+    "no": []
+  }
+]

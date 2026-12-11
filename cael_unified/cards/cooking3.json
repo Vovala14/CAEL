@@ -1,0 +1,252 @@
+[
+ {
+  "id": "food.sourdough",
+  "area": "food",
+  "goal": [
+   "fix",
+   "make",
+   "learn"
+  ],
+  "needs": [
+   "\\b(?:sourdough|sourdough starter|levain|bread starter)\\b",
+   ".*"
+  ],
+  "points": [
+   "A new starter takes one to two weeks: feed equal weights of flour and water daily, discarding most first, and keep it somewhere warm.",
+   "Use it when it reliably doubles within 4 to 8 hours of feeding and smells pleasantly sour; a young starter gives flat, dense bread.",
+   "Hooch (grey liquid on top) just means it's hungry: pour it off and feed it.",
+   "Pink, orange or fuzzy mould means throw it out and start again."
+  ],
+  "yes": [
+   "My sourdough starter isn't bubbling.",
+   "How do I make a sourdough starter?"
+  ],
+  "no": []
+ },
+ {
+  "id": "food.pizza-dough",
+  "area": "food",
+  "goal": [
+   "fix",
+   "make"
+  ],
+  "needs": [
+   "\\b(?:pizza)\\b",
+   "\\b(?:dough|base|crust|soggy|stretch\\w*|tears?|springs? back|shrinks?|flour|oven|stone)\\b"
+  ],
+  "points": [
+   "Use strong bread flour (or Italian '00'), and let the dough rest well; a slow rise in the fridge for 24 to 72 hours gives the best flavour.",
+   "If it springs back when stretching, cover it and rest it for 15 minutes, then try again; the gluten needs to relax.",
+   "For a crisp base, get the oven as hot as it goes and preheat a stone, steel or upturned tray for 45 minutes.",
+   "Go light on sauce and wet toppings to avoid a soggy middle."
+  ],
+  "yes": [
+   "My pizza dough keeps springing back.",
+   "How do I get a crispy pizza base?"
+  ],
+  "no": []
+ },
+ {
+  "id": "food.eggs",
+  "area": "food",
+  "goal": [
+   "make",
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:eggs?|omelette|meringue|egg whites?|yolks?)\\b",
+   "\\b(?:boil\\w*|poach\\w*|scrambl\\w*|fry\\w*|whip\\w*|peel\\w*|runny|soft|hard|green|rubbery|fresh|float|won't (?:whip|peak)|still good|gone off|off|old|bad)\\b"
+  ],
+  "points": [
+   "Boiled eggs: lower into boiling water, 6 to 7 minutes for jammy, 9 to 10 for hard, then straight into cold water; slightly older eggs peel more easily.",
+   "Poached: very fresh eggs, water at a gentle simmer, and crack each into a small sieve first to drain the watery white.",
+   "Scrambled: low heat, keep stirring, take them off while still a little wet.",
+   "Egg whites won't whip if there's any yolk or grease in the bowl; a clean glass or metal bowl works best. A fresh egg sinks in water."
+  ],
+  "yes": [
+   "How long should I boil an egg?",
+   "My egg whites won't whip."
+  ],
+  "no": []
+ },
+ {
+  "id": "food.substitutes",
+  "area": "food",
+  "goal": [
+   "make",
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:instead of|substitut\\w*|replace|swap|run out of|ran out of|don't have|no|without)\\b",
+   "\\b(?:eggs?|butter|milk|buttermilk|baking powder|bicarbonate|baking soda|self[- ]raising|cream|sugar|flour|yeast|wine)\\b"
+  ],
+  "points": [
+   "Self-raising flour: plain flour plus 2 teaspoons of baking powder per 150 g.",
+   "Buttermilk: milk with a tablespoon of lemon juice or vinegar, left for 10 minutes.",
+   "Egg in baking: a tablespoon of ground flaxseed plus three of water, or half a mashed banana (works best in muffins and pancakes, not cakes that need to rise a lot).",
+   "Butter in cakes can often be swapped for oil (use about three-quarters of the amount); results will be a little moister and less rich."
+  ],
+  "yes": [
+   "What can I use instead of eggs in muffins?",
+   "I ran out of self-raising flour."
+  ],
+  "no": [
+   "I have no time to cook."
+  ]
+ },
+ {
+  "id": "food.pressure-slow-cooker",
+  "area": "food",
+  "goal": [
+   "make",
+   "fix",
+   "learn"
+  ],
+  "needs": [
+   "\\b(?:slow cooker|crock ?pot|pressure cooker|instant pot|air fryer|multicooker)\\b",
+   ".*"
+  ],
+  "points": [
+   "Slow cooker: good for cheaper cuts and stews; brown meat first for flavour, use less liquid than on the hob, and keep the lid on.",
+   "Pressure cooker: cuts braising times by about two-thirds; don't overfill (half full for beans and grains) and let pressure release before opening.",
+   "A 'burn' warning usually means too little thin liquid at the bottom or thick sauces stuck there; deglaze and add the tomato or thick parts on top.",
+   "Air fryers: don't overcrowd the basket, shake halfway through, and a light spray of oil gives the crispness."
+  ],
+  "yes": [
+   "What can I make in a slow cooker?",
+   "My Instant Pot keeps giving a burn warning."
+  ],
+  "no": []
+ },
+ {
+  "id": "food.freezing",
+  "area": "food",
+  "goal": [
+   "plan",
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:refreez\\w*|freez\\w*|frozen|defrost\\w*|thaw\\w*|freezer burn)\\b",
+   "\\b(?:food|meat|chicken|bread|leftovers|soup|meals?|fish|vegetables|cheese|milk|refreeze|how long|safe)\\b"
+  ],
+  "avoid": [
+   "\\b(?:windscreen|car|pipes?|condensate|phone|computer|laptop)\\b"
+  ],
+  "points": [
+   "Cool food quickly and freeze in flat, labelled, airtight portions; most cooked meals keep well for about three months.",
+   "Defrost meat in the fridge (overnight or longer), not on the worktop; cook it within a day or two.",
+   "You can refreeze raw food that's been cooked after defrosting, but don't refreeze defrosted leftovers.",
+   "Freezer burn (dry, pale patches) is safe but tastes poor; wrap tightly and squeeze out the air."
+  ],
+  "yes": [
+   "Can I refreeze chicken I've defrosted?",
+   "How long can I keep soup in the freezer?"
+  ],
+  "no": []
+ },
+ {
+  "id": "food.knife-skills",
+  "area": "food",
+  "goal": [
+   "learn",
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:chop\\w*|dice|dicing|slice|slicing|knife|knives|onions?)\\b",
+   "\\b(?:how (?:do|to)|faster|properly|cry\\w*|tears|technique|cut myself|beginner|learn\\w*)\\b"
+  ],
+  "points": [
+   "Use a sharp knife (blunt knives slip) on a board that doesn't move; a damp cloth underneath stops sliding.",
+   "Hold food with a 'claw' grip, fingertips tucked under, and guide the blade with your knuckles.",
+   "Onions: halve through the root, peel, make cuts towards the root without cutting through it, then slice across; a sharp knife and cold onions mean fewer tears.",
+   "Speed comes with practice; focus on even pieces so they cook evenly."
+  ],
+  "yes": [
+   "How do I chop onions without crying?",
+   "How do I dice faster?"
+  ],
+  "no": [],
+  "avoid": [
+   "\\b(?:sharpen\\w*|blunt|dull|whetstone|honing)\\b"
+  ]
+ },
+ {
+  "id": "food.frying-oil",
+  "area": "food",
+  "goal": [
+   "fix",
+   "learn"
+  ],
+  "needs": [
+   "\\b(?:oil|frying|fry|deep[- ]fry\\w*|saut\\w*|olive oil|splatter\\w*|spit\\w*)\\b",
+   "\\b(?:pan|smoke point|which oil|splatter\\w*|spit\\w*|reuse|dispose|temperature|crispy|soggy|greasy)\\b"
+  ],
+  "avoid": [
+   "\\b(?:car|engine|oil change|cast iron)\\b",
+   "\\bmicrowave\\b"
+  ],
+  "points": [
+   "Heat the pan first, then the oil, then add the food; food in cold oil soaks it up and turns greasy.",
+   "Use neutral, higher smoke-point oils (sunflower, rapeseed, groundnut) for high heat; keep extra virgin olive oil for gentler cooking and dressings.",
+   "Pat food dry to reduce spitting, and use a splatter guard; never use water on an oil fire: turn off the heat and cover the pan.",
+   "Let used oil cool, strain it to reuse once or twice, and put old oil in the bin in a sealed container, not down the sink."
+  ],
+  "yes": [
+   "Which oil should I use for frying?",
+   "The oil spits everywhere when I fry steak."
+  ],
+  "no": []
+ },
+ {
+  "id": "food.whipped-cream-dessert",
+  "area": "food",
+  "goal": [
+   "make",
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:cream|custard|chocolate|ganache|caramel|meringue|cheesecake|mousse|icing|frosting|buttercream)\\b",
+   "\\b(?:split|curdl\\w*|grainy|seized|lumpy|runny|won't set|didn't set|crack\\w*|too sweet|whip\\w*|melt\\w*)\\b"
+  ],
+  "avoid": [
+   "\\b(?:sun ?cream|skin|face|hand cream|ice cream (?:van|shop))\\b"
+  ],
+  "points": [
+   "Cream whips best very cold; stop at soft peaks, because over-whipping turns it grainy and then to butter.",
+   "Seized chocolate: melt gently over barely simmering water and keep every drop of water out; a spoonful of hot cream or oil can rescue it.",
+   "Split custard or curdled sauce: take it off the heat and whisk hard, or blend; next time cook more gently.",
+   "Cheesecakes crack from overbaking or cooling too fast: bake until there's still a wobble, then cool in the switched-off oven with the door ajar."
+  ],
+  "yes": [
+   "My chocolate seized when I melted it.",
+   "My cheesecake always cracks."
+  ],
+  "no": []
+ },
+ {
+  "id": "food.bread-storage",
+  "area": "food",
+  "goal": [
+   "fix",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:bread|loaf|baguette|bagels?|rolls)\\b",
+   "\\b(?:stale|store|storing|keep\\w*|fresh|mouldy|moldy|goes hard|freez\\w*|revive|soft)\\b"
+  ],
+  "avoid": [
+   "\\b(?:rise|rising|dense|flat|prove|proof\\w*|starter)\\b"
+  ],
+  "points": [
+   "Keep bread at room temperature in a bread bin or cloth bag; the fridge makes it go stale faster.",
+   "Freeze bread sliced, and toast straight from frozen.",
+   "Revive a stale loaf by running it under the tap briefly and warming it in a hot oven for 5 to 10 minutes.",
+   "Throw away mouldy bread rather than cutting off the mould."
+  ],
+  "yes": [
+   "How do I keep bread fresh longer?",
+   "My bread goes stale so quickly."
+  ],
+  "no": []
+ }
+]

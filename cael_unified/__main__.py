@@ -1,6 +1,7 @@
 """Run the unified CAEL assistant, download its bundle, or open its local UI."""
 import argparse
 import json
+import logging
 
 from .bundle import VERSION, download_bundle, install_models
 
@@ -16,7 +17,13 @@ def main():
     parser.add_argument('--seed', type=int)
     parser.add_argument('--n', type=int, default=2)
     parser.add_argument('--json', action='store_true')
+    parser.add_argument('--log-choices', action='store_true', help='Write internal choice comparisons to stderr')
     args = parser.parse_args()
+    if args.log_choices:
+        logger = logging.getLogger('cael.choice')
+        logger.setLevel(logging.INFO)
+        logger.addHandler(logging.StreamHandler())
+        logger.propagate = False
     if args.download:
         bundle = download_bundle(args.bundle)
         print(bundle)

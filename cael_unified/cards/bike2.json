@@ -1,0 +1,72 @@
+[
+ {
+  "id": "bike.tyre-pressure",
+  "area": "bike",
+  "goal": [
+   "fix",
+   "learn"
+  ],
+  "needs": [
+   "\\b(?:bike|bicycle|mtb|mountain bike|road bike|presta|schrader)\\b",
+   "\\b(?:pressure|tyre pressure|tire pressure|psi|how hard|pump(?: up)?|inflate|presta|schrader|valve)\\b"
+  ],
+  "points": [
+   "The safe range is printed on the tyre sidewall; road tyres usually run higher (around 80 to 100 psi), mountain bike tyres much lower (around 25 to 35 psi).",
+   "Lighter riders and wet or rough roads suit the lower end; heavier riders and smooth roads the higher end.",
+   "Check pressure weekly with a track pump with a gauge; tyres lose air slowly even without a puncture.",
+   "Presta (thin) valves need the little nut on top unscrewed before pumping; most pumps fit both valve types."
+  ],
+  "yes": [
+   "What pressure should my mountain bike tyres be?",
+   "How do I pump up a presta valve?"
+  ],
+  "no": []
+ },
+ {
+  "id": "bike.brakes",
+  "area": "bike",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:bike|bicycle|mtb|disc brakes?|rim brakes?|brake pads?|brake levers?|v-?brakes)\\b",
+   "\\b(?:squeal\\w*|squeak\\w*|rub\\w*|weak|spongy|not stopping|worn|contaminat\\w*|oil|adjust\\w*|replace\\w*|when to change|change)\\b"
+  ],
+  "avoid": [
+   "\\b(?:car|van|motorbike|brake fluid for (?:the )?car)\\b"
+  ],
+  "points": [
+   "Rim brakes: replace pads when the grooves are worn away, clean the rims, and toe the pads in slightly to stop squealing.",
+   "Disc brakes: squealing often means contaminated pads (oil, cleaner); replace the pads and clean the rotor with isopropyl alcohol.",
+   "A spongy hydraulic lever needs bleeding; a cable brake that pulls to the bar needs the cable tightened at the barrel adjuster.",
+   "Brakes are safety-critical: if you're unsure, a bike shop check is quick and cheap."
+  ],
+  "yes": [
+   "My bike disc brakes squeal.",
+   "When should I change my bike brake pads?"
+  ],
+  "no": []
+ },
+ {
+  "id": "bike.choose-type",
+  "area": "bike",
+  "goal": [
+   "choose"
+  ],
+  "needs": [
+   "\\b(?:road bike|mountain bike|hybrid|gravel bike|touring bike|cyclocross|e-?bike|folding bike|city bike|full suspension|hardtail)\\b",
+   "\\b(?:or|vs|versus|which|difference|should i|better|buy\\w*|for (?:commuting|town|trails))\\b"
+  ],
+  "points": [
+   "Road bikes are fast on tarmac; hybrids suit commuting and town; gravel bikes handle mixed roads and tracks; mountain bikes are for trails.",
+   "Hardtails (front suspension only) are lighter, cheaper and fine for most trails; full suspension suits rough, technical riding.",
+   "For commuting with luggage, look for mudguard and rack mounts; folding bikes suit trains and small flats.",
+   "Fit matters more than type: test ride a couple and get the frame size right."
+  ],
+  "yes": [
+   "Should I get a road bike or a hybrid?",
+   "Hardtail or full suspension mountain bike?"
+  ],
+  "no": []
+ }
+]

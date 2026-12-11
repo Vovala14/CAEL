@@ -1,0 +1,496 @@
+"""Read and satisfy explicit choice and message requests using user-provided facts."""
+from dataclasses import dataclass, replace
+from decimal import Decimal
+import re
+
+DRAFT = re.compile(r"\b(?:write|draft|compose)\s+(?:(?:me|a|an|the|short|brief|quick|polite)\s+)*(?:message|text|note|email|invite|invitation)\b", re.I)
+CHOOSE = re.compile(r"\b(?:pick|choose|select)\s+(?:between\s+)?([^.!?;\n]+)", re.I)
+SHOP_CHOICE = re.compile(
+    r"\bwhich\s+(?:[\w-]+\s+){0,5}(?:should|would|can)\s+(?:I|we)\s+(?:buy|order|get|pick|choose)\b"
+    r"|\bwhich\s+(?:one|option|[\w-]+)\s+fits?\s+(?:my|our|the)\s+budget\b", re.I)
+DOLLAR_AMOUNT = r"\$\s*(\d+(?:,\d{3})*(?:\.\d{1,2})?)"
+PRICED_OPTION = re.compile(
+    rf"(?P<name>[\w][\w &'+-]{{0,69}}?)\s*(?:\(\s*{DOLLAR_AMOUNT}\s*\)|"
+    rf"(?:\s+(?:costs?|is|for)\s+|\s*:\s*){DOLLAR_AMOUNT})$", re.I)
+MESSAGE = re.compile(
+    r"\b(?:(?:text|tell|email|message|notify)\s+|(?:write|draft|compose)\s+(?:a|an|the)\s+(?:message|text|note|email)\s+to\s+)"
+    r"([\w'-]+)\s+(?:that|saying)\s+([^;\n]+)", re.I)
+DAY = r"\b(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\b"
+TIME = (r"\b(?:\d{1,2}(?::[0-5]\d)?\s*(?:a\.?m\.?|p\.?m\.?)|noon|midnight)(?!\w)"
+        r"|\b(?:[01]?\d|2[0-3]):[0-5]\d\b|(?i:(?<=at ))\b(?:[01]?\d|2[0-3])\b(?![:.]?\d)")
+REVISION = re.compile(
+    r"^(?:(?:actually|correction|I meant|make that|instead)\b[,:\s]*(?:(?:make it|move it to|change it to)\s+)?"
+    r"|(?:move it to|change it to)\s+)", re.I)
+LISTEN = re.compile(r"(?:^|[.!?;]\s*|,\s*)(?:please\s+)?(?:just listen|I just want to vent|no advice|don't give me advice)\b", re.I)
+ASK_REASON = re.compile(r"\b(?:why|explain (?:your|the) (?:choice|decision)|give (?:me )?(?:a|the) reason)\b", re.I)
+SENTENCE_BREAK = re.compile(r"(?<![AaPp]\.[Mm]\.)(?<=[.!?])\s+|(?<=[AaPp]\.[Mm]\.)\s+(?=[A-Z])")
+
+
+@dataclass(frozen=True)
+class Task:
+    action: str
+    object: str
+    outputs: tuple
+    options: tuple = ()
+
+
+@dataclass(frozen=True)
+class DecisionOption:
+    name: str
+    cost: Decimal | None = None
+    seats: int | None = None
+    arrival: str | None = None
+    wheelchair: bool | None = None
+    step_free: bool | None = None
+
+
+@dataclass(frozen=True)
+class DecisionRequest:
+    options: tuple[DecisionOption, ...]
+    limits: dict
+    preference: str | None = None
+
+
+@dataclass(frozen=True)
+class Message:
+    recipient: str = ''
+    body: str = ''
+    blocker: str = ''
+    turn: int = -1
+    schedule: tuple = ()
+    source_body: str = ''
+
+
+@dataclass(frozen=True)
+class ScheduleFact:
+    field: str
+    value: str
+    turn: int
+
+
+SCHEDULE_PATTERNS = {'day': DAY, 'time': TIME}
+
+
+def option_prices(facts):
+    """Read complete priced entries in sentences, comma lists, and bullet lists."""
+    prices = {}
+    for fact in facts:
+        if fact['status'] != 'current':
+            continue
+        text = re.sub(r"(?i)^\s*(?:(?:options?|choices|prices)\s*:\s*|[-*•]\s+)", '', fact['text']).strip(' .!?')
+        for entry in re.split(r",\s+(?=(?:(?:and|or)\s+)?[\w])", text):
+            entry = re.sub(r"(?i)^(?:and|or)\s+", '', entry.strip())
+            match = PRICED_OPTION.fullmatch(entry)
+            if match:
+                name = match['name'].strip()
+                if re.search(r"(?i)\b(?:budget|spend|total|shipping|tax)\b", name):
+                    continue
+                prices[name.casefold()] = (name, (match[2] or match[3]).replace(',', ''), fact['turn'])
+    return prices
+
+
+def read(messages, facts, options, primary):
+    last = messages[-1]['content']
+    if LISTEN.search(last) and not re.search(r"\b(?:actually|now)\b[^.!?]*\b(?:want|give me)\b[^.!?]*\badvice\b", last, re.I):
+        return (Task('listen', primary.object, ('listening response',)),)
+    tasks = []
+    pick = CHOOSE.search(last)
+    shopping = SHOP_CHOICE.search(last)
+    priced = option_prices(facts) if pick or shopping else {}
+    if pick:
+        raw = re.split(r"(?:\s*,\s*(?:and\s+)?|\s+and\s+)(?=(?:why|tell|say|explain|give|write|draft|compose)\b)",
+                       pick[1], maxsplit=1, flags=re.I)[0]
+        labels = [label.strip() for label in re.split(r",\s*(?:or\s+)?|\s+(?:or|and)\s+", raw, flags=re.I)]
+        if 2 <= len(labels) <= 8 and all(labels):
+            options = tuple(labels)
+        elif priced and re.match(r"(?i)^(?:a|an|the|one)\b", raw):
+            newest = max(item[2] for item in priced.values())
+            options = tuple(item[0] for item in priced.values() if item[2] == newest)
+        elif re.fullmatch(r"(?:a|the|one) (?:room|venue|option|plan)", raw, re.I):
+            names = {}
+            for fact in facts:
+                if fact['status'] != 'current':
+                    continue
+                stated = re.match(r"([A-Z][\w-]*(?: [A-Z][\w-]*)*)\s+(?:costs?\s+\$|(?:seats|holds|fits)\s+\d)", fact['text'])
+                if stated:
+                    name = stated[1]
+                    names[name.casefold()] = name
+            if len(names) >= 2:
+                options = tuple(names.values())
+    if shopping and priced:
+        newest = max(item[2] for item in priced.values())
+        options = tuple(item[0] for item in priced.values() if item[2] == newest)
+    if options and (pick or shopping or primary.action == 'decide'):
+        tasks.append(Task('decide', ' or '.join(options), ('selected option', 'reason'), tuple(options)))
+    elif shopping or (pick and (DRAFT.search(last) or priced)):
+        tasks.append(Task('decide', raw if pick else shopping[0], ('selected option', 'reason')))
+    draft = DRAFT.search(last)
+    if draft or (not tasks and MESSAGE.search(last)):
+        message = MESSAGE.search(last)
+        subject = message[2] if message else ('invitation' if re.search(r'\binvit', draft[0], re.I) else primary.object)
+        tasks.append(Task('draft', subject, ('sendable text',)))
+    if not tasks and REVISION.match(last) and len(messages) >= 3:
+        prior = messages[-2]
+        if prior['role'] == 'assistant' and re.match(r'^(?:Hi|Hey|Dear|Hello) ', prior['content']):
+            telling = read_message(messages[:-1])
+            if telling.body and telling != read_message(messages):
+                tasks.append(Task('draft', telling.body, ('sendable text',)))
+    return tuple(tasks) or (primary,)
+
+
+def _clauses(messages):
+    """Keep a dotted clock time with its trailing location or other detail."""
+    for turn, message in enumerate(messages):
+        if message['role'] == 'user':
+            yield from ((turn, clause.strip()) for clause in SENTENCE_BREAK.split(message['content']) if clause.strip())
+
+
+def _schedule_fields(text):
+    """Read only a complete day, clock time, or day and time together."""
+    text = re.sub(r'(?i)^on\s+', '', text.strip().lstrip(','))
+    day_first = re.fullmatch(rf"(?P<day>{DAY})(?:(?:\s*,\s*|\s+)(?:at\s+|and\s+)?(?P<time>{TIME}))?", text, re.I)
+    time_first = re.fullmatch(rf"(?:at\s+)?(?P<time>{TIME})(?:\s+on\s+(?P<day>{DAY}))?", text, re.I)
+    match = day_first or time_first
+    return {field: value for field, value in match.groupdict().items() if value} if match else {}
+
+
+def _clock_key(value):
+    return re.sub(r"[.\s]", "", value.casefold())
+
+
+def _revise_schedule(message, correction, turn):
+    new, *old = re.split(r"\s*,?\s+not\s+", correction, maxsplit=1, flags=re.I)
+    fields = _schedule_fields(new)
+    if not fields:
+        days = re.findall(DAY, new, re.I)
+        stated_time = re.search(TIME, new, re.I)
+        if len(days) > 1 or re.search(r'\b(?:next|this|following)\s+(?:weekend|week)\b', new, re.I):
+            return replace(message, blocker='Which day should I put in the message?')
+        if days and re.search(r'\b(?:next|this|following)\b', new, re.I):
+            return replace(message, blocker='What date should I put in the message?')
+        if stated_time and not days:
+            return replace(message, blocker='Which day should I put in the message?')
+        if days or re.search(r'\btime\b|\bat\b|\b(?:morning|afternoon|evening|usual)\b', new, re.I) or re.fullmatch(r'\d{1,2}', new):
+            return replace(message, blocker='What time should I put in the message?')
+        if stated_time or re.search(r'\b(?:day|week|weekend|date|tomorrow|later)\b', new, re.I):
+            return replace(message, blocker='Which day should I put in the message?')
+        return replace(message, blocker='What detail should I change in the message?')
+    old_fields = _schedule_fields(old[0]) if old else {}
+    if old and not old_fields:
+        field = next(iter(fields)) if len(fields) == 1 else 'date and time'
+        return replace(message, blocker=f"Which {field} in the message should I replace?")
+    body = message.body
+    schedule = list(message.schedule)
+    edits, missing = {}, {}
+    for field, pattern in SCHEDULE_PATTERNS.items():
+        if field not in fields:
+            continue
+        spans = list(re.finditer(pattern, body, re.I))
+        indices = [index for index, fact in enumerate(schedule) if fact.field == field]
+        candidates = list(zip(indices, spans, strict=True))
+        if field in old_fields:
+            candidates = [(index, match) for index, match in candidates
+                          if _clock_key(schedule[index].value) == _clock_key(old_fields[field])]
+        if not candidates and field not in old_fields:
+            missing[field] = fields[field]
+        elif len(candidates) != 1:
+            return replace(message, blocker=f"Which {field} in the message should change to {fields[field]}?")
+        else:
+            index, span = candidates[0]
+            edits[span.span()] = fields[field]
+            schedule[index] = ScheduleFact(field, fields[field], turn)
+    if missing:
+        sibling = TIME if 'day' in missing else DAY
+        anchors = list(re.finditer(sibling, body, re.I))
+        if len(anchors) != 1 or len(missing) != 1:
+            return replace(message, blocker='Where should I put the updated schedule in the message?')
+        anchor = anchors[0].span()
+        value = edits.get(anchor, anchors[0][0])
+        edits[anchor] = f"{value} on {missing['day']}" if 'day' in missing else f"{value} at {missing['time']}"
+        schedule.extend(ScheduleFact(field, value, turn) for field, value in missing.items())
+    for (start, end), value in sorted(edits.items(), reverse=True):
+        body = body[:start] + value + body[end:]
+    return replace(message, body=body, schedule=tuple(schedule), blocker='')
+
+
+def read_message(messages):
+    message = Message()
+    for turn, clause in _clauses(messages):
+        if re.match(r"(?i)^\s*(?:if|suppose|maybe|what if)\b", clause):
+            continue
+        match = MESSAGE.search(clause)
+        if match and not re.search(r'\b(?:could|might|maybe|says?|said)\b', clause[:match.start()], re.I):
+            body = match[2].rstrip(' .!?')
+            schedule = tuple(ScheduleFact(field, item[0], turn) for field, pattern in SCHEDULE_PATTERNS.items()
+                             for item in re.finditer(pattern, body, re.I))
+            message = Message(match[1], body, turn=turn, schedule=schedule, source_body=body)
+            continue
+        fix = REVISION.match(clause)
+        if not message.body or not fix or re.search(r'\b(?:if|might|could|maybe|would|perhaps|not sure)\b', clause, re.I):
+            continue
+        correction = re.split(r"\s*(?:[,;]|\band\b)\s*(?=(?:write|draft|compose)\b)", clause[fix.end():], maxsplit=1, flags=re.I)[0]
+        correction = correction.strip().rstrip('!?')
+        if not re.search(r"(?i)[ap]\.m\.$", correction):
+            correction = correction.rstrip('.')
+        message = _revise_schedule(message, correction, turn)
+    return message
+
+
+def _option_fact(option, facts, pattern, allowed=('current',)):
+    for fact in reversed(facts):
+        if fact['status'] not in allowed:
+            continue
+        match = re.fullmatch(rf"{re.escape(option)}\s+{pattern}", fact['text'].strip(' .!?'), re.I)
+        if match:
+            return match
+    return None
+
+
+_ACCESS_PATTERNS = {
+    'wheelchair': r"(?:is\s+(?P<neg>not\s+)?wheelchair accessible|(?P<no>has no|lacks)\s+wheelchair access|has wheelchair access)",
+    'step_free': r"(?:is\s+(?P<neg>not\s+)?step[- ]free|(?P<no>has no|lacks)\s+step[- ]free access|has step[- ]free access|(?P<steps>has steps only))",
+}
+
+
+def decision_request(task, reading):
+    """Translate the shared reading into inputs that the decision solver can use directly."""
+    from .request_reading import WEEKDAYS
+
+    facts = reading.sourced_facts
+    clauses = '\n'.join(fact['text'] for fact in facts if fact['status'] == 'current')
+    limits = dict(reading.hard_constraints.get('choice', {}))
+    if 'budget' in limits:
+        limits['cost'] = Decimal(limits.pop('budget'))
+    seats = list(re.finditer(r"\b(?:need|require|must have)\s+at least\s+(\d+)\s+(?:seats|places)", clauses, re.I))
+    if seats:
+        limits['seats'] = int(seats[-1][1])
+    prices = option_prices(facts)
+    options = []
+    for name in task.options:
+        price = prices.get(name.casefold())
+        capacity = _option_fact(name, facts, r"(?:seats|holds|fits)\s+(\d+)")
+        arrival = _option_fact(name, facts, rf"(?:arrives?|will arrive|is ready)\s+(?:on\s+)?({'|'.join(WEEKDAYS)})")
+        access = {}
+        for field, pattern in _ACCESS_PATTERNS.items():
+            match = _option_fact(name, facts, pattern, ('current', 'negated'))
+            access[field] = not any(match.groupdict().values()) if match else None
+        options.append(DecisionOption(name=name, cost=Decimal(price[1]) if price else None,
+                                      seats=int(capacity[1]) if capacity else None,
+                                      arrival=arrival[1].casefold() if arrival else None, **access))
+    return DecisionRequest(tuple(options), limits, _comparison_priority(clauses))
+
+
+def _compare_option(option, limits, preference):
+    from .request_reading import WEEKDAYS
+
+    reasons, missing, violations, measured = [], [], [], {}
+    for name in ('cost', 'seats'):
+        threshold = limits.get(name)
+        if threshold is None and name != preference:
+            continue
+        label = 'budget' if name == 'cost' else 'minimum seating'
+        value = getattr(option, name)
+        if value is None:
+            missing.append('price' if name == 'cost' else 'capacity')
+            continue
+        measured[name] = value
+        if threshold is None:
+            continue
+        text = f'it costs ${value}' if name == 'cost' else f'it seats {value}'
+        bound = f'the {label} of ' + ('$' if name == 'cost' else '') + str(threshold)
+        if (value > threshold if name == 'cost' else value < threshold):
+            violations.append(f'{text}, outside {bound}')
+        else:
+            reasons.append(f'{text}, which meets {bound}')
+    deadline = limits.get('deadline')
+    if deadline:
+        arrival = option.arrival
+        if not arrival:
+            missing.append('arrival day')
+        elif WEEKDAYS.index(arrival) > WEEKDAYS.index(deadline):
+            violations.append(f'it arrives on {arrival.title()}, after the {deadline.title()} deadline')
+        else:
+            reasons.append(f'it arrives on {arrival.title()}, by the {deadline.title()} deadline')
+    for name, label in (('wheelchair', 'wheelchair access'), ('step_free', 'step-free access')):
+        if not limits.get(name):
+            continue
+        supported = getattr(option, name)
+        if supported is None:
+            missing.append(label)
+        elif not supported:
+            violations.append(f'it lacks {label}')
+        else:
+            reasons.append(f'it has {label}')
+    return reasons, missing, violations, measured
+
+
+def solve_decision(request):
+    """Compare typed option facts against the same bounds for each option."""
+    limits, preference = request.limits, request.preference
+    if not limits and not preference:
+        return None
+    viable, unknown, rejected = {}, {}, {}
+    for option in request.options:
+        reasons, missing, violations, measured = _compare_option(option, limits, preference)
+        if violations:
+            rejected[option.name] = ' and '.join(violations)
+        elif missing:
+            unknown[option.name] = missing
+        else:
+            viable[option.name] = reasons, measured
+    if len(viable) == 1 and viable[next(iter(viable))][0]:
+        picked, (reasons, _) = next(iter(viable.items()))
+        comparisons = [f"I ruled out {option} because {reason}" for option, reason in rejected.items()]
+        comparisons += [f"I couldn't verify {' and '.join(missing)} for {option}" for option, missing in unknown.items()]
+        rationale = ' and '.join(reasons)
+        return picked, rationale, comparisons
+    if unknown:
+        fields = ', '.join(f"{option}: {' and '.join(missing)}" for option, missing in unknown.items())
+        return None, f"I need these details to check the options: {fields}.", []
+    if viable:
+        if preference and all(preference in details[1] for details in viable.values()):
+            values = {option: details[1][preference] for option, details in viable.items()}
+            best = (min if preference == 'cost' else max)(values.values())
+            leads = [option for option, value in values.items() if value == best]
+            if len(leads) == 1:
+                picked = leads[0]
+                unit = '$' if preference == 'cost' else ''
+                suffix = '' if preference == 'cost' else ' seats'
+                others = ', '.join(f"{unit}{value}{suffix} for {option}" for option, value in values.items() if option != picked)
+                verb = 'costs' if preference == 'cost' else 'has'
+                meets = 'meets the requirements and ' if viable[picked][0] else ''
+                contrast = [f"I ruled out {option} because {reason}" for option, reason in rejected.items()]
+                rationale = f"it {meets}{verb} {unit}{best}{suffix}"
+                return picked, rationale, [f"Compared with {others}", *contrast]
+        names = ' and '.join(viable)
+        group = 'both' if len(viable) == 2 else 'all'
+        if preference and all(preference in details[1] for details in viable.values()):
+            value = next(iter(viable.values()))[1][preference]
+            shared = f'cost ${value}' if preference == 'cost' else f'have {value} seats'
+            return None, f"{names} {group} remain tied.", [f"They {shared}"]
+        return None, f"{names} {group} remain tied.", ['The stated requirements do not distinguish them']
+    bound_labels = {
+        'cost': 'budget of $', 'seats': 'minimum seating of ', 'deadline': 'deadline of ',
+        'wheelchair': 'wheelchair access requirement', 'step_free': 'step-free access requirement',
+    }
+    bounds = ' and '.join(bound_labels[name] + ('' if value is True else str(value)) for name, value in limits.items())
+    none = 'Neither option' if len(request.options) == 2 else 'No option'
+    return None, f"{none} meets the {bounds}.", [f"{option}: {reason}" for option, reason in rejected.items()]
+
+
+def choice_text(picked, rationale, ask, lead="I'd choose"):
+    if not picked:
+        return rationale
+    explanation = f" because {rationale}" if ASK_REASON.search(ask) else ''
+    return f"{lead} {picked}{explanation}."
+
+
+def _comparison_priority(clauses):
+    """Only rank verified options on a preference the user actually stated."""
+    cost = re.search(r"\b(?:prefer|prioriti[sz]e|want)\s+(?:the\s+)?(?:cheaper|cheapest|lowest cost|lower cost)\b", clauses, re.I)
+    seats = re.search(r"\b(?:prefer|prioriti[sz]e|want)\s+(?:the\s+)?(?:more seats|most seats|more seating|most seating)\b", clauses, re.I)
+    if bool(cost) != bool(seats):
+        return 'cost' if cost else 'seats'
+    return None
+
+
+def build(reading, messages, message=None):
+    """Produce each supported deliverable independently, preserving useful partial replies."""
+    from .reply_completion import supported_choice
+    tasks = reading.tasks
+    actions = {task.action for task in tasks}
+    if not actions & {'draft', 'decide'}:
+        return None
+    clauses = '\n'.join(f['text'] for f in reading.sourced_facts if f['status'] == 'current')
+    choice = next((task for task in tasks if task.action == 'decide'), None)
+    draft = next((task for task in tasks if task.action == 'draft'), None)
+    parts, selected, comparison = [], None, None
+    ask = messages[-1]['content']
+    if choice and not choice.options:
+        parts.append(('decide', 'What options should I choose between?'))
+    elif choice:
+        result = solve_decision(reading.decision or decision_request(choice, reading))
+        if result:
+            selected, rationale, alternatives = result
+            parts.append(('decide', choice_text(selected, rationale, ask)))
+            comparison = dict(selected=selected, rationale=rationale, alternatives=alternatives)
+        elif draft:
+            from dataclasses import replace
+            supported = supported_choice(replace(reading, options=list(choice.options)), ask)
+            if supported:
+                selected = supported['choice']
+                comparison = supported['choice_comparison']
+                parts.append(('decide', supported['response']))
+            else:
+                parts.append(('decide', 'What requirement should decide between ' + ' and '.join(choice.options) + '?'))
+    if draft:
+        message = message if message is not None else read_message(messages)
+        if message.blocker:
+            parts.append(('draft', message.blocker))
+        elif message.recipient and message.body:
+            body = message.body[0].lower() + message.body[1:]
+            ending = '' if body.endswith('.') else '.'
+            parts.append(('draft', f"Hi {message.recipient}, {body}{ending}"))
+        elif draft.object == 'invitation':
+            event = re.search(r"(?im)^\s*(?:the\s+)?([\w -]{2,60}?)\s+(?:is|will be|takes place)\s+((?:on|at|from)\s+[^.!?;\n]+)", clauses)
+            if event:
+                place = f' at {selected}' if selected else ''
+                parts.append(('draft', f"Hi everyone, please join us for the {event[1].strip()}{place} {event[2]}."))
+            elif choice:
+                parts.append(('draft', 'What event should the invite be for?'))
+        elif choice:
+            parts.append(('draft', 'What should the message say?'))
+    if not parts:
+        return None
+    result = dict(route='chat/structured-message-tasks', response='\n\n'.join(text for _, text in parts),
+                  completed_tasks=dict(parts), sources=[])
+    if comparison:
+        result['choice_comparison'] = comparison
+    return result
+
+
+def verify(reading, messages, candidate, message=None):
+    """Verify that each requested part produces its deliverable or names its blocker."""
+    parts = candidate['completed_tasks']
+    if candidate['response'] != '\n\n'.join(parts.values()):
+        return ['visible reply differs from the checked parts']
+    clauses = '\n'.join(f['text'] for f in reading.sourced_facts if f['status'] == 'current')
+    for task in reading.tasks:
+        text = parts.get(task.action, '')
+        if not text:
+            return ['missing ' + task.action]
+        if task.action == 'decide':
+            checked = solve_decision(reading.decision or decision_request(task, reading)) if task.options else None
+            if checked:
+                picked, rationale, _ = checked
+                if text != choice_text(picked, rationale, messages[-1]['content']):
+                    return ['choice does not match the stated bounds and comparison']
+            elif not re.search(r"(?i)^I'd\b|^What (?:requirement should decide|options should I choose) ", text):
+                return ['missing choice, reason, or specific blocker']
+        if task.action == 'draft':
+            message = message if message is not None else read_message(messages)
+            if message.blocker:
+                if text != message.blocker:
+                    return ['schedule correction needs a specific clarification']
+            elif message.recipient and message.body:
+                if not schedule_matches(message, text):
+                    return ['draft changes or omits the confirmed day or time']
+                if not text.casefold().startswith(f'hi {message.recipient}, '.casefold()) or message.body.casefold() not in text.casefold():
+                    return ['draft omits confirmed details']
+            elif not re.match(r'(?i)(?:Hi |What event |What should the message say)', text):
+                return ['missing sendable text']
+    if reading.hard_constraints.get('sentences') and len(SENTENCE_BREAK.split(candidate['response'])) > 1:
+        return ['sentence limit exceeded']
+    if reading.hard_constraints.get('no_questions') and '?' in candidate['response']:
+        return ['questions prohibited']
+    return []
+
+
+def schedule_matches(message, draft):
+    """Check both fields, including stale values appended to an otherwise valid draft."""
+    for field, pattern in SCHEDULE_PATTERNS.items():
+        expected = sorted(_clock_key(fact.value) for fact in message.schedule if fact.field == field)
+        actual = sorted(_clock_key(value) for value in re.findall(pattern, draft, re.I))
+        if expected != actual:
+            return False
+    return True

@@ -71,10 +71,22 @@ def parse(text):
         return None
     told = to_you(tell[1].strip()) if tell else ''
     told = re.sub(r"(?i)\s+and\s*$", '', told)
-    asked = to_you(ask[1].strip()) if ask else ''
+    raw = ask[1].strip() if ask else ''
+    # "asking a professor or client for an extension": the recipient sits after the verb, not inside the request
+    rec = re.match(r"(?i)(?:(?:a|an|my|our|the|your|his|her|their)\s+)?((?:(?:former|old|new|current|future|potential|prospective|old|ex-?)\s*)?"
+                   + PERSON + r"(?:\s+or\s+(?:(?:a|an|my|the)\s+)?" + PERSON + r")?)\s+(?=(?:for|to|if|whether|about)\b)", raw)
+    if rec:
+        if not role and not name:
+            role = re.search(r"(?i)" + PERSON, rec[1])[0].lower()
+        raw = raw[rec.end():]
+        former = bool(re.match(r"(?i)(?:former|old|ex)", rec[1]))
+        either = ' or ' in rec[1].lower()
+    else:
+        former = either = False
+    asked = to_you(raw) if raw else ''
     if not told and not asked:
         return None
-    return dict(form=form, name=name, role=role, tell=told, ask=asked, short=bool(re.search(r'(?i)\b(?:short|quick|brief)\b', text)))
+    return dict(form=form, name=name, role=role, tell=told, ask=asked, former=former, either=either, short=bool(re.search(r'(?i)\b(?:short|quick|brief)\b', text)))
 
 
 def question(ask, tone):
@@ -88,6 +100,12 @@ def question(ask, tone):
     if wants:
         return {'formal': f"I would be delighted if you could {wants[1]}.", 'firm': f"Please let me know if you will {wants[1]}."}.get(
             tone, f"Would you like to {wants[1]}?")
+    together = re.match(r"(?i)(?:reconnect|meet(?: up)?|catch up|connect|chat|talk|speak|get together|have (?:a )?(?:coffee|call|chat))\b", (todo or can_you or [None, ''])[1])
+    if together:
+        act = (todo or can_you)[1]
+        return {'formal': f"I would very much like to {act}, if you are open to it. Would you have time for a short call in the coming weeks?",
+                'short': f"Would you be up for a chance to {act}?"}.get(
+            tone, f"I'd love to {act}, if you're open to it. Would you have 20 minutes for a call or coffee in the next few weeks?")
     if todo or can_you:
         act = (todo or can_you)[1]
         return {'formal': f"I would be grateful if you could {act}.", 'friendly': f"Would you be able to {act}?", 'firm': f"Please {act}.",
@@ -110,7 +128,15 @@ def compose(req, tone='neutral'):
     who = req['name']
     hello = {'formal': f"Dear {who or '[Name]'},", 'friendly': f"Hi {who}!" if who else "Hi there!", 'short': f"Hi {who}," if who else "Hi,",
              'firm': f"Hello {who}," if who else "Hello,"}.get(tone, f"Hi {who}," if who else "Hi,")
+    if not who and req.get('role') == 'professor' and not req.get('either'):
+        hello = hello.replace('[Name]', 'Professor [Name]').replace('Hi,', 'Dear Professor [Name],').replace('Hello,', 'Dear Professor [Name],')
     lines = []
+    if req.get('former') and not req['tell']:
+        work = req.get('role') in ('colleague', 'coworker', 'co-worker', 'boss', 'manager', 'client', 'team', 'customer', 'supplier')
+        lines.append(f"It's been a while since we {'worked together' if work else 'last caught up'}, and I hope things are going well.")
+    elif req.get('role') in ('professor', 'client', 'boss', 'manager', 'teacher', 'tutor', 'recruiter', 'landlord', 'lawyer', 'accountant') \
+            and not req['tell'] and tone != 'short':
+        lines.append("I hope you're well.")
     if req['tell']:
         t = sentence(req['tell'])
         lower = t[:1].lower() + t[1:] if not re.match(r"I\b|I'", t) and not re.match(r'[A-Z][a-z]+ [A-Z]', t) else t
@@ -118,6 +144,8 @@ def compose(req, tone='neutral'):
                       'firm': f"{t}."}.get(tone, f"{t}."))
     if req['ask']:
         lines.append(question(req['ask'], tone))
+        if not req['tell'] and re.match(r"(?i)for\b", req['ask'].strip()) and tone != 'short':
+            lines.append("[One line on why you're asking.]")
     close = {'formal': "Thank you for your time.\n\nKind regards,\n[Your name]", 'friendly': "Thanks so much!\n[Your name]", 'short': "Thanks,\n[Your name]",
              'firm': "Thank you,\n[Your name]"}.get(tone, "Thanks,\n[Your name]")
     body = ' '.join(lines)

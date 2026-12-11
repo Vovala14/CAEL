@@ -1,0 +1,668 @@
+[
+ {
+  "id": "health.hearing",
+  "area": "health",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:hearing|ringing in (?:my|his|her) ears|tinnitus|can't hear|hard of hearing|deaf\\w*|ears? (?:are )?ringing)\\b",
+   ".*"
+  ],
+  "points": [
+   "Gradual hearing loss is common and worth a free or low-cost hearing test; earwax build-up is a common, easily treated cause.",
+   "Tinnitus (ringing or buzzing) often settles; background sound at night, less caffeine and managing stress help.",
+   "Protect your ears from loud noise with earplugs at concerts and with power tools.",
+   "See a GP urgently for sudden hearing loss in one ear, or tinnitus with dizziness, pain or discharge."
+  ],
+  "yes": [
+   "I think my hearing is getting worse.",
+   "I have a ringing in my ears that won't stop."
+  ],
+  "no": []
+ },
+ {
+  "id": "health.hair-loss",
+  "area": "health",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:hair (?:is )?(?:falling out|thinning|loss)|losing (?:my )?hair|bald\\w*|receding|thinning hair|bald patch)\\b",
+   ".*"
+  ],
+  "points": [
+   "Shedding more for a few months is common after stress, illness, childbirth or a crash diet, and usually grows back.",
+   "Be gentle: avoid tight hairstyles and too much heat, and eat enough protein and iron.",
+   "Pattern hair loss is common; treatments from a pharmacist or GP work best started early.",
+   "See a GP for sudden patches, hair loss with other symptoms, or if it's upsetting you; blood tests can check iron and thyroid."
+  ],
+  "yes": [
+   "My hair is falling out more than usual.",
+   "I'm losing my hair at 25."
+  ],
+  "no": []
+ },
+ {
+  "id": "health.cold-hands",
+  "area": "health",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:cold (?:hands|feet|fingers|toes)|hands are (?:always )?cold|feet are (?:always )?cold|fingers (?:go|turn) (?:white|blue))\\b",
+   ".*"
+  ],
+  "points": [
+   "Many people simply have cold hands; keep your core warm (layers, a hat) and move about regularly.",
+   "Gloves, warm drinks and avoiding smoking help circulation.",
+   "Fingers that turn white or blue in the cold may be Raynaud's; it's common and a GP can help.",
+   "See a GP if it's new, one-sided, painful, or with tiredness or weight changes (thyroid or anaemia can be checked)."
+  ],
+  "yes": [
+   "My hands are always cold, even in summer.",
+   "My fingers turn white in the cold."
+  ],
+  "no": []
+ },
+ {
+  "id": "mind.anger",
+  "area": "health",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:temper|angry|anger|snap at|lose my (?:temper|cool)|losing my temper|irritable|rage|shouting at)\\b",
+   "\\b(?:i|i'm|my|keep|always|small things|kids|partner|myself)\\b"
+  ],
+  "avoid": [
+   "\\b(?:boss|manager|colleague|dog|cat|puppy|toddler|teen\\w*|my son is|my daughter is)\\b"
+  ],
+  "points": [
+   "Notice your early signs (tight jaw, heat, racing thoughts) and step away for a few minutes before you respond.",
+   "Slow breathing and a short walk lower the physical surge; come back to the issue when calm.",
+   "Look at what's feeding it: tiredness, stress, hunger, alcohol and too much on make tempers shorter.",
+   "If it's affecting relationships or you worry you might hurt someone, a GP can refer you to anger management or talking therapy."
+  ],
+  "yes": [
+   "I keep losing my temper over small things.",
+   "I'm always angry and snap at my kids."
+  ],
+  "no": []
+ },
+ {
+  "id": "mind.phone-anxiety",
+  "area": "health",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:phone calls?|making calls|calling people|on the phone|ring (?:up|someone))\\b",
+   "\\b(?:nervous|anxious|anxiety|scared|hate|dread\\w*|avoid\\w*|panic\\w*)\\b"
+  ],
+  "points": [
+   "Prepare a few lines on paper before you call: who you are, what you want, and any details.",
+   "Start with easy, low-stakes calls (a shop's opening hours) and build up.",
+   "It's fine to use online chat or email where you can, but practising calls is what makes them easier.",
+   "If anxiety is stopping you doing everyday things, a GP can refer you for CBT, which works well."
+  ],
+  "yes": [
+   "I get nervous making phone calls.",
+   "I hate talking on the phone."
+  ],
+  "no": []
+ },
+ {
+  "id": "mind.guilt",
+  "area": "health",
+  "goal": [
+   "cope"
+  ],
+  "needs": [
+   "\\b(?:guilt|guilty)\\b",
+   ".*"
+  ],
+  "avoid": [
+   "\\b(?:care home|dementia)\\b"
+  ],
+  "points": [
+   "Guilt is useful when it points to something you can put right; if so, make the apology or change and let it go.",
+   "Ask what you'd say to a friend in your place; most people are far harsher on themselves.",
+   "Constant guilt with no clear cause can be part of anxiety or low mood.",
+   "Talking it through with someone you trust, or a counsellor, helps; see a GP if it's weighing on you most days."
+  ],
+  "yes": [
+   "I feel guilty all the time.",
+   "I can't stop feeling guilty."
+  ],
+  "no": []
+ },
+ {
+  "id": "people.care-home",
+  "area": "people",
+  "goal": [
+   "cope",
+   "decide"
+  ],
+  "needs": [
+   "\\b(?:care home|nursing home|residential care|assisted living)\\b",
+   ".*"
+  ],
+  "points": [
+   "Feeling guilty is very common, and it usually shows how much you care, not that you've done wrong.",
+   "Choosing professional care when someone needs round-the-clock support is often the safest, kindest option for them and you.",
+   "Stay involved: visits, familiar belongings in their room, and getting to know the staff make a real difference.",
+   "Carers' groups and dementia charities support families through this; talking to others who've been there helps."
+  ],
+  "yes": [
+   "I feel guilty about putting my mum in a care home.",
+   "Should we move dad into a nursing home?"
+  ],
+  "no": []
+ },
+ {
+  "id": "child.first-phone",
+  "area": "child",
+  "goal": [
+   "decide",
+   "plan"
+  ],
+  "needs": [
+   "{CHILD}|\\b(?:he|she)\\b",
+   "\\b(?:wants a phone|first phone|own phone|smartphone|get (?:him|her|them) a phone|phone of (?:his|her) own)\\b"
+  ],
+  "points": [
+   "Many families start with a basic phone or a smartphone with strong limits around the start of secondary school; there's no single right age.",
+   "Set it up together: parental controls, app approval, and screen-time limits.",
+   "Agree simple rules in advance: no phones in bedrooms at night, phones away at meals, and what to do if something upsetting happens online.",
+   "Talk about online safety and keep the conversation open so they'll come to you."
+  ],
+  "yes": [
+   "My 10-year-old wants a phone.",
+   "When should my daughter get her first smartphone?"
+  ],
+  "no": []
+ },
+ {
+  "id": "child.parents-disagree",
+  "area": "child",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:disagree|can't agree|argue|arguing|different (?:ideas|views|approaches)|not on the same page)\\b",
+   "\\b(?:discipline|parenting|bedtime|rules|screen time|how to raise|punish\\w*)\\b"
+  ],
+  "points": [
+   "Talk away from the children, when calm, about the values you share: what you both want for your child.",
+   "Agree a few clear house rules and consequences you'll both use, and back each other up in the moment.",
+   "Disagree in private, not in front of the child; children quickly learn to play one parent off another.",
+   "A parenting course or a health visitor or family support worker can give you a shared approach."
+  ],
+  "yes": [
+   "My partner and I disagree about how to discipline our son.",
+   "We can't agree on bedtime rules."
+  ],
+  "no": []
+ },
+ {
+  "id": "child.shy",
+  "area": "child",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "{CHILD}|\\b(?:he|she)\\b",
+   "\\b(?:shy|quiet|clingy|hides behind|nervous with people|slow to warm up)\\b"
+  ],
+  "points": [
+   "Shyness is a temperament, not a problem to fix; avoid labelling them as shy in front of others.",
+   "Give them time to warm up, and prepare them for new situations (who'll be there, what will happen).",
+   "Small, regular social situations (one friend over, a small club) build confidence better than big groups.",
+   "Praise brave steps, however small; talk to school or a GP if shyness stops them doing everyday things."
+  ],
+  "yes": [
+   "My daughter is very shy.",
+   "My son hides behind me when people talk to him."
+  ],
+  "no": [],
+  "avoid": [
+   "\\b(?:teen\\w*|1[3-9])\\b"
+  ]
+ },
+ {
+  "id": "pet.chickens",
+  "area": "pet",
+  "goal": [
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:chickens|hens|chicken coop|keep chickens|backyard chickens)\\b",
+   ".*"
+  ],
+  "avoid": [
+   "\\b(?:cook\\w*|roast|breast|recipe|eat chicken|left out)\\b"
+  ],
+  "points": [
+   "Start with three or four hens; they're social. A secure, fox-proof coop and run is essential.",
+   "Give them layers' feed, grit, fresh water, and a dust bath area; clean the coop weekly.",
+   "Check local rules and register them if required where you live; cockerels are noisy and often not allowed.",
+   "Find a vet who treats poultry, and watch for mites and lice."
+  ],
+  "yes": [
+   "We want to keep chickens.",
+   "How many hens should we get?"
+  ],
+  "no": [
+   "I left the chicken out overnight."
+  ]
+ },
+ {
+  "id": "home.fridge-alarm",
+  "area": "home",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:fridge|freezer|fridge-freezer|refrigerator)\\b",
+   "\\b(?:alarm\\w*|beep\\w*|bleep\\w*|chim\\w*|warning (?:light|sound)|flashing|going off|goes off|went off)\\b"
+  ],
+  "points": [
+   "Close the door firmly and check nothing (a shelf, a jar, the ice tray) stops it sealing; an open-door alarm is the most common reason a fridge beeps.",
+   "The display or the manual's alarm code says whether it is warning about the door or the temperature.",
+   "Press the alarm or reset button to silence it, then watch whether it comes back within an hour.",
+   "If food is warming, keep the door shut, move the most perishable things to another fridge or a cool box, and throw out anything that has been above 8 C for more than a few hours."
+  ],
+  "branches": [
+   {
+    "when": "\\b(?:still (?:feels? |seems? |is )?(?:cold|cool|freezing)|(?:feels?|seems?|is|stays?) (?:fine|cold|cool) inside|(?:everything|food)(?:'s| is) still (?:frozen|cold))\\b",
+    "first": "Since it's still cold, the alarm is most likely about the door: check the seal closes all the way round, nothing sticks out, and the door isn't left ajar; after a power cut, or when a filter needs changing, some models also beep until you reset them."
+   },
+   {
+    "when": "\\b(?:(?:not|isn't|wasn't|no longer|stopped|n't) (?:\\w+ )?(?:cold|cool\\w*|freezing|keeping cold)|warm\\w*|thaw\\w*|defrost\\w*|melt\\w*)\\b",
+    "first": "Since it isn't cooling, check it has power and the thermostat wasn't knocked, keep the vents inside clear of food, and listen for the compressor; if it still isn't cold after a few hours, keep the door shut, move perishable food out and call a repairer."
+   }
+  ],
+  "ask": "If you tell me whether it still feels cold inside, I can say which check comes first.",
+  "yes": [
+   "My fridge keeps beeping.",
+   "The freezer alarm keeps going off."
+  ],
+  "no": [
+   "My smoke alarm keeps beeping.",
+   "My phone alarm didn't go off."
+  ]
+ },
+ {
+  "id": "home.fridge-cold",
+  "area": "home",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:fridge|freezer)\\b",
+   "\\b(?:not cold|isn't cold|warm|not cooling|too cold|freezing (?:food|everything)|noisy|stopped working|(?:isn't|not|doesn't|won't) (?:getting|get|keeping|keep|staying|stay) (?:cold|cool))\\b"
+  ],
+  "points": [
+   "Check the thermostat (fridge 3 to 5 C, freezer -18 C) and that the door seal closes on a sheet of paper.",
+   "Pull it out and vacuum the coils at the back, and leave space around it for air.",
+   "Don't overfill it, and keep vents inside clear.",
+   "If it stays warm, call a repairer quickly and move food to a cool box; throw out food that's been above 8 C for hours."
+  ],
+  "yes": [
+   "The fridge isn't cold enough.",
+   "Our freezer stopped working."
+  ],
+  "no": []
+ },
+ {
+  "id": "home.locked-out",
+  "area": "home",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:locked (?:myself )?out|lost my (?:house |front door )?keys|can't get (?:in|into my (?:flat|house)))\\b",
+   ".*"
+  ],
+  "avoid": [
+   "\\b(?:account|password|phone|apple id|google)\\b",
+   "\\b(?:instagram|facebook|account|email|gmail|apple id|icloud|tiktok|snapchat)\\b"
+  ],
+  "points": [
+   "Check for a spare key: family, a friend, a neighbour, or your landlord or building manager.",
+   "Check all doors and windows (safely, without climbing), and whether anyone at home can let you in.",
+   "If you need a locksmith, choose one with a fixed quote and reviews; some home insurance covers it.",
+   "If your phone is low, call or message the most likely key-holder first, then save battery."
+  ],
+  "yes": [
+   "I locked myself out of my flat.",
+   "I lost my house keys."
+  ],
+  "no": [
+   "I'm locked out of my Google account."
+  ]
+ },
+ {
+  "id": "home.power-cut",
+  "area": "home",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:power cut|power outage|no power|no electricity|lights went out|blackout)\\b",
+   ".*"
+  ],
+  "points": [
+   "Check whether neighbours have power; if not, it's a network fault: check your network operator's website or call 105 in the UK.",
+   "If only your home is off, check the fuse box for a tripped switch and reset it.",
+   "Unplug sensitive electronics, keep the fridge and freezer closed, and use torches rather than candles.",
+   "Check on vulnerable neighbours, and register with your network's priority services if someone relies on medical equipment."
+  ],
+  "yes": [
+   "We've had a power cut.",
+   "There's no electricity in the house."
+  ],
+  "no": []
+ },
+ {
+  "id": "home.frozen-pipes",
+  "area": "home",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:frozen pipes?|pipes? (?:have |has )?frozen|pipe froze|no water.{0,20}(?:cold|frost|freezing))\\b",
+   ".*"
+  ],
+  "points": [
+   "Turn off the water at the stopcock before thawing, in case the pipe has split.",
+   "Thaw gently with a hairdryer, hot water bottle or warm cloths, starting from the tap end; never use a naked flame.",
+   "Open the tap so water can flow once thawed, and check for leaks.",
+   "Prevent it: lag exposed pipes, keep the heating on low in cold snaps, and know where your stopcock is."
+  ],
+  "yes": [
+   "I think our pipes have frozen.",
+   "We have no water because of the frost."
+  ],
+  "no": []
+ },
+ {
+  "id": "cleaning.routine",
+  "area": "cleaning",
+  "goal": [
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:cleaning (?:routine|schedule)|keep on top of (?:the )?(?:cleaning|housework)|house is (?:always )?(?:a mess|messy|dirty)|housework)\\b",
+   ".*"
+  ],
+  "points": [
+   "Do a little every day: 15 to 20 minutes, plus a quick tidy before bed.",
+   "Split bigger jobs across the week (bathroom one day, floors another) rather than one exhausting day.",
+   "Clean as you go in the kitchen, and keep supplies in each room where you use them.",
+   "Share the jobs: a simple rota so everyone in the house has their part."
+  ],
+  "yes": [
+   "How do I keep on top of the cleaning?",
+   "Our house is always a mess."
+  ],
+  "no": []
+ },
+ {
+  "id": "cleaning.mattress",
+  "area": "cleaning",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:mattress|mattresses|pillows?|duvet|sofa cushions?)\\b",
+   "\\b(?:clean\\w*|stain\\w*|smell\\w*|wash\\w*|freshen|dust mites?|pee|urine|sweat)\\b"
+  ],
+  "avoid": [
+   "\\b(?:buy|which mattress|firm or soft|new mattress)\\b"
+  ],
+  "points": [
+   "Vacuum it with the upholstery tool, then sprinkle bicarbonate of soda, leave a few hours and vacuum again.",
+   "Spot-clean stains with cold water and a little washing-up liquid, blotting rather than soaking; use an enzyme cleaner for urine.",
+   "Let it dry fully with windows open before making the bed.",
+   "Use a washable mattress protector, and wash pillows and duvets according to their labels."
+  ],
+  "yes": [
+   "How do I clean a mattress?",
+   "There's a stain on our mattress."
+  ],
+  "no": []
+ },
+ {
+  "id": "food.cooking-for-one",
+  "area": "food",
+  "goal": [
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:cooking for one|cook for one|just for me|for just me|just me|live alone|single portions?|waste (?:lots of|so much) food|food waste|throw(?:ing)? food away)\\b",
+   ".*"
+  ],
+  "points": [
+   "Cook a few portions and freeze them in single servings; soups, stews and sauces freeze well.",
+   "Buy loose fruit and veg in the amounts you need, and use frozen vegetables for flexibility.",
+   "Plan two or three meals that share ingredients (a bag of spinach in pasta, an omelette and a curry).",
+   "Keep a 'use first' shelf in the fridge, and check it before shopping."
+  ],
+  "yes": [
+   "I'm cooking for one and waste lots of food.",
+   "How do I cook for just me?"
+  ],
+  "no": []
+ },
+ {
+  "id": "food.give-up-sugar",
+  "area": "food",
+  "goal": [
+   "plan",
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:sugar|sweets|sweet tooth|chocolate|cakes|biscuits)\\b",
+   "\\b(?:give up|giving up|cut (?:out|down)|quit|less|reduce|craving\\w*|addicted|too much|sweet tooth)\\b"
+  ],
+  "avoid": [
+   "\\b(?:blood sugar|diabet\\w*|recipe)\\b"
+  ],
+  "points": [
+   "Cut down gradually rather than all at once: start with sugary drinks, then snacks, then sugar in tea or coffee.",
+   "Eat regular meals with protein and fibre; cravings are much stronger when you're hungry or tired.",
+   "Swap rather than ban: fruit, nuts, yoghurt or a small piece of dark chocolate.",
+   "Check labels; many 'healthy' cereals, yoghurts and sauces are high in sugar. Cravings usually ease within a couple of weeks."
+  ],
+  "yes": [
+   "I want to give up sugar.",
+   "I have a terrible sweet tooth."
+  ],
+  "no": []
+ },
+ {
+  "id": "money.guarantor",
+  "area": "money",
+  "goal": [
+   "decide",
+   "learn"
+  ],
+  "needs": [
+   "\\bguarantor\\b",
+   ".*"
+  ],
+  "points": [
+   "A guarantor legally promises to pay the rent (and often damage costs) if the tenant doesn't, for the whole tenancy and sometimes renewals.",
+   "Read the guarantor agreement: is it limited to one tenant's share, or the whole household's rent? For how long?",
+   "Only agree if you could afford to pay it yourself; it can affect your relationship and your credit if things go wrong.",
+   "Alternatives include a guarantor service, paying rent in advance, or a rent guarantee scheme."
+  ],
+  "yes": [
+   "My friend asked me to be a guarantor for her flat.",
+   "What does being a guarantor involve?"
+  ],
+  "no": []
+ },
+ {
+  "id": "money.overcharged",
+  "area": "money",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:overcharged|charged (?:me )?twice|double charged|wrong amount|charged too much|extra charge|service charge)\\b",
+   ".*"
+  ],
+  "points": [
+   "Contact the business promptly with your receipt or bank statement and ask them to refund the difference.",
+   "Keep it polite and factual; most genuine mistakes are fixed quickly.",
+   "If they won't help, card payments can often be disputed through your bank (a chargeback).",
+   "Check your statement for any other duplicate payments while you're at it."
+  ],
+  "yes": [
+   "I was overcharged at a restaurant.",
+   "The shop charged me twice."
+  ],
+  "no": []
+ },
+ {
+  "id": "work.redundancy",
+  "area": "work",
+  "goal": [
+   "decide",
+   "plan",
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:redundan\\w*|being let go|laid off|layoffs?|job cuts)\\b",
+   ".*"
+  ],
+  "points": [
+   "Ask for the full offer in writing: the lump sum, notice pay, holiday pay, pension and any tax-free part.",
+   "Weigh it against your plans: how long it would take to find similar work, your savings, and how close you are to retirement.",
+   "Check how it affects your pension (early access, reductions) and benefits; a free pension guidance service can help.",
+   "Get independent advice before signing a settlement agreement; employers often pay for it."
+  ],
+  "yes": [
+   "I've been offered voluntary redundancy.",
+   "I've been made redundant."
+  ],
+  "no": []
+ },
+ {
+  "id": "work.job-hunting",
+  "area": "work",
+  "goal": [
+   "fix",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:job hunt\\w*|looking for (?:a )?(?:job|work)|(?:can't |cannot |to |i )?(?:find|get|land) (?:a |another |a new |any )?(?:job|work)(?! (?:permit|visa|experience))|applied (?:for|to) \\d+ jobs|no (?:replies|interviews|callbacks)|unemployed|out of work|job fair|careers fair|graduated)\\b",
+   ".*"
+  ],
+  "points": [
+   "Apply to fewer jobs with tailored applications rather than many generic ones; match the advert's key words.",
+   "Use your network: tell people you're looking, and reach out to companies you like directly.",
+   "At job fairs, research the employers first, prepare a 30-second introduction, and follow up by email afterwards.",
+   "Treat it like a routine with set hours, and keep active; volunteering or a course fills gaps on your CV."
+  ],
+  "yes": [
+   "I've applied for 50 jobs and got nothing.",
+   "I'm going to a job fair next week."
+  ],
+  "no": []
+ },
+ {
+  "id": "work.flexible-working",
+  "area": "work",
+  "goal": [
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:flexible working|flexible hours|compressed hours|part[- ]time hours|work from home (?:some|two|three) days|change my hours|reduce my hours|job share)\\b",
+   ".*"
+  ],
+  "points": [
+   "In the UK you have a legal right to request flexible working from your first day, and your employer must consider it reasonably.",
+   "Be specific: the pattern you want, from when, and how the work will still get done.",
+   "Lead with the business case and offer a trial period with a review date.",
+   "Put it in writing; if refused, ask for the reasons and whether a different pattern would work."
+  ],
+  "yes": [
+   "I want to ask for flexible working.",
+   "Can I reduce my hours at work?"
+  ],
+  "no": []
+ },
+ {
+  "id": "work.sick-leave",
+  "area": "work",
+  "goal": [
+   "fix",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:off sick|sick leave|sick note|fit note|signed off|sick pay|long[- ]term sick)\\b",
+   ".*"
+  ],
+  "points": [
+   "Tell your employer as early as possible, following their absence policy; keep them updated.",
+   "A doctor's fit note is usually needed after seven days off in the UK.",
+   "Statutory sick pay and your contract's sick pay set what you're paid; check the policy.",
+   "Ask about a phased return or adjustments when you're ready to go back; your employer can't treat you unfairly for being ill."
+  ],
+  "yes": [
+   "I'm off sick and worried about my job.",
+   "How much sick pay will I get?"
+  ],
+  "no": []
+ },
+ {
+  "id": "work.life-balance",
+  "area": "work",
+  "goal": [
+   "fix",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:work[- ]life balance|no time for anything|never have time|always working|work all the time|never see my (?:kids|family|friends)|work too much)\\b",
+   ".*"
+  ],
+  "points": [
+   "Set a clear finish time and protect it; switch off notifications afterwards.",
+   "Look at where the hours go: meetings you could drop, tasks to delegate, and commuting you could use.",
+   "Book things you care about into your diary like appointments.",
+   "If the workload is the problem, raise it with your manager with specifics; constant overwork is a business problem, not just yours."
+  ],
+  "yes": [
+   "I never have time for anything but work.",
+   "My work-life balance is terrible."
+  ],
+  "no": []
+ },
+ {
+  "id": "work.return-to-work",
+  "area": "work",
+  "goal": [
+   "plan",
+   "cope"
+  ],
+  "needs": [
+   "\\b(?:going back to work|return(?:ing)? to work|back at work after)\\b",
+   "\\b(?:maternity|paternity|parental|leave|baby|years off|break|illness|sick)\\b"
+  ],
+  "points": [
+   "Use 'keeping in touch' days if you have them, and talk to your manager before you return about workload and hours.",
+   "Settle childcare early, with a few trial days before your first week.",
+   "Expect the first weeks to feel tiring and emotional; that's normal.",
+   "You may have the right to request flexible working; ask about a phased return."
+  ],
+  "yes": [
+   "I'm going back to work after maternity leave.",
+   "I'm returning to work after a long break."
+  ],
+  "no": []
+ }
+]

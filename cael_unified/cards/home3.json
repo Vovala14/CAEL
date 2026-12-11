@@ -1,0 +1,142 @@
+[
+ {
+  "id": "home.washing-machine",
+  "area": "home",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:washing machine|washer|tumble dryer|dryer|dishwasher)\\b",
+   "\\b(?:smell\\w*|won't (?:drain|spin|start|dry)|not (?:draining|spinning|drying|cleaning)|leak\\w*|noisy|bang\\w*|error|stuck|cloudy|white residue)\\b"
+  ],
+  "points": [
+   "Smells: run an empty hot wash with a machine cleaner or soda crystals, wipe the door seal and leave the door and drawer open after washes.",
+   "Won't drain or spin: clean the filter (usually behind a small panel at the bottom front; have towels ready) and check the hose isn't kinked.",
+   "Dishwasher not cleaning: clean the filter at the bottom, clear the spray arm holes, and use rinse aid and salt in hard water areas.",
+   "Tumble dryer taking ages: clean the lint filter every load and empty or clean the condenser; call a repairer for burning smells or error codes you can't clear."
+  ],
+  "yes": [
+   "My washing machine smells.",
+   "The dishwasher won't drain."
+  ],
+  "no": []
+ },
+ {
+  "id": "home.smell",
+  "area": "home",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:house|home|flat|room|kitchen|bathroom|carpet|sofa)\\b",
+   "\\b(?:smell\\w*|stink\\w*|musty|damp smell|odou?r|whiff)\\b"
+  ],
+  "avoid": [
+   "\\b(?:fridge|freezer|washing machine|dishwasher|gas)\\b"
+  ],
+  "points": [
+   "Find the source: bins, drains, damp corners, pet areas, soft furnishings and the fridge are the usual culprits.",
+   "Ventilate daily, and clean drains with bicarbonate of soda followed by vinegar and hot water.",
+   "Sprinkle bicarbonate of soda on carpets and sofas, leave it for a few hours and vacuum; enzyme cleaners remove pet and urine smells.",
+   "A musty smell usually means damp; fix the moisture, not just the smell. If you smell gas, leave and call the gas emergency number."
+  ],
+  "yes": [
+   "Our house smells musty.",
+   "The carpet smells of dog."
+  ],
+  "no": []
+ },
+ {
+  "id": "home.gas-smoke-safety",
+  "area": "home",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:smell (?:of )?gas|gas leak|carbon monoxide|co alarm|gas alarm|smoke alarm|fire alarm|beeping alarm|alarm (?:keeps )?beeping|chirp\\w*)\\b",
+   ".*"
+  ],
+  "points": [
+   "If you smell gas: don't use switches or flames, open windows, turn off the gas at the meter if you can, leave, and call the gas emergency number.",
+   "If a carbon monoxide alarm goes off: open windows, turn off appliances, get everyone outside, and call the gas emergency line; get medical help for headaches, dizziness or sickness.",
+   "If a smoke or fire alarm goes off and you can see or smell smoke from a fire, get everyone out, close doors behind you and call the fire service; if it's only cooking smoke, open windows, waft the air near the alarm and never take the battery out.",
+   "A single chirp every minute usually means the alarm battery is low; replace it (or the alarm, if it's over ten years old).",
+   "Test smoke alarms monthly, and have a CO alarm in rooms with a boiler, fire or stove."
+  ],
+  "yes": [
+   "I can smell gas in the kitchen.",
+   "My smoke alarm keeps beeping.",
+   "The smoke alarm went off while I was cooking."
+  ],
+  "no": [],
+  "urgent": true,
+  "branches": [
+   {
+    "when": "\\b(?:smell (?:of )?gas|gas leak|gas alarm|smells? like gas)\\b",
+    "first": "If you smell gas: don't use switches or flames, open windows, turn off the gas at the meter if you can, leave, and call the gas emergency number."
+   },
+   {
+    "when": "\\b(?:carbon monoxide|co alarm|co detector)\\b",
+    "first": "If a carbon monoxide alarm goes off: open windows, turn off appliances, get everyone outside, and call the gas emergency line; get medical help for headaches, dizziness or sickness."
+   },
+   {
+    "when": "\\b(?:chirp\\w*|beep\\w*|bleep\\w*)\\b",
+    "first": "A single chirp every minute usually means the alarm battery is low; replace it (or the alarm, if it's over ten years old)."
+   },
+   {
+    "when": "\\b(?:went off|goes off|going off|go off|smoke|burn\\w*|toast|cooking|fire)\\b",
+    "first": "If a smoke or fire alarm goes off and you can see or smell smoke from a fire, get everyone out, close doors behind you and call the fire service; if it's only cooking smoke, open windows, waft the air near the alarm and never take the battery out."
+   }
+  ]
+ },
+ {
+  "id": "home.security",
+  "area": "home",
+  "goal": [
+   "plan",
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:burgl\\w*|break-?ins?|broken into|tried to break in(?:to)?|break into|security|secure|safer|locks?|alarm system|doorbell camera|intruders?|stolen from (?:my|our) (?:house|garden|shed))\\b",
+   "\\b(?:house|home|flat|shed|garage|door|garden|area|street|neighbou?r\\w*)\\b"
+  ],
+  "points": [
+   "Lock doors and windows every time, including when you're in the garden, and keep keys away from the letterbox.",
+   "Good locks on doors (British Standard or equivalent), window locks and outside lighting deter most opportunists.",
+   "Make the house look occupied when you're away: timers on lights, a neighbour to clear post.",
+   "After a break-in, call the police for a crime number, don't touch things until they've been, and tell your insurer."
+  ],
+  "yes": [
+   "Our house was broken into last night.",
+   "How can I make our home more secure?"
+  ],
+  "no": [],
+  "avoid": [
+   "\\b(?:password\\w*|software|developer|session|encrypt\\w*|website|app|wifi|router)\\b"
+  ]
+ },
+ {
+  "id": "home.furniture-diy",
+  "area": "home",
+  "goal": [
+   "make",
+   "fix",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:shelf|shelves|curtain pole|picture|mirror|tv bracket|flat-?pack|wardrobe|drill\\w*)\\b",
+   "\\b(?:put up|hang\\w*|mount\\w*|fix\\w* to (?:the )?wall|assembl\\w*|build\\w*|plasterboard|stud|wall plugs?|drill\\w*)\\b"
+  ],
+  "points": [
+   "Check the wall first: solid brick, or hollow plasterboard (sounds hollow when tapped). Use a detector to avoid pipes and cables.",
+   "Plasterboard needs special fixings (spring toggles or metal cavity anchors), or screw into a timber stud for heavy items.",
+   "For brick, use the right size masonry bit and wall plugs; mark holes with a spirit level.",
+   "For flat-pack, lay out every part first, follow the steps in order, and keep screws loose until the frame is square."
+  ],
+  "yes": [
+   "How do I put up shelves on plasterboard?",
+   "I need to hang a heavy mirror."
+  ],
+  "no": []
+ }
+]

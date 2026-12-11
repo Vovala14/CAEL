@@ -300,8 +300,12 @@ def best(text, prev=None, context=''):
     from .applicability import conflict
     s = stems(text)
     low = text.lower()
+    from .goal_frame import subject, related
+    asked = subject(text)
     scored = []
     for i, e in enumerate(E):
+        if asked and not any(stems(e['answer']) & related(w) for w in asked):
+            continue                                   # an entry for apples, matched by "banana" in its need list
         if all(any(covers(w, n) for w in s for n in group) for group in e['need']) and about(text, e) \
                 and not conflict(context + ' ' + text, e['answer']):
             score = len(e['keys'] & s) + 2 * len(e['need'])

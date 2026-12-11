@@ -1,0 +1,153 @@
+[
+ {
+  "id": "pet.cone-recovery",
+  "area": "pet",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "{PET}",
+   "\\b(?:cone|buster collar|e-collar|stitches|spay\\w*|neuter\\w*|castrat\\w*|after (?:her|his|the) (?:surgery|operation|op))\\b"
+  ],
+  "points": [
+   "Keep the cone or a recovery suit on until the vet says; licking or chewing stitches is the main cause of infections.",
+   "If the cone stresses them, ask the vet about a soft cone, an inflatable collar or a body suit.",
+   "Keep them calm and restricted (no jumping, short lead walks) for the recovery period the vet gives, usually 10 to 14 days.",
+   "Call the vet for swelling, redness, discharge, opened stitches, or if they're very lethargic or not eating."
+  ],
+  "yes": [
+   "My cat keeps taking her cone off after being spayed.",
+   "Our dog had stitches and keeps licking them."
+  ],
+  "no": []
+ },
+ {
+  "id": "pet.grooming",
+  "area": "pet",
+  "goal": [
+   "fix",
+   "plan"
+  ],
+  "needs": [
+   "{PET}",
+   "\\b(?:bath\\w*|wash\\w*|shampoo|groom\\w*|brush\\w*|matted|mats|clumps|nails|claws|smells?|stinks?|shedding|moult\\w*)\\b"
+  ],
+  "avoid": [
+   "\\b(?:pee\\w*|wee\\w*|poo\\w*|litter|carpet|fleas?|worms?|ticks?)\\b"
+  ],
+  "points": [
+   "Use a pet shampoo; human shampoo is the wrong pH and can dry their skin.",
+   "Brush regularly, especially long-haired pets; small mats can be teased out, big ones are safer clipped by a groomer or vet.",
+   "Trim nails little by little, avoiding the pink quick; a groomer or vet nurse can show you.",
+   "A sudden bad smell, greasy coat or hair loss can be a skin or ear problem worth a vet check."
+  ],
+  "yes": [
+   "Can I use human shampoo on my dog?",
+   "My cat has fur clumps on her back."
+  ],
+  "no": []
+ },
+ {
+  "id": "pet.diet-treats",
+  "area": "pet",
+  "goal": [
+   "fix",
+   "learn"
+  ],
+  "needs": [
+   "{PET}",
+   "\\b(?:feed\\w*|food|tuna|milk|human food|treats?|table scraps|raw diet|how much to feed|overweight|fat|diet|eat (?:cat|dog) food|coffee|wet food|dry food)\\b"
+  ],
+  "avoid": [
+   "\\b(?:not eating|won't eat|stopped eating|off (?:his|her) food|chocolate|grapes?|raisins?|onions?|lil(?:y|ies)|xylitol|corn cobs?)\\b"
+  ],
+  "points": [
+   "A complete commercial food for their life stage is the simplest way to a balanced diet; follow the pack guide and adjust to body shape.",
+   "Treats should be no more than about 10 percent of daily calories; many pets are overweight.",
+   "Tuna or human food now and then is OK in small amounts, but not as a main diet; many cats are lactose intolerant, so skip milk.",
+   "Coffee, chocolate, grapes, onions and xylitol are toxic; ask your vet before switching to raw or home-made diets."
+  ],
+  "yes": [
+   "Is it okay to feed my cat tuna?",
+   "My dog is getting fat."
+  ],
+  "no": []
+ },
+ {
+  "id": "pet.cat-behaviour-meaning",
+  "area": "pet",
+  "goal": [
+   "learn"
+  ],
+  "needs": [
+   "\\b(?:cat|kitten)\\b",
+   "\\b(?:purr\\w*|knead\\w*|pat(?:s|ting)? my face|head ?butt\\w*|slow blink\\w*|brings? me|tail (?:up|twitch\\w*|swish\\w*)|why does my cat|meows? at me|chirp\\w*|stares? at me)\\b"
+  ],
+  "avoid": [
+   "\\b(?:scratch\\w*|bit\\w*|bites|attack\\w*|pee\\w*|litter)\\b"
+  ],
+  "points": [
+   "Purring, kneading, head-butting and slow blinks are usually signs of contentment and trust; slow-blink back to say hello.",
+   "Patting your face or meowing at you is often a request: food, attention, or 'get up'.",
+   "Bringing you toys or prey is natural hunting behaviour; praise them calmly rather than scolding.",
+   "A change from their normal behaviour (hiding, constant purring while unwell, yowling) can mean pain, so check with a vet."
+  ],
+  "yes": [
+   "Why does my cat keep patting my face?",
+   "Why does my cat bring me her toys?"
+  ],
+  "no": []
+ },
+ {
+  "id": "pet.fearful-dog",
+  "area": "pet",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:dog|puppy|rescue)\\b",
+   "\\b(?:scared|fearful|frightened|nervous|shy|trembl\\w*|hides|trust|cowers|anxious|fireworks|thunder\\w*)\\b"
+  ],
+  "avoid": [
+   "\\b(?:alone|leave (?:him|her)|separation)\\b"
+  ],
+  "points": [
+   "Let them come to you: sit quietly, avoid looming over them, and toss treats rather than reaching.",
+   "Keep routines predictable and give a safe den they can retreat to.",
+   "For fireworks or storms, close curtains, play background noise, and stay calm; ask your vet about calming aids in advance.",
+   "Rebuilding trust takes weeks of small positive moments; a qualified behaviourist helps with severe fear."
+  ],
+  "yes": [
+   "Our rescue dog is very fearful.",
+   "How can I regain my dog's trust after I accidentally hurt him?"
+  ],
+  "no": []
+ },
+ {
+  "id": "pet.reptile-small",
+  "area": "pet",
+  "goal": [
+   "plan",
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:bearded dragon|gecko|leopard gecko|snake|tortoise|turtle|lizard|hamster|gerbil|rat|mice|budgie|parrot|pet chickens|backyard chickens|hens)\\b",
+   "\\b(?:pet|getting|get a|look after|care|cage|tank|vivarium|enclosure|feed\\w*|heat\\w*|uvb|bought|adopt\\w*|our|my)\\b"
+  ],
+  "avoid": [
+   "\\b(?:in the (?:house|kitchen|loft)|got rats|got mice|pest)\\b",
+   "\\b(?:in the (?:house|kitchen|loft|garden|walls?)|got rats|got mice|droppings|pest\\w*|bit me|snake bite)\\b"
+  ],
+  "points": [
+   "Research the species' specific needs before buying: enclosure size, temperature, lighting (UVB for many reptiles), diet and lifespan.",
+   "Most health problems in reptiles come from wrong heat or UVB; use thermostats and replace UVB bulbs as recommended.",
+   "Small mammals do best with space, enrichment and, for social species, a companion of the same kind.",
+   "Find a vet who treats exotic pets before you need one."
+  ],
+  "yes": [
+   "We're getting a bearded dragon.",
+   "How do I look after a hamster?"
+  ],
+  "no": []
+ }
+]

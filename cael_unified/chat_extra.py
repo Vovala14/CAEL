@@ -388,7 +388,8 @@ def reply(text, messages=(), seed=0):
     if BORED.search(text):
         return out(rng.choice(BORED_IDEAS), 'bored')
     m = OTHERS_NEWS.search(text)
-    if m:
+    # never on a problem ("My printer won't connect", "my teenager won't do homework") or on a question
+    if m and not re.search(r"(?i)\b(?:won'?t|wont|doesn'?t|can'?t|cannot|isn'?t|not|never|broken|stopped|failed|refuses|sick|ill|lost|died)\b|\?", text):
         return out(f"That's wonderful news for your {re.sub(r' (?:just|recently|finally|has|have)$', '', m[1].lower())}! Please pass on my congratulations. Are you excited too?", 'good-news')
     answer = context_reply(text, list(messages), seed) if messages else None
     if answer:
@@ -420,7 +421,8 @@ def reply(text, messages=(), seed=0):
                    'criss-crossing the city, keep one flexible day, and book the must-do things early.\n\n'
                    f'Tell me your dates and interests, and I can also look up {place} on Wikipedia for you.', 'trip')
     m = GOOD_NEWS.search(text)
-    if m and not re.search(r"(?i)\b(?:not|didn't|didnt|never|failed)\b", text):
+    if m and not re.search(r"(?i)\b(?:not|didn't|didnt|never|won't|wont|doesn't|doesnt|can't|cant|refuses|refused|failed|scammed|scam|conned|robbed|mugged|hacked|fired|sacked|laid off|dumped|ripped off|"
+                           r"defrauded|cheated|burgled|evicted|rejected|injured|ill|sick|arrested|fined|ticket|sued)\b", text):
         what = re.sub(r'[.!]+$', '', m[0].split(' i ', 1)[-1] if ' i ' in m[0].lower() else m[0]).strip()
         return out(rng.choice(['Congratulations! That is wonderful news.', 'That is fantastic, congratulations!', 'Well done, you must be so pleased!'])
                    + ' How are you going to celebrate?', 'good-news')

@@ -1,0 +1,1222 @@
+[
+ {
+  "id": "health.tinnitus-noise",
+  "area": "health",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:ears? (?:has been |have been |are |is |keep )?(?:ringing|buzzing|muffled)|ringing in (?:my|his|her) ears?|tinnitus)\\b",
+   ".*"
+  ],
+  "points": [
+   "Ringing after a loud concert or club is common and usually fades within a day or two; give your ears a rest from loud noise.",
+   "Use earplugs at gigs, clubs and with loud tools, and keep headphones below about 60% volume.",
+   "Background sound (a fan, quiet music) helps at night while it settles.",
+   "See a GP if it lasts more than a week, is in one ear only, comes with hearing loss or dizziness, or you hear your heartbeat; get same-day help for sudden hearing loss."
+  ],
+  "yes": [
+   "My ear has been ringing since the concert.",
+   "My ears are buzzing after the gig."
+  ],
+  "no": []
+ },
+ {
+  "id": "health.sweating",
+  "area": "health",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:sweat(?:ing|s)? (?:loads|a lot|too much|so much|excessively|all the time)|excessive sweating|sweaty (?:hands|feet|armpits)|(?:hands|feet|armpits) (?:are |get )?(?:always |really |so )?sweaty|hyperhidrosis)\\b",
+   ".*"
+  ],
+  "points": [
+   "Use an antiperspirant (not just a deodorant) at night on dry skin; stronger aluminium chloride ones are sold at pharmacies.",
+   "Wear loose, breathable fabrics like cotton and moisture-wicking sports kit, and carry a spare top if needed.",
+   "Cut down on caffeine, alcohol and spicy food, which can trigger sweating.",
+   "See a GP if it disrupts daily life, starts suddenly, happens at night, or comes with weight loss, fever or a racing heart; treatments are available and other causes (thyroid, menopause, medicines) can be checked."
+  ],
+  "yes": [
+   "I sweat loads even when it's not hot.",
+   "My hands are always sweaty."
+  ],
+  "no": [],
+  "avoid": [
+   "\\b(?:menopaus\\w*|night sweats|hot flush\\w*)\\b"
+  ]
+ },
+ {
+  "id": "health.bloating",
+  "area": "health",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:bloat\\w*|trapped wind|wind(?:y)? after|gassy|swollen (?:stomach|tummy|belly))\\b",
+   ".*"
+  ],
+  "avoid": [
+   "{PET}"
+  ],
+  "points": [
+   "Eat smaller meals slowly, and cut down on fizzy drinks, chewing gum and very fatty food.",
+   "Common triggers are beans, onions, cabbage, wheat, dairy and sweeteners; a food diary for two weeks helps spot yours.",
+   "Regular exercise, enough water and fibre help, and peppermint tea or capsules ease wind for many people.",
+   "See a GP if bloating lasts three weeks or more, comes and goes most days, or comes with weight loss, blood in your poo, a change in bowel habits or feeling full quickly."
+  ],
+  "yes": [
+   "My stomach is bloated after every meal.",
+   "I get really bloated in the evenings."
+  ],
+  "no": []
+ },
+ {
+  "id": "health.vitamins",
+  "area": "health",
+  "goal": [
+   "learn",
+   "decide"
+  ],
+  "needs": [
+   "\\b(?:vitamin \\w+|vitamins|supplements?|multivitamins?|iron tablets|omega[- ]?3|cod liver oil)\\b",
+   "\\b(?:should|take|taking|need|worth|do i|enough|how much)\\b"
+  ],
+  "avoid": [
+   "{PET}",
+   "\\b(?:protein|creatine|whey|gym|muscle)\\b"
+  ],
+  "points": [
+   "Most people get enough vitamins from a varied diet; supplements don't replace one.",
+   "In the UK, adults are advised to consider 10 micrograms of vitamin D a day in autumn and winter, all year if you're rarely outdoors or have darker skin.",
+   "Folic acid is advised before and in early pregnancy; vegans usually need B12.",
+   "More isn't better: high doses of some vitamins (A, D, iron) can be harmful, so stick to the label.",
+   "Ask a pharmacist or GP before taking supplements alongside regular medicines, or if you think you're deficient (they can test)."
+  ],
+  "yes": [
+   "Should I be taking vitamin D?",
+   "Are multivitamins worth taking?"
+  ],
+  "no": []
+ },
+ {
+  "id": "health.gp-appointment",
+  "area": "health",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:gp|doctor'?s?|surgery)\\b",
+   "\\b(?:appointment|can't get (?:in|through|seen)|get seen|waiting list|8am|phone lines?)\\b"
+  ],
+  "points": [
+   "Use your surgery's online form or the NHS App, which often avoids the 8am phone queue.",
+   "Ask whether another clinician can help: pharmacists, nurses, physios and mental health workers at the practice see many problems.",
+   "Pharmacies can treat several common conditions directly (sore throat, earache, UTIs in women, sinusitis, shingles, impetigo, insect bites).",
+   "Call 111 or use 111 online when it can't wait for an appointment; 999 or A&E for emergencies.",
+   "If access is a constant problem, complain to the practice manager or consider registering with another practice."
+  ],
+  "yes": [
+   "I can never get a GP appointment.",
+   "I can't get through to my doctor's surgery."
+  ],
+  "no": []
+ },
+ {
+  "id": "mind.rumination",
+  "area": "health",
+  "goal": [
+   "cope"
+  ],
+  "needs": [
+   "\\b(?:replay\\w*|keep thinking about|can't stop thinking about|go over and over|dwell\\w* on|cringe at|regret\\w*)\\b",
+   "\\b(?:mistake|said|did|years ago|happened|conversation|decision|past|regret\\w*|embarrass\\w*)\\b"
+  ],
+  "avoid": [
+   "\\b(?:died|passed away|death|funeral|ex|break ?up)\\b"
+  ],
+  "points": [
+   "Everyone replays mistakes; the brain is trying to learn from them. Ask what the lesson is, write it down, then let the rest go.",
+   "Talk to yourself as you'd talk to a friend who'd done the same thing.",
+   "If it involved someone else, a short apology or putting it right can end the loop.",
+   "When the replay starts, switch to something absorbing (a walk, a task, a puzzle) rather than arguing with the thought.",
+   "If replaying thoughts take up hours or come with low mood or anxiety, talk to your GP; talking therapy helps and in the UK you can self-refer."
+  ],
+  "yes": [
+   "I keep replaying a mistake I made years ago.",
+   "I can't stop thinking about something embarrassing I said."
+  ],
+  "no": []
+ },
+ {
+  "id": "mind.boredom",
+  "area": "health",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:bored (?:all the time|of everything|with life|every day|stiff)|so bored|always bored|life feels boring|nothing to do)\\b",
+   ".*"
+  ],
+  "avoid": [
+   "{CHILD}",
+   "\\b(?:at work|job|in work|summer holidays|half-term)\\b"
+  ],
+  "points": [
+   "Boredom is often a sign you need something new or more challenging: try one new thing a week (a class, a walk somewhere unfamiliar, a recipe).",
+   "Plan one thing to look forward to each week and say yes to invitations.",
+   "Less scrolling helps: endless screen time makes everything else feel flat.",
+   "Pick up something that builds over time: a skill, a sport, volunteering or a creative project.",
+   "If nothing feels interesting any more, that can be low mood rather than boredom: talk to your GP."
+  ],
+  "yes": [
+   "I'm bored all the time.",
+   "My life feels boring."
+  ],
+  "no": []
+ },
+ {
+  "id": "child.bottle-refusal",
+  "area": "child",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:baby|newborn|son|daughter|he|she)\\b",
+   "\\b(?:won't take (?:a|the) bottle|refus\\w* (?:a|the) bottle|bottle refusal|won't drink from (?:a|the) bottle)\\b"
+  ],
+  "points": [
+   "Try when baby is calm and only slightly hungry, not starving or upset.",
+   "Someone other than the breastfeeding parent often has more luck, ideally with that parent out of the room.",
+   "Try different teats (slow flow, different shapes) and milk at body temperature; warm the teat too.",
+   "Hold baby more upright and let them draw the teat in themselves rather than pushing it in.",
+   "Ask your health visitor if baby isn't getting enough feeds or wet nappies, or you're worried about weight."
+  ],
+  "yes": [
+   "My baby won't take a bottle.",
+   "My son refuses the bottle."
+  ],
+  "no": []
+ },
+ {
+  "id": "child.speech-delay",
+  "area": "child",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "{CHILD}|\\b(?:he|she)\\b",
+   "\\b(?:isn't talking|not talking yet|doesn't talk|hasn't started talking|only says a few words|speech (?:delay|therapy)|late talker|not speaking yet|stammer\\w*|stutter\\w*)\\b"
+  ],
+  "points": [
+   "Children vary a lot: by two most say around 50 words and start putting two together, but late talkers often catch up.",
+   "Talk through your day, name things, read together and sing; follow what they're interested in and pause to give them time to reply.",
+   "Cut background TV and use fewer questions and more commenting ('You've got the red car').",
+   "Ask your health visitor or GP for a hearing check and a referral to speech and language therapy (many areas let parents self-refer) if you're worried; earlier help works best.",
+   "See someone sooner if they lose words they had, don't respond to their name or sounds, or don't point or babble."
+  ],
+  "yes": [
+   "My two-year-old isn't talking yet.",
+   "My son only says a few words."
+  ],
+  "no": []
+ },
+ {
+  "id": "child.head-lice",
+  "area": "child",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:head lice|nits|lice)\\b",
+   ".*"
+  ],
+  "points": [
+   "Wet-comb conditioned hair with a fine-toothed nit comb from root to tip, section by section, on days 1, 5, 9 and 13.",
+   "Or use a lotion or spray from the pharmacy and follow the instructions exactly; repeat after a week.",
+   "Check everyone in the house and only treat those with live lice.",
+   "There's no need to wash all bedding or keep children off school; tying long hair back helps stop them coming back.",
+   "If treatments keep failing, ask a pharmacist about a different type of product."
+  ],
+  "yes": [
+   "My daughter has head lice again.",
+   "How do I get rid of nits?"
+  ],
+  "no": []
+ },
+ {
+  "id": "child.anxious-child",
+  "area": "child",
+  "goal": [
+   "fix",
+   "cope"
+  ],
+  "needs": [
+   "{CHILD}",
+   "\\b(?:worr(?:ies|ied|y) (?:about everything|a lot|all the time)|anxious|anxiety|worrier|scared of everything|nervous about everything)\\b"
+  ],
+  "avoid": [
+   "\\b(?:school|sleep\\w*|dark|bedtime|exams?)\\b"
+  ],
+  "points": [
+   "Listen and name the feeling without dismissing it ('You're worried about that, it makes sense') rather than 'don't be silly'.",
+   "Help them face worries in small steps instead of avoiding them; avoidance makes fear grow.",
+   "A daily 'worry time' or worry box helps keep worries to one part of the day.",
+   "Teach a calming skill when they're calm: slow breaths, counting things they can see.",
+   "Talk to school and the GP if worry stops them doing normal things; books like 'What to Do When You Worry Too Much' help."
+  ],
+  "yes": [
+   "My son worries about everything.",
+   "My daughter is an anxious child."
+  ],
+  "no": []
+ },
+ {
+  "id": "child.friendship-trouble",
+  "area": "child",
+  "goal": [
+   "fix",
+   "cope"
+  ],
+  "needs": [
+   "{CHILD}",
+   "\\b(?:(?:best )?friends? (?:has |have )?(?:dropped|ditched|left out|ignor\\w*|stopped playing with|fell out with)|fell out with (?:her|his) (?:best )?friend|no one to play with|friendship (?:problems|trouble|group))\\b"
+  ],
+  "points": [
+   "Listen first; let them tell you the whole story without jumping in to fix it.",
+   "Friendships at this age shift a lot; reassure them that it hurts now but often changes.",
+   "Help them widen their circle: clubs, sports, and inviting a different child round.",
+   "Role-play what they could say or do at break time.",
+   "If it turns into exclusion, unkind messages or bullying, talk to their teacher."
+  ],
+  "yes": [
+   "My daughter's best friend has dropped her.",
+   "My son fell out with his best friend."
+  ],
+  "no": []
+ },
+ {
+  "id": "child.teen-rude",
+  "area": "child",
+  "goal": [
+   "fix",
+   "cope"
+  ],
+  "needs": [
+   "\\b(?:teen\\w*|son|daughter|1[3-9]-year-old)\\b",
+   "\\b(?:swore at|swears at|slam\\w* (?:the )?door|rude to (?:me|us)|disrespectful|answers back|backchat|shouts at (?:me|us)|talks to (?:me|us) like)\\b"
+  ],
+  "points": [
+   "Don't argue in the heat of the moment; say calmly that you'll talk when you've both cooled down.",
+   "Later, talk about what was going on for them, then be clear that swearing at you isn't OK.",
+   "Agree a few house rules and consequences together, and stick to them consistently.",
+   "Keep some easy time together (lifts, food, a show) so the relationship isn't only about conflict.",
+   "If anger is frequent, intense or new, or they seem very low, talk to school or the GP."
+  ],
+  "yes": [
+   "My teenager slammed the door and swore at me.",
+   "My daughter is so rude to me."
+  ],
+  "no": []
+ },
+ {
+  "id": "child.disruptive-school",
+  "area": "child",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "{CHILD}|\\b(?:he|she)\\b",
+   "\\b(?:disruptive|misbehav\\w*|in trouble at school|detentions?|excluded|behaviour at school|messing about in class|teacher (?:says|said|called|keeps))\\b"
+  ],
+  "points": [
+   "Meet the teacher and ask for specifics: when it happens, which lessons, and what helps.",
+   "Ask your child calmly what's going on for them: boredom, struggling with work, friends or something at home.",
+   "Agree one or two clear goals with school and a simple way to share progress (a home-school book).",
+   "Praise good days at home and keep consequences consistent between home and school.",
+   "If it keeps happening, ask about the school's SENCO and an assessment for things like ADHD, dyslexia or anxiety."
+  ],
+  "yes": [
+   "My son's teacher says he's disruptive in class.",
+   "My daughter keeps getting detentions."
+  ],
+  "no": []
+ },
+ {
+  "id": "child.birthday-party",
+  "area": "child",
+  "goal": [
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:birthday party|party for (?:my|our) (?:son|daughter|kids?)|(?:\\d+|first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth)(?:st|nd|rd|th)? birthday)\\b",
+   "{CHILD}|\\b(?:party|kids|children)\\b"
+  ],
+  "avoid": [
+   "\\b(?:30th|40th|50th|60th|70th|80th|wife|husband|partner|mum|dad|gift|present|buy)\\b"
+  ],
+  "points": [
+   "A rough guide is to invite the child's age plus one, or the whole class if they're small and it's easier.",
+   "Keep it to about two hours with a simple plan: arrival game, main activity, food, cake, goodbye.",
+   "Cheap options at home or a hall: party games, a craft, a treasure hunt; or book soft play, a bouncy castle or a sports party.",
+   "Check allergies when you send invites, and keep party bags simple.",
+   "Ask your child what they'd love most; one special thing matters more than a big budget."
+  ],
+  "yes": [
+   "What should we do for our son's 6th birthday party?",
+   "Ideas for my daughter's birthday party?"
+  ],
+  "no": []
+ },
+ {
+  "id": "pet.vet-costs",
+  "area": "pet",
+  "goal": [
+   "fix",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:vet|vets|vet's|veterinary)\\b",
+   "\\b(?:bills?|costs?|expensive|afford|huge|price|payment plan|fees?|treatment cost)\\b"
+  ],
+  "points": [
+   "Ask the vet for a written estimate and whether there are cheaper treatment options or a payment plan.",
+   "Check your pet insurance policy and claim as early as possible.",
+   "Charities like the PDSA, Blue Cross and RSPCA offer reduced-cost care if you're on certain benefits.",
+   "Vet schools and some charities run lower-cost clinics; prescriptions can be cheaper from online pharmacies with a written script.",
+   "For future bills, insurance or a monthly savings pot for pet costs avoids a shock."
+  ],
+  "yes": [
+   "The vet bill is going to be huge.",
+   "I can't afford my dog's vet costs."
+  ],
+  "no": []
+ },
+ {
+  "id": "pet.new-baby",
+  "area": "pet",
+  "goal": [
+   "plan"
+  ],
+  "needs": [
+   "{PET}",
+   "\\b(?:new baby|baby (?:is )?(?:due|coming|arriv\\w*)|expecting a baby|having a baby|pregnant)\\b"
+  ],
+  "points": [
+   "Start changes months ahead: new rules, rooms that are off-limits and routines, so the pet doesn't link them to the baby.",
+   "Get them used to baby sounds, smells (a blanket from hospital) and equipment like the pram before the birth.",
+   "Brush up on training: sit, stay, settle on a bed, and walking calmly next to a pram.",
+   "Never leave a baby or young child alone with any dog or cat, however gentle.",
+   "Keep giving your pet attention when the baby is around, so good things happen when the baby is there."
+  ],
+  "yes": [
+   "How do I prepare my dog for our new baby?",
+   "We're having a baby, will our cat be OK?"
+  ],
+  "no": []
+ },
+ {
+  "id": "home.spiders",
+  "area": "home",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:spiders?|daddy long ?legs|crane flies|woodlice|earwigs|centipedes)\\b",
+   "\\b(?:house|home|flat|bedroom|full of|everywhere|keep|getting in|lots of|in the)\\b"
+  ],
+  "points": [
+   "Most house spiders are harmless and come in during autumn looking for mates; they eat other insects.",
+   "Seal gaps around windows, doors, pipes and air bricks (with mesh), and fit brush strips to doors.",
+   "Vacuum webs, corners and under furniture regularly and reduce clutter where they hide.",
+   "Peppermint oil sprays and conkers have little evidence but are harmless to try; a cup and card works for catching them.",
+   "Turn outside lights off at night: light draws the insects spiders follow."
+  ],
+  "yes": [
+   "Our house is full of spiders.",
+   "How do I stop spiders getting in?"
+  ],
+  "no": []
+ },
+ {
+  "id": "home.storage-space",
+  "area": "home",
+  "goal": [
+   "fix",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:storage|no (?:storage|space|room)|tiny flat|small (?:flat|house|bedroom))\\b",
+   "\\b(?:storage|space|room|flat|house|bedroom|ideas|organis\\w*|organiz\\w*)\\b"
+  ],
+  "avoid": [
+   "\\b(?:phone|iphone|laptop|cloud|icloud|google|gb|disk)\\b"
+  ],
+  "points": [
+   "Declutter first: anything unused for a year goes; storage solutions only help once there's less stuff.",
+   "Use height: tall shelves, over-door hooks, wall-mounted rails and the space above wardrobes.",
+   "Use hidden space: under-bed boxes, an ottoman, a bed with drawers, the back of cupboard doors.",
+   "Choose furniture that doubles up: a storage bench, a fold-down table, nesting tables.",
+   "Store out-of-season clothes and bedding in vacuum bags."
+  ],
+  "yes": [
+   "We've got no storage space in our flat.",
+   "How can I get more storage in a small house?"
+  ],
+  "no": []
+ },
+ {
+  "id": "cleaning.sofa",
+  "area": "cleaning",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:sofa|couch|settee|armchair|upholstery)\\b",
+   "\\b(?:grubby|dirty|clean\\w*|grimy|greasy|smell\\w*|marks?|stains?)\\b"
+  ],
+  "points": [
+   "Check the care label first: W means water-based cleaners, S solvent only, X vacuum only.",
+   "Vacuum thoroughly with the upholstery tool, including under the cushions.",
+   "Sprinkle bicarbonate of soda, leave 20 minutes and vacuum off to lift smells.",
+   "For general grime, wipe with a cloth dampened with warm water and a little washing-up liquid, then a clean damp cloth, and let it dry.",
+   "Remove and wash covers if the label allows, or hire a carpet and upholstery cleaner for a deep clean."
+  ],
+  "yes": [
+   "My fabric sofa is looking grubby.",
+   "How do I clean my couch?"
+  ],
+  "no": []
+ },
+ {
+  "id": "cleaning.deodorant-marks",
+  "area": "cleaning",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:deodorant|antiperspirant|sweat stains?|yellow (?:stains|marks) (?:under|on) the (?:arms|armpits))\\b",
+   ".*"
+  ],
+  "points": [
+   "Fresh white marks on dark clothes rub off with a dry pair of tights, a clean sock or a dry sponge.",
+   "For build-up, soak the area in white vinegar and water for 30 minutes, then wash as usual.",
+   "Yellow underarm stains on whites: scrub with a paste of bicarbonate of soda and water, or washing-up liquid, then wash.",
+   "Let deodorant dry before dressing, and turn clothes inside out to wash."
+  ],
+  "yes": [
+   "How do I get deodorant marks off black tops?",
+   "My white shirts have yellow sweat stains."
+  ],
+  "no": []
+ },
+ {
+  "id": "cleaning.toilet-ring",
+  "area": "cleaning",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\btoilet\\b",
+   "\\b(?:ring|stain\\w*|brown|limescale|marks?|grubby|dirty|clean\\w*)\\b"
+  ],
+  "avoid": [
+   "\\b(?:blocked|block\\w*|won't flush|flush\\w*|running|leak\\w*|smell\\w*)\\b"
+  ],
+  "points": [
+   "A brown ring is usually limescale with staining on top: pour a cup of white vinegar or a limescale remover round the bowl and leave it overnight.",
+   "Scrub with a toilet brush; for stubborn rings use a pumice stone made for toilets while the bowl is wet.",
+   "Lower the water level first (turn the stop tap off, flush) so the cleaner sits on the ring.",
+   "Don't mix bleach with vinegar or other cleaners: it can make toxic gas."
+  ],
+  "yes": [
+   "There's a brown ring in the toilet bowl.",
+   "How do I clean limescale in the toilet?"
+  ],
+  "no": []
+ },
+ {
+  "id": "garden.hedge",
+  "area": "garden",
+  "goal": [
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:hedge\\w*|privet|laurel|leylandii|box hedge|beech hedge)\\b",
+   "\\b(?:cut|cutting|trim\\w*|prun\\w*|when|how|overgrown|tidy)\\b"
+  ],
+  "avoid": [
+   "\\b(?:neighbou?r\\w*)\\b"
+  ],
+  "points": [
+   "Most garden hedges are trimmed once or twice a year, in late spring or early summer and again in late summer.",
+   "Avoid cutting between March and August if birds are nesting: it's illegal to damage an active nest in the UK; check first.",
+   "Cut so the hedge is slightly wider at the bottom than the top, so light reaches the base.",
+   "Leave hard cutting back of overgrown hedges to late winter, and do it over two years for most types."
+  ],
+  "yes": [
+   "When should I cut the hedge?",
+   "How do I trim an overgrown hedge?"
+  ],
+  "no": []
+ },
+ {
+  "id": "garden.pond",
+  "area": "garden",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:ponds?|blanket weed|pond weed|duckweed)\\b",
+   "\\b(?:green|algae|blanket weed|murky|cloudy|smell\\w*|clean\\w*|fish|frogs?|leaks?)\\b"
+  ],
+  "points": [
+   "Green water is algae from sunlight and nutrients; it often clears once plants grow.",
+   "Shade a third to half of the surface with lilies and floating plants, and add oxygenating plants.",
+   "Remove blanket weed with a stick, leave it by the edge for a day so creatures can crawl back, then compost it.",
+   "Top up with rainwater rather than tap water, and avoid overfeeding fish or letting fertiliser run in.",
+   "A barley straw pad or a UV filter helps in fish ponds."
+  ],
+  "yes": [
+   "Our pond water is green.",
+   "How do I get rid of blanket weed?"
+  ],
+  "no": []
+ },
+ {
+  "id": "garden.herbs",
+  "area": "garden",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:basil|parsley|coriander|mint|rosemary|thyme|herbs?|chives)\\b",
+   "\\b(?:dying|dies|keeps dying|wilt\\w*|droop\\w*|yellow\\w*|leggy|bolt\\w*|grow\\w*|keep (?:\\w+ )?alive|alive)\\b"
+  ],
+  "points": [
+   "Supermarket pots are crammed with seedlings: split them into three or four pots so each has room.",
+   "Basil loves warmth and light: a sunny windowsill, water at the base in the morning, and let the top inch of soil dry between waterings.",
+   "Pinch out the tops regularly so it grows bushy instead of leggy and flowering.",
+   "Most herbs hate sitting in water: use pots with drainage holes and empty saucers.",
+   "Mint is best in its own pot; rosemary and thyme like it dry and sunny."
+  ],
+  "yes": [
+   "My basil keeps dying.",
+   "How do I keep herbs alive on the windowsill?"
+  ],
+  "no": []
+ },
+ {
+  "id": "food.roast-potatoes",
+  "area": "food",
+  "goal": [
+   "fix",
+   "make"
+  ],
+  "needs": [
+   "\\b(?:roast(?:ed|ie)? potatoes|roasties|chips|wedges)\\b",
+   "\\b(?:crispy|crisp|soggy|never|how|fluffy|perfect)\\b"
+  ],
+  "points": [
+   "Use floury potatoes (Maris Piper, King Edward) cut into even chunks.",
+   "Parboil for about 8 to 10 minutes, drain, leave to steam dry, then shake in the pan to rough up the edges.",
+   "Heat the fat (oil, goose or beef fat) in the tin in a hot oven first, then add the potatoes so they sizzle.",
+   "Don't crowd the tin; roast at 200 to 220C for 45 to 60 minutes, turning once halfway.",
+   "A dusting of semolina or flour after shaking gives extra crunch."
+  ],
+  "yes": [
+   "My roast potatoes are never crispy.",
+   "How do I make crispy roasties?"
+  ],
+  "no": []
+ },
+ {
+  "id": "food.portions",
+  "area": "food",
+  "goal": [
+   "plan",
+   "learn"
+  ],
+  "needs": [
+   "\\b(?:how much|how many)\\b",
+   "\\b(?:per person|per head|for (?:\\d+|two|four|six|eight|ten) people|a portion|portion size)\\b"
+  ],
+  "points": [
+   "Dry pasta: about 75 to 100g per adult for a main, 50g for a starter or a child.",
+   "Rice: about 75g uncooked per adult.",
+   "Meat or fish: 125 to 175g per person; a whole chicken feeds about four.",
+   "Potatoes: around 200 to 250g per person; vegetables about 80g per portion, two or three portions each.",
+   "Cook a little extra for big eaters and use leftovers for lunch."
+  ],
+  "yes": [
+   "How much pasta per person?",
+   "How much rice for four people?"
+  ],
+  "no": [],
+  "avoid": [
+   "\\b\\d+ ?(?:g|kg|grams|ml|litres?)\\b",
+   "\\bbags?\\b",
+   "\\bhow many (?:bags|packs|tins|boxes)\\b"
+  ]
+ },
+ {
+  "id": "food.picky-adult",
+  "area": "food",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:picky|fussy) eater\\b",
+   "\\b(?:adult|i'm|i am|as a grown|myself|me)\\b"
+  ],
+  "avoid": [
+   "{CHILD}"
+  ],
+  "points": [
+   "Many adults are picky; it often comes from texture, strong tastes or a bad experience, and it can change slowly.",
+   "Try new foods in tiny amounts alongside foods you like, and repeat: it can take many tries.",
+   "Change the form: a vegetable you hate boiled may be fine roasted, blended into sauce or in a soup.",
+   "Keep a balanced base from foods you do like and add one new thing a week.",
+   "If fear of food is severe, causes weight loss or anxiety at meals, ask your GP about ARFID, a recognised eating difficulty."
+  ],
+  "yes": [
+   "I'm a really picky eater as an adult.",
+   "I'm a fussy eater and want to try more foods."
+  ],
+  "no": []
+ },
+ {
+  "id": "food.guest-dietary",
+  "area": "food",
+  "goal": [
+   "plan",
+   "make"
+  ],
+  "needs": [
+   "\\b(?:gluten[- ]free|coeliac|celiac|dairy[- ]free|nut allergy|allergic to|vegan|vegetarian|halal|kosher|lactose)\\b",
+   "\\b(?:coming (?:for|round|over)|guests?|dinner party|cook(?:ing)? for|friend|friends|visitors?|family)\\b"
+  ],
+  "points": [
+   "Ask the guest exactly what they avoid and how strict it is (coeliac or allergy means no traces at all).",
+   "Cook one main dish everyone can eat rather than a separate plate: roast meat or fish with potatoes and vegetables is naturally gluten-free.",
+   "Read every label (stock cubes, sauces, gravy, soy sauce often contain gluten or other allergens).",
+   "Avoid cross-contamination: clean surfaces and pans, separate toaster and butter.",
+   "Keep the packaging so the guest can check ingredients if they want to."
+  ],
+  "yes": [
+   "My friend coming for dinner is gluten free.",
+   "I'm cooking for a vegan friend this weekend."
+  ],
+  "no": []
+ },
+ {
+  "id": "money.bank-frozen",
+  "area": "money",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:bank account|account|card)\\b",
+   "\\b(?:frozen|blocked|suspended|closed|restricted|locked)\\b"
+  ],
+  "avoid": [
+   "\\b(?:instagram|facebook|email|apple|google|game|password|netflix)\\b"
+  ],
+  "points": [
+   "Call the bank using the number on the back of your card or its website, not a number from a text or email.",
+   "Accounts are often frozen for fraud checks, unusual payments, or checks on where money came from; ask what they need and send it quickly.",
+   "Ask for access to money for essentials if you're stuck; banks have to treat customers fairly.",
+   "If it isn't sorted within a reasonable time, make a formal complaint, then go to the Financial Ombudsman (free) after 8 weeks.",
+   "Beware of calls telling you to move money to a 'safe account': that's always a scam."
+  ],
+  "yes": [
+   "My bank account has been frozen.",
+   "My card has been blocked."
+  ],
+  "no": []
+ },
+ {
+  "id": "work.probation",
+  "area": "work",
+  "goal": [
+   "fix",
+   "plan"
+  ],
+  "needs": [
+   "\\bprobation\\w*\\b",
+   ".*"
+  ],
+  "avoid": [
+   "\\b(?:officer|police|court|prison|sentence)\\b"
+  ],
+  "points": [
+   "Ask your manager what passing looks like: the targets, behaviours and dates involved.",
+   "Ask for a quick check-in every few weeks so you hear concerns early and can act on them.",
+   "Keep a note of what you've achieved and positive feedback to bring to your review.",
+   "Be reliable on the basics: timekeeping, asking when unsure, meeting deadlines.",
+   "If they extend it, ask for specific goals in writing; if they end it, ask for the reasons and your notice pay."
+  ],
+  "yes": [
+   "I'm worried I won't pass my probation.",
+   "My probation review is next week."
+  ],
+  "no": []
+ },
+ {
+  "id": "work.mistake",
+  "area": "work",
+  "goal": [
+   "fix",
+   "cope"
+  ],
+  "needs": [
+   "\\b(?:made a (?:big |huge |massive |bad )?(?:mistake|error|blunder)|messed up|screwed up|got it wrong)\\b",
+   "\\b(?:at work|work|boss|manager|client|job|colleague|meeting|report|email)\\b"
+  ],
+  "points": [
+   "Tell your manager quickly, before they hear it elsewhere; owning it early builds trust.",
+   "Come with facts and a fix: what happened, the impact, and what you're doing to put it right.",
+   "Apologise once, clearly, without over-explaining or blaming others.",
+   "Afterwards, suggest a change that stops it happening again (a check, a template, a second pair of eyes).",
+   "Everyone makes mistakes at work; how you handle it is what people remember."
+  ],
+  "yes": [
+   "I made a big mistake at work.",
+   "I messed up an order for a client."
+  ],
+  "no": []
+ },
+ {
+  "id": "work.bored-at-work",
+  "area": "work",
+  "goal": [
+   "fix",
+   "decide"
+  ],
+  "needs": [
+   "\\b(?:bored|boring|unchallenged|not challenged|no challenge|nothing to do)\\b",
+   "\\b(?:at work|job|work|role)\\b"
+  ],
+  "points": [
+   "Ask your manager for more responsibility, a new project or training; many managers welcome it.",
+   "Look for small improvements you could make in your role, or help a busy colleague.",
+   "Use quiet time to learn a skill that helps your next move (online courses, certifications).",
+   "Make the rest of life rich: boredom at work bites harder without something to look forward to.",
+   "If it's been months with no change, it may be time to look for a role that stretches you."
+  ],
+  "yes": [
+   "I'm bored at work.",
+   "My job is so boring."
+  ],
+  "no": []
+ },
+ {
+  "id": "work.shifts-changed",
+  "area": "work",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:shifts?|rota|hours|schedule)\\b",
+   "\\b(?:chang\\w*|cancel\\w*|short notice|last minute|cut|reduced|zero[- ]hours?)\\b"
+  ],
+  "points": [
+   "Check your contract: what it says about hours, notice of rota changes and any guaranteed hours.",
+   "Keep a record of rota changes and how much notice you got.",
+   "Raise it with your manager and ask for rotas further in advance; in the UK workers will have rights to request a more predictable working pattern.",
+   "If cancelled shifts at short notice cost you pay, ask whether compensation is due under your contract.",
+   "ACAS (free in the UK) can advise on your rights; a union rep can help if you have one."
+  ],
+  "yes": [
+   "My employer keeps changing my shifts at short notice.",
+   "My hours have been cut without warning."
+  ],
+  "no": []
+ },
+ {
+  "id": "work.pregnant-at-work",
+  "area": "work",
+  "goal": [
+   "plan",
+   "decide"
+  ],
+  "needs": [
+   "\\b(?:pregnan\\w*|maternity|expecting)\\b",
+   "\\b(?:boss|manager|employer|work|job|hr|colleagues?)\\b"
+  ],
+  "points": [
+   "In the UK you must tell your employer by the 15th week before your due date, but many tell after the 12-week scan, or earlier if you need time off or adjustments.",
+   "Once they know, you're entitled to paid time off for antenatal appointments and a risk assessment of your work.",
+   "Put it in writing: your due date and when you'd like maternity leave to start.",
+   "It's unlawful to treat you unfavourably because you're pregnant; keep notes and contact ACAS if it happens.",
+   "Ask HR about maternity pay: statutory and any enhanced company scheme."
+  ],
+  "yes": [
+   "When should I tell my boss I'm pregnant?",
+   "What are my rights at work while pregnant?"
+  ],
+  "no": []
+ },
+ {
+  "id": "work.networking",
+  "area": "work",
+  "goal": [
+   "fix",
+   "cope"
+  ],
+  "needs": [
+   "\\bnetworking\\b",
+   ".*"
+  ],
+  "points": [
+   "Go with a small goal: talk to three people, then you can leave.",
+   "Arrive early, when groups haven't formed and it's quieter.",
+   "Prepare a few easy questions: 'What brings you here?' 'What are you working on at the moment?'",
+   "Listen more than you talk, and follow up with one or two people afterwards; that's where networking actually happens.",
+   "Online and one-to-one coffees count too if big events drain you."
+  ],
+  "yes": [
+   "I hate networking events.",
+   "How do I get better at networking?"
+  ],
+  "no": []
+ },
+ {
+  "id": "people.want-different",
+  "area": "people",
+  "goal": [
+   "decide",
+   "cope"
+  ],
+  "needs": [
+   "\\b(?:partner|husband|wife|boyfriend|girlfriend|we|other half)\\b",
+   "\\b(?:want different things|different (?:goals|plans|futures)|(?:doesn't|don't) want (?:kids|children|marriage|to get married|to move)|wants? kids and|grown apart)\\b"
+  ],
+  "points": [
+   "Talk about it calmly at a good time, each saying what you want and why it matters to you, without trying to win.",
+   "Separate the must-haves from the nice-to-haves; some differences can be met in the middle, others (like children) often can't.",
+   "Give it time and keep talking; feelings and plans sometimes shift.",
+   "A relationship counsellor (Relate in the UK) can help you talk it through fairly.",
+   "If a core difference won't change, it's OK to decide it's not the right relationship, even if you love each other."
+  ],
+  "yes": [
+   "My partner and I want different things.",
+   "My boyfriend doesn't want kids and I do."
+  ],
+  "no": []
+ },
+ {
+  "id": "people.parents-overbearing",
+  "area": "people",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:parents|mum|mom|dad|mother|father)\\b",
+   "\\b(?:treat(?:s)? me like a (?:child|kid|baby)|overbearing|controlling|interfer\\w*|won't let me|still tell me what to do|too involved)\\b"
+  ],
+  "points": [
+   "Pick a calm moment and say what you'd like to change, with specific examples, rather than 'you always'.",
+   "Show your independence in action: make your own decisions and follow through, even small ones.",
+   "Set gentle boundaries: 'I appreciate the advice, but I'll decide this one.'",
+   "Remember it usually comes from worry or love; reassurance can lower the pressure.",
+   "If you live with them, agree house rules as adults; if it's controlling or affects your money or safety, seek outside support."
+  ],
+  "yes": [
+   "My parents treat me like a child.",
+   "My mum is so overbearing."
+  ],
+  "no": [],
+  "avoid": [
+   "\\bin-laws?\\b|\\b(?:mother|father)-in-law\\b"
+  ]
+ },
+ {
+  "id": "people.meet-someone",
+  "area": "people",
+  "goal": [
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:meet (?:someone|a partner|people to date|a man|a woman|the one)|find (?:a partner|someone|love)|single (?:for|and))\\b",
+   ".*"
+  ],
+  "points": [
+   "Do more of what you enjoy with other people: clubs, classes, sports teams, choirs, volunteering; attraction grows from shared interests.",
+   "Say yes to invitations and let friends know you're open to being set up.",
+   "Try events built for meeting people: run clubs, social sports leagues, speed dating, singles events.",
+   "Be the one to start a conversation and suggest a coffee.",
+   "Give it time; meeting people this way is slower but often leads to better matches."
+  ],
+  "yes": [
+   "How do I meet someone without dating apps?",
+   "I've been single for years and want to find someone."
+  ],
+  "no": []
+ },
+ {
+  "id": "travel.hotel-complaint",
+  "area": "travel",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:hotel|room|airbnb|apartment|holiday let|accommodation)\\b",
+   "\\b(?:dirty|filthy|(?:wasn't|isn't|was not|not) (?:as )?described|not (?:as )?described|broken|noisy|cockroach\\w*|bed ?bugs|smell\\w*|not cleaned|mould)\\b"
+  ],
+  "points": [
+   "Raise it at reception straight away and ask for a clean or a room change; staff can only fix what they know about.",
+   "Take dated photos and videos and keep a note of who you spoke to.",
+   "If it isn't fixed, ask the manager for a partial refund or upgrade.",
+   "For package holidays complain to the tour operator in resort and in writing when home; for bookings through a site, use its complaint process and send your evidence.",
+   "Leave an honest review after you've tried to sort it."
+  ],
+  "yes": [
+   "The hotel room was dirty when we arrived.",
+   "Our Airbnb wasn't as described."
+  ],
+  "no": []
+ },
+ {
+  "id": "car.windscreen",
+  "area": "car",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\bwind(?:screen|shield)\\b",
+   "\\b(?:chip\\w*|crack\\w*|stone|smashed|broken)\\b"
+  ],
+  "points": [
+   "Get a chip repaired quickly before it spreads into a crack; a small chip can often be filled in about 30 minutes.",
+   "Many insurance policies cover windscreen repair free or with a small excess; check yours.",
+   "A crack in the driver's line of sight, or a chip larger than about 10mm there, can fail the MOT and may get you fined.",
+   "Avoid blasting hot air on a cold screen or slamming doors until it's repaired."
+  ],
+  "yes": [
+   "There's a chip in my windscreen.",
+   "A stone cracked my windscreen."
+  ],
+  "no": []
+ },
+ {
+  "id": "car.electric",
+  "area": "car",
+  "goal": [
+   "decide",
+   "choose"
+  ],
+  "needs": [
+   "\\b(?:electric (?:car|vehicle)|ev|hybrid|plug-in)\\b|\\bcar\\b.{0,30}\\belectric\\b",
+   ".*"
+  ],
+  "points": [
+   "Electric cars suit you best if you can charge at home overnight and most journeys are under the car's real range.",
+   "They're much cheaper to run per mile on home charging and need less servicing; the purchase price is higher, though used EVs have dropped a lot.",
+   "Check public chargers on routes you use often, and the real winter range (about 20 to 30% less).",
+   "A hybrid can be a middle step if you can't charge at home.",
+   "Test drive and check battery health reports when buying used."
+  ],
+  "yes": [
+   "Should my next car be electric?",
+   "Would a car that's electric suit me?"
+  ],
+  "no": []
+ },
+ {
+  "id": "car.parking",
+  "area": "car",
+  "goal": [
+   "learn"
+  ],
+  "needs": [
+   "\\b(?:parallel park\\w*|reverse park\\w*|bay park\\w*|parking (?:skills|practice)|rubbish at parking|bad at parking|can't park)\\b",
+   ".*"
+  ],
+  "points": [
+   "Practise in a quiet street or empty car park with cones or bins as markers.",
+   "Parallel: line up alongside the car in front about a door's width away, reverse until your back wheels line up with its back bumper, full lock towards the kerb, then straighten when you're at about 45 degrees.",
+   "Go slowly: clutch control or gentle braking gives you time to correct.",
+   "Use your mirrors to check the kerb, and dip the passenger mirror if your car allows.",
+   "Parking sensors and cameras help, but practice is what builds confidence."
+  ],
+  "yes": [
+   "I'm rubbish at parallel parking.",
+   "How do I reverse park?"
+  ],
+  "no": []
+ },
+ {
+  "id": "tech.phone-hot",
+  "area": "tech",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:phone|iphone|android|tablet|ipad)\\b",
+   "\\b(?:hot|overheat\\w*|warm|burning up)\\b"
+  ],
+  "avoid": [
+   "\\b(?:hotspot|hot ?spot|hotel)\\b"
+  ],
+  "points": [
+   "Some warmth is normal while charging, gaming or video calling; stop and let it cool if it gets too hot to hold.",
+   "Take it out of a thick case, keep it out of direct sun and off beds or cushions while charging.",
+   "Close apps you're not using and update the software; a misbehaving app can run the processor hard.",
+   "Use the original or a good-quality charger and cable.",
+   "If it's hot when idle, the battery swells or the screen lifts, stop using it and get it checked: a damaged battery is a fire risk."
+  ],
+  "yes": [
+   "My phone is getting really hot.",
+   "My iPhone overheats when charging."
+  ],
+  "no": []
+ },
+ {
+  "id": "tech.tv-sound",
+  "area": "tech",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:tv|television|soundbar|telly)\\b",
+   "\\b(?:no sound|sound|audio|volume|picture|no signal|won't turn on|remote|(?:isn't|not|doesn't|won't) work\\w*|stopped working)\\b"
+  ],
+  "points": [
+   "Check the basics: mute, volume, and the TV's sound output setting (TV speakers vs soundbar or HDMI ARC).",
+   "Turn the TV and any soundbar or set-top box off at the wall for a minute, then back on.",
+   "Check cables are firmly in, try another HDMI port, and see whether the problem is on every channel and app or just one.",
+   "Look for a software update in the TV's settings, then a factory reset as a last resort.",
+   "If it's still under warranty, contact the retailer or maker."
+  ],
+  "yes": [
+   "The TV has no sound.",
+   "My soundbar isn't working with the TV."
+  ],
+  "no": []
+ },
+ {
+  "id": "tech.account-locked",
+  "area": "tech",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:locked out of|can't (?:get into|log into|access)|lost access to|disabled|suspended)\\b",
+   "\\b(?:instagram|facebook|account|email|gmail|outlook|apple id|icloud|tiktok|whatsapp|snapchat|google|twitter|x)\\b"
+  ],
+  "avoid": [
+   "\\b(?:bank|house|flat|car|door|keys?)\\b",
+   "\\b(?:factory reset|frp)\\b"
+  ],
+  "points": [
+   "Use the official 'Forgot password' or 'Need help logging in' option in the app or website; never pay someone who offers to recover it.",
+   "Check your email and texts (including spam) for reset links or alerts that someone else changed your details.",
+   "If it was hacked, use the platform's hacked-account page (e.g. instagram.com/hacked) to verify with ID or a selfie video.",
+   "Once back in, change the password and turn on two-factor authentication.",
+   "Tell friends not to trust messages from the account while it's out of your control."
+  ],
+  "yes": [
+   "I've been locked out of my Instagram.",
+   "I can't get into my email account."
+  ],
+  "no": []
+ },
+ {
+  "id": "tech.website-legit",
+  "area": "tech",
+  "goal": [
+   "decide"
+  ],
+  "needs": [
+   "\\b(?:website|site|online shop|seller|store|web shop)\\b",
+   "\\b(?:legit|legitimate|genuine|scam|real|trustworthy|safe to (?:buy|order)|fake)\\b"
+  ],
+  "points": [
+   "Search the site's name with 'reviews' or 'scam' and check independent reviews, not only those on the site.",
+   "Warning signs: prices far below everyone else, a very new domain, no address or phone number, poor spelling, and bank transfer as the only payment.",
+   "Check the web address carefully for look-alike spellings of big brands.",
+   "Pay by credit card or PayPal for extra protection, never by bank transfer to a stranger.",
+   "If it feels wrong, don't buy; if you already paid, contact your bank straight away."
+  ],
+  "yes": [
+   "Is this website legit?",
+   "How can I tell if an online shop is a scam?"
+  ],
+  "no": []
+ },
+ {
+  "id": "law.bank-holiday-work",
+  "area": "law",
+  "goal": [
+   "learn"
+  ],
+  "needs": [
+   "\\b(?:bank holidays?|public holidays?|christmas day|boxing day)\\b",
+   "\\b(?:work|boss|employer|shift|make me|paid|pay|contract)\\b"
+  ],
+  "points": [
+   "In the UK there's no legal right to have bank holidays off or to be paid extra for them; it depends on your contract.",
+   "Your 5.6 weeks' paid holiday can include bank holidays, so check how your contract counts them.",
+   "If you work one, your contract may give a day off in lieu or enhanced pay.",
+   "Part-time workers should get a fair share of bank holiday entitlement.",
+   "ACAS (free) can advise if your employer isn't following your contract."
+  ],
+  "yes": [
+   "Can my boss make me work on a bank holiday?",
+   "Do I get paid extra for working a bank holiday?"
+  ],
+  "no": []
+ },
+ {
+  "id": "learning.mature-student",
+  "area": "learning",
+  "goal": [
+   "decide",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:mature student|degree|university|uni|college|open university|go back to (?:study|studying|education)|access course)\\b",
+   "\\b(?:should|worth|too old|at (?:30|35|40|45|50)|mature|as an adult|afford|part[- ]time|while working)\\b"
+  ],
+  "avoid": [
+   "{CHILD}"
+  ],
+  "points": [
+   "Be clear about why: a career change, a specific job, or the love of a subject; it changes which course and route make sense.",
+   "Look at flexible options: part-time, online, the Open University, or an Access to HE course if you don't have the usual entry qualifications.",
+   "Check funding: in the UK tuition fee and maintenance loans are available to many mature students, plus grants for parents and bursaries.",
+   "Talk to the university's mature student advisers and current mature students about workload.",
+   "Mature students often do very well: life experience and motivation count for a lot."
+  ],
+  "yes": [
+   "Should I do a degree as a mature student?",
+   "Am I too old to go to university at 40?"
+  ],
+  "no": []
+ },
+ {
+  "id": "fitness.weights-start",
+  "area": "fitness",
+  "goal": [
+   "learn",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:weights|lifting|dumbbells?|kettlebells?|barbell|strength training|resistance training)\\b",
+   "\\b(?:how heavy|which weight|reps|sets)\\b"
+  ],
+  "points": [
+   "Choose a weight you can lift for 8 to 12 reps with good form, where the last two reps feel hard.",
+   "Start lighter than you think and learn the movement first; form matters more than the number.",
+   "Increase gradually: when you can do the top of your rep range for all sets, add a small amount of weight.",
+   "Two or three full-body sessions a week covering squats, pushes, pulls and hinges are plenty to start.",
+   "Ask a gym instructor to check your form on the main lifts."
+  ],
+  "yes": [
+   "How heavy should my weights be?",
+   "How many reps and sets should I do with dumbbells?"
+  ],
+  "no": []
+ }
+]

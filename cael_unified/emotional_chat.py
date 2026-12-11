@@ -292,3 +292,110 @@ def reply(messages, seed=0):
     if not questions and '?' in response:          # backstop: a stated no-questions request always wins
         response = lead+' You can take your time with this; there is no need to answer a question.'
     return out(response, 'reflection', emotional_terms=words)
+
+
+# ------------------------------------------------------------------ advice for a stated feeling (6 December 2026)
+# "How do I stop feeling lonely after moving to a new city?" asks about the feeling, not the move: replies chosen by the
+# situation's noun gave moving-house checklists. These points are about the feeling itself, in our own words.
+COPING = {
+    'overwhelmed': ['Write everything down, then pick the one thing that matters most today; the rest can wait in the list.',
+                    'Break the big thing into a first step small enough to start in ten minutes.',
+                    'Say no to, delay or hand over one thing this week, even something small.',
+                    'Protect the basics: sleep, a proper meal and a short walk make the load feel lighter.',
+                    'Tell someone what you are carrying; sharing it often shows what can be dropped.'],
+    'anxious': ['Separate what you know from what you are predicting; write the worry down and what you would do if it happened.',
+                'Prepare the part you can control (practise, plan the route, pack the night before), then let the rest be.',
+                'Slow breathing helps the body settle: breathe in for 4, out for 6, for a couple of minutes.',
+                'Keep caffeine low and sleep regular in the days before.',
+                'Talk it through with someone you trust; saying it out loud usually shrinks it.'],
+    'sad': ['Let yourself feel it; sadness after a loss or change is normal and does not need fixing straight away.',
+            'Keep a simple routine: get up, eat, get outside for a bit, even when you do not feel like it.',
+            'Spend time with someone, or message one person; you do not have to talk about it.',
+            'Be gentle with yourself and lower your expectations for a while.'],
+    'lonely': ['Send one message today to someone you have lost touch with; small contact counts.',
+               'Pick one regular thing with the same people each week (a class, a club, volunteering, a sports team), so faces become familiar.',
+               'Say yes to invitations for a while, even small ones, and suggest a coffee with one person you get on with.',
+               'Use local groups and apps for your interests, or neighbourhood events, to meet people near you.',
+               'Keep in touch with people from home with a set call time, while you build things where you are.'],
+    'angry': ['Give it some time before you act or reply; a walk or a night’s sleep helps you say it the way you mean it.',
+              'Work out what exactly bothered you and what you need to be different.',
+              'Say it calmly and specifically: what happened, how it affected you, and what you are asking for.',
+              'If it keeps happening, decide what you will do next time, and let go of what you cannot change.'],
+    'embarrassed': ['Most people remember what they said far more than anyone else does.',
+                    'If something needs repairing, a short, sincere sorry or a quick word fixes more than you expect.',
+                    'Treat it as one moment, not a verdict on you; think what you would say to a friend who did the same.',
+                    'Note what you would do differently, then let it go.'],
+    'tired': ['Keep the same wake-up time every day, even after a bad night, and get daylight in the morning.',
+              'Cut caffeine after midday and keep screens out of bed.',
+              'Lower what you expect of yourself for a while and ask for help with one task.',
+              'Short rests and a walk outside help more than pushing through.'],
+}
+COPING_HELP = {'sad': 'If the low mood lasts more than a couple of weeks, or you have thoughts of harming yourself, talk to your GP or a helpline.',
+               'anxious': 'If worry is stopping you sleeping or doing everyday things, your GP can help.',
+               'tired': 'If you are tired for weeks without a clear reason, it is worth seeing your GP.',
+               'overwhelmed': 'If it does not ease, talking to your GP or a counsellor can help.'}
+EXTRA_FEELINGS = {'stressed': 'overwhelmed', 'burnt out': 'overwhelmed', 'burned out': 'overwhelmed', 'panicky': 'anxious',
+                  'left out': 'lonely', 'heartbroken': 'sad', 'hurt': 'sad', 'insecure': 'embarrassed', 'jealous': 'angry',
+                  'impatient': 'angry', 'grumpy': 'angry', 'unmotivated': 'tired', 'shy': 'anxious', 'lost': 'sad',
+                  'restless': 'tired', 'stuck': 'overwhelmed', 'unsure': 'anxious', 'confused': 'anxious', 'bored': 'tired'}
+_FEEL_WORD = '|'.join(sorted(map(re.escape, list(WORDS) + list(EXTRA_FEELINGS)), key=len, reverse=True)).replace('\\-', '[- ]')
+FEEL_ASK = re.compile(r"(?i)\b(?:feel(?:s|ing)?|felt|i'?m|i am|get(?:ting)?|so)\s+(?:so\s+|really\s+|a bit\s+|very\s+|quite\s+|"
+                      r"pretty\s+|kind of\s+|a little\s+|super\s+)?(" + _FEEL_WORD + r")\b")
+HELP_WANTED = re.compile(r"(?i)\?|\b(?:what (?:should|can|could) i do|how (?:do|can|should) i|any (?:advice|tips|ideas)|what helps|"
+                         r"help me|cope|deal with|stop feeling)\b")
+SITUATION = re.compile(r"(?i)\b(?:about|over|after|because of|since|with)\s+(.{3,80}?)\s*(?:[.?!,]|$)")
+
+
+def feeling_asked(text):
+    """(word, group, situation) when someone asks for help with a feeling they have; else None."""
+    if not text or TECHNICAL.search(text) or not HELP_WANTED.search(text):
+        return None
+    if re.match(r"(?i)\s*(?:why|how come|what (?:makes|causes)|is it normal)\b", text):
+        return None                                    # "Why do people feel tired after lunch?" wants an explanation
+    m = FEEL_ASK.search(text)
+    if not m:
+        return None
+    word = m.group(1).lower().replace('-', ' ')
+    group = EXTRA_FEELINGS.get(word) or WORDS.get(word) or WORDS.get(word.replace(' ', '-'))
+    if group not in COPING:
+        return None
+    before = text[:m.start()].lower()
+    if re.search(r"\b(?:not|never|no longer|don't|do not)\s*$", before):
+        return None
+    s = SITUATION.search(text[m.end():])
+    situation = s.group(1).strip() if s else ''
+    situation = re.sub(r"(?i)\b(?:my|me|i'm|i)\b", lambda x: {'my': 'your', 'me': 'you', "i'm": "you're", 'i': 'you'}[x.group(0).lower()], situation)
+    return word, group, situation
+
+
+def addresses(reply, group, situation=None):
+    """True when a reply already speaks to the feeling (names it, or says how to cope with it) and, when the person
+    said what it is about, to that too: a cosy-day reply to "sad about my dog dying" names a mood, not the loss."""
+    words = set(GROUPS[group][0].split()) | {'feel', 'feeling', 'feelings', 'emotion', 'fear', 'afraid', 'panic', 'cope', 'coping',
+                                              'support', 'talk to someone', 'someone you trust'}
+    low = reply.lower()
+    if not any(re.search(rf"\b{re.escape(w)}", low) for w in words):
+        return False
+    if not situation:
+        return True
+    skip = {'your', 'about', 'with', 'that', 'this', 'from', 'only', 'never', 'always', 'they', 'them', 'their', 'who', 'what',
+            'when', 'herself', 'himself', 'myself', 'yourself', 'going', 'being', 'having', 'getting', 'really', 'much'}
+    skip |= {'the', 'and', 'for', 'you', 'him', 'her', 'his', 'our', 'one', 'all', 'not', 'new', 'got', 'get', 'too'}
+    topic = [w for w in re.findall(r"[a-z]{3,}", situation.lower()) if w not in skip]
+    return not topic or any(re.search(rf"\b{re.escape(w[:4])}", low) for w in topic)
+
+
+def advise(text):
+    """A short answer to "how do I cope with feeling X about Y": what usually helps with that feeling."""
+    got = feeling_asked(text)
+    if not got:
+        return None
+    word, group, situation = got
+    lead = f"Feeling {word} about {situation} is really common, and it usually eases." if situation else \
+        f"Feeling {word} is really common, and it usually eases."
+    lead += ' ' + GROUPS[group][3]                     # the group's first step, as the reflection gives it
+    points = COPING[group][:5]
+    body = lead + " A few things that tend to help:\n\n" + '\n'.join(f'- {p}' for p in points)
+    if group in COPING_HELP:
+        body += '\n\n' + COPING_HELP[group]
+    return body

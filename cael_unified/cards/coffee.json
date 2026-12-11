@@ -1,0 +1,55 @@
+[
+ {
+  "id": "food.coffee-brewing",
+  "area": "food",
+  "goal": [
+   "make",
+   "fix",
+   "learn"
+  ],
+  "needs": [
+   "\\b(?:coffee|espresso|cafetiere|french press|moka pot|aeropress|pour[- ]over|cold brew|latte|cappuccino|flat white)\\b",
+   "\\b(?:bitter|sour|weak|strong|how (?:do|to)|make|better|grind\\w*|ratio|machine|drips?|tastes?|beans|milk|froth\\w*)\\b"
+  ],
+  "avoid": [
+   "\\b(?:caffeine|sleep|stain\\w*|spilled|spilt|dog|cat)\\b"
+  ],
+  "points": [
+   "Use fresh beans, ground just before brewing; a common starting ratio is about 60 g of coffee per litre of water.",
+   "Bitter usually means over-extracted (grind coarser, brew shorter, water just off the boil); sour or weak means under-extracted (grind finer, brew longer).",
+   "Espresso dripping slowly means the grind is too fine or tamped too hard; gushing means too coarse.",
+   "For milk drinks, steam cold milk to around 60 C; oat 'barista' versions froth best among plant milks."
+  ],
+  "yes": [
+   "My coffee tastes bitter.",
+   "How do I make better coffee with a French press?"
+  ],
+  "no": []
+ },
+ {
+  "id": "food.caffeine",
+  "area": "health",
+  "goal": [
+   "learn",
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:caffeine|decaf|coffees?|energy drinks?|teas?|cups? of (?:coffee|tea))\\b",
+   "\\b(?:how much|too much|sleep|awake|jittery|anxious|cut down|give up|withdrawal|headache|pregnan\\w*|per day|a day|cups|six|five|four|lots of|a lot of|safe)\\b"
+  ],
+  "avoid": [
+   "\\b(?:stain\\w*|spilled|spilt|dog|cat|bitter|grind)\\b"
+  ],
+  "points": [
+   "Up to about 400 mg of caffeine a day is considered fine for most adults (roughly four cups of filter coffee); 200 mg in pregnancy.",
+   "An espresso has about 60 to 80 mg; energy drinks and large coffee-shop drinks can have much more than you'd think.",
+   "Caffeine affects sleep for up to 8 hours or more; stop by early afternoon if you sleep badly.",
+   "Cut down gradually to avoid withdrawal headaches; see a GP about palpitations or anxiety."
+  ],
+  "yes": [
+   "How much caffeine is too much?",
+   "Coffee keeps me awake at night."
+  ],
+  "no": []
+ }
+]

@@ -7,6 +7,7 @@ from .helper import calculate
 
 NUMBER=r'-?\d+(?:\.\d+)?'
 WHY=re.compile(r'(?i)^(?:why|explain(?: that| this| your answer| the answer| the calculation)?|show(?: me)? (?:the )?(?:steps|working)|how did you (?:get|calculate|work out) that)[?.!]*$')
+MATH_FOLLOWUP = re.compile(r'(?i)^\s*(?:(?:and|now|then)\s+)?(?:how|what) about\s*[:,]?\s*')
 
 
 def render(value):
@@ -42,6 +43,21 @@ def arithmetic_steps(expression):
             if answer and answer['response'] not in steps:steps.append(answer['response'])
     visit(tree)
     return steps[:8]
+
+
+def complete_followup(text):
+    """Strip conversational framing only from a complete, bounded calculation."""
+    from . import output_contract
+    contract = output_contract.read(text)
+    body = contract['body'] if contract else text
+    match = MATH_FOLLOWUP.match(body)
+    if not match:
+        return None
+    expression = body[match.end():].strip().rstrip('?!').strip()
+    checked = calculate(expression)
+    if not checked or checked['route'] != 'helper/arithmetic' or not arithmetic_steps(checked['response'].split(' = ', 1)[0]):
+        return None
+    return text.replace(body, expression, 1) if contract else expression
 
 
 def result(expression,steps=None,explain=False):

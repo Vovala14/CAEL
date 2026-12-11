@@ -1,0 +1,150 @@
+[
+ {
+  "id": "mind.anxiety",
+  "area": "health",
+  "goal": [
+   "fix",
+   "cope"
+  ],
+  "needs": [
+   "\\b(?:anxious|anxiety|worry all the time|constant worry|on edge|can't stop worrying|overthink\\w*|worr(?:y|ied) about (?:everything|every little thing)|worry (?:constantly|so much|non-stop))\\b",
+   ".*"
+  ],
+  "avoid": [
+   "\\b(?:driv\\w*|motorway|exam|interview|flying|speech|presentation)\\b"
+  ],
+  "points": [
+   "Slow breathing helps the body calm down: breathe in for four, out for six, for a few minutes.",
+   "Set aside a short 'worry time' each day to write worries down and pick one small action for each.",
+   "Regular exercise, less caffeine and alcohol, and steady sleep make a real difference to anxiety.",
+   "If it's affecting daily life, see a GP: talking therapies like CBT work well, and in many areas you can refer yourself."
+  ],
+  "yes": [
+   "I feel anxious all the time.",
+   "I can't stop overthinking everything."
+  ],
+  "no": []
+ },
+ {
+  "id": "mind.low-mood",
+  "area": "health",
+  "goal": [
+   "fix",
+   "cope"
+  ],
+  "needs": [
+   "\\b(?:depress\\w*|low mood|feel\\w* (?:so |really |very |quite |pretty )?(?:down|low|empty|hopeless|flat)|no motivation|nothing feels good|can't enjoy)\\b",
+   ".*"
+  ],
+  "points": [
+   "You're not alone in this, and it can get better. Small steps count: getting outside, a short walk, a shower, one message to a friend.",
+   "Keep a simple routine for sleep and meals, and plan one small thing each day you used to enjoy.",
+   "Talk to someone you trust, and see a GP if it lasts more than two weeks; therapy and other treatments help.",
+   "If you have thoughts of harming yourself, please contact emergency services or a crisis line now (Samaritans 116 123 in the UK, 988 in the US)."
+  ],
+  "yes": [
+   "I've been feeling really down for weeks.",
+   "I think I might be depressed."
+  ],
+  "no": []
+ },
+ {
+  "id": "mind.stress",
+  "area": "health",
+  "goal": [
+   "fix",
+   "cope"
+  ],
+  "needs": [
+   "\\b(?:stressed|stress|under (?:so much |a lot of |huge |too much |a lot of )?pressure|overwhelmed|too much on|frazzled|at breaking point)\\b",
+   ".*"
+  ],
+  "avoid": [
+   "\\b(?:at work|work stress|workload|job|boss|exam\\w*|revision)\\b"
+  ],
+  "points": [
+   "Write everything down, then pick the one or two things that matter most today; let some things wait.",
+   "Ask for help with specific tasks; people often want to help but don't know how.",
+   "Protect the basics: sleep, regular meals, a little movement and some time outside.",
+   "If stress is constant or affecting your health, talk to a GP; it's a common reason to see one."
+  ],
+  "yes": [
+   "I'm so stressed I can't think straight.",
+   "I feel overwhelmed with everything."
+  ],
+  "no": []
+ },
+ {
+  "id": "mind.panic",
+  "area": "health",
+  "goal": [
+   "fix",
+   "cope"
+  ],
+  "needs": [
+   "\\b(?:panic attacks?|panicking|heart racing|can't breathe properly|hyperventilat\\w*|(?:feel|think) (?:like )?i'm (?:going to|gonna|about to) die)\\b",
+   ".*"
+  ],
+  "points": [
+   "During a panic attack, remind yourself it's frightening but not dangerous and will pass, usually within minutes.",
+   "Breathe slowly through your nose and out through your mouth, and focus on something around you: five things you can see, four you can touch.",
+   "Don't avoid places because of panic; avoidance tends to make it grow.",
+   "See a GP if attacks keep happening; CBT is very effective. Get emergency help for chest pain you're unsure about."
+  ],
+  "yes": [
+   "I keep having panic attacks.",
+   "I had a panic attack at work."
+  ],
+  "no": []
+ },
+ {
+  "id": "mind.self-esteem",
+  "area": "health",
+  "goal": [
+   "fix",
+   "cope"
+  ],
+  "needs": [
+   "\\b(?:self-?esteem|confidence|hate myself|not good enough|worthless|compare myself|(?:feel|so|really|i'm|i am) insecure|insecure about|imposter|hate (?:the way i look|my body|how i look|my appearance|my face)|body image|feel ugly)\\b",
+   ".*"
+  ],
+  "avoid": [
+   "\\b(?:driv\\w*|swim\\w*|speak\\w*|presentation|interview)\\b"
+  ],
+  "points": [
+   "Notice the critical voice and ask what you'd say to a friend in the same situation.",
+   "Write down three things you did well or that went OK each day; it trains attention to what's true, not just what's wrong.",
+   "Spend less time with people and feeds that leave you feeling worse.",
+   "Set small goals and meet them; confidence follows action. If it's deep-rooted or affecting your life, a GP can refer you for talking therapy."
+  ],
+  "yes": [
+   "I have really low self-esteem.",
+   "I always feel like I'm not good enough."
+  ],
+  "no": []
+ },
+ {
+  "id": "mind.insomnia-worry",
+  "area": "health",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:can't (?:get to )?sleep|insomnia|lie awake|mind (?:is )?racing at night|awake at 3am)\\b",
+   ".*"
+  ],
+  "avoid": [
+   "{CHILD}|\\b(?:baby|newborn)\\b"
+  ],
+  "points": [
+   "Keep the same wake-up time every day, even after a bad night; it resets your body clock.",
+   "If you're awake for about 20 minutes, get up and do something dull in dim light until you're sleepy.",
+   "Write tomorrow's worries and to-dos down before bed, and keep phones out of the bedroom.",
+   "Cut caffeine after midday; if it lasts for weeks, a GP can help, and CBT for insomnia works well."
+  ],
+  "yes": [
+   "I can't sleep because my mind is racing at night."
+  ],
+  "no": []
+ }
+]

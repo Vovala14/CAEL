@@ -149,6 +149,9 @@ def respond(messages):
     text = (messages[-1].get('content') or '').strip()
     if not text or len(text) > 240:
         return None
+    from . import planner
+    if planner.plan(text) is not None:
+        return None                         # an explicit request for a plan or steps goes to planner.py
     name = find(text)
     if name is None and ASK.search(text):
         name = matched(text)                # a rewording: word overlap with the guides' own text (phrase_match)

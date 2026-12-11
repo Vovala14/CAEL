@@ -1,0 +1,94 @@
+[
+ {
+  "id": "mind.dental-fear",
+  "area": "health",
+  "goal": [
+   "fix",
+   "cope"
+  ],
+  "needs": [
+   "\\b(?:dentist|dental|dentists)\\b",
+   "\\b(?:scared|terrified|afraid|fear|phobia|nervous|anxious|panic\\w*|dread\\w*|hate)\\b"
+  ],
+  "points": [
+   "Tell the dentist and receptionist you're nervous when you book and when you arrive; most are very good with anxious patients.",
+   "Agree a stop signal (raising a hand) so you're in control, and ask them to explain each step.",
+   "Headphones with music or a podcast, slow breathing, and booking an early slot (less time to worry) all help.",
+   "Some practices offer sedation for very anxious patients, and CBT works well for dental phobia."
+  ],
+  "yes": [
+   "I'm terrified of the dentist.",
+   "I have a dentist appointment tomorrow and I'm really nervous."
+  ],
+  "no": []
+ },
+ {
+  "id": "people.partner-spending",
+  "area": "money",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:partner|husband|wife|boyfriend|girlfriend|other half)\\b",
+   "\\b(?:spend\\w* too much|overspend\\w*|spending (?:habits|all our)|in debt|secret (?:debt|spending)|gambl\\w*|shopping habit|spends? (?:money )?without telling me|behind my back|hides? (?:purchases|spending|parcels))\\b"
+  ],
+  "points": [
+   "Pick a calm time and talk about shared goals first (a holiday, a house, less stress), not blame.",
+   "Look at the figures together: income, fixed bills and where the rest goes; facts are easier than feelings.",
+   "Agree a monthly budget with personal 'no questions asked' money for each of you.",
+   "If there are hidden debts or gambling, free debt advice and gambling support services can help both of you."
+  ],
+  "yes": [
+   "I think my partner is spending too much money.",
+   "My husband has a secret shopping habit."
+  ],
+  "no": []
+ },
+ {
+  "id": "car.damage-claim",
+  "area": "car",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:car|van)\\b",
+   "\\b(?:branch|tree|fell on|dent\\w*|hail|vandalis\\w*|keyed|scratched in (?:a|the) car park|hit by (?:a|the) (?:trolley|bin))\\b"
+  ],
+  "avoid": [
+   "\\b(?:accident|crash\\w*|i hit|reversed into)\\b"
+  ],
+  "points": [
+   "Take photos and note the date and time; if a neighbour's tree caused it, ask them to contact their home insurer.",
+   "The tree owner is usually only liable if they knew, or should have known, the tree was unsafe; otherwise it's often your own insurer.",
+   "Check your car insurance: comprehensive cover usually includes this, but compare the repair cost with your excess and no-claims discount.",
+   "Get a repair quote before deciding whether to claim."
+  ],
+  "yes": [
+   "A tree branch fell on our car.",
+   "Our neighbour's tree dropped a branch on our car."
+  ],
+  "no": []
+ },
+ {
+  "id": "work.shared-kitchen",
+  "area": "work",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:colleague|coworker|someone at work|office|housemate|flatmate)\\b",
+   "\\b(?:eat\\w* my|steals? my|stealing my|takes? my|took my)\\b.{0,20}\\b(?:lunch|food|milk|snacks|yoghurt)\\b"
+  ],
+  "points": [
+   "Mention it lightly first, if you know who: \"Hey, I think my lunch got eaten by mistake.\"",
+   "Label food clearly and use an opaque box or bag.",
+   "If you don't know who, ask the office manager to send a general reminder about the shared fridge.",
+   "Keep it in proportion; most of the time it's a mix-up, not a campaign."
+  ],
+  "yes": [
+   "My colleague keeps eating my lunch from the office fridge.",
+   "Someone at work steals my milk."
+  ],
+  "no": []
+ }
+]

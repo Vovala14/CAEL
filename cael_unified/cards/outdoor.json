@@ -1,0 +1,169 @@
+[
+ {
+  "id": "bike.puncture",
+  "area": "bike",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:bike|bicycle|inner tube|tube)\\b",
+   "\\b(?:puncture\\w*|flat|keeps going flat|losing air|tyre|tire|patch\\w*)\\b"
+  ],
+  "points": [
+   "Remove the wheel, lever the tyre off one side, and pull out the tube; pump it up a little and listen or feel for the hole.",
+   "Run your fingers carefully round the inside of the tyre to find the thorn or glass; otherwise the new tube punctures again.",
+   "Patch the hole or fit a new tube, slightly inflated, then seat the tyre with your thumbs rather than levers to avoid pinching.",
+   "Pump to the pressure on the tyre sidewall; puncture-resistant tyres help if it keeps happening."
+  ],
+  "yes": [
+   "My bike tyre keeps going flat.",
+   "How do I fix a bike puncture?"
+  ],
+  "no": []
+ },
+ {
+  "id": "bike.gears-chain",
+  "area": "bike",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:bike|bicycle|chain|gears?|derailleur|cassette)\\b",
+   "\\b(?:skip\\w*|slip\\w*|jump\\w*|noisy|noise|grind\\w*|crunch\\w*|click\\w*|rattl\\w*|rust\\w*|squeak\\w*|comes off|falls off|won't shift|stiff)\\b"
+  ],
+  "avoid": [
+   "\\b(?:car|gearbox|engine|clutch)\\b"
+  ],
+  "points": [
+   "Clean and lube the chain first: wipe it down, apply chain lube to each link, and wipe off the excess.",
+   "If gears skip or won't shift, turn the barrel adjuster at the shifter or derailleur a quarter turn at a time until it runs smoothly.",
+   "A chain that slips under load after years of use is probably worn; a cheap chain-checker tool tells you, and worn chains wear out the cassette too.",
+   "Bike shops do quick tune-ups if adjustment doesn't sort it."
+  ],
+  "yes": [
+   "My bike chain keeps slipping.",
+   "The gears on my bike skip."
+  ],
+  "no": []
+ },
+ {
+  "id": "bike.commute-buy",
+  "area": "bike",
+  "goal": [
+   "plan",
+   "choose"
+  ],
+  "needs": [
+   "\\b(?:bike|bicycle|cycling|cycle to work|e-?bike|commut\\w* by bike)\\b",
+   "\\b(?:buy\\w*|which|start\\w*|commut\\w*|to work|beginner|safe\\w*|size|helmet|lock|first)\\b"
+  ],
+  "avoid": [
+   "\\b(?:cargo bike|school run)\\b"
+  ],
+  "points": [
+   "Get the right frame size and a test ride; a hybrid suits most commuters, and an e-bike makes hills and longer distances easy.",
+   "Check for cycle-to-work schemes that cut the cost through your employer.",
+   "Plan a quieter route (cycle maps and apps help), wear bright clothing, use lights, and ride assertively away from parked car doors.",
+   "Use a solid D-lock through the frame to something fixed, and register the frame number."
+  ],
+  "yes": [
+   "I want to start cycling to work.",
+   "Which bike should I buy for commuting?"
+  ],
+  "no": []
+ },
+ {
+  "id": "outdoors.camping",
+  "area": "travel",
+  "goal": [
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:camping|campsite|wild camp\\w*|sleeping bag|tent|pitch(?:ing)? (?:a|the|our) tent)\\b",
+   "\\b(?:going|first time|tips|how|cold|wet|condensation|need|pack\\w*|with (?:the )?kids|trip|weekend|plan\\w*|leak\\w*|warm)\\b"
+  ],
+  "points": [
+   "Practise pitching the tent at home first, and arrive with daylight to spare.",
+   "A warm night depends more on what's underneath you: a good sleeping mat, plus a sleeping bag rated for the temperature.",
+   "Condensation inside the tent is normal; keep vents open and wet gear outside the inner tent.",
+   "Check weather and campsite rules, take a head torch, and leave no trace."
+  ],
+  "yes": [
+   "We're going camping for the first time.",
+   "Our tent gets wet inside every night."
+  ],
+  "no": []
+ },
+ {
+  "id": "outdoors.hiking",
+  "area": "travel",
+  "goal": [
+   "plan",
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:blisters?|long walks?|hik\\w*|hill ?walk\\w*|trek\\w*|walking boots|hiking boots|trail|mountain walk|ramble\\w*)\\b",
+   ".*"
+  ],
+  "points": [
+   "Check the forecast, plan your route with a map (and a backup on your phone), and tell someone where you're going.",
+   "Wear broken-in boots and good socks, and pack layers, waterproofs, water, snacks and a small first-aid kit.",
+   "For blisters, tape hot spots early; a blister plaster protects one that's formed.",
+   "Turn back if the weather turns or you're running out of daylight; the summit will still be there."
+  ],
+  "yes": [
+   "I'm going hiking in the mountains.",
+   "I keep getting blisters on long walks."
+  ],
+  "no": []
+ },
+ {
+  "id": "outdoors.swim-cold",
+  "area": "fitness",
+  "goal": [
+   "plan",
+   "learn"
+  ],
+  "needs": [
+   "\\b(?:wild swim\\w*|open water|cold water swim\\w*|sea swim\\w*|lake swim\\w*|cold plunge|ice bath)\\b",
+   ".*"
+  ],
+  "points": [
+   "Never swim alone; go with a group or a friend, and pick safe, known spots (lifeguarded beaches are best).",
+   "Get in slowly and control your breathing; cold water shock is the main danger in the first minute.",
+   "Stay close to the shore, keep swims short in cold water, and get warm and dry straight afterwards.",
+   "Avoid it with heart conditions without medical advice, and check water quality and currents."
+  ],
+  "yes": [
+   "I want to try wild swimming."
+  ],
+  "no": []
+ },
+ {
+  "id": "outdoors.ticks-plants",
+  "area": "health",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:tick|ticks|tick bite|stinging nettle|nettles?|nettle sting|poison ivy|hogweed)\\b",
+   "\\b(?:me|my|i|bite|bitten|stung|skin|rash|leg|arm|found|removed?)\\b"
+  ],
+  "avoid": [
+   "\\b(?:dog|cat|pet|tick (?:the )?box)\\b"
+  ],
+  "points": [
+   "Remove a tick quickly with fine tweezers or a tick tool, gripping close to the skin and pulling slowly upwards; then clean the area.",
+   "Watch the bite for a few weeks: a spreading red 'bullseye' rash or flu-like symptoms need a GP visit (Lyme disease is treatable).",
+   "Nettle stings: wash with soap and water; an antihistamine or cool compress helps.",
+   "Giant hogweed sap causes severe burns in sunlight: wash immediately, cover the skin, and see a doctor."
+  ],
+  "yes": [
+   "I found a tick on my leg after a walk.",
+   "I got stung by nettles."
+  ],
+  "no": [
+   "I found a tick on my dog."
+  ]
+ }
+]

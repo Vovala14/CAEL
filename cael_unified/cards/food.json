@@ -1,0 +1,108 @@
+[
+ {
+  "id": "food.bread-rise",
+  "area": "food",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:bread|dough|loaf|loaves|rolls|sourdough|pizza (?:dough|base))\\b",
+   "\\b(?:rise|rising|rises|risen|flat|dense|heavy|brick|doesn't prove|won't prove|proof\\w*|prov\\w*)\\b"
+  ],
+  "avoid": [
+   "\\b(?:recipe for|which flour should i buy)\\b"
+  ],
+  "points": [
+   "Check the yeast: dried yeast past its date, or water hotter than a warm bath, kills it. Lukewarm water is right, and salt shouldn't touch the yeast directly.",
+   "Use strong bread flour, and knead for a good 10 minutes (or until a stretched piece goes thin without tearing).",
+   "Give it time somewhere warm but not hot: dough should roughly double, which can take one to two hours in a cool kitchen.",
+   "Don't add too much flour when it's sticky; a slightly wet dough rises better than a stiff one.",
+   "Shape it tightly, let it rise a second time, and put it into a fully preheated oven."
+  ],
+  "yes": [
+   "My bread never rises properly.",
+   "My sourdough is always dense."
+  ],
+  "no": [
+   "My friend said her bread is dense."
+  ]
+ },
+ {
+  "id": "food.cake-sink",
+  "area": "food",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:cakes?|sponge|muffins?|cupcakes?|banana bread|brownies)\\b",
+   "\\b(?:sink\\w*|sank|sunk|dip\\w*|collaps\\w*|flat|dense|raw (?:in the )?middle|soggy|undercooked|dry|crack\\w*|burn\\w*|domed?)\\b"
+  ],
+  "points": [
+   "Use an oven thermometer: many ovens run 10 to 20 degrees off, and that causes most sinking, burning and raw middles.",
+   "Don't open the door in the first two-thirds of the baking time; the cold air makes it sink.",
+   "Test with a skewer in the middle: it should come out clean or with a few crumbs.",
+   "Measure baking powder and flour accurately (scales, not cups), and use the tin size the recipe says.",
+   "For a dry cake, take it out a few minutes sooner; for a domed or cracked top, bake a little lower and longer."
+  ],
+  "yes": [
+   "My cakes always sink in the middle.",
+   "Why are my muffins dry?"
+  ],
+  "no": [
+   "My cake might sink."
+  ]
+ },
+ {
+  "id": "food.rice",
+  "area": "food",
+  "goal": [
+   "fix",
+   "make"
+  ],
+  "needs": [
+   "\\brice\\b",
+   "\\b(?:sticky|mushy|soggy|stodgy|hard|crunchy|burn\\w*|stuck|clump\\w*|undercooked|gluey)\\b"
+  ],
+  "points": [
+   "Rinse the rice in cold water until it runs nearly clear; that removes the starch that makes it sticky.",
+   "Use a measured amount of water (about 1.5 cups of water per cup of long-grain rice), bring it to the boil, then lid on, lowest heat, 12 to 15 minutes.",
+   "Don't stir it or lift the lid while it cooks; then leave it covered off the heat for 5 to 10 minutes and fluff with a fork.",
+   "Leftover rice: cool it within an hour, keep it in the fridge, and eat it within a day."
+  ],
+  "yes": [
+   "My rice always comes out sticky.",
+   "How do I stop rice burning on the bottom?"
+  ],
+  "no": [
+   "My rice isn't sticky."
+  ]
+ },
+ {
+  "id": "food.meal-plan",
+  "area": "food",
+  "goal": [
+   "plan",
+   "make"
+  ],
+  "needs": [
+   "\\b(?:meals?|cook\\w*|dinners?|lunch(?:es)?|food shop\\w*|groceries|batch cook\\w*|meal prep|feed (?:a|my|the|our) family)\\b",
+   "\\b(?:budget|cheap\\w*|money|afford|expensive|save|busy|no time|quick|healthy|healthier|plan\\w*|every week|a week|per week|[£$]\\d+|ideas|(?:for )?the week|weekly|freezer)\\b"
+  ],
+  "avoid": [
+   "\\b(?:recipe for|restaurant)\\b"
+  ],
+  "points": [
+   "Plan five dinners for the week before you shop, and write the list from the plan; most waste comes from shopping without one.",
+   "Cook double and freeze half: soups, chilli, curries and pasta sauces keep for months.",
+   "Build meals from cheap staples (beans, lentils, eggs, oats, rice, pasta, frozen vegetables) and use meat as a smaller part.",
+   "Shop once a week, check supermarket own brands and the reduced section, and use up leftovers in a 'fridge clear-out' meal."
+  ],
+  "yes": [
+   "I want to cook cheaper meals on a budget.",
+   "We're too busy to cook healthy dinners every week."
+  ],
+  "no": [
+   "I'm going to a restaurant for dinner on a budget."
+  ]
+ }
+]

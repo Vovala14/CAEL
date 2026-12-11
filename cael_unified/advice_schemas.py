@@ -39,7 +39,9 @@ LEXICON = {
             'dinner meal',
     'body': 'back neck shoulder shoulders knee knees ankle foot feet calf muscle muscles head headache eyes ear ears nose throat cough cold skin '
             'rash cramp cramps stomach tooth teeth gums mouth ulcer blister blisters hands fingers wrist hip joints sleep tired insomnia',
-    'vehicle': 'car cars bike bicycle tyre tyres tire tires engine clutch brakes battery windscreen motorbike scooter van',
+    # a bicycle has no fluids, warning lights or manual to check: its own steps (chain, gears, brakes, tyres)
+    'bike': 'bike bikes bicycle bicycles mountain-bike road-bike e-bike',
+    'vehicle': 'car cars tyre tyres tire tires engine clutch brakes battery windscreen motorbike scooter van',
     'money': 'rent bill bills fine fee fees insurance mortgage loan debt budget savings salary pay price tax council-tax deposit subscription '
              'membership contract tariff',
     'travel': 'flight flights layover airport plane train trip holiday hotel passport luggage suitcase visa ferry cruise jet-lag road-trip',
@@ -166,6 +168,19 @@ S = {   # per class: causes, first, fix, tools, pro, urgent, prevent, normal, di
         prevent="warm up before exercise, take breaks from sitting, and build activity up gradually",
         normal="Minor aches, strains and irritations are very common and usually settle within a week or two with simple care.",
         diy="Most minor strains and irritations get better with rest and simple care at home; a pharmacist can advise. Anything severe, worsening or not improving is for a doctor."),
+    'bike': dict(
+        causes="a dry or dirty chain, gears out of adjustment, worn brake pads, a stretched chain or worn cogs, or low tyre pressure",
+        first="lift the back wheel, turn the pedals by hand and watch the chain, gears and brakes to find where the noise or problem starts",
+        fix=["Clean the chain with a rag (and degreaser if it's grimy), then put a drop of bike chain lube on each link and wipe off the excess.",
+             "Check the brake pads aren't rubbing the rim or disc, and that the wheels spin freely.",
+             "If it grinds or skips when you change gear, the gears may need a small cable adjustment (the barrel adjuster by the derailleur).",
+             "Pump the tyres to the pressure printed on the sidewall.",
+             "If the chain is stretched or the teeth on the cogs look hooked, they need replacing: a bike shop can measure the chain."],
+        tools="a rag, degreaser, bike chain lube, a track pump with a gauge, and a set of Allen keys",
+        pro="a bike shop", urgent="the brakes don't stop you properly or something is loose on the frame, wheels or handlebars",
+        prevent="clean and lube the chain every few weeks (more often in wet weather) and have the bike serviced once a year",
+        normal="A chain that's a little noisy after rain is common; a dry or dirty chain is the usual cause of grinding and squeaking.",
+        diy="Cleaning and lubing the chain, pumping tyres and small gear adjustments are easy to do yourself. Brakes that won't stop you are for a bike shop."),
     'vehicle': dict(
         causes="wear on a part, low fluid or tyre pressure, a weak battery, or technique (for clutch and gears)",
         first="check the simple things: tyre pressures, fluid levels, warning lights and the manual",
@@ -222,7 +237,7 @@ LEAD = {'person': "A good way to raise it with {your}:", 'child': "What usually 
 MONEY_Q = re.compile(r"(?i)\b(?:negotiate|price|pay|paid|afford|cost|costs|notice|increase|rise|discount|appeal|fee|charge|cheaper|refund)\b")
 
 
-HINTS = [(r"\b(?:doctor|gp|physio\w*|pharmacist|painkillers?|stretch\w*|hurts?|ache\w*|sore)\b", 'body', 2),
+HINTS = [(r"\b(?:doctor|gp|physio\w*|pharmacist|painkillers?|hurts?|ache\w*|sore)\b", 'body', 2),
          (r"\b(?:vet|vets)\b", 'pet', 2), (r"\b(?:plumber)\b", 'plumbing', 2), (r"\b(?:engineer|repair|technician)\b", 'appliance', 1),
          (r"\b(?:negotiate|notice|price|cost|pay|paid|afford|fee|discount|appeal|refund|cheaper|put (?:the rent|it) up)\b", 'money', 4.5),
          (r"\b(?:dehumidifier|damp|mould|mold|condensation|ventilat\w*)\b", 'house', 4.5),
@@ -407,6 +422,9 @@ def respond(messages, thing=None):
                  r"could (?:it|he|she|this|that)|does (?:that|this)(?: alone)? (?:prove|mean)|can we (?:work out|tell))\b", q.strip()) \
             and not re.search(r"(?i)\b(?:help|fix|stop|keeps?|won'?t|doesn'?t work|broken|problem|advice|tips?|should i|how (?:do|can|should) i|what should|"
                               r"best way|recommend|struggl|worried|annoy|upset)\b", ' '.join(turns[-4:])):
+        return None
+    from .decision_method import requests_other_operation
+    if requests_other_operation(last):
         return None
     if not thing:
         try:

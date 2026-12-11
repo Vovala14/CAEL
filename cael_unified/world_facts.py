@@ -187,15 +187,22 @@ FACTS = [
     ((r'what is the main ingredient (?:in|of) (?:hummus)',), 'Chickpeas are the main ingredient of hummus, with tahini, lemon juice and garlic.'),
     ((r'what is the main ingredient (?:in|of) (?:bread)',), 'Flour is the main ingredient of bread, with water, yeast and salt.'),
 ]
+from .world_facts_more import MORE  # noqa: E402
+FACTS = MORE + FACTS     # the newer entries are more specific, so they are tried first
 COMPILED = [([re.compile(r'\b' + p) for p in patterns], answer) for patterns, answer in FACTS]
 QUESTION = re.compile(r'(?i)^\s*(?:what|which|who|how|when|why|in what|where|tell me|name)\b')
 
 
 def reply(text):
-    if len(text) > 160 or not QUESTION.match(text):
+    # "Capital of Bangladesh?": a short question without a question word is still a question; the fact patterns are
+    # anchored, so this only lets the same exact shapes through
+    short_q = text.rstrip().endswith('?') and len(text.split()) <= 8
+    if len(text) > 160 or not (QUESTION.match(text) or short_q):
         return None
     q = re.sub(r'\s+', ' ', text.lower().strip().rstrip('?.!'))
     q = re.sub(r'\bour solar system\b', 'the solar system', q)
+    q = re.sub(r'\s*\([^()]{1,30}\)', '', q)          # "a football (soccer) team": the aside names the same thing
+    q = re.sub(r'\s+(?:on the (?:pitch|field|court|ice)|at (?:one|a) time|at once)$', '', q)   # where they play, not a narrower place
     for patterns, answer in COMPILED:
         for p in patterns:
             m = p.search(q)

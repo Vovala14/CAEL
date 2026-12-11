@@ -1,0 +1,279 @@
+[
+ {
+  "id": "diy.electrics",
+  "area": "home",
+  "goal": [
+   "fix",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:no (?:earth|ground) wires?|wir(?:e|es|ing)|socket|outlet|switch|light fitting|light fixture|breaker|fuse ?box|consumer unit|junction box|ground wire|earth wire|neutral|gfci|rcd)\\b",
+   "\\b(?:socket|outlet|switch|light|lights|lighting|breaker|circuit|electric\\w*|volt\\w*|earth|ground(?:ed|ing)?|neutral|fuse|consumer unit|fixture|ceiling|junction|gfci|rcd|amp|amps)\\b"
+  ],
+  "avoid": [
+   "\\b(?:car|phone|headphones|router|wifi|brain)\\b",
+   "\\b(?:jewel(?:le)?ry|craft\\w*|clay|armature|beads?|crochet|knit\\w*)\\b"
+  ],
+  "points": [
+   "Turn off the power at the breaker or fuse box and check the circuit is dead with a tester before touching anything.",
+   "Swapping a like-for-like switch, socket or light fitting is a common DIY job; photograph the old wiring before disconnecting it.",
+   "Missing earth/ground, aluminium wiring, scorch marks, warm sockets or breakers that keep tripping need a qualified electrician.",
+   "Rules on what you can do yourself differ by country (in England, much new electrical work must be done or certified by a registered electrician)."
+  ],
+  "yes": [
+   "How do I replace a light switch?",
+   "There's no earth wire in my ceiling light."
+  ],
+  "no": [
+   "My phone charger wire is broken."
+  ]
+ },
+ {
+  "id": "diy.tripping",
+  "area": "home",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:trip\\w*|keeps tripping|power (?:keeps )?(?:going|cutting) (?:off|out)|rcd|breaker|fuse (?:keeps )?blow\\w*)\\b",
+   "\\b(?:electric\\w*|power|breaker|rcd|fuse|switch|lights|sockets?|outlets?|trips?)\\b"
+  ],
+  "avoid": [
+   "\\b(?:holiday|road trip|school trip|trip (?:to|abroad))\\b"
+  ],
+  "points": [
+   "Unplug everything on that circuit, reset the breaker, then plug appliances back in one at a time to find the faulty one.",
+   "Kettles, washing machines, outdoor lights and old heaters are common culprits, especially after damp weather.",
+   "If it trips with nothing plugged in, or you smell burning or see scorch marks, stop and call an electrician.",
+   "Never tape a breaker on or swap in a bigger fuse; it's there to stop a fire."
+  ],
+  "yes": [
+   "The electrics keep tripping in our kitchen.",
+   "Our RCD keeps tripping."
+  ],
+  "no": [
+   "We're going on a road trip."
+  ]
+ },
+ {
+  "id": "diy.flooring",
+  "area": "home",
+  "goal": [
+   "plan",
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:floor\\w*|laminate|hardwood|vinyl|lvt|carpet|underlay|floorboards?|subfloor|parquet)\\b",
+   "\\b(?:lay\\w*|install\\w*|fit\\w*|squeak\\w*|creak\\w*|gaps?|lifting|uneven|scratch\\w*|replace\\w*|sand\\w*)\\b"
+  ],
+  "points": [
+   "Let new laminate or wood acclimatise in the room for a couple of days, and leave a 10 mm expansion gap at the walls.",
+   "The subfloor must be flat, clean and dry; use the underlay or moisture barrier the maker recommends.",
+   "Squeaky boards: screw them down into the joist (find joists by the nail lines) with screws, not nails.",
+   "Small scratches in wood can be touched up with wax sticks or a refinishing oil; deep wear needs sanding."
+  ],
+  "yes": [
+   "We're laying laminate flooring.",
+   "Our floorboards squeak."
+  ],
+  "no": []
+ },
+ {
+  "id": "diy.tiles-grout",
+  "area": "home",
+  "goal": [
+   "fix",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:tiles?|tiling|grout\\w*|sealant|silicone|caulk\\w*|splashback)\\b",
+   "\\b(?:crack\\w*|loose|dirty|black|replace\\w*|regrout\\w*|reseal\\w*|lay\\w*|fit\\w*|cut\\w*|clean\\w*|leak\\w*|gap)\\b"
+  ],
+  "avoid": [
+   "\\b(?:mould|mold|mouldy|moldy|black spots|mildew)\\b"
+  ],
+  "points": [
+   "Dirty grout: scrub with a paste of bicarbonate of soda and water and an old toothbrush; a grout pen refreshes the colour.",
+   "Cracked or crumbling grout: rake it out and regrout; seal it afterwards in wet areas.",
+   "Replacing sealant: cut out all the old silicone, clean and dry the joint fully, then run a new bead and smooth it with a wet finger.",
+   "A loose or cracked tile can usually be chipped out and replaced on its own; check the wall behind it is dry."
+  ],
+  "yes": [
+   "The grout in our bathroom is dirty and cracking.",
+   "How do I replace the sealant around the bath?"
+  ],
+  "no": []
+ },
+ {
+  "id": "diy.walls-holes",
+  "area": "home",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:wall|walls|plaster\\w*|drywall|plasterboard|ceiling)\\b",
+   "\\b(?:hole\\w*|crack\\w*|dent\\w*|patch\\w*|fill\\w*|repair\\w*|damaged|chipped)\\b"
+  ],
+  "avoid": [
+   "\\b(?:damp|mould|mold|leak\\w*|water)\\b"
+  ],
+  "points": [
+   "Small holes and hairline cracks: fill with ready-mixed filler slightly proud of the surface, let it dry, then sand flush.",
+   "Bigger holes in plasterboard need a mesh patch or a piece of plasterboard screwed to a timber batten behind.",
+   "Prime filled patches before painting or they'll show through.",
+   "Cracks that keep reopening, are wider than a few millimetres, or run diagonally from doors and windows should be looked at by a builder or surveyor."
+  ],
+  "yes": [
+   "How do I fix a hole in the wall?",
+   "There's a crack in the plaster above the door."
+  ],
+  "no": []
+ },
+ {
+  "id": "diy.tap",
+  "area": "home",
+  "goal": [
+   "fix",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:tap|taps|faucet|mixer)\\b",
+   "\\b(?:drip\\w*|leak\\w*|replace\\w*|install\\w*|change|stiff|loose|low pressure|won't turn off|spray\\w*)\\b"
+  ],
+  "points": [
+   "Turn off the water at the isolation valve under the sink (or the stopcock) and put the plug in so small parts can't fall down.",
+   "A dripping tap usually needs a new washer (older taps) or ceramic cartridge (quarter-turn taps); take the old one to the shop to match it.",
+   "Low flow from one tap: unscrew the aerator at the spout and clean the limescale out.",
+   "Replacing a whole tap is a manageable DIY job with flexible tap connectors; call a plumber if valves are seized."
+  ],
+  "yes": [
+   "Our kitchen tap keeps dripping.",
+   "How do I replace a bathroom tap?"
+  ],
+  "no": []
+ },
+ {
+  "id": "diy.water-pressure",
+  "area": "home",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:water pressure|low pressure|weak shower|shower (?:is )?weak|trickle|no water|water (?:is )?brown|discoloured water|hot water (?:runs out|cold))\\b",
+   ".*"
+  ],
+  "avoid": [
+   "\\b(?:boiler pressure)\\b"
+  ],
+  "points": [
+   "Check whether it's every tap or one: one tap usually means a blocked aerator, shower head or a part-closed valve.",
+   "Make sure the stopcock is fully open, and descale shower heads in vinegar.",
+   "Whole-house low pressure or brown water: ask neighbours and check your water company's service updates; they'll investigate.",
+   "If hot water runs out quickly, the cylinder thermostat, immersion heater or boiler settings may need checking by a heating engineer."
+  ],
+  "yes": [
+   "Our water pressure is really low.",
+   "The shower is weak."
+  ],
+  "no": []
+ },
+ {
+  "id": "diy.gutters-roof",
+  "area": "home",
+  "goal": [
+   "fix",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:gutters?|downpipe|roof|tiles? (?:off|missing|slipped)|chimney|flashing|fascia)\\b",
+   "\\b(?:leak\\w*|overflow\\w*|blocked|missing|slipped|loose|clean\\w*|moss|drip\\w*|damage\\w*|storm)\\b"
+  ],
+  "points": [
+   "Clear gutters each autumn after leaves fall; overflowing gutters are the most common cause of damp outside walls.",
+   "Use a stable ladder with someone footing it, or a gutter-cleaning tool from the ground; don't climb on the roof yourself.",
+   "Missing or slipped tiles, damaged flashing around chimneys, and leaks in the loft need a roofer soon, before water damage spreads.",
+   "After a storm, photograph any damage from the ground and check your home insurance before repairs."
+  ],
+  "yes": [
+   "Our gutters are overflowing.",
+   "A few roof tiles slipped in the storm."
+  ],
+  "no": []
+ },
+ {
+  "id": "diy.insulation",
+  "area": "home",
+  "goal": [
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:insulat\\w*|loft|attic|cavity wall|double glazing|draught\\w*|drafts?|heat loss|energy efficien\\w*|heat pump)\\b",
+   "\\b(?:insulat\\w*|cold|draught\\w*|drafts?|heat loss|bills?|warm|worth|grant\\w*|energy|heat pump|how|should)\\b"
+  ],
+  "avoid": [
+   "\\b(?:pipe insulation for (?:a )?car|lunch bag)\\b"
+  ],
+  "points": [
+   "Loft insulation (about 270 mm deep in the UK) is usually the cheapest big win; then cavity wall insulation if your walls have a cavity.",
+   "Draught-proofing doors, windows, floorboards and chimneys is cheap and quick to do yourself.",
+   "Check for grants and schemes for insulation, heat pumps and solar where you live before paying full price.",
+   "For bigger upgrades, an energy assessment shows which changes pay back fastest in your home."
+  ],
+  "yes": [
+   "Should we insulate the loft?",
+   "Is a heat pump worth it?"
+  ],
+  "no": []
+ },
+ {
+  "id": "diy.fence-shed",
+  "area": "garden",
+  "goal": [
+   "fix",
+   "plan",
+   "make"
+  ],
+  "needs": [
+   "\\b(?:fence|fence panel|fence post|shed|decking|deck|gate|pergola|garden wall)\\b",
+   "\\b(?:broken|rot\\w*|lean\\w*|blew down|blown down|wobbl\\w*|repair\\w*|fix\\w*|build\\w*|paint\\w*|stain\\w*|treat\\w*|slippery|replace\\w*)\\b"
+  ],
+  "avoid": [
+   "\\b(?:neighbou?r\\w*)\\b"
+  ],
+  "points": [
+   "A leaning fence usually has a rotten post: replace it with a new treated post in a concrete spur or postcrete.",
+   "Treat wood every couple of years with a preserver or stain on a dry day.",
+   "Slippery decking: scrub with a deck cleaner and stiff brush, then consider anti-slip strips or an anti-slip oil.",
+   "Check who owns the fence (your deeds) before replacing it, and planning rules for tall fences or larger structures."
+  ],
+  "yes": [
+   "Our fence blew down in the wind.",
+   "The decking is really slippery."
+  ],
+  "no": []
+ },
+ {
+  "id": "diy.tools-start",
+  "area": "home",
+  "goal": [
+   "plan",
+   "learn",
+   "choose"
+  ],
+  "needs": [
+   "\\b(?:diy|tool ?kit|tools|drill|basic tools|handyman|handy)\\b",
+   "\\b(?:start\\w*|beginner|learn\\w*|need|buy|which|first|basic|essential)\\b"
+  ],
+  "points": [
+   "A basic kit covers most jobs: a cordless drill-driver, screwdriver set, tape measure, spirit level, claw hammer, utility knife, adjustable spanner, pliers and a stud/pipe detector.",
+   "Buy decent versions of the tools you'll use often and cheap ones for the rest; you can hire big tools.",
+   "Start with small jobs (hanging pictures, flat-pack, bleeding radiators) and watch a short video before each.",
+   "Safety first: goggles, gloves, a dust mask, and never work on gas, and only simple electrics with the power off."
+  ],
+  "yes": [
+   "What tools should a DIY beginner buy?",
+   "I want to start doing DIY."
+  ],
+  "no": []
+ }
+]

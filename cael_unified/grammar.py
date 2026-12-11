@@ -448,6 +448,7 @@ def _correct_sentence(sentence):
             if lower != right:
                 words[i] = right if w.islower() else right.capitalize()
                 note(f'"{right} {nxt}": use "an" before a vowel sound and "a" before a consonant sound')
+    _past_clauses(words, notes, note)
     # Capitals: sentence start, "I", names; end punctuation.
     for i, w in enumerate(words):
         if w == 'i' or w.startswith("i'"):
@@ -523,6 +524,52 @@ def _auxiliaries(sentence):
                 words[j] = fixed
                 notes.append(f'after "{words[i]}", use the past participle "{fixed}", not "{verb}"')
     return join(words), notes
+
+
+PAST_TIME = re.compile(r'(?i)\b(?:yesterday|last (?:night|week|month|year|summer|winter|weekend|monday|tuesday|wednesday|thursday|'
+                       r'friday|saturday|sunday)|\w+ (?:days?|weeks?|months?|years?|hours?) ago|in (?:1[5-9]|20)\d\d)\b')
+FUTURE = re.compile(r'(?i)\b(?:will|going to|tomorrow|next|shall)\b')
+PAST_AUX = {"doesn't": "didn't", "don't": "didn't", 'does': 'did', 'do': 'did', 'is': 'was', 'am': 'was', 'are': 'were',
+            'has': 'had', 'have': 'had', "isn't": "wasn't", "aren't": "weren't", "can't": "couldn't", 'can': 'could'}
+
+
+def _past_clauses(words, notes, note):
+    """A past time ("yesterday", "two days ago") puts its own clause in the past tense, also with several subjects:
+    "me and him goes to the store yesterday" -> "He and I went". A clause ends at a comma or semicolon, or at
+    "and"/"but"/"so" followed by a new subject, so in "she dont like apples and she eat oranges yesterday" only the
+    second verb changes."""
+    lowered = [w.lower() for w in words]
+    if FUTURE.search(' '.join(lowered)):
+        return
+    subjects = SUBJECT_ONE | SUBJECT_MANY
+    bounds, start = [], 0
+    for i, w in enumerate(lowered):
+        if w in (',', ';') or (w in ('and', 'but', 'so') and i + 1 < len(lowered) and lowered[i + 1] in subjects
+                               and not (i and lowered[i - 1] in subjects | {'me', 'him', 'her', 'us', 'them'})):
+            bounds.append((start, i))
+            start = i + 1
+    bounds.append((start, len(words)))
+    for a, b in bounds:
+        when = PAST_TIME.search(' '.join(lowered[a:b]))
+        if not when:
+            continue
+        for i in range(a + 1, b):
+            prev, lower = lowered[i - 1], lowered[i]
+            if prev not in subjects or lower == 'and':
+                continue
+            if lower in PAST_AUX:
+                new = PAST_AUX[lower]
+            elif re.fullmatch(r'[a-z]+', lower) and lower not in MODALS and is_verb(lower) and main_pos(lower) != 'adjective':
+                stem = base_verb(lower)
+                new = past(stem) if lower in (stem, third_person(stem)) and past(stem) != lower else None
+            else:
+                new = None
+            if new:
+                old = words[i]
+                words[i] = new
+                notes[:] = [n for n in notes if f'"{old}"' not in n or 'past' in n]
+                note(f'"{when[0]}" is in the past, so "{old}" becomes the past tense "{new}"')
+            break
 
 
 def correct(sentence):

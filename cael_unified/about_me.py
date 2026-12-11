@@ -100,7 +100,7 @@ TIME_NOW = re.compile(r"(?i)^\s*(?:hey,?\s+|so,?\s+|ok,?\s+|please,?\s+)?(?:what
 DATE_NOW = re.compile(r"(?i)\b(?:what(?:'s| is) (?:the )?(?:date|day)(?: today| it)?|what (?:day|date) is it|today'?s date|what is today|which day is it|"
                       r"what (?:month|year) is it|what(?:'s| is) the (?:month|year)|what day of the (?:week|month) is it|which day of the week)\b")
 IN_CITY = re.compile(r"(?i)\btime\b.{0,20}\bin ([a-zà-ü][a-zà-ü .'-]{1,24}?)\s*(?:right now|now|today)?\s*\??\s*$")
-MEMORY = re.compile(r"(?i)\b(?:do|can|will|did) " + YOU + r" (?:remember|recall|keep|save|store)\b|\b" + YOU + r" (?:remember|recall) (?:me|what|our|my)\b|"
+MEMORY = re.compile(r"(?i)(?<!how )\b(?:do|can|will|did) " + YOU + r" (?:remember|recall|(?:keep|save|store)\b(?=\s*(?:[?.!]|$|(?:(?:a|any|my|our|this|that|the|all|every)\s+)?(?:chats?|conversations?|history|messages?|data|info|information|memory|records?|logs?|everything|anything|it|what|this|that|me)\b)))\b|\b" + YOU + r" (?:remember|recall) (?:me|what|our|my)\b|"
                     r"\bwhat did i (?:tell|say to) you (?:yesterday|last time|before|earlier)\b")
 WHAT_ARE = re.compile(r"(?i)\b(?:are you|r u) (?:an? )?(?:ai|bot|robot|chatbot|computer|machine|human|real person|person|real|chatgpt|gpt|llm|language model|neural network)\b|"
                       r"\bwhat (?:are|kind of (?:ai|thing|program|bot) are) you\b|\bare you (?:a )?(?:human|person)\b")

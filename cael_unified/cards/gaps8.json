@@ -1,0 +1,487 @@
+[
+ {
+  "id": "home.shredder-jam",
+  "area": "home",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\bshredders?\\b",
+   "\\b(?:jam\\w*|stuck|stops?|stopped|won't (?:work|start|shred)|not working|blocked|overheat\\w*)\\b"
+  ],
+  "points": [
+   "Switch it off and unplug it before you touch the blades or the paper.",
+   "Run it in reverse for a few seconds to back the paper out, then forward again; repeat a few times.",
+   "Pull out what you can by hand from the top, or ease it with tweezers; empty the bin, since a full bin causes jams.",
+   "Feed fewer sheets at a time, take out staples and clips, and oil the blades now and then with shredder oil or oiled paper.",
+   "If it stopped after a long run, it may have overheated: leave it off for 20 to 30 minutes before trying again."
+  ],
+  "yes": [
+   "My paper shredder is jammed.",
+   "How do I fix a jammed paper shredder?"
+  ],
+  "no": [
+   "Which paper shredder should I buy?"
+  ]
+ },
+ {
+  "id": "home.oven-door-sticky",
+  "area": "home",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\boven doors?\\b",
+   "\\b(?:stick\\w*|stiff|stuck|jam\\w*|won't (?:close|open|shut)|doesn't (?:close|open|shut)|hard to (?:open|close)|hinges?|drops?|falls? open|loose)\\b"
+  ],
+  "avoid": [
+   "\\bglass\\b.{0,20}\\b(?:dirty|clean\\w*|greasy|brown)\\b"
+  ],
+  "points": [
+   "With the oven off and cool, clean the door seal and the edges of the door and frame; baked-on grease often makes it stick.",
+   "Check the rubber or fibre seal around the opening: if it's torn, hard or out of its clips it can catch, and a new one is cheap.",
+   "Look at the hinges: a stiff or bent hinge, or a broken hinge spring, makes the door hard to open or drop open; hinges can be bought for most models.",
+   "Find the model number on the plate inside the door or frame, and check the manual before taking the door off; it's heavy and glass.",
+   "If the oven is gas, or the door glass is cracked, stop using it and call a qualified engineer."
+  ],
+  "yes": [
+   "My oven door is sticky and hard to open.",
+   "The oven door won't close properly."
+  ],
+  "no": [
+   "How do I clean the glass on my oven door?"
+  ]
+ },
+ {
+  "id": "home.stuck-zip",
+  "area": "home",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:zips?|zippers?)\\b",
+   "\\b(?:stuck|stick\\w*|jam\\w*|caught|won't (?:move|close|zip|go up|go down|budge)|broken|split\\w*|separat\\w*|teeth)\\b"
+  ],
+  "points": [
+   "For a stuck zip with fabric caught in it, ease the fabric out gently from both sides while wiggling the slider back, rather than yanking it forward.",
+   "For a stiff or stuck zip, rub the teeth with a pencil lead (graphite), a bar of soap, candle wax or lip balm, then work the slider slowly up and down.",
+   "A zip that splits open behind the slider usually has a worn slider: gently squeezing its sides with pliers can tighten it.",
+   "Missing teeth or a broken pull-tab mean a new zip; a tailor or repair shop can fit one on a coat for a modest price."
+  ],
+  "yes": [
+   "The zip on my coat is stuck.",
+   "My jacket zipper keeps splitting open."
+  ],
+  "no": []
+ },
+ {
+  "id": "home.wasp-nest",
+  "area": "home",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:wasps?|hornets?)\\b",
+   "\\b(?:nests?|hive|in the (?:shed|loft|attic|roof|eaves|garden|wall)|lots of|keep coming|swarm\\w*|get rid)\\b"
+  ],
+  "avoid": [
+   "\\b(?:stung|sting|stings|bite|bitten)\\b"
+  ],
+  "points": [
+   "Don't block, hit or spray a nest yourself in a confined space like a shed or loft; disturbed wasps attack in numbers.",
+   "Keep people and pets away from it and the entrance clear; a nest that isn't in the way often dies off by itself in late autumn and isn't reused.",
+   "If it must go, call a pest control service; many councils offer one at a fixed price, and it's usually quick.",
+   "Honeybees are different: a beekeeper or local beekeeping group will often collect a swarm for free.",
+   "Anyone allergic to stings should stay well away and not attempt anything themselves."
+  ],
+  "yes": [
+   "There's a wasp nest in the shed.",
+   "How do I get rid of a wasp nest in the loft?"
+  ],
+  "no": [
+   "I got stung by a wasp."
+  ]
+ },
+ {
+  "id": "home.vacuum-suction",
+  "area": "home",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:vacuum\\w*|hoover\\w*|dyson)\\b",
+   "\\b(?:suction|suck\\w*|won't pick (?:\\w+ )?up|not picking up|picks? nothing up|weak|smells?|lost power|cuts? out|overheat\\w*)\\b"
+  ],
+  "points": [
+   "Empty the bin or change the bag: most lost suction comes from one that's over two-thirds full.",
+   "Wash or tap out the filters (let washable ones dry for a full day) and check the one by the motor too.",
+   "Look for a blockage: pull off the hose and wand and look through them, and check where the hose joins the body.",
+   "Clear hair and threads wound round the brush roll with scissors; check the brush still spins.",
+   "If it smells of burning, cuts out or the motor is straining, stop using it and get it checked or replaced."
+  ],
+  "yes": [
+   "My vacuum cleaner has lost suction.",
+   "The hoover won't pick anything up."
+  ],
+  "no": [
+   "Which vacuum should I buy?"
+  ]
+ },
+ {
+  "id": "home.airbed-puncture",
+  "area": "home",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:air ?beds?|air mattress\\w*|inflatable (?:bed|mattress|mattresses|pool|boat|kayak|paddle ?board)|lilo|sleeping mat|camping mat|paddling pool)\\b",
+   "\\b(?:punctur\\w*|holes?|leak\\w*|deflat\\w*|goes? (?:down|flat)|losing air|loses air|flat|tear|rip\\w*)\\b"
+  ],
+  "points": [
+   "Find the leak: inflate it hard, then listen and feel for air, or wipe soapy water over it and watch for bubbles; check the valve and seams first.",
+   "Dry the area, mark the hole and lightly roughen the surface with fine sandpaper so the patch sticks.",
+   "Use a vinyl repair patch kit (often in the box or cheap online); press the patch down firmly and leave it to cure for the time the kit says before inflating.",
+   "If it seems to deflate overnight but has no hole, it may just be stretching new vinyl or the room getting cooler; top it up.",
+   "A split along a seam rarely holds a patch for long; that usually means replacing it."
+  ],
+  "yes": [
+   "My air mattress has a puncture.",
+   "The airbed goes flat overnight."
+  ],
+  "no": []
+ },
+ {
+  "id": "garden.tomato-split",
+  "area": "garden",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\btomato\\w*\\b",
+   "\\b(?:split\\w*|crack\\w*|burst\\w*|blossom end rot|black (?:bottoms?|ends?|patches)|rotting|blight)\\b"
+  ],
+  "points": [
+   "Split fruit comes from uneven watering: a dry spell then a soaking (or heavy rain) makes the inside swell faster than the skin.",
+   "Water deeply and regularly, little and often in hot weather, and mulch round the plant to keep the soil evenly moist.",
+   "Pick fruit as soon as it colours if rain is due; split tomatoes are fine to eat soon if the crack is fresh and clean.",
+   "A black, sunken patch at the bottom is blossom end rot, also caused by irregular watering (it stops calcium reaching the fruit).",
+   "Brown patches spreading on leaves and stems in wet weather may be blight: remove affected leaves and don't compost them."
+  ],
+  "yes": [
+   "My tomatoes keep splitting.",
+   "Is there an easy fix for a tomato plant with split fruit?"
+  ],
+  "no": []
+ },
+ {
+  "id": "home.cloudy-pool",
+  "area": "home",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:pool|hot ?tub|spa|jacuzzi|paddling pool)\\b",
+   "\\b(?:cloudy|murky|milky|green|algae|smells?|foam\\w*|dirty)\\b"
+  ],
+  "points": [
+   "Test the water first with strips or a kit: cloudiness usually means low chlorine, the wrong pH (aim for about 7.2 to 7.6) or a filter problem.",
+   "Run the pump and filter longer, often 8 to 12 hours a day, and clean or backwash the filter.",
+   "Shock the pool with chlorine in the evening, as the pack says, then let the filter run; brush the walls and floor.",
+   "A clarifier or flocculant can clear fine particles that the filter misses, after the chemistry is right.",
+   "For a small paddling pool, it's usually easier to empty it, wipe it clean and refill it."
+  ],
+  "yes": [
+   "The pool water is cloudy.",
+   "Our hot tub has gone murky."
+  ],
+  "no": []
+ },
+ {
+  "id": "car.frozen-lock",
+  "area": "car",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:car |door |frozen )?locks?\\b|\\bkeyhole\\b|\\bcar doors?\\b",
+   "\\b(?:frozen|freez\\w*|iced up|ice|won't (?:open|turn|unlock)|stuck)\\b"
+  ],
+  "avoid": [
+   "\\b(?:bike lock|padlock|locked out of (?:my )?(?:house|flat|home))\\b"
+  ],
+  "points": [
+   "Use lock de-icer spray, or warm the key in your hand or with a lighter for a few seconds (not the fob end) and ease it in gently.",
+   "Never pour boiling water on it: it refreezes and can crack the glass. Lukewarm water on a frozen door seal is safer, then dry it.",
+   "Try the other doors or the boot; once inside, run the heater to thaw the frozen lock or seal.",
+   "Don't force the key or the handle; bent keys and snapped handles cost more than waiting.",
+   "To prevent it, spray a little silicone lubricant on the door seals and some lock lubricant into the keyhole before cold nights."
+  ],
+  "yes": [
+   "My car lock is frozen.",
+   "The car door is frozen shut."
+  ],
+  "no": [
+   "My bike lock is stuck."
+  ]
+ },
+ {
+  "id": "health.bruise",
+  "area": "health",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:bruis\\w*|black eye)\\b"
+  ],
+  "points": [
+   "For a fresh bruise, hold something cold (ice wrapped in a cloth, or a bag of frozen peas) on it for about 15 minutes a few times on the first day.",
+   "Rest and raise the bruised part if you can; it reduces swelling.",
+   "After a day or two, warmth can help it clear; most bruises fade from purple to yellow-green over about two weeks.",
+   "Paracetamol is fine for pain; ask a pharmacist before taking ibuprofen in the first days or if you're on blood thinners.",
+   "See a GP for bruises that appear without a reason or often, that are very large or painful, after a head injury, or if you can't move the part normally."
+  ],
+  "yes": [
+   "How do I get rid of a bruise?",
+   "I've got a big bruise on my leg."
+  ],
+  "no": []
+ },
+ {
+  "id": "home.sticking-window",
+  "area": "home",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:sash (?:windows?)?|windows?|casement)\\b",
+   "\\b(?:stick\\w*|stuck|stiff|jam\\w*|won't (?:open|close|shut|stay (?:up|open))|hard to (?:open|close)|painted shut|swollen|rattl\\w*|draught\\w*)\\b"
+  ],
+  "avoid": [
+   "\\b(?:browser|tab|pop-?up|laptop|computer|screen|app)\\b",
+   "\\bwindows? (?:10|11|update|laptop|pc)\\b"
+  ],
+  "points": [
+   "Check whether paint has sealed it: run a sharp knife or a paint scraper along the gaps between the sash and the frame, on both sides.",
+   "Clean the runners or tracks, then rub a candle or a bar of soap along them (silicone spray on uPVC hinges and handles); work the window up and down a few times.",
+   "Timber windows swell in damp weather; if it sticks only in winter, wait for a dry spell before planing, and seal or paint bare wood afterwards.",
+   "A sash that won't stay up or drops suddenly usually has a broken cord or spring balance: don't use it until it's repaired, as it can fall on fingers.",
+   "For warped frames, broken cords or rotten wood, a joiner or sash-window specialist can overhaul it, often for less than a replacement."
+  ],
+  "yes": [
+   "My sash window keeps sticking.",
+   "The bedroom window is stuck and won't open."
+  ],
+  "no": [
+   "A pop-up window is stuck on my screen."
+  ]
+ },
+ {
+  "id": "home.clothes-hole",
+  "area": "home",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:socks?|jumpers?|sweaters?|cardigans?|tights|jeans|trousers|shirts?|t-shirts?|tops?|leggings|pockets?|clothes|knitwear|wool\\w*|coat|jacket)\\b",
+   "\\b(?:holes?|ripp?\\w*|rips|tear|torn|split seam|seam (?:has )?split|moth\\w*|ladder\\w*|snag\\w*|worn through|fray\\w*)\\b"
+  ],
+  "avoid": [
+   "\\b(?:wall|plaster|ceiling|tyre|tire|tent|roof|boat)\\b"
+  ],
+  "points": [
+   "Small holes in socks or knitwear can be darned: weave thread or wool in rows across the hole, then weave across those rows, using a darning mushroom or a lightbulb inside to keep it flat.",
+   "Catch a split seam or a small tear early with a few small stitches from the inside; iron-on mending patches work for jeans and trousers.",
+   "Holes in wool or cashmere that keep appearing may be clothes moths: wash or freeze the garments, vacuum the wardrobe and use cedar or lavender.",
+   "Socks wear through at the heel and toe when they're too small or the shoes rub; the right size lasts longer.",
+   "A tailor or alterations shop can do invisible mending on good garments; visible mending with bright thread can also look deliberate."
+  ],
+  "yes": [
+   "What causes a hole in a sock and how do I fix it?",
+   "My favourite jumper has a hole in it."
+  ],
+  "no": [
+   "There's a hole in my wall."
+  ]
+ },
+ {
+  "id": "home.chipped-crockery",
+  "area": "home",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:mugs?|cups?|plates?|bowls?|dishes|crockery|china|teapot|glass(?:es)?|vase|jug)\\b",
+   "\\b(?:chip\\w*|crack\\w*|broken|broke|smashed|handle (?:came|fell|snapped) off|snapped)\\b"
+  ],
+  "avoid": [
+   "\\b(?:phone|screen|tooth|teeth|nail|paint|windscreen|wall|tile|bone|wrist|ankle)\\b"
+  ],
+  "points": [
+   "Stop drinking or eating from a chipped rim or a cracked cup: chips can cut, cracks hold germs, and a cracked mug can split when hot.",
+   "A chipped mug or a plate with a small chip can still hold pens, brushes or a plant, or be used under a pot.",
+   "Glue only for ornaments: use a two-part epoxy or a ceramic glue, clean and dry both edges, press them together and hold with tape for a day. Glued items aren't safe for food, the microwave or the dishwasher.",
+   "For something precious, a ceramics restorer can make an invisible repair; kintsugi kits repair it with visible gold lines instead.",
+   "Wrap sharp broken pieces in newspaper before putting them in the bin."
+  ],
+  "yes": [
+   "I've got a chipped mug. What should I do?",
+   "My favourite cup has a crack in it."
+  ],
+  "no": [
+   "My phone screen is cracked."
+  ]
+ },
+ {
+  "id": "home.iron-marks",
+  "area": "home",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:irons?|ironing|steam iron|soleplate|sole plate)\\b",
+   "\\b(?:marks?|stains?|brown|black|sticky|sticks|shiny|spits?|spitting|leaks?|leaking|scorch\\w*|burnt|residue|limescale|white flakes?)\\b"
+  ],
+  "avoid": [
+   "\\b(?:iron (?:deficiency|levels?|tablets?|supplements?)|anaemi\\w*|anemi\\w*|golf|curling iron|hair)\\b"
+  ],
+  "points": [
+   "With the iron unplugged and cool, clean the soleplate: a paste of bicarbonate of soda and water on a soft cloth, or a soleplate cleaning stick, then wipe off with a damp cloth.",
+   "For brown marks from melted fabric, warm it slightly and rub it on an old cotton towel or a sheet of baking paper with a little salt; never use a scourer on a coated plate.",
+   "White flakes or spitting mean limescale: fill with half water, half white vinegar (if the manual allows), steam it through over a sink, then rinse with plain water. Use filtered or distilled water if your water is hard.",
+   "Use the right heat for the fabric and iron synthetics inside out or through a pressing cloth; shiny marks on dark clothes come from too much heat.",
+   "A cracked soleplate, a leak from the body, or a damaged cable means it's time to replace the iron."
+  ],
+  "yes": [
+   "My iron leaves brown marks on clothes.",
+   "Any tips for an iron that leaves marks?"
+  ],
+  "no": [
+   "What foods are high in iron?"
+  ]
+ },
+ {
+  "id": "home.creaky-stairs",
+  "area": "home",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:stairs?|staircase|steps?|treads?|banisters?)\\b",
+   "\\b(?:creak\\w*|squeak\\w*|loose|wobbl\\w*|noisy|moves?)\\b"
+  ],
+  "avoid": [
+   "\\b(?:steps? (?:a day|count|goal)|first steps?|next steps?|10,?000)\\b"
+  ],
+  "points": [
+   "Creaky stairs come from a tread rubbing against the riser or the side board as wood dries and shrinks; find the exact spot by stepping on it while someone listens.",
+   "From above, a quick fix: sprinkle talcum powder or graphite into the joint at the back of the tread and work it in; it stops the wood rubbing.",
+   "A firmer fix from above: drill pilot holes at an angle through the tread into the riser and screw it down, then fill the screw heads.",
+   "If you can get under the stairs, glue small wooden blocks into the corner between tread and riser, or tap the loose wedges back in with glue.",
+   "A tread that's cracked or moves a lot is a trip hazard: get a joiner to look at it."
+  ],
+  "yes": [
+   "Help, a creaky stair!",
+   "One of our stairs creaks every time I step on it."
+  ],
+  "no": [
+   "How many steps should I walk a day?"
+  ]
+ },
+ {
+  "id": "home.glasses-scratch",
+  "area": "home",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:glasses|spectacles|specs|lens(?:es)?|sunglasses)\\b",
+   "\\b(?:scratch\\w*|smudg\\w*|smear\\w*|cloudy|blurry|marks?|steam\\w* up|fog\\w*)\\b"
+  ],
+  "avoid": [
+   "\\b(?:camera lens|contact lens\\w*|wine glasses|drinking glasses|dishwasher)\\b"
+  ],
+  "points": [
+   "Scratches in a lens can't really be polished out: most lenses have coatings, and toothpaste or baking soda 'fixes' grind the coating away and make it worse.",
+   "Clean them properly so fine marks show less: rinse under lukewarm water, a drop of washing-up liquid, rinse, then dry with a clean microfibre cloth (not tissue or your shirt).",
+   "A deep scratch in your line of sight means a new lens; an optician can usually replace just the lenses in your frame, and some coatings come with a scratch guarantee.",
+   "To stop new scratches, keep them in a hard case, never put them lens-down, and don't wipe them dry when dusty.",
+   "Glasses that fog up with a mask: press the mask's top edge down over your nose, or use an anti-fog wipe."
+  ],
+  "yes": [
+   "How do I fix a scratched glasses lens?",
+   "My glasses keep getting smudged."
+  ],
+  "no": [
+   "My dishwasher leaves glasses cloudy."
+  ]
+ },
+ {
+  "id": "home.umbrella-repair",
+  "area": "home",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\bumbrellas?\\b",
+   "\\b(?:broken|broke|bent|snapped|spokes?|ribs?|inside out|won't (?:open|close|stay)|stuck|torn|rip\\w*)\\b"
+  ],
+  "points": [
+   "A bent rib can often be straightened gently by hand; a snapped one can be splinted with a short piece of straw-thin metal tube, a paperclip or a cable tie and tape.",
+   "If a rib has come off its joint, a small cable tie or a few stitches of strong thread through the hole usually holds it back on.",
+   "Fabric that has come loose from a rib tip can be stitched back on with strong thread through the tip's eye.",
+   "A broken runner or shaft is rarely worth fixing; cheap umbrellas usually aren't, but a good one with a guarantee may be repaired by the maker.",
+   "Wind-resistant umbrellas with vented or flexible fibreglass ribs survive turning inside out."
+  ],
+  "yes": [
+   "Help, a broken umbrella spoke!",
+   "My umbrella keeps turning inside out."
+  ],
+  "no": []
+ },
+ {
+  "id": "home.smelly-bin",
+  "area": "home",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:bins?|dustbin|wheelie bin|rubbish bin|trash ?can|garbage can|kitchen bin|food caddy|compost caddy)\\b",
+   "\\b(?:smell\\w*|stink\\w*|stank|whiff|odou?r\\w*|maggots?|flies|pong\\w*)\\b"
+  ],
+  "points": [
+   "Empty it, then wash the inside with hot soapy water and a little bleach or disinfectant; rinse and let it dry completely in the sun if you can.",
+   "Sprinkle bicarbonate of soda in the bottom, or put a sheet of newspaper there, to soak up moisture and smell.",
+   "Wrap food waste (especially meat and fish) in newspaper or a bag, and use a lidded caddy for food that's emptied often.",
+   "In hot weather keep outside bins in the shade with the lid shut; a squirt of fly spray around the rim or a little salt stops maggots.",
+   "Rinse the bin after each collection in summer; a bin-cleaning service is another option if the council or a local firm offers one."
+  ],
+  "yes": [
+   "What is the best way to deal with a smelly bin?",
+   "Our wheelie bin stinks and has maggots."
+  ],
+  "no": []
+ },
+ {
+  "id": "home.sewing-machine",
+  "area": "home",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\bsewing machines?\\b",
+   "\\b(?:skip\\w*|missed stitches|loops?|looping|bunch\\w*|knot\\w*|tangl\\w*|jam\\w*|thread (?:keeps )?break\\w*|needle (?:keeps )?break\\w*|won't (?:sew|stitch|feed)|not feeding|noisy|stuck)\\b"
+  ],
+  "points": [
+   "Change the needle first: a blunt, bent or wrong-sized needle is the most common cause of skipped stitches; use the right type for the fabric (ballpoint for knits, denim needles for jeans).",
+   "Rethread the top thread with the presser foot up, so the thread sits properly in the tension discs; a bird's nest of thread underneath almost always means a threading fault on top.",
+   "Take out the bobbin, brush lint from the bobbin case and feed dogs, and check the bobbin is wound evenly and put in the right way round.",
+   "Use good-quality thread, the same in the top and bobbin, and test on a scrap of the same fabric before adjusting the tension dial a little at a time.",
+   "If it still skips after a new needle and rethreading, the timing may be out; that's a job for a sewing machine service."
+  ],
+  "yes": [
+   "My sewing machine skips stitches.",
+   "The thread keeps bunching under the fabric on my sewing machine."
+  ],
+  "no": []
+ }
+]

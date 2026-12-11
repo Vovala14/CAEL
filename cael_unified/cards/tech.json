@@ -1,0 +1,101 @@
+[
+ {
+  "id": "tech.slow-laptop-worth",
+  "area": "tech",
+  "goal": [
+   "choose",
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:laptop|computer|pc|macbook|phone|printer|tablet)\\b",
+   "\\bworth (?:fixing|repairing|upgrading|it)\\b|\\b(?:repair or replace|fix or replace)\\b"
+  ],
+  "points": [
+   "It usually is if it's under about six or seven years old and the fix is cheap: an SSD, more memory or a new battery often costs a fraction of a new one.",
+   "It usually isn't if the repair costs more than half the price of a new one, or it no longer gets security updates.",
+   "Back up your files first either way.",
+   "Get a quote before agreeing to a repair, and check whether a local repair café can look at it for free."
+  ],
+  "yes": [
+   "My laptop is five years old. Is it worth fixing?",
+   "Should I repair or replace my phone?"
+  ],
+  "no": [
+   "Is the film worth it?"
+  ]
+ },
+ {
+  "id": "tech.slow-laptop",
+  "area": "tech",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:laptop|computer|pc|macbook|desktop)\\b",
+   "\\b(?:slow\\w*|sluggish|takes ages|freez\\w*|hangs|lag\\w*|crash\\w*|fan (?:is )?loud|overheat\\w*)\\b"
+  ],
+  "points": [
+   "Restart it properly and install pending updates; a machine that hasn't rebooted in weeks often slows down.",
+   "Check what starts with it (Task Manager > Startup on Windows, Login Items on a Mac) and turn off what you don't need.",
+   "Free up space: keep at least 15 to 20 percent of the drive empty, and remove programs you don't use.",
+   "Run a malware scan, and clear dust from the vents if the fan is loud or it gets hot.",
+   "For an older laptop with a hard disk, swapping in an SSD and adding memory is a cheap upgrade that often makes it feel new."
+  ],
+  "yes": [
+   "My laptop has become really slow.",
+   "My computer keeps freezing."
+  ],
+  "no": [
+   "My laptop isn't slow."
+  ]
+ },
+ {
+  "id": "tech.phone-battery",
+  "area": "tech",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:phone|iphone|android|mobile|tablet|ipad)\\b",
+   "\\b(?:battery|charge|charging|dies|dying|drains?|draining|won't charge|runs out)\\b"
+  ],
+  "points": [
+   "Check the battery screen in Settings: it shows which apps use the most power, and on most phones the battery's health.",
+   "Turn down screen brightness, shorten the screen timeout, and stop background refresh and location for apps that don't need it.",
+   "If it won't charge, try another cable and plug, and gently clean fluff out of the charging port with a wooden toothpick.",
+   "Batteries wear out after a few years; a replacement battery is far cheaper than a new phone."
+  ],
+  "yes": [
+   "My phone battery drains really fast.",
+   "My phone won't charge."
+  ],
+  "no": [
+   "My son wants a phone."
+  ]
+ },
+ {
+  "id": "tech.wifi",
+  "area": "tech",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:wi-?fi|internet|broadband|router|connection|signal)\\b",
+   "\\b(?:slow\\w*|faster|speed\\w*|speed (?:it )?up|drops?|dropping|keeps cutting|cuts out|disconnect\\w*|weak|patchy|no signal|buffering|won't connect)\\b"
+  ],
+  "points": [
+   "Restart the router (off for 30 seconds), and run a speed test next to it and then in the room with the problem.",
+   "Move the router somewhere central and high, away from thick walls, mirrors, the microwave and fish tanks.",
+   "If it's slow everywhere, contact your provider with the speed test results; if only far rooms are slow, a mesh system or powerline adapter fixes it.",
+   "Check nothing in the house is hogging it: big downloads, backups or game updates."
+  ],
+  "yes": [
+   "Our wifi keeps dropping.",
+   "The internet is really slow upstairs.",
+   "How do I make my Wi-Fi faster?"
+  ],
+  "no": [
+   "The internet isn't slow any more."
+  ]
+ }
+]

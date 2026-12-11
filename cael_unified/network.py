@@ -5,6 +5,7 @@ from email.utils import parsedate_to_datetime
 import gzip
 import io
 import json
+import os
 import ssl
 import threading
 import time
@@ -89,6 +90,8 @@ class Network:
     def get(self, url, ttl=300, timeout=8, max_bytes=16 * 1024 * 1024):
         if not allowed_url(url):
             raise LookupUnavailable('This provider is not approved for free commercial use')
+        if os.environ.get('CAEL_WEB_SEARCH', '1') == '0' or os.environ.get('CAEL_ONLINE', '1') == '0':
+            raise LookupUnavailable('Online lookup is disabled')
         host = urlparse(url).hostname
         with self.host_locks[host]:
             now = time.time()

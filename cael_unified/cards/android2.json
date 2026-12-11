@@ -1,0 +1,70 @@
+[
+ {
+  "id": "tech.play-store",
+  "area": "tech",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:play store|google play|app store)\\b",
+   "\\b(?:country|region|authentication (?:is )?required|error|won't (?:download|install|open)|pending|account|change|stuck)\\b"
+  ],
+  "points": [
+   "For 'authentication required' or download errors: clear the Play Store's cache and data, check the date and time, then sign out and back in to your Google account.",
+   "Downloads stuck on 'pending': check other downloads aren't queued, free some storage, and switch between wifi and mobile data.",
+   "Changing your Play Store country is only possible once a year and needs a payment method from the new country.",
+   "Switch accounts in the Play Store by tapping your profile picture."
+  ],
+  "yes": [
+   "The Play Store says authentication is required.",
+   "How do I change my Google Play country?"
+  ],
+  "no": []
+ },
+ {
+  "id": "tech.gallery-photos",
+  "area": "tech",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:gallery|photos?|pictures?|videos?|camera roll)\\b",
+   "\\b(?:not showing|disappeared|missing|vanished|can't find|gone|not appearing|sd card)\\b"
+  ],
+  "avoid": [
+   "\\b(?:deleted (?:my )?(?:photos|files)|back ?up|storage (?:is )?full)\\b"
+  ],
+  "points": [
+   "Check the Photos or Google Photos app's 'Recently deleted' or Bin folder, and whether you're signed in to the same account.",
+   "Photos saved to an SD card won't show if the card is loose or unreadable; reseat it and check it in a computer.",
+   "A hidden '.nomedia' file in a folder stops the gallery showing it; app-specific folders (like WhatsApp) can be hidden in gallery settings.",
+   "Restart the phone so the media scanner refreshes; if photos are truly gone, stop using the card and try recovery software."
+  ],
+  "yes": [
+   "My pictures are not showing in the gallery.",
+   "Photos on my SD card have disappeared."
+  ],
+  "no": []
+ },
+ {
+  "id": "tech.phone-wifi-off",
+  "area": "tech",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:phone|android|iphone|tablet)\\b",
+   "\\b(?:wi-?fi (?:keeps )?turn(?:s|ing)? (?:itself )?off|wi-?fi disconnects when|wi-?fi switches off|wi-?fi from turning (?:itself )?off|turns off wi-?fi|keeps disconnecting from wi-?fi)\\b"
+  ],
+  "points": [
+   "Battery-saver and 'adaptive' or 'smart network switch' settings often turn wifi off or swap to mobile data; turn them off for a test.",
+   "Forget the network and reconnect, and update the phone's software.",
+   "Check 'keep wifi on during sleep' (on some Android phones under advanced wifi settings).",
+   "If it only happens on one network, restart the router; if it happens everywhere, a network settings reset usually fixes it."
+  ],
+  "yes": [
+   "How do I stop wifi from turning itself off on my phone?"
+  ],
+  "no": []
+ }
+]

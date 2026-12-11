@@ -13,13 +13,53 @@ from .promptgen import is_prompt_request
 
 # The whole open chat window is sent with every request so nothing said in it is forgotten.
 MAX_MESSAGES = 1000
+
+# courtesy before a request: "Quick question:", "Hey,", "Hi!", "Please help:", "Sorry to bother you,", "OK so"
+OPENER = re.compile(r"(?i)^\s*(?:(?:(?:quick|one more|a|silly|random|another) question|hey(?: there)?|hi(?: there)?|"
+                    r"hello(?: there)?|hiya|please help(?: me)?|help me out|sorry to (?:bother|trouble) you|ok(?:ay)? so|so)"
+                    r"\s*[,:!.\-–—]*\s+|"
+                    # words that open other sentences too ("Sorry I was late", "Right now", "Well done") count only
+                    # when punctuation marks them off
+                    r"(?:question|morning|good (?:morning|afternoon|evening)|sorry|excuse me|ok(?:ay)?|um+|erm|well|"
+                    r"right|anyway|cael)\s*[,:!.\-–—]+\s+)")
+
+
+def strip_opener(text):
+    """The request without courtesy openers, when a request of three or more words remains; otherwise the text."""
+    out = text
+    for _ in range(3):
+        m = OPENER.match(out)
+        if not m:
+            break
+        rest = out[m.end():]
+        if len(re.findall(r"[A-Za-z0-9]+", rest)) < 3:
+            break
+        out = rest[:1].upper() + rest[1:]
+    m = IF_CANT.match(out)
+    if m and not (set(re.findall(r"[a-z']+", m['y'].lower())) - IF_CANT_GENERIC):
+        # "If I can't stop snoring, what helps?" asks how to stop snoring; the second half only says "help me"
+        out = f"How can I {m['x'].strip()}?"
+    return out
+
+
+IF_CANT = re.compile(r"(?i)^\s*(?:if|when|since|because) i (?:can't|cannot|can not|am unable to|struggle to|don't know how to|never manage to) "
+                     r"(?P<x>[^,?;]{2,60}),?\s+(?P<y>(?:what|where|how|any|is there|anything)\b[^?]{0,50})\?\s*$")
+IF_CANT_GENERIC = set("what where how any is there anything should can could do does did would i my me try helps help change options "
+                      "option start begin look choose improve else tricks trick work works wrong doing am are ideas tips can't".split())
 # Replies that mean "I could not answer"; for a factual question these trigger the web search (web_search.py).
 WEB_FALLBACK_ROUTES = frozenset({'chat/talk-unsure', 'chat/cannot-answer', 'chat/web-not-found', 'chat/web-answer-not-found',
                                  'chat/web-ambiguous', 'chat/web-unavailable', 'chat/local-other', 'chat/local-define',
                                  'chat/local-clarify', 'chat/local-unknown', 'chat/local-howto', 'chat/factual-clarify',
                                  'chat/local-knowledge-ambiguous'})
 MAX_CHARACTERS = 400_000
-IMAGE = re.compile(r'\b(?:draw|paint|sketch|render)\b|\b(?:make|create|generate|show|give)\b.{0,45}\b(?:image|picture|photo|portrait|pic|illustration)s?\b', re.I)
+# draw/paint/sketch/render ask for a picture only as the request's verb ("Paint a sunset", "can you draw me a cat");
+# "keep paint from dripping down the can" and "a plastic paint tray" are about paint (batch 5, 8 December 2026)
+IMAGE = re.compile(r"(?:^|[.!?]\s+|\b(?:please|can you|could you|would you|will you|i want you to|i'd like you to|"
+                   # the verb takes an object ("Paint A sunset", "draw ME a cat"); "Paint trays", "paint dripping" are nouns
+                   r"i would like you to|help me|let's)\s+)(?:draw|paint|sketch|render)\s+(?:me\s+|us\s+)?"
+                   r"(?:a|an|the|some|my|our|his|her|their|this|that|two|three|\d+)\b|"
+                   r"\b(?:draw|sketch)\s+(?:me|us)\b|"
+                   r"\b(?:make|create|generate|show|give)\b.{0,45}\b(?:image|picture|photo|portrait|pic|illustration)s?\b", re.I)
 CODE = re.compile(r'\b(?:python|javascript|code|function|script|program|api|resize|crop|compress|matplotlib|pillow|opencv)\b', re.I)
 HOWTO = re.compile(r'^\s*(?:how|why|what is|what are|explain)\b', re.I)
 STORY_REQUEST = re.compile(r'(?i)^\s*(?:please\s+)?(?:(?:can|could|would) you\s+)?(?:tell|write|create|make|generate|give)\b.{0,65}\b(?:story|tale|fable)\b')
@@ -76,9 +116,13 @@ def route_request(text, mode='auto'):
             return 'emoji'
         if IMAGE.search(text):
             return 'image'
-        if re.search(r'\b(?:make|create|generate|show)\b', text, re.I):
+        # "Make a cat on a sofa" asks for a picture; "snacks that won't make a mess" does not. The verb has to be the
+        # request itself (sentence start or "can you ..."), and the picture's subject has to be its object.
+        asked = re.search(r"(?:^|[.!?]\s+|\b(?:please|can you|could you|would you|will you|i want you to|i'd like you to|"
+                          r"i would like you to)\s+)(?:make|create|generate|show)\b(?:\s+me)?\s+(.{1,60})", text.strip(), re.I)
+        if asked:
             from cael_image.general_curriculum import curriculum
-            if any(re.search(r'\b' + re.escape(w) + r'\b', text, re.I) for _, words in curriculum('expanded').values() for w in words):
+            if any(re.search(r'\b' + re.escape(w) + r'\b', asked[1], re.I) for _, words in curriculum('expanded').values() for w in words):
                 return 'image'
     return 'chat'
 
@@ -117,6 +161,7 @@ class Assistant:
         from .facts import FactLookup
         self._facts = FactLookup()
         self._lock = threading.RLock()
+        self._accepted_results = {}
         self._plan_context = threading.local()
         self._learning_memory = learning_memory
 
@@ -174,7 +219,554 @@ class Assistant:
                 self._language=CountLanguage(Path(selected).parent)
             return self._language.score_endings(context,endings)
 
+    def _finish(self, messages, answer, n=2, seed=None, mode='auto'):
+        """Last steps on the outer chat answer (goal_frame.py):
+        1. a short revision of the previous request ("No meat.", "I don't have any cheese.", "Make it two instead.")
+           that got only a clarification or an acknowledgement is applied by answering the earlier request with the
+           revision added;
+        2. the answer must do what was asked; with no exact or on-topic answer, the best general answer CAEL has,
+           ending with one clarifying question."""
+        if os.environ.get('CAEL_READER', '1') == '0' or os.environ.get('CAEL_GOAL_CHECK', '1') != '1':
+            return answer
+        from . import goal_frame
+        merged = goal_frame.revision_request(messages, answer)
+        if merged:
+            try:
+                again = self.respond([dict(role='user', content=merged)], n=n, seed=seed, mode=mode)
+            except Exception:                          # a failed retry keeps the original answer
+                again = None
+            route = str(again.get('route', '')) if isinstance(again, dict) else ''
+            changed = goal_frame.change_in_previous(messages)
+            if changed:                                # "change the day to Thursday": the previous reply with that changed
+                return dict(route='chat/goal-revised-value', response=changed, sources=[], replaced_route=answer.get('route'),
+                            details='one stated value changed in the previous reply')
+            limited = goal_frame.apply_to_previous(messages)
+            if limited:                                # a count or limit on a list just given: apply it to that list
+                return dict(route='chat/goal-revised-list', response=limited, sources=[], replaced_route=answer.get('route'),
+                            details='the stated count or limit applied to the previous list')
+            if (route and not goal_frame.ABSTAIN.search(route) and not goal_frame.CLARIFY.search(route)
+                    and 'clarify' not in route and not goal_frame.echoes(merged, str(again.get('response', '')))):
+                # the re-asked request faces the same card check: generic sleep advice for "...I work night shifts."
+                carded = goal_frame.card_instead([dict(role='user', content=merged)], again)
+                if carded:
+                    return dict(carded, route='chat/goal-card+revised', revised_request=merged, replaced_route=answer.get('route'))
+                return dict(again, route=route + '+revised', revised_request=merged, replaced_route=answer.get('route'))
+        checked = goal_frame.check(messages, answer)
+        found = self._search_instead(messages, checked)
+        out = found or self._compare_instead(messages, checked) or checked
+        return self._reread(messages, out, n=n, seed=seed, mode=mode) or out
+
+    # replies that answer the person, not a request: never re-asked
+    KEEP_ROUTES = re.compile(r"emotion|listen|crisis|urgent|safety|feeling|memory|math|code|calc|show-work|greeting|smalltalk|"
+                             r"thanks|identity|reader-detail|goal-revised|noted|possession|still-true")
+
+    def _reread(self, messages, answer, n=2, seed=None, mode='auto'):
+        """The general reading of the request (request_reading.py): what kind of answer is wanted, about what, for whom,
+        under which limits. A reply that misses the reading (off the goal, the wrong kind of answer, not for the
+        person asked about) is asked again in plain words, without the story around it, and the second reply is kept
+        when it fits the reading better. Works the same for requests no rule was written for."""
+        if (os.environ.get('CAEL_REREAD', '1') == '0' or getattr(self._plan_context, 'rereading', False)
+                or not isinstance(answer, dict)):
+            return None
+        route = str(answer.get('route', ''))
+        if self.KEEP_ROUTES.search(route):
+            return None
+        try:
+            from . import reading_answer, request_reading
+            reading = request_reading.read(messages)
+            if reading.act in ('share', 'fact'):
+                return None
+            said = str(answer.get('response', ''))
+            empty = (said.startswith(self.SHELL_TEXT) or route.startswith(self.NO_ANSWER_ROUTES) or 'last-resort' in route
+                     or route.startswith('chat/goal-general') or 'unsure' in route or 'understood' in route)
+            misses = request_reading.fits(reading, said)
+            built = None
+            fallback, best = None, misses              # the best reply so far besides the first, and what it misses
+            if empty or misses:
+                built = reading_answer.compose(messages)
+                built_misses = request_reading.fits(reading, built['response']) if built else None
+                if built and not built_misses:
+                    # built from the reading: what was asked, for whom, and what they said about their situation
+                    return dict(built, sources=[], replaced_route=route,
+                                details=f"built from the request reading ({reading.act}); the reply was "
+                                        f"{'empty' if empty else 'missing ' + ', '.join(misses)}")
+                # a built answer of the right kind and about the request, missing less than the first reply, is kept
+                # in hand: a second reply must beat it, not just the first (dev diff, 10 December 2026: a checklist
+                # asked again replaced a built answer that only lacked one situation word)
+                if built and 'shape' not in built_misses and 'goal' not in built_misses and \
+                        (empty or len(built_misses) < len(misses)):
+                    fallback, best = dict(built, sources=[], replaced_route=route,
+                                          details=f"built from the request reading ({reading.act}); it still misses "
+                                                  f"{', '.join(built_misses)}; the reply missed "
+                                                  f"{'everything (empty)' if empty else ', '.join(misses)}"), built_misses
+            if not misses or any(m.get('role') == 'assistant' for m in messages[:-1]):
+                return fallback                        # follow-ups have their own engines, which know the earlier turns
+            asked = request_reading.restate(reading)
+            last = next((m['content'] for m in reversed(messages) if m.get('role') == 'user'), '')
+            if not asked or asked.strip().lower() == last.strip().lower():
+                return fallback
+            self._plan_context.rereading = True
+            try:
+                again = self.respond([dict(role='user', content=asked)], n=n, seed=seed, mode=mode)
+            finally:
+                self._plan_context.rereading = False
+            if not isinstance(again, dict):
+                return fallback
+            text = str(again.get('response', ''))
+            again_route = str(again.get('route', ''))
+            if (not text.strip() or text.startswith(self.SHELL_TEXT) or again_route.startswith(self.NO_ANSWER_ROUTES)
+                    or 'clarify' in again_route or again_route.startswith('chat/goal-general')):
+                return fallback
+            still = request_reading.fits(reading, text)
+            # still the wrong kind of answer (no words to say, no pick): fewer other misses cannot make up for that
+            if (len(still) >= len(best) or 'goal' in still or 'shape' in still
+                    or request_reading.cover(reading, text) <= request_reading.cover(
+                        reading, str((fallback or answer).get('response', '')))):
+                return fallback                        # kept only when it is about more of what was asked
+            return dict(again, route=again_route + '+reread', reread_as=asked, replaced_route=route,
+                        details=f"{again.get('details', '')} | first reply missed {', '.join(misses)}; asked again as: "
+                                f"{asked}".strip(' |'))
+        except Exception:                              # a reading aid must never break the chat
+            return None
+
+    def _compare_instead(self, messages, reply):
+        """"What's the difference between X and Y?" answered with a shell, or with encyclopedia openings that are not the
+        two things' own articles ("Powwow Pond", "Convertible bond"): the two dictionary senses side by side
+        (compare_terms.py)."""
+        users = [m for m in messages if m.get('role') == 'user']
+        if len(users) != 1 or not isinstance(reply, dict):
+            return None
+        try:
+            from . import compare_terms
+            pair = compare_terms.terms(users[-1]['content'])
+            if not pair:
+                return None
+            route = str(reply.get('route', ''))
+            text = str(reply.get('response', ''))
+            titles = [re.sub(r'\s*\(.*', '', str(s.get('source', ''))).strip().lower() for s in reply.get('sources') or [] if isinstance(s, dict)]
+            own = lambda t: any(t in (p, p + 's', p + 'es') or p in (t, t + 's') for p in pair)
+            weak = (text.startswith(self.SHELL_TEXT) or route.startswith(self.NO_ANSWER_ROUTES) or 'last-resort' in route
+                    or (route == 'chat/relation-evidence' and titles and not all(own(t) for t in titles)))
+            return dict(compare_terms.reply(users[-1]['content']), replaced_route=route) if weak and compare_terms.reply(users[-1]['content']) else None
+        except Exception:
+            return None
+
+    NO_ANSWER_ROUTES = ('chat/guard-unsure', 'chat/team-last-resort', 'chat/open-ended-unsure', 'chat/cause-uncertain', 'chat/relation-unsure',
+                        'chat/conversation-card-clarify')
+    NO_ANSWER_TEXT = ("I'm not sure of the exact reason", 'A good way to come up with options', "I don't have a reliable",
+                      "I don’t have a reliable", "I can't do this one reliably", "I don’t have enough context", "I don't have enough evidence")
+    # the general shells of goal_frame.general: honest, but no answer; with web search on, the web explainer may answer
+    SHELL_TEXT = NO_ANSWER_TEXT + ("I can't give you the exact", "I can't give you the details", "I can't say that reliably",
+                                   "I don't have checked", "A safe general order", "A careful way to approach it",
+                                   "Choose one small example", "Weigh it on the facts", "A safe general order",
+                                   # the how-to shell of goal_frame.GENERAL was missing, so "What's a way to ..." questions
+                                   # with no card never reached the web reader (set C, 8 December 2026)
+                                   "I don't have tested steps", "I don’t have tested steps", "I don’t have checked",
+                                   "A careful search usually works", "A simple way to plan it")
+
+    def _search_instead(self, messages, reply):
+        """When the answer is "I don't know" (or the general shell) for a why / how-does question, look the explanation up
+        (why_search.py) instead of stopping there. Only the first turn of a topic: follow-ups keep their own engines."""
+        if not isinstance(reply, dict) or os.environ.get('CAEL_WHY_SEARCH', '1') == '0':
+            return None
+        users = [m for m in messages if m.get('role') == 'user']
+        if not users:
+            return None
+        text = str(reply.get('response', ''))
+        try:
+            from . import web_explain
+            why_loose = web_explain.misses(users[-1]['content'], reply) if len(users) == 1 else ''
+        except Exception:
+            why_loose = ''
+        loose = bool(why_loose) and os.environ.get('CAEL_WEB_SEARCH', '1') != '0'
+        if len(users) == 1 and (str(reply.get('route', '')).startswith(self.NO_ANSWER_ROUTES) or text.startswith(self.SHELL_TEXT) or loose):
+            # first turn of a knowledge question with no answer: the open web, read for sentences that do the asked
+            # job (web_explain.py); only with web search on
+            try:
+                from . import web_explain
+                found = web_explain.answer(users[-1]['content'])
+            except Exception:                          # a lookup must never break the chat
+                found = None
+            if found:
+                return dict(found, replaced_route=reply.get('route'))
+        if why_loose in ('title', 'work', 'card'):
+            # what we had is plainly about something else (a film named "Pink Flamingos", "Gobos are ..."): saying so
+            # beats answering a different question
+            return dict(route='chat/off-topic-withheld', replaced_route=reply.get('route'), sources=[],
+                        response="I don't have a reliable answer to that one. What I found was about something else, "
+                                 "so I've left it out rather than guess. If you tell me a bit more about what you want "
+                                 "to know, I'll try again.")
+        if not (str(reply.get('route', '')).startswith(self.NO_ANSWER_ROUTES) or text.startswith(self.NO_ANSWER_TEXT)):
+            return None
+        try:
+            from . import why_search
+            found = why_search.reply(users[-1]['content'])
+        except Exception:                              # a lookup must never break the chat
+            found = None
+        if found:
+            return dict(found, replaced_route=reply.get('route'))
+        return None
+
     def respond(self, messages, n=2, seed=None, mode='auto', _agents=True, _improve=None):
+        from . import accepted_results, general_answer, reply_completion, request_reading, show_work, tone, confidence
+        self._validate_request(messages, n, seed, mode)
+        if reply_completion.proposals.get() is not None:
+            # A speculative rewrite is only a proposal. Its caller checks it against the original turn.
+            return self._draft(messages,n,seed,mode,_agents,_improve)
+        request = request_reading.read(messages)
+        pool = []
+        token = reply_completion.proposals.set(pool)
+        bound = request_reading.turn_reading.set((request_reading.reading_key(messages), request))
+        try:
+            urgent = general_answer.urgent_check(messages, dict(route='chat/pending',response=''))
+            previous = None
+            last = messages[-1]['content']
+            mode_route = route_request(last, mode) if not urgent else 'chat'
+            direct = None
+            if mode_route != 'chat':
+                request.action = 'draft'
+                request.object = last
+                request.deliverable = {'image':'image files','emoji':'emoji files','prompt':'prompt text','story':'story text'}[mode_route]
+            elif not urgent:
+                from . import chat_tasks, emotional_chat, helper_chat, message_tasks, stated_limits
+                math = helper_chat.complete_followup(last)
+                edit = chat_tasks.shortening_reply(last, messages)
+                explicit_listening = message_tasks.LISTEN.search(last) or stated_limits.LISTEN_LEAD.match(last)
+                carry_listening = (request.act == 'share' and not math and not edit and
+                                   emotional_chat.preferences(messages)[0] and not calculate(last))
+                listening = explicit_listening or carry_listening
+                if listening and not emotional_chat.wants_advice(last):
+                    request.action, request.deliverable = 'listen', 'listening response'
+                    direct = dict(route='chat/listening-held', response=stated_limits.listening(messages), sources=[])
+                elif math:
+                    request.action, request.object, request.deliverable = 'calculate', math, 'numeric result'
+                    independent = [message for message in messages if message['role'] == 'system']
+                    direct = self._draft([*independent, dict(role='user', content=math)], n, seed, mode, _agents, _improve)
+                else:
+                    direct = edit
+                    if direct:
+                        request.action, request.deliverable = 'edit', 'edited message'
+                    elif os.environ.get('CAEL_EXACT_SKILLS', '1') != '0' and not request.hard_constraints.get('choice'):
+                        from . import astro_skill, chess_skill
+                        direct = chess_skill.reply(last, messages)
+                        if direct:
+                            request.action, request.deliverable = 'play', 'chess result'
+                        elif (os.environ.get('CAEL_ASTRO_SKILL', '1') != '0' and
+                              ('obsTime|' in last or '\n' in last) and len(last) <= 20000):
+                            direct = astro_skill.orbit_reply(last)
+                            if direct:
+                                request.action, request.deliverable = 'calculate', 'orbit fit'
+                if direct:
+                    request.tasks = (message_tasks.Task(request.action, request.object, (request.deliverable,)),)
+            explanation = None
+            wants_evidence = not urgent and mode_route == 'chat' and accepted_results.PROVENANCE.fullmatch(last)
+            if not urgent and not direct and len(messages)>1 and (wants_evidence or
+                    accepted_results.followups.WORKING_Q.fullmatch(last.strip()) or request.action=='explain' or
+                    any(t.action == 'draft' for t in request.tasks) or
+                    any(f['correction'] for f in request.sourced_facts if f['turn']==len(messages)-1)):
+                with self._lock:
+                    saved = self._accepted_results.copy()
+                records, previous = accepted_results.history(messages, saved)
+                if not wants_evidence:
+                    explanation = accepted_results.explain(messages, records, previous)
+            if wants_evidence:
+                request.action, request.deliverable = 'explain', 'answer evidence'
+                request.tasks = (message_tasks.Task('explain', 'current answer', ('answer evidence',)),)
+                direct = accepted_results.provenance(messages, previous)
+            structured_choice = (request.tasks and request.tasks[0].action == 'decide'
+                                 and (request.hard_constraints.get('choice') or
+                                      (request.decision and (request.decision.limits or request.decision.preference)))
+                                 and request.hard_constraints.get('format') != 'letter')
+            candidate = urgent or direct or explanation
+            if candidate is None and not structured_choice:
+                candidate = self._draft(messages,n,seed,mode,_agents,_improve)
+            options = [candidate] if direct else ([candidate] if candidate else []) + list(reversed(pool))
+            if request.action == 'recall':
+                from . import memory, personal_facts
+                missing = personal_facts.abstain(re.sub(r'(?i)^\s*(?:in|at|from) (?=what|which)', '', last))
+                if missing:
+                    def is_recall(answer):
+                        return answer.get('route', '').startswith(('chat/context-memory', 'chat/personal-', 'chat/recall',
+                                                                  'chat/memory-recall-', 'chat/profile-'))
+                    recalled = memory.recall(messages)
+                    options = [answer for answer in options if is_recall(answer)]
+                    options.extend([recalled, missing] if recalled else [missing])
+            if urgent:
+                options = [dict(urgent,hazards=urgent.get('hazards') or ['urgent card'])]
+            selected, log = reply_completion.choose(request,messages,options)
+            if selected.get('route') not in ('chat/completion-unavailable', 'chat/listening-held') and not selected.get('hazards') and request.action=='listen':
+                toned = tone.check(messages,selected)
+                if toned and toned.get('response')!=selected.get('response'):
+                    misses = reply_completion.assess(request,toned)
+                    log.append(dict(route=toned['route'],response=toned['response'],eligible=not misses,reasons=misses))
+                    if not misses:
+                        selected = toned
+            selected = confidence.attach(selected)
+            result = selected.get('answer_record') or accepted_results.capture(messages, selected, previous)
+            if result:
+                selected = dict(selected, answer_record=result)
+                if result['kind'] == 'calculation':
+                    selected['solver_result'] = result
+            if (mode_route == 'chat' and request.deliverable != 'listening response' and show_work.state(messages) and not selected.get('hazards') and not explanation and not wants_evidence
+                    and not selected.get('route','').startswith('chat/show-work-') and not request.hard_constraints.get('format')):
+                presented = show_work.attach(selected)
+                if presented != selected:
+                    misses = reply_completion.assess(request,presented)
+                    log.append(dict(route=presented['route'],response=presented['response'],
+                                    eligible=not misses,reasons=misses or ['requested working shown']))
+                    if not misses:
+                        selected = presented
+            if result:
+                import copy
+                transcript = [*messages, {'role':'assistant','content':selected['response']}]
+                key = next(reversed(list(accepted_results.transcript_keys(transcript))))
+                with self._lock:
+                    self._accepted_results[key] = copy.deepcopy(result)
+                    if len(self._accepted_results) > 128:
+                        del self._accepted_results[next(iter(self._accepted_results))]
+            for row in log:
+                row['selected'] = row['route'] == selected['route'] and row['response'] == selected['response']
+            if not any(row['selected'] for row in log):
+                log.append(dict(route=selected['route'], response=selected['response'], selected=True,
+                                eligible=True, reasons=['accepted reply with requested presentation']))
+            return dict(selected, completion=dict(request=reply_completion.describe(request), candidates=log,
+                                                  route=selected.get('route'), visible=selected['response']))
+        finally:
+            request_reading.turn_reading.reset(bound)
+            reply_completion.proposals.reset(token)
+
+    def _draft(self, messages, n=2, seed=None, mode='auto', _agents=True, _improve=None):
+        """The reply dict, with a confidence label saying how it was reached (confidence.py, 0.4.6). With "show your
+        work" on (show_work.py), the steps that produced the answer follow it."""
+        from . import confidence, show_work, reply_completion
+        on = False
+        if (isinstance(messages, list) and messages and isinstance(messages[-1], dict) and messages[-1].get('role') == 'user'
+                and isinstance(messages[-1].get('content'), str)):
+            last = messages[-1]['content']
+            ack = show_work.reply(last)
+            answered = any(isinstance(m, dict) and m.get('role') == 'assistant' for m in messages[:-1])
+            if ack is not None and not (answered and ack['route'] == 'chat/show-work-on'):
+                return confidence.attach(ack)   # after an answer, "show me the steps" explains that answer as before
+            on = show_work.state([m for m in messages if isinstance(m, dict)])
+            if show_work.ON.search(last) or show_work.OFF.search(last):
+                messages = messages[:-1] + [dict(messages[-1], content=show_work.strip(last))]
+            asked = strip_opener(messages[-1]['content'])
+            if asked != messages[-1]['content']:
+                # "Please help: capital of Germany?", "Sorry to bother you, divide 245 by 5": the opener is courtesy,
+                # the request is the rest; reading the opener as the request sent these to memory, feelings or nothing
+                messages = messages[:-1] + [dict(messages[-1], content=asked)]
+        answer = None
+        anchored_answer = None
+        if mode in ('auto', 'chat') and os.environ.get('CAEL_READER', '1') != '0':
+            # "And pork?" / "What about soft boiled?" after a question: ask the earlier question again with the new thing
+            # in it, and keep the first rewrite that is really answered (chat_everyday.py, dev loop 5)
+            from . import chat_everyday
+            valid = (isinstance(messages, list) and messages and all(isinstance(m, dict) and isinstance(m.get('content'), str) for m in messages))
+            if (valid and messages[-1].get('role') == 'user'
+                    and all(m.get('role') in ('user', 'assistant', 'system') for m in messages)
+                    and len(messages) <= MAX_MESSAGES
+                    and sum(len(m['content']) for m in messages) <= MAX_CHARACTERS):
+                from .conversation_cards import active_view
+                messages = active_view(messages)
+                if _agents and os.environ.get('CAEL_DIALOGUE_PLANNER', '1') == '1':
+                    from . import dialogue_planner
+                    anchored_answer = dialogue_planner.reply(messages)
+                if (_agents and os.environ.get('CAEL_EVERYDAY_OPERATIONS', '1') == '1'
+                        and (anchored_answer is None or anchored_answer.get('route') == 'chat/dialogue-plan-clarify')):
+                    from . import everyday_operations
+                    operation = everyday_operations.reply(messages)
+                    if operation and (anchored_answer is None or operation.get('revises_visible_reply')):
+                        anchored_answer = operation
+                if (anchored_answer is None and _agents and os.environ.get('CAEL_CHAT_EVIDENCE', '1') == '1'
+                        and os.environ.get('CAEL_TOPIC_CARDS', '1') != '0'):
+                    from . import observation_chat
+                    anchored_answer = observation_chat.reply(messages)
+            cands = chat_everyday.rewrites(messages) if valid and anchored_answer is None else []
+            if cands:
+                x = chat_everyday.ELLIPSIS.match(messages[-1]['content'])['x']
+                prev = next((m.get('content', '') for m in reversed(messages[:-1]) if m.get('role') == 'assistant'), '')
+                same = False
+                for q in cands:
+                    got = chat_everyday.direct(q) or self._respond_any([dict(role='user', content=q)], n=n, seed=seed, mode=mode, _agents=_agents, _improve=_improve)
+                    if isinstance(got, dict) and chat_everyday.rewrite_ok(got, x, prev):
+                        answer = dict(got, asked_as=q, details=f"{got.get('details', '')} | follow-up read as: {q}".strip(' |'))
+                        break
+                    same = same or (isinstance(got, dict) and prev and str(got.get('response', ''))[:80] == prev[:80])
+                if answer is None and same:
+                    # the rewrite gives the earlier answer again: point to the part of it that covers the new thing
+                    ptr = chat_everyday.pointer(x, prev)
+                    if ptr:
+                        answer = dict(response=ptr, route='chat/everyday-pointer', details='the follow-up is covered by the previous answer')
+        if anchored_answer is not None:
+            answer = self._respond_any(messages, n=n, seed=seed, mode=mode, _agents=_agents,
+                                       _improve=_improve, _anchored_answer=anchored_answer)
+            if _agents and mode in ('auto', 'chat') and isinstance(answer, dict):
+                answer = self._finish(messages, reply_completion.offer(answer), n=n, seed=seed, mode=mode)
+                answer = self._final_checks(messages, answer)
+            return confidence.attach(answer)
+        if answer is None:
+            answer = self._respond_any(messages, n=n, seed=seed, mode=mode, _agents=_agents, _improve=_improve)
+        if (mode in ('auto', 'chat') and isinstance(answer, dict)
+                and not str(answer.get('route', '')).startswith(('chat/compose-', 'chat/social-', 'chat/request-', 'chat/observation-intent'))
+                and os.environ.get('CAEL_READER', '1') != '0'):
+            drafts = [answer]
+            # A weak or generic reply to personal talk ("Got it: ...", "I can't do this one reliably") is replaced by the
+            # general statement reader: event + object + tone, details and vague follow-ups (chat_reader.py, round 7).
+            from . import chat_reader
+            better = chat_reader.reply(messages, str(answer.get('route', '')))
+            if better is not None:
+                answer = better
+                drafts.append(answer)
+            # everyday situations and short questions about them ("Should I reach out?"), round 8
+            from . import chat_situation
+            better = chat_situation.reply(messages, str(answer.get('route', '')))
+            if better is not None:
+                answer = better
+                drafts.append(answer)
+            # everyday practical problems: health niggles, car trouble, baking, starting exercise (dev loop 1)
+            from . import chat_problems
+            better = chat_problems.reply(messages, str(answer.get('route', '')))
+            if better is not None:
+                answer = better
+                drafts.append(answer)
+            # everyday questions: gifts, cups to grams, what to cook, which language, "Why?" after an opinion (dev loop 5)
+            from . import chat_everyday
+            better = chat_everyday.reply(messages, str(answer.get('route', '')))
+            if better is not None:
+                answer = better
+                drafts.append(answer)
+            # last: a general answer by domain and question type for situations no class covers (dev loop 9)
+            from . import chat_general
+            better = chat_general.reply(messages, str(answer.get('route', '')))
+            if better is not None:
+                answer = better
+                drafts.append(answer)
+            # one general method for everyday questions no class covers: topic from all turns, related local
+            # discussions, extracted advice, a frame by question type (general_answer.py, dev loop 31)
+            from . import general_answer
+            better = general_answer.reply(messages, str(answer.get('route', '')), str(answer.get('response', '')))
+            if better is not None:
+                answer = better
+                drafts.append(answer)
+            from . import topic_pack
+            sourced = topic_pack.reply(messages[-1]['content'], answer)
+            if sourced is not None:
+                answer = sourced
+                drafts.append(answer)
+            from . import conversation_cards, discussion
+            continued = conversation_cards.reply(messages, answer)
+            if continued is not None:
+                answer = continued
+                drafts.append(answer)
+            reasoned = discussion.reply(messages, answer)
+            if reasoned is not None:
+                answer = reasoned
+                drafts.append(answer)
+            if os.environ.get('CAEL_TOPIC_CARDS', '1') != '0':
+                from . import card_examples
+                example = card_examples.reply(messages)
+                generic = answer.get('route') in ('chat/fun-fact', 'chat/talk-fact', 'chat/talk-learning')
+                supported = example and example['route'] != 'chat/card-example-unsure'
+                if example and (generic or (supported and not answer.get('sources') and not answer.get('verification'))):
+                    answer = example
+                    drafts.append(answer)
+            from . import decision_method
+            observed = decision_method.observation_repair(messages[-1]['content'], answer)
+            if observed:
+                answer = observed
+                drafts.append(answer)
+            from . import causal_cards
+            explanation = causal_cards.reply(messages[-1]['content'], answer)
+            if explanation:
+                answer = explanation
+                drafts.append(answer)
+            from . import scenario_reasoning
+            mismatch = scenario_reasoning.keep_on_task(messages[-1]['content'], answer)
+            if mismatch:
+                answer = mismatch
+                drafts.append(answer)
+            from . import shared_fallback
+            for candidate in drafts:
+                reply_completion.offer(candidate)
+            selected = shared_fallback.select(messages, drafts)
+            if selected is not None:
+                answer = reply_completion.offer(selected)
+            if os.environ.get('CAEL_CHAT_COMPOSE', '1') == '1':
+                from . import chat_compose
+                focused = chat_compose.clarify(messages, answer)
+                if focused:
+                    answer = reply_completion.offer(focused)
+        # Internal team calls may contain a legacy rewrite. Compose against the actual chat turn.
+        if (_agents and mode in ('auto', 'chat') and isinstance(answer, dict)
+                and os.environ.get('CAEL_READER', '1') != '0' and os.environ.get('CAEL_OPEN_REASONING', '1') == '1'):
+            from . import open_reasoning
+            composed = open_reasoning.reply(messages, answer)
+            if composed is not None:
+                answer = reply_completion.offer(composed)
+        if (_agents and mode in ('auto', 'chat') and isinstance(answer, dict)
+                and os.environ.get('CAEL_READER', '1') != '0' and os.environ.get('CAEL_GENERAL_CHAT_FRAMES', '1') == '1'):
+            from . import general_chat_frames
+            composed = general_chat_frames.reply(messages, answer)
+            if composed is not None:
+                answer = reply_completion.offer(composed)
+        if (_agents and mode in ('auto', 'chat') and isinstance(answer, dict)
+                and os.environ.get('CAEL_READER', '1') != '0' and os.environ.get('CAEL_TOPIC_CARDS', '1') != '0'
+                and os.environ.get('CAEL_CHAT_EVIDENCE', '1') == '1'):
+            from . import chat_evidence
+            grounded = chat_evidence.reply(messages, answer)
+            if grounded is not None:
+                answer = reply_completion.offer(grounded)
+        if (_agents and mode in ('auto', 'chat') and isinstance(answer, dict)
+                and os.environ.get('CAEL_READER', '1') != '0' and os.environ.get('CAEL_OPEN_ENDED_CHAT', '1') == '1'):
+            from . import open_ended_chat
+            conversational = open_ended_chat.reply(messages, answer)
+            if conversational is not None:
+                answer = reply_completion.offer(conversational)
+        if (_agents and mode in ('auto', 'chat') and isinstance(answer, dict)
+                and os.environ.get('CAEL_READER', '1') != '0' and os.environ.get('CAEL_EVERYDAY_COMPOSE', '1') == '1'):
+            from . import everyday_chat
+            everyday = everyday_chat.reply(messages, answer)
+            if everyday is not None:
+                answer = reply_completion.offer(everyday)
+        if (_agents and mode in ('auto', 'chat') and isinstance(answer, dict)
+                and os.environ.get('CAEL_READER', '1') != '0'
+                and os.environ.get('CAEL_CONVERSATION_GROUNDING', '1') == '1'):
+            from . import conversation_grounding
+            conversational = conversation_grounding.reply(messages, answer)
+            if conversational is not None:
+                answer = reply_completion.offer(conversational)
+        if (mode in ('auto', 'chat') and isinstance(answer, dict)
+                and os.environ.get('CAEL_READER', '1') != '0' and os.environ.get('CAEL_REQUEST_CHECKS', '1') == '1'):
+            from . import request_checks
+            answer = request_checks.enforce(messages, answer)
+        if _agents and mode in ('auto', 'chat') and isinstance(answer, dict):
+            answer = self._finish(messages, reply_completion.offer(answer), n=n, seed=seed, mode=mode)
+            answer = self._final_checks(messages, answer)
+        answer = confidence.attach(answer)
+        return answer
+
+    @staticmethod
+    def _final_checks(messages, answer):
+        """Checks on the finished reply that hold whichever layer wrote it (VM test, 8 December 2026)."""
+        from . import general_answer, goal_frame, possession, stated_limits, still_true
+        try:
+            # "Got it: <their words>" only for things worth keeping; problems and remarks get a real reply
+            answer = goal_frame.noted_reply(messages, answer) or answer
+            # Tone is applied after the shared deliverable check.
+            # "What should I do?" after the only problem was fixed: say so, not fixes for it (still_true.py)
+            answer = still_true.reply(messages, answer) or answer
+            # "Which scarf do I have now?" after things were borrowed and given back over several turns (possession.py)
+            answer = possession.reply(messages) or answer
+            # "just listen", "no advice", "no questions" hold for the finished reply
+            answer = stated_limits.apply(messages, answer)
+            # a safety situation (smoke or gas alarm) gets its act-now steps; last, so a listening request never hides them
+            answer = general_answer.urgent_check(messages, answer) or answer
+        except Exception:                              # a check must never break the chat
+            pass
+        return answer
+
+    @staticmethod
+    def _validate_request(messages,n,seed,mode):
         # Validate before any fast path reads a message or loads an engine.
         if (not isinstance(messages, list) or not messages or
                 not all(isinstance(m, dict) and m.get('role') in ('user', 'assistant', 'system')
@@ -192,16 +784,77 @@ class Assistant:
             raise ValueError('Request is empty')
         if mode not in ('auto', 'chat', 'emoji', 'image', 'prompt', 'story'):
             raise ValueError('Unknown assistant mode')
+    def _respond_any(self, messages, n=2, seed=None, mode="auto", _agents=True, _improve=None, _anchored_answer=None):
+        self._validate_request(messages,n,seed,mode)
+        if _anchored_answer is not None:
+            return _anchored_answer
+        if mode in ('auto', 'chat') and os.environ.get('CAEL_READER', '1') != '0':
+            from . import chat_memory, decision_method, option_reasoning
+            remembered = chat_memory.requested_fact(messages)
+            if remembered:
+                return remembered
+            comparison = option_reasoning.reply(messages)
+            if comparison:
+                return comparison
+            decision = decision_method.reply(messages)
+            if decision:
+                return decision
+            if os.environ.get('CAEL_FACT_COMPOSER', '0') == '1':
+                from . import fact_composer
+                composed = fact_composer.reply(messages)
+                if composed is not None:
+                    return composed
+            from . import scenario_reasoning, topic_pack
+            scenario = scenario_reasoning.reply(messages[-1]['content'])
+            if scenario:
+                return scenario
+            sourced = topic_pack.early_reply(messages[-1]['content'])
+            if sourced is not None:
+                return sourced
+            if os.environ.get('CAEL_REQUEST_CHECKS', '1') == '1':
+                from . import request_checks
+                checked = request_checks.reply(messages)
+                if checked is not None:
+                    return checked
+            if os.environ.get('CAEL_CHAT_SOCIAL', '1') == '1':
+                from . import chat_social
+                social = chat_social.reply(messages[-1]['content'], messages)
+                if social is not None:
+                    return social
         if mode in ('auto', 'chat') and not messages[-1]['content'].lstrip().startswith('```') \
                 and os.environ.get('CAEL_EXACT_SKILLS', '1') != '0':      # A/B switch for the exact skills below
             # Exact skills first; each stays silent unless it fully understood the request:
             # a short story with a question, read into a world state (world_model.py), chess (chess_skill.py), and
-            # question-guided arithmetic for the word-problem shapes it measures reliable on (question_math.py).
-            from . import chess_skill, question_math, world_model
-            for skill in (world_model, chess_skill, question_math):
+            # question-guided arithmetic for the word-problem shapes it measures reliable on (question_math.py), and
+            # competition-style LaTeX math by exact symbolic computation (competition_math.py).
+            # Astronomy (astro_skill.py): orbits from pasted MPC lines, known-object lookups, CAEL's own discoveries.
+            from . import astro_skill, capability_engines, chat_046, chat_compose, chat_dialogue, chat_tasks, chat_tasks2, chat_tasks3, chess_skill, context_math, story_compose, competition_math, question_math, world_model
+            readers = [chat_046, chat_dialogue.early, context_math, chat_tasks, chat_tasks2, chat_tasks3]
+            if os.environ.get('CAEL_CHAT_COMPOSE', '1') == '1' and os.environ.get('CAEL_READER', '1') != '0':
+                readers.append(chat_compose)
+            readers.extend((chat_dialogue, story_compose, world_model, chess_skill, astro_skill, capability_engines,
+                            question_math, competition_math))
+            for skill in readers:
                 answer = skill.reply(messages[-1]['content'], messages)
-                if answer is not None:
+                if answer is not None and answer.get('route') != 'chat/compose-choice-clarify':
                     return answer
+            # A vague follow-up ("What should I bring?") with personal statements before it: try it once rewritten with
+            # those statements ("I am going camping this weekend. In the mountains. What should I bring?"), and keep that
+            # reply only when it is a real answer (chat_dialogue.joined, 0.4.6 round 6).
+            together = chat_dialogue.joined(messages) if not getattr(self, '_joining', False) else None
+            if together:
+                self._joining = True
+                try:
+                    alt = self._respond_any(messages[:-1] + [dict(role='user', content=together)], n=n, seed=seed, mode=mode,
+                                            _agents=_agents, _improve=_improve)
+                finally:
+                    self._joining = False
+                route = str(alt.get('route', ''))
+                if not re.search(r'guard-unsure|last-resort|evidence-missing|web-|corpus|grammar|memory-|followup-noted|temporal|ledger|'
+                                 r'core-casual|reflection|talk-noted|smalltalk|recall|core-open', route):
+                    alt = dict(alt)
+                    alt['details'] = (str(alt.get('details', '')) + ' | Read together with the earlier statements: ' + together).strip(' |')
+                    return alt
         if os.environ.get('CAEL_CHAT_LAYERS') == '0':          # A/B switch: the routes alone, without memory/web layers
             return self._respond_main(messages, n=n, seed=seed, mode=mode)
         from . import meesix as _meesix
@@ -215,7 +868,10 @@ class Assistant:
             # the last check: a loose or misread reply to the user's own situation becomes an honest "can't work this out"
             pipeline = lambda msgs: answer_guard.check(msgs, team.run(msgs, self, n=n, seed=seed, mode=mode))
             # follow-ups (corrections, what-if, "how did you get that?", thanks, ...) are rewritten first (followups.py)
-            return followups.handle(messages, pipeline)
+            # practical how-to: a category pattern replaces a refusal, a pasted forum story or an off-point template
+            # (advice_patterns.py); good existing replies are kept
+            from . import advice_patterns
+            return advice_patterns.improve(messages, followups.handle(messages, pipeline))
         if mode in ('auto', 'chat'):
             # Recall ("what's my cat's name?") and CAEL's own preferences are answered from the conversation itself.
             from . import chat_memory, chat_plus
@@ -330,6 +986,21 @@ class Assistant:
                     if inventory and (str(inventory.get('route', '')).startswith('helper/') and WHY.fullmatch(text)
                                       or (inventory.get('helper_reasoning') or {}).get('value') is not None):
                         return inventory
+                # "I feel burned-out today. Can you give me some advice?": a message that opens by saying how the user
+                # feels goes to the emotional reader first, so a word like "burn" is never read as a workout (0.4.6).
+                from . import emotional_chat as _emo
+                _t = _emo.normalize(messages[-1]['content'])
+                if _emo.SELF_FRAME.match(_t) and _emo.emotions(_t) and not _emo.TECHNICAL.search(_t):
+                    emo = _emo.reply(messages, seed)
+                    if emo is not None and str(emo.get('route', '')).startswith('chat/emotional'):
+                        return emo
+                # "Help me plan moving house" / "break learning Spanish in 6 months into steps": goal decomposition
+                # into dated phases (planner.py, 0.4.6), before retrieval can answer with an unrelated post.
+                from . import planner as _planner
+                planned = _planner.reply(messages)
+                if planned is not None:
+                    from .emotional_chat import enforce as enforce_preferences
+                    return enforce_preferences(messages, planned)
                 from .chat_core import reply as chat_core_reply
                 core=chat_core_reply(messages)
                 if core is not None:
@@ -505,7 +1176,7 @@ class Assistant:
             other=self.try_readings(corrected,answer,n,seed,mode)
             if other is not answer:
                 return other
-        note='Spelling interpretation: '+'; '.join(f'{a!r} → {b!r}' for a,b in changes)+'.'
+        note='Spelling interpretation: '+'; '.join(f'{a!r} в†’ {b!r}' for a,b in changes)+'.'
         earlier=list(answer.get('input_corrections') or [])
         return dict(answer,understood_as=corrected[-1]['content'],
                     input_corrections=[dict(original=a,replacement=b) for a,b in changes]+earlier,
@@ -670,7 +1341,7 @@ class Assistant:
             from .verify import apply
             answer=apply(messages[-1]['content'],answer)
         if changes:
-            note='Spelling interpretation: '+'; '.join(repr(c['original'])+' → '+repr(c['replacement']) for c in changes)+'.'
+            note='Spelling interpretation: '+'; '.join(repr(c['original'])+' в†’ '+repr(c['replacement']) for c in changes)+'.'
             answer=dict(answer,input_corrections=changes,details=answer.get('details','')+'\n'+note)
         return answer
 
@@ -1065,6 +1736,11 @@ class Assistant:
             answer = chat_corpus.reply(text, messages)
             if answer is not None:
                 return answer
+            if os.environ.get('CAEL_READER', '1') != '0':
+                from . import topic_pack
+                answer = topic_pack.reply(text)
+                if answer is not None:
+                    return answer
             answer = self._facts.respond(text, messages=messages)
             if answer is not None:
                 return answer
@@ -1130,7 +1806,7 @@ class Assistant:
                 if found is not None:
                     return found
             if required or STORY_REQUEST.search(text):
-                return dict(route='chat/story-unsupported',response=str(error)+' Try a finding, sharing, helping, losing, visiting, resting, learning or comforting goal. For example: “Tell a story about an astronaut finding a compass in a space station.”',sources=[])
+                return dict(route='chat/story-unsupported',response=str(error)+' Try a finding, sharing, helping, losing, visiting, resting, learning or comforting goal. For example: вЂњTell a story about an astronaut finding a compass in a space station.вЂќ',sources=[])
             return None
 
     def emoji_reply(self, text, n, seed):

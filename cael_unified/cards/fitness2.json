@@ -1,0 +1,145 @@
+[
+ {
+  "id": "fitness.strength",
+  "area": "fitness",
+  "goal": [
+   "learn",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:lift(?:ing)? weights|weight ?lifting|weights room|free weights|lifting|weight training|strength training|dumbbells?|barbell|squats?|deadlifts?|build muscle|muscle mass|bulk\\w*|resistance training)\\b",
+   ".*"
+  ],
+  "avoid": [
+   "\\b(?:lose weight|weight loss|my weight|overweight|baby|dog|cat)\\b"
+  ],
+  "points": [
+   "Start with a simple full-body routine two or three times a week: squats, a push, a pull, a hinge (like deadlifts) and a carry.",
+   "Pick a weight you can lift for 8 to 12 good reps with two or three left in the tank; add weight or reps gradually.",
+   "Learn technique first, ideally with a coach or gym induction; good form protects your back and knees.",
+   "Muscle needs protein, sleep and rest days; soreness is normal at first, sharp pain is not."
+  ],
+  "yes": [
+   "How much weight should I be lifting as a beginner?",
+   "I want to build muscle."
+  ],
+  "no": []
+ },
+ {
+  "id": "fitness.protein",
+  "area": "fitness",
+  "goal": [
+   "learn",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:protein|protein shakes?|whey|creatine|supplements?)\\b",
+   "\\b(?:shake\\w*|how much|need|enough|muscle|gym|workout|training|powder|daily|a day|vegetarian|vegan)\\b"
+  ],
+  "points": [
+   "Most active people do well on about 1.2 to 2 grams of protein per kilo of body weight a day, spread across meals.",
+   "Food first: eggs, dairy, meat, fish, beans, lentils, tofu; shakes are just a convenient top-up.",
+   "Timing matters less than the daily total.",
+   "Check with a doctor before supplements if you have kidney problems or other conditions; creatine is one of the few well-studied supplements."
+  ],
+  "yes": [
+   "Do I need protein shakes?",
+   "How much protein should I eat?"
+  ],
+  "no": [],
+  "avoid": [
+   "\\b(?:go(?:ing)? (?:vegetarian|vegan|veggie|plant-based)|becom\\w* (?:a )?(?:vegetarian|vegan))\\b"
+  ]
+ },
+ {
+  "id": "fitness.pushups",
+  "area": "fitness",
+  "goal": [
+   "learn",
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:push[- ]?ups?|press[- ]?ups?|pull[- ]?ups?|chin[- ]?ups?|plank)\\b",
+   ".*"
+  ],
+  "points": [
+   "Start where you can do good reps: push-ups against a wall or kitchen counter, then knees, then the floor.",
+   "Keep a straight line from head to heels, hands just wider than shoulders, elbows at about 45 degrees.",
+   "For pull-ups, start with hanging, slow lowering from the top, and band-assisted reps.",
+   "Practise a few sets two or three times a week and add a rep or two each week."
+  ],
+  "yes": [
+   "I can't do a single push-up.",
+   "How do I learn to do pull-ups?"
+  ],
+  "no": []
+ },
+ {
+  "id": "fitness.cardio-vs-weights",
+  "area": "fitness",
+  "goal": [
+   "choose",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:cardio)\\b",
+   "\\b(?:weights|lifting|strength|better|vs|versus|or)\\b"
+  ],
+  "points": [
+   "For losing fat, diet matters most; both cardio and weights help, and combining them works best.",
+   "Strength training keeps muscle while you lose weight, so the weight you lose is more fat.",
+   "Cardio improves heart health and burns more during the session; pick types you enjoy and will keep doing.",
+   "A simple week: two or three strength sessions plus two or three cardio sessions, with daily walking."
+  ],
+  "yes": [
+   "Cardio or weights for losing weight?"
+  ],
+  "no": []
+ },
+ {
+  "id": "fitness.stretching",
+  "area": "fitness",
+  "goal": [
+   "learn",
+   "plan",
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:stretch\\w*|flexib\\w*|mobility|touch my toes|tight hamstrings|tight hips|yoga|pilates)\\b",
+   "\\b(?:flexib\\w*|stiff|tight|touch my toes|routine|how|start\\w*|class\\w*|beginner|every day|improve|better)\\b"
+  ],
+  "points": [
+   "Stretch when you're warm (after exercise or a short walk), holding each stretch for 20 to 30 seconds without bouncing.",
+   "Little and often beats occasional long sessions: 5 to 10 minutes most days makes a visible difference within weeks.",
+   "Yoga or Pilates classes give a structured routine and help with posture and back pain.",
+   "Stretching should feel like gentle tension, never sharp pain."
+  ],
+  "yes": [
+   "How can I become more flexible?",
+   "I can't touch my toes."
+  ],
+  "no": []
+ },
+ {
+  "id": "fitness.gym-anxiety",
+  "area": "fitness",
+  "goal": [
+   "fix",
+   "cope"
+  ],
+  "needs": [
+   "\\b(?:gym)\\b",
+   "\\b(?:nervous|anxious|intimidat\\w*|scared|embarrass\\w*|don't know what to do|first time|self-conscious|everyone (?:looks|watching))\\b"
+  ],
+  "points": [
+   "Go at quieter times (mid-morning, early afternoon) for the first few weeks.",
+   "Book the free induction, and take a simple written plan so you know what you're doing next.",
+   "Most people are focused on their own workout; nobody is watching as much as it feels.",
+   "Classes or going with a friend make it easier to start."
+  ],
+  "yes": [
+   "I'm nervous about going to the gym for the first time."
+  ],
+  "no": []
+ }
+]

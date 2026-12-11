@@ -1,0 +1,129 @@
+[
+ {
+  "id": "money.money",
+  "area": "money",
+  "needs": [
+   "\\b(?:save|saving|savings|budget\\w*|overspend\\w*|broke|debt|deposit|afford)\\b",
+   ".*"
+  ],
+  "points": [
+   "Work out the target and a date, then the monthly amount that gets you there.",
+   "Set up an automatic transfer on payday into a separate savings account, so you never see the money.",
+   "Track spending for a month to find the easy cuts: subscriptions, takeaways, impulse buys.",
+   "Use a savings account or ISA with a decent interest rate, and look at any government schemes for your goal."
+  ],
+  "generic": true
+ },
+ {
+  "id": "lifestyle.habit",
+  "area": "lifestyle",
+  "needs": [
+   "\\b(?:habit|can't stop|cannot stop|keep|keeps|addicted|too much|craving|cravings)\\b",
+   "\\b(?:eat\\w*|sugar|snack\\w*|drink\\w*|smok\\w*|phone|scroll\\w*|spend\\w*|bit\\w* my nails|nail|caffeine|coffee|alcohol)\\b"
+  ],
+  "points": [
+   "Spot the trigger: when, where and how you feel just before it happens.",
+   "Plan a swap for that moment (a walk, a glass of water, a different snack, five slow breaths) rather than relying on willpower.",
+   "Change your surroundings: don't keep it in the house, or make it harder to reach.",
+   "Start small and expect slips; one bad day doesn't undo the progress.",
+   "Look after the root cause too: stress, tiredness and skipped meals make habits much stronger."
+  ],
+  "generic": true,
+  "avoid": [
+   "\\b(?:colleague|coworker|partner|husband|wife|boyfriend|girlfriend)\\b"
+  ]
+ },
+ {
+  "id": "learning.learn-skill",
+  "area": "learning",
+  "needs": [
+   "\\b(?:learn\\w*|start\\w*|beginner|never|first time|take up|get into|train\\w*|practi[sc]\\w*)\\b",
+   "\\b(?:type|typing|swim\\w*|run\\w*|marathon|5k|10k|piano|guitar|language|draw\\w*|paint\\w*|cook\\w*|bake|baking|sourdough|bread|knit\\w*|code|coding|drive|driving|dance|dancing|sing\\w*|chess|garden\\w*|grow\\w*|yoga|climb\\w*)\\b"
+  ],
+  "points": [
+   "Little and often beats long sessions: 15 to 30 minutes most days.",
+   "Get the basics right early (technique, posture, a good beginner guide or class); bad habits are hard to undo later.",
+   "Build up gradually and track progress so you can see it improving.",
+   "Expect the first weeks to feel slow; it gets easier once the basics are automatic.",
+   "A class, club or app gives structure and keeps you going."
+  ],
+  "generic": true
+ },
+ {
+  "id": "lifestyle.nerves",
+  "area": "lifestyle",
+  "needs": [
+   "\\b(?:nervous|anxious|scared|afraid|confidence|confident|panic\\w*|dread\\w*|fear)\\b",
+   "\\b(?:driv\\w*|motorways?|speak\\w*|speech|presentation|eulogy|interview|exam|flying|fly|swim\\w*|water|test|meeting)\\b"
+  ],
+  "points": [
+   "Build up in small steps: start with the easiest version and step up once it feels manageable.",
+   "Practise when the stakes are low, as often as you can; familiarity is what builds confidence.",
+   "Slow breathing (out longer than in) calms the body when the nerves kick in.",
+   "Plan and prepare the parts you can control, so there are fewer unknowns.",
+   "A lesson or session with an instructor or coach can make a big difference quickly."
+  ],
+  "generic": true
+ },
+ {
+  "id": "home.home-fix",
+  "area": "home",
+  "needs": [
+   "\\b(?:leak\\w*|drip\\w*|broken|blocked|flood\\w*|damp|mould|mold|crack\\w*|noise|noisy|stuck|won't|keeps)\\b",
+   "\\b(?:tap|sink|toilet|shower|boiler|radiator|roof|gutter|garden|lawn|drain\\w*|washing machine|dishwasher|fridge|oven|window|door|wall|ceiling|pipe|floor)\\b"
+  ],
+  "points": [
+   "Find the cause first: where exactly it starts and when it happens.",
+   "Turn off the water or power to that part before you touch anything.",
+   "Small jobs (a washer, a seal, clearing a blockage, a cheap part) are often a simple DIY fix with a short guide.",
+   "Call a qualified tradesperson for gas, electrics, anything structural, or if it keeps coming back.",
+   "Fix it early: small leaks and damp get more expensive the longer they're left."
+  ],
+  "generic": true
+ },
+ {
+  "id": "people.relationship",
+  "area": "people",
+  "needs": [
+   "\\b(?:friend|friends|sister|brother|partner|colleague|boss|neighbour|neighbor|family|mum|dad|in-laws?)\\b",
+   "\\b(?:borrowed|owes?|cancel\\w*|credit|ignor\\w*|rude|argu\\w*|fell out|upset|annoy\\w*|left out|takes|parks|won't|keeps|always|never)\\b"
+  ],
+  "points": [
+   "Raise it once, calmly and privately, and talk about what happened and how it affected you rather than about them as a person.",
+   "Ask for one specific change, and listen to their side.",
+   "Keep a short record of dates and what happened if it keeps happening.",
+   "Decide your limit in advance and what you'll do if nothing changes."
+  ],
+  "generic": true
+ },
+ {
+  "id": "people.lonely",
+  "area": "people",
+  "needs": [
+   "\\b(?:lonely|alone|isolated|no friends|meet people|make friends)\\b",
+   ".*"
+  ],
+  "points": [
+   "Join something that meets regularly: a class, club, sports team, choir or volunteering; seeing the same faces is what builds friendships.",
+   "Work from a café or co-working space some days if you work from home.",
+   "Say yes to invitations, and suggest a specific plan when you click with someone.",
+   "Give it time: most new friendships take a few months of regular contact.",
+   "If the loneliness is weighing on you a lot, talking to a doctor or a support line helps."
+  ],
+  "generic": true
+ },
+ {
+  "id": "health.health-symptom",
+  "area": "health",
+  "needs": [
+   "\\b(?:pain|ache\\w*|hurt\\w*|sore|bleed\\w*|crack\\w*|rash|itch\\w*|dry skin|hay fever|allerg\\w*|headaches?|hair (?:loss|falling)|falling out|tired|dizzy|cough\\w*|snor\\w*|swollen|blood pressure|cholesterol)\\b",
+   ".*"
+  ],
+  "points": [
+   "Look for a pattern: when it's worse, and what you were doing or eating just before.",
+   "Simple steps first: rest, water, regular meals and sleep, and a pharmacist can suggest an over-the-counter option.",
+   "Cut back on whatever seems to set it off."
+  ],
+  "generic": true
+ }
+]

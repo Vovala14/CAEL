@@ -1,0 +1,162 @@
+[
+ {
+  "id": "child.childproofing",
+  "area": "child",
+  "goal": [
+   "plan",
+   "fix"
+  ],
+  "needs": [
+   "{CHILD}",
+   "\\b(?:sockets?|outlets?|plugs|stairs|cupboards?|cleaning products|medicines?|window|blind cords?|button batteries|magnets|baby[- ]?proof\\w*|child[- ]?proof\\w*|safety gates?|climb\\w*)\\b"
+  ],
+  "points": [
+   "Crawling-height check: get down to their level and remove or block what they can reach, pull or climb.",
+   "Fit stair gates, cupboard locks, window restrictors, and secure furniture and TVs to the wall.",
+   "Keep medicines, cleaning products, button batteries and magnets high and locked; swallowed button batteries are an emergency.",
+   "Tie up blind cords and keep hot drinks out of reach; supervise around water at all times."
+  ],
+  "yes": [
+   "How do I baby-proof the house?",
+   "My toddler keeps playing with the plug sockets."
+  ],
+  "no": []
+ },
+ {
+  "id": "child.play-ideas",
+  "area": "child",
+  "goal": [
+   "plan"
+  ],
+  "needs": [
+   "{CHILD}",
+   "\\b(?:play (?:with|ideas)|games to play|things to do with|bored|keep (?:him|her|them) busy|entertain\\w*|independent play|play on (?:his|her|their) own)\\b"
+  ],
+  "avoid": [
+   "\\b(?:screen|ipad|tablet|video games?|computer games?)\\b"
+  ],
+  "points": [
+   "Follow their lead: join their game for a few minutes, then step back a little; that builds independent play.",
+   "Simple open-ended toys (blocks, boxes, play dough, dressing-up) hold attention longer than single-use ones.",
+   "Mix in outdoor time every day, whatever the weather, with the right clothes.",
+   "Rotate toys every week or two; fewer toys out at a time means more focus."
+  ],
+  "yes": [
+   "What games can I play with my four-year-old?",
+   "How do I get my toddler to play on her own?"
+  ],
+  "no": []
+ },
+ {
+  "id": "child.blended-family",
+  "area": "child",
+  "goal": [
+   "fix",
+   "cope"
+  ],
+  "needs": [
+   "\\b(?:step-?(?:son|daughter|child|children|kids|dad|father|mum|mom|mother|parent)|blended family|my partner'?s (?:kids|children|son|daughter))\\b",
+   ".*"
+  ],
+  "points": [
+   "Go slowly: build a friendly relationship before taking on a discipline role, and let the biological parent lead on rules at first.",
+   "Make one-to-one time with each child, and don't expect instant love; respect and trust come first.",
+   "Agree house rules together as a couple and present them together.",
+   "Avoid criticising the other parent in front of the children; family counselling can help with bigger tensions."
+  ],
+  "yes": [
+   "My stepdaughter won't accept me.",
+   "We're becoming a blended family."
+  ],
+  "no": []
+ },
+ {
+  "id": "child.tell-hard-news",
+  "area": "child",
+  "goal": [
+   "plan",
+   "cope"
+  ],
+  "needs": [
+   "\\b(?:tell|explain|break the news|talk to)\\b",
+   "\\b(?:divorce\\w*|separat\\w*|died|death|passed away|dying|adopted|ill|cancer|moving|biological father|pet died)\\b"
+  ],
+  "points": [
+   "Use simple, honest words suited to their age, and avoid euphemisms like 'gone to sleep' for death.",
+   "Reassure them about what stays the same and that it isn't their fault, then let them ask questions, now and later.",
+   "Expect the questions to come back over days or weeks; that's how children process it.",
+   "Tell the school or nursery so they can support them; children's bereavement and separation charities have good guides."
+  ],
+  "yes": [
+   "How do I tell my kids we're getting divorced?",
+   "How do I explain to my son that our dog died?"
+  ],
+  "no": []
+ },
+ {
+  "id": "child.school-talk",
+  "area": "child",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "{CHILD}",
+   "\\b(?:won't tell me|doesn't tell me|never says|talk about (?:school|their day|his day|her day)|what (?:he|she|they) did at school)\\b"
+  ],
+  "points": [
+   "Ask specific questions instead of 'How was school?': 'Who did you sit with at lunch?', 'What made you laugh today?'",
+   "Pick the right moment; many children talk more at bedtime, in the car, or while doing something together.",
+   "Share something from your own day first, and listen without jumping in to fix.",
+   "If they seem upset or withdrawn for a while, talk to their teacher."
+  ],
+  "yes": [
+   "My son never tells me what he did at school."
+  ],
+  "no": []
+ },
+ {
+  "id": "child.siblings",
+  "area": "child",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:siblings?|(?:little|big|younger|older|baby) (?:sister|brother)|brother and sister|my (?:two |three |four )?(?:kids|children|boys|girls|sons|daughters)|the (?:kids|children)|the (?:two|three) of them)\\b",
+   "\\b(?:fight\\w*|argu\\w*|hit\\w*|jealous\\w*|bicker\\w*|don't get on|won't share|rival\\w*|tease\\w*)\\b"
+  ],
+  "points": [
+   "Step in for safety, but otherwise coach rather than judge: help each say what they want and find a solution together.",
+   "Avoid comparing them, and give each some one-to-one time.",
+   "Set a few clear family rules (no hitting, ask before borrowing) and apply them the same way to both.",
+   "Praise them when they play or sort things out well together."
+  ],
+  "yes": [
+   "My kids fight all the time.",
+   "My son is jealous of his little sister."
+  ],
+  "no": []
+ },
+ {
+  "id": "child.feeding-baby",
+  "area": "child",
+  "goal": [
+   "fix",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:breastfeed\\w*|breast ?feed\\w*|bottle[- ]?feed\\w*|formula|latch\\w*|weaning|solid food|first foods|baby[- ]led)\\b",
+   ".*"
+  ],
+  "points": [
+   "Feeding problems are very common: a midwife, health visitor or breastfeeding support line can watch a feed and help with latch or positioning.",
+   "For bottle feeding, hold the baby fairly upright, pace the feed, and wind them; squirming can mean wind or a flow that's too fast.",
+   "Start solid foods at around six months, offering a variety of soft foods and letting them explore; avoid honey before one and whole nuts.",
+   "Contact a GP or health visitor if your baby has fewer wet nappies, isn't gaining weight, or is unusually sleepy."
+  ],
+  "yes": [
+   "Breastfeeding really hurts.",
+   "When should we start weaning?"
+  ],
+  "no": []
+ }
+]

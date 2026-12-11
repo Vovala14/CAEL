@@ -1,0 +1,479 @@
+[
+ {
+  "id": "health.shoulder-pain",
+  "area": "health",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:shoulder (?:pain|hurts|is (?:sore|painful|killing me)|aches?|(?:has been|'s been) (?:sore|painful|aching|stiff))|(?:sore|painful|frozen|stiff) shoulder|can't (?:lift|raise) my arm|arm above my head)\\b",
+   ".*"
+  ],
+  "points": [
+   "Most shoulder pain comes from strain, posture or overuse and improves in a few weeks: keep it moving gently, avoid the movements that hurt most, and don't sling it up completely.",
+   "Ice wrapped in a towel for the first couple of days, then warmth; paracetamol or ibuprofen gel can ease it.",
+   "Gentle pendulum swings and wall-walking with your fingers keep it from stiffening; a physio can give you exercises (many areas let you self-refer).",
+   "See a GP if it hasn't improved in two weeks, you can't move it at all, or it wakes you at night.",
+   "Call 999 if shoulder or arm pain comes with chest pain, breathlessness or sweating; get urgent help after a fall if the shoulder looks out of shape."
+  ],
+  "yes": [
+   "I can't lift my arm above my head without pain.",
+   "My shoulder has been sore for weeks."
+  ],
+  "no": []
+ },
+ {
+  "id": "health.always-hungry",
+  "area": "health",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:always hungry|constantly hungry|hungry (?:all the time|again|an hour after|soon after)|never feel full|can't stop snacking|starving all the time)\\b",
+   ".*"
+  ],
+  "avoid": [
+   "{PET}",
+   "\\b(?:baby|newborn|toddler)\\b"
+  ],
+  "points": [
+   "Build meals around protein and fibre (eggs, beans, lentils, fish, chicken, yoghurt, wholegrains, vegetables): they keep you fuller than white bread, sugary cereal or crisps.",
+   "Eat regular meals rather than skipping breakfast; long gaps make you ravenous later.",
+   "Thirst can feel like hunger: drink a glass of water first, and get enough sleep, since tiredness drives appetite.",
+   "Eat slowly and without screens so your body has time to register fullness.",
+   "See a GP if constant hunger comes with thirst, peeing a lot, weight loss or tiredness, which can be signs of diabetes or an overactive thyroid."
+  ],
+  "yes": [
+   "I'm always hungry an hour after eating.",
+   "I never feel full."
+  ],
+  "no": []
+ },
+ {
+  "id": "mind.health-anxiety",
+  "area": "health",
+  "goal": [
+   "fix",
+   "cope"
+  ],
+  "needs": [
+   "\\b(?:health anxiety|googl\\w* (?:my )?symptoms|convinc\\w* (?:myself )?(?:i'm|i am|i've got|i have) (?:ill|cancer|something serious)|hypochondria\\w*|worried i'm (?:ill|dying)|always think i'm ill)\\b",
+   ".*"
+  ],
+  "points": [
+   "Health anxiety is common and treatable: the worry is real even when the illness isn't.",
+   "Notice the cycle (worry, checking, googling, brief relief, more worry) and set limits: no googling symptoms, and delay checking your body.",
+   "If you have a genuine new symptom, see your GP once and trust the answer rather than seeking repeated reassurance.",
+   "Talking therapy (CBT) works well for health anxiety; in the UK you can self-refer to NHS talking therapies.",
+   "Exercise, regular sleep and less caffeine lower the background anxiety that fuels the worry."
+  ],
+  "yes": [
+   "I keep googling symptoms and convincing myself I'm ill.",
+   "I think I have health anxiety."
+  ],
+  "no": []
+ },
+ {
+  "id": "mind.indecisive",
+  "area": "health",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:can(?:'t|not| never) make (?:a |any )?decisions?|indecisive|can't decide anything|struggle (?:to|with) (?:make |making )?decisions?|overthink every (?:choice|decision))\\b",
+   ".*"
+  ],
+  "points": [
+   "Most decisions are reversible and small: give them a time limit (two minutes for lunch, a day for bigger things).",
+   "Decide what matters most first, then pick the option that best meets it; 'good enough' beats perfect.",
+   "Write the options down with one or two pros and cons each; seeing it on paper stops the loop in your head.",
+   "Notice the fear underneath (getting it wrong, upsetting someone); remind yourself not deciding is also a decision.",
+   "If indecision comes with constant worry or low mood, it's worth talking to your GP."
+  ],
+  "yes": [
+   "I can never make decisions.",
+   "I'm so indecisive."
+  ],
+  "no": []
+ },
+ {
+  "id": "child.newborn-home",
+  "area": "child",
+  "goal": [
+   "plan",
+   "cope"
+  ],
+  "needs": [
+   "\\b(?:bring(?:ing)? (?:our |the |my )?(?:baby|newborn) home|new(?:born)? baby (?:home|arrives?)|first (?:few )?(?:days|weeks|night) (?:with|at home with) (?:a |our |the |my )?(?:baby|newborn)|just had (?:a|our|my) baby|due (?:next|this) (?:week|month))\\b",
+   ".*"
+  ],
+  "points": [
+   "Keep it simple for the first weeks: feed, change, sleep, and accept help with meals and housework.",
+   "Safe sleep: baby on their back, in their own cot or Moses basket in your room, on a firm flat mattress with no pillows, bumpers or loose blankets; never sleep with them on a sofa.",
+   "Feed on demand (roughly every 2 to 3 hours), and expect weight checks from the midwife and health visitor.",
+   "A rear-facing car seat fitted properly is needed for the trip home.",
+   "Call 111 or your midwife if baby is feeding poorly, very sleepy, has a temperature of 38C or more (under 3 months: same day), or looks yellow after the first few days; 999 for breathing problems or floppiness."
+  ],
+  "yes": [
+   "We're bringing our baby home from hospital tomorrow.",
+   "We've just had our baby, what should we expect in the first weeks?"
+  ],
+  "no": []
+ },
+ {
+  "id": "child.chores",
+  "area": "child",
+  "goal": [
+   "fix",
+   "plan"
+  ],
+  "needs": [
+   "{CHILD}|\\bthem\\b",
+   "\\b(?:chores|help (?:around|round) the house|help (?:with|out with) (?:the )?housework|tidy (?:up|their room|his room|her room)|do (?:their|his|her) (?:jobs|bit))\\b"
+  ],
+  "points": [
+   "Give age-sized jobs: toddlers put toys in a box, primary children lay the table and feed pets, older kids load the dishwasher, hoover and cook simple meals.",
+   "Make it routine rather than a request each time: the same jobs at the same time, on a chart they can tick.",
+   "Show them how once, then let them do it their way without redoing it in front of them.",
+   "Praise effort and link jobs to privileges (screen time, pocket money) if that suits your family.",
+   "Do jobs together sometimes; music and a timer turn a tidy-up into a race."
+  ],
+  "yes": [
+   "How do I get my kids to help around the house?",
+   "What chores should a seven-year-old do?"
+  ],
+  "no": []
+ },
+ {
+  "id": "pet.dog-exercise",
+  "area": "pet",
+  "goal": [
+   "plan",
+   "learn"
+  ],
+  "needs": [
+   "\\b(?:dog|dogs|puppy)\\b",
+   "\\b(?:how (?:far|long|often|much) (?:should|do|can) (?:i|we) walk|how much exercise|walks? (?:a|each|every|per) day|enough exercise|walk (?:my|the|our) dog)\\b"
+  ],
+  "avoid": [
+   "\\b(?:pull\\w*|lead|leash|recall|run off|scared|bark\\w*)\\b"
+  ],
+  "points": [
+   "Most adult dogs need 30 minutes to 2 hours of exercise a day depending on breed: working and sporting breeds (collies, spaniels, labradors) need the most, small and flat-faced breeds less.",
+   "Split it into two or more walks and add sniffing and play; a sniffy walk tires a dog out more than a fast march.",
+   "Puppies need short sessions: a rough guide is 5 minutes per month of age, up to twice a day, plus free play.",
+   "Older dogs and dogs with joint problems do better with shorter, gentler, more frequent walks.",
+   "Avoid hot midday walks in summer; check the pavement with the back of your hand."
+  ],
+  "yes": [
+   "How far should I walk my dog each day?",
+   "How much exercise does my dog need?"
+  ],
+  "no": []
+ },
+ {
+  "id": "home.buying-house",
+  "area": "home",
+  "goal": [
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:buy(?:ing)? (?:a|our|my) (?:first )?(?:house|home|flat|property)|first[- ]time buyers?|house viewing|viewing a (?:house|flat)|making an offer on|look out for when (?:buying|viewing))\\b",
+   ".*"
+  ],
+  "avoid": [
+   "\\b(?:deposit|save (?:up )?for)\\b"
+  ],
+  "points": [
+   "Work out the full budget first: deposit, mortgage in principle, stamp duty (relief for first-time buyers), solicitor, survey and moving costs.",
+   "At viewings look for damp (musty smell, stains, fresh paint in patches), cracks, the roof and windows, the boiler's age, water pressure and phone signal.",
+   "Visit at different times of day to check noise, parking and the area.",
+   "Get a survey (a Level 2 for most homes, Level 3 for older or altered ones) and use the results to renegotiate if problems turn up.",
+   "Ask the seller why they're moving, what's included, and about any disputes or building work."
+  ],
+  "yes": [
+   "We're buying our first house, what should we look out for?",
+   "What should I check at a house viewing?"
+  ],
+  "no": []
+ },
+ {
+  "id": "cleaning.limescale",
+  "area": "cleaning",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:limescale|lime scale|hard water (?:marks|stains)|chalky (?:marks|build-?up)|white (?:crust|deposits?|marks))\\b",
+   "\\b(?:taps?|shower\\w*|screen|glass|toilet|bath|sink|tiles?|plughole)\\b"
+  ],
+  "points": [
+   "Soak kitchen roll in white vinegar (or lemon juice), wrap it round the tap or press it on the mark, and leave it an hour; then scrub with an old toothbrush and rinse.",
+   "For a shower head, tie a bag of vinegar around it overnight so the head sits in the liquid.",
+   "For a toilet bowl, drain the water down and lay vinegar-soaked paper or a limescale gel on the ring overnight.",
+   "Don't use vinegar on natural stone like marble or granite; use a product made for stone.",
+   "Wipe taps and screens dry after use and a squeegee in the shower stops it building up again."
+  ],
+  "yes": [
+   "How do I get rid of limescale on the taps?",
+   "The shower screen has white marks from hard water."
+  ],
+  "no": [],
+  "avoid": [
+   "\\btoilet\\b"
+  ]
+ },
+ {
+  "id": "cleaning.microwave",
+  "area": "cleaning",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\bmicrowave\\b",
+   "\\b(?:clean\\w*|dirty|filthy|splatter\\w*|caked|grease|greasy|smells?|stains?|gunk|crusted)\\b"
+  ],
+  "avoid": [
+   "\\b(?:sparks|sparking|not heating|won't heat|stopped working|buy)\\b"
+  ],
+  "points": [
+   "Put a bowl of water with a few slices of lemon or a splash of vinegar inside and heat it for 3 to 5 minutes until it steams up.",
+   "Leave the door shut for 5 minutes so the steam softens the splatter, then wipe everything out with a cloth.",
+   "Take out the turntable and wash it in warm soapy water.",
+   "For stubborn bits, use a paste of bicarbonate of soda and water and a non-scratch sponge.",
+   "Covering food with a microwave lid or plate stops most splatter in future."
+  ],
+  "yes": [
+   "The microwave is caked in splatter.",
+   "How do I clean the inside of my microwave?"
+  ],
+  "no": []
+ },
+ {
+  "id": "garden.frost",
+  "area": "garden",
+  "goal": [
+   "fix",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:frost\\w*|freez\\w* (?:night|weather|temperatures)|cold snap|overwinter\\w*)\\b",
+   "\\b(?:plants?|garden|pots?|seedlings?|tender|kill|protect\\w*|damage\\w*|dahlias|geraniums|veg\\w*|shrubs?|trees?)\\b"
+  ],
+  "avoid": [
+   "\\b(?:car|windscreen|freezer|pipes?|boiler)\\b",
+   "\\b(?:frosted glass|frosting|glass)\\b"
+  ],
+  "points": [
+   "Hardy plants cope with frost; tender ones (dahlias, geraniums, many summer bedding plants and young seedlings) can be killed by it.",
+   "On frosty nights, cover tender plants with fleece (not plastic touching the leaves), move pots against the house or into a shed or greenhouse.",
+   "Wrap pots in bubble wrap or hessian and raise them on feet so roots don't freeze or sit waterlogged.",
+   "Water in the morning rather than evening, and don't plant out tender plants until after the last frost (mid to late May in much of the UK).",
+   "If frost hits, don't cut damaged growth straight away: it protects the plant beneath; tidy it in spring once new growth appears."
+  ],
+  "yes": [
+   "Will the frost kill my plants?",
+   "How do I protect my pots from frost?"
+  ],
+  "no": []
+ },
+ {
+  "id": "food.lunchbox",
+  "area": "food",
+  "goal": [
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:lunch ?box(?:es)?|packed lunch(?:es)?|school lunch(?:es)?|work lunch(?:es)?|lunch ideas|take to work for lunch)\\b",
+   ".*"
+  ],
+  "points": [
+   "Use a simple formula: a filling base (wraps, pasta, rice, pittas), a protein (chicken, egg, cheese, beans, hummus), a fruit or veg, and a small snack.",
+   "Mix it up beyond sandwiches: pasta salad, cold pizza, mini frittatas, wraps rolled into pinwheels, or a flask of soup in winter.",
+   "Make it ahead: cook extra at dinner for tomorrow's lunch and prep a few days of fillings at once.",
+   "Keep it cold and safe with an ice pack, especially with meat, fish, egg or dairy.",
+   "For children, let them choose between two options and check the school's rules on nuts and sweets."
+  ],
+  "yes": [
+   "What can I put in my child's lunchbox?",
+   "I need ideas for packed lunches for work."
+  ],
+  "no": []
+ },
+ {
+  "id": "people.suspect-cheating",
+  "area": "people",
+  "goal": [
+   "fix",
+   "cope",
+   "decide"
+  ],
+  "needs": [
+   "\\b(?:messages on (?:his|her|their|my \\w+'s) phone|found (?:messages|texts|photos)|flirty (?:messages|texts)|secret (?:phone|messages|account)|hid(?:es|ing)? (?:his|her|their) phone|texting another (?:woman|man|girl|guy))\\b",
+   "\\b(?:partner|husband|wife|boyfriend|girlfriend|fiancée?|spouse|other half|he|she|they)\\b"
+  ],
+  "avoid": [
+   "\\b(?:exam|test|game|cards|diet)\\b"
+  ],
+  "points": [
+   "Take a breath before acting: decide what you know for sure and what you're guessing.",
+   "Talk to them calmly and directly at a private time: say what you saw or noticed and how it made you feel, and ask for the truth.",
+   "Notice their response: openness and willingness to talk is a different starting point from denial and anger.",
+   "Whatever happens, lean on a trusted friend, and consider relationship counselling (Relate in the UK) whether you stay or separate.",
+   "If they're controlling, threatening, or you feel unsafe, contact a domestic abuse helpline for confidential advice."
+  ],
+  "yes": [
+   "I found messages on my girlfriend's phone.",
+   "My husband keeps hiding his phone and I found flirty texts."
+  ],
+  "no": []
+ },
+ {
+  "id": "learning.mental-maths",
+  "area": "learning",
+  "goal": [
+   "learn",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:mental (?:maths|math|arithmetic)|maths in my head|times tables|better at (?:maths|math|numbers|sums)|bad at (?:maths|math|numbers))\\b",
+   ".*"
+  ],
+  "avoid": [
+   "{CHILD}"
+  ],
+  "points": [
+   "Practise little and often: five or ten minutes a day with an app or a pack of cards beats an hour once a week.",
+   "Learn the shortcuts: add in tens and round then adjust (49 + 37 = 50 + 37 - 1), and split multiplication (6 x 14 = 60 + 24).",
+   "Make sure your times tables up to 12 are automatic; most mental maths builds on them.",
+   "Use maths in daily life: estimate the shopping bill, split the restaurant bill, work out percentages off in sales.",
+   "Say the steps out loud or jot a number down; it frees up working memory."
+  ],
+  "yes": [
+   "I want to get better at mental maths.",
+   "I'm bad at doing maths in my head."
+  ],
+  "no": []
+ },
+ {
+  "id": "health.posture",
+  "area": "health",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:posture|hunch\\w*|slouch\\w*|round(?:ed)? shoulders|tech neck)\\b",
+   ".*"
+  ],
+  "points": [
+   "Set up your desk: screen at eye level an arm's length away, feet flat, hips slightly above knees, and back supported.",
+   "Move every 30 to 45 minutes: stand, stretch or walk for a couple of minutes; no posture is good for hours on end.",
+   "Strengthen the muscles that hold you up: rows, planks, glute bridges and chest-opening stretches a few times a week.",
+   "Hold your phone up at eye level rather than looking down at it.",
+   "See a GP or physio if posture-related pain persists, or comes with numbness or tingling in your arms or legs."
+  ],
+  "yes": [
+   "I sit hunched over all day and my posture is terrible.",
+   "How can I stop slouching?"
+  ],
+  "no": []
+ },
+ {
+  "id": "tech.deleted-photos",
+  "area": "tech",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:deleted|lost|wiped)\\b",
+   "\\b(?:photos?|pictures?|pics|videos?|camera roll)\\b"
+  ],
+  "points": [
+   "Check the Recently Deleted folder first: on iPhone and in Google Photos deleted items stay for about 30 days.",
+   "Check your cloud backup: iCloud, Google Photos, OneDrive or Dropbox may still hold a copy online even if the phone doesn't.",
+   "On a computer, look in the Recycle Bin or Bin; on an SD card stop using it straight away and try free recovery software.",
+   "Don't keep taking new photos on the same device or card until you've tried recovery; new files can overwrite the old ones.",
+   "Turn on automatic backup so it can't happen again."
+  ],
+  "yes": [
+   "I accidentally deleted all my photos.",
+   "I deleted some videos by mistake, can I get them back?"
+  ],
+  "no": []
+ },
+ {
+  "id": "money.insurance-renewal",
+  "area": "money",
+  "goal": [
+   "fix",
+   "choose"
+  ],
+  "needs": [
+   "\\b(?:car|home|house|contents|pet|travel|van|motor)? ?insurance\\b",
+   "\\b(?:gone up|went up|up (?:a lot|so much|by)|renewal|increased|risen|price rise|more expensive|doubled|cheaper|quote\\w*|premium)\\b"
+  ],
+  "avoid": [
+   "\\b(?:claim\\w*|accident|stolen|national insurance)\\b",
+   "\\bbank deposit\\b"
+  ],
+  "points": [
+   "Don't auto-renew: get comparison quotes about three to four weeks before renewal, when prices are usually lowest.",
+   "Ring your current insurer with the cheaper quote and ask them to match or beat it.",
+   "Check the details that change the price: correct mileage, job title, where the car is parked, and a higher voluntary excess.",
+   "Pay annually if you can; monthly payments often include interest.",
+   "Compare cover as well as price: excess, courtesy car and legal cover can differ a lot."
+  ],
+  "yes": [
+   "My car insurance has gone up a lot.",
+   "My home insurance renewal is much more expensive."
+  ],
+  "no": []
+ },
+ {
+  "id": "car.fuel-smell",
+  "area": "car",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:car|van|engine)\\b",
+   "\\b(?:smells? of (?:petrol|fuel|diesel)|(?:petrol|fuel|diesel) smell|smell(?:s|ing)? (?:petrol|fuel|diesel))\\b"
+  ],
+  "points": [
+   "A strong fuel smell can mean a leak, which is a fire risk: don't smoke near the car and don't keep driving if the smell is strong or you see fuel dripping.",
+   "Check under the car for drips or a wet patch and that the fuel cap is closed properly; a loose cap is a common harmless cause.",
+   "A faint smell just after filling up, or briefly on a cold start in older cars, can be normal.",
+   "If it persists, smells inside the cabin, or a warning light is on, get a garage to check fuel lines, the tank and injectors soon.",
+   "Exhaust fumes inside the car can cause headaches or drowsiness: open the windows and get it checked."
+  ],
+  "yes": [
+   "My car smells of petrol.",
+   "There's a diesel smell in the car."
+  ],
+  "no": []
+ },
+ {
+  "id": "tech.parental-controls",
+  "area": "tech",
+  "goal": [
+   "fix",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:parental controls?|content filter\\w*|family link|screen time settings|child account|block (?:apps|websites|sites|youtube))\\b",
+   ".*"
+  ],
+  "points": [
+   "Use the built-in tools: Screen Time on iPhone and iPad, Google Family Link on Android, and the family settings on Xbox, PlayStation, Nintendo and Windows.",
+   "Set up a child account rather than letting them use yours, then set age ratings for apps, films and games and require approval for downloads.",
+   "Turn on your broadband provider's free family filter for every device on your home wifi.",
+   "Set downtime and app limits, and keep devices out of bedrooms at night.",
+   "Controls aren't foolproof: talk with your child about what to do if they see something upsetting online."
+  ],
+  "yes": [
+   "How do I set up parental controls on my son's tablet?",
+   "Can I block YouTube on my daughter's phone?"
+  ],
+  "no": []
+ }
+]

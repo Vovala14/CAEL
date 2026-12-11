@@ -74,8 +74,7 @@ class CountLanguage:
             return self.cache[cache_key]
         query=self.query_features(context)
         # Both stored/query rows are L2 normalized; this is sparse cosine recall.
-        from sklearn.preprocessing import normalize
-        query=normalize(query,copy=False)
+        query=_l2_rows(query,np)   # row-wise L2 normalisation (scikit-learn is not needed for this)
         hits=(query@self.contexts.T).tocsr()
         if hits.nnz:
             take=min(limit,hits.nnz)
@@ -110,8 +109,7 @@ class CountLanguage:
         strength=settings.get('association_strength',0.)
         if self.association is not None and strength:
             if context not in self.association_cache:
-                from sklearn.preprocessing import normalize
-                query=normalize(self.query_features(context),copy=False)
+                query=_l2_rows(self.query_features(context),self.np)
                 projection=(query@self.association).toarray().reshape(-1)
                 self.association_cache[context]=projection
                 if len(self.association_cache)>32:
@@ -169,3 +167,17 @@ class CountLanguage:
             raise ValueError('Invalid ending')
         base=self.conditional(context,settings)
         return [self.score_ending(context,ending,settings,base) for ending in endings]
+
+
+def _l2_rows(matrix, np):
+    """Each row divided by its Euclidean norm; zero rows stay zero. Same result as sklearn.preprocessing.normalize."""
+    import scipy.sparse as sp
+    if sp.issparse(matrix):
+        matrix = sp.csr_matrix(matrix, dtype=np.float64)
+        norms = np.sqrt(np.asarray(matrix.multiply(matrix).sum(axis=1)).ravel())
+        norms[norms == 0] = 1.0
+        return sp.diags(1.0 / norms) @ matrix
+    matrix = np.asarray(matrix, dtype=np.float64)
+    norms = np.linalg.norm(matrix, axis=1, keepdims=True)
+    norms[norms == 0] = 1.0
+    return matrix / norms

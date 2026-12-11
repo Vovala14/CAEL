@@ -35,6 +35,40 @@ class Result:
         return (urlparse(self.url).hostname or '').removeprefix('www.')
 
 
+def _replay_path(kind, key):
+    """With CAEL_SEARCH_REPLAY=<folder>, searches and page reads are recorded there on first use and replayed after,
+    so two evaluation runs of different code see the same pages (the public engines answer differently under load).
+    Only for evaluation; normal use never sets it."""
+    folder = os.environ.get('CAEL_SEARCH_REPLAY')
+    if not folder:
+        return None
+    import hashlib
+    return os.path.join(folder, kind + '-' + hashlib.sha1(key.encode('utf8')).hexdigest() + '.json')
+
+
+def _replay_get(kind, key):
+    path = _replay_path(kind, key)
+    if path and os.path.exists(path):
+        import json
+        try:
+            with open(path, encoding='utf8') as f:
+                return json.load(f)
+        except Exception:
+            return None
+    return None
+
+
+def _replay_put(kind, key, value):
+    path = _replay_path(kind, key)
+    if path:
+        import json
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        tmp = path + '.%d.tmp' % os.getpid()
+        with open(tmp, 'w', encoding='utf8') as f:
+            json.dump(value, f, ensure_ascii=False)
+        os.replace(tmp, path)
+
+
 def cached(key, ttl, make):
     now = time.time()
     with _LOCK:
@@ -148,6 +182,16 @@ def capabilities():
 def search(query,force=False,exclude_wikipedia=False):
     from .web_evidence import public_query,excluded
     if os.environ.get('CAEL_WEB_SEARCH','1')=='0' or not public_query(query):return [],[]
+    replay_key=repr((query.casefold(),exclude_wikipedia))
+    stored=_replay_get('search',replay_key)
+    if stored is not None:
+        return [Result(r['title'],r['url'],r['snippet'],r['provider']) for r in stored['results']],stored['used']
+    found=_search_live(query,force,exclude_wikipedia)
+    if found[0]:
+        _replay_put('search',replay_key,dict(results=[dict(title=r.title,url=r.url,snippet=r.snippet,provider=r.provider) for r in found[0]],used=found[1]))
+    return found
+
+def _search_live(query,force=False,exclude_wikipedia=False):
     cache_key=('search',query.casefold(),exclude_wikipedia)
     now=time.time()
     with _LOCK:
@@ -181,6 +225,15 @@ def public_host(url):
     except (Blocked,ValueError):return False
 
 def read_page(url,force=False):
+    stored=_replay_get('page',url)
+    if stored is not None:
+        return stored
+    value=_read_page_live(url,force)
+    if os.environ.get('CAEL_SEARCH_REPLAY'):
+        _replay_put('page',url,{k:v for k,v in value.items() if isinstance(v,(str,int,float,bool,type(None),list,dict))})
+    return value
+
+def _read_page_live(url,force=False):
     from .web_fetch import fetch
     key=('page',url)
     with _LOCK:

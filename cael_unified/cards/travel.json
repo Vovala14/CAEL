@@ -1,0 +1,161 @@
+[
+ {
+  "id": "travel.flight-delay",
+  "area": "travel",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:flight|plane|airline)\\b",
+   "\\b(?:delay\\w*|cancel\\w*|missed|overbooked|denied boarding|compensation)\\b"
+  ],
+  "points": [
+   "Ask the airline at the airport about rebooking, meals and a hotel if it's long or overnight; they usually must provide care.",
+   "Keep receipts for food, transport and hotels, and note the official delay length at arrival.",
+   "Under UK and EU rules, delays over three hours at arrival or late cancellations can mean fixed compensation unless it was extraordinary (like severe weather).",
+   "Claim directly with the airline (it's free); travel insurance may cover extra costs."
+  ],
+  "yes": [
+   "Our flight was cancelled.",
+   "My flight is delayed by five hours."
+  ],
+  "no": []
+ },
+ {
+  "id": "travel.lost-luggage",
+  "area": "travel",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:luggage|suitcase|bag|baggage)\\b",
+   "\\b(?:lost|missing|didn't arrive|delayed|damaged|broken)\\b"
+  ],
+  "points": [
+   "Report it at the airline's baggage desk before leaving the airport and get a reference number.",
+   "Keep receipts for essentials you have to buy; airlines usually refund reasonable costs.",
+   "Claim in writing within the deadline (often 7 days for damage, 21 days for delay).",
+   "Check your travel insurance and the card you paid with; either may cover more."
+  ],
+  "yes": [
+   "The airline lost my suitcase.",
+   "My bag didn't arrive."
+  ],
+  "no": []
+ },
+ {
+  "id": "travel.passport",
+  "area": "travel",
+  "goal": [
+   "fix",
+   "plan"
+  ],
+  "needs": [
+   "\\bpassport\\b",
+   "\\b(?:lost|stolen|expir\\w*|renew\\w*|apply\\w*|validity|months left|damaged)\\b"
+  ],
+  "points": [
+   "Many countries need at least three to six months left on your passport when you enter; check the destination's rules.",
+   "Renew early: online applications are usually quicker, and there are urgent services for a higher fee.",
+   "If it's lost or stolen abroad, report it to the police and contact your embassy or consulate for an emergency travel document.",
+   "Keep a photo of your passport page in your email or phone in case it goes missing."
+  ],
+  "yes": [
+   "My passport expires in two months.",
+   "I lost my passport on holiday."
+  ],
+  "no": []
+ },
+ {
+  "id": "travel.packing",
+  "area": "travel",
+  "goal": [
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:pack\\w*|hand luggage|carry-?on|suitcase)\\b",
+   "\\b(?:trip|holiday|vacation|flight|week|weekend|travel\\w*|light|hand luggage|carry-?on)\\b"
+  ],
+  "points": [
+   "Pack around a few colours so everything goes together, and plan outfits for the number of days, not 'just in case'.",
+   "Roll clothes, use packing cubes, and wear the bulkiest items on the journey.",
+   "Hand luggage: liquids in containers of 100 ml in a clear bag, and keep medicines, chargers, documents and a change of clothes with you.",
+   "Check the airline's size and weight limits before you go; fees at the gate are steep."
+  ],
+  "yes": [
+   "How do I pack light for a week's holiday?",
+   "What should I pack in hand luggage?"
+  ],
+  "no": []
+ },
+ {
+  "id": "travel.jet-lag",
+  "area": "travel",
+  "goal": [
+   "fix",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:jet ?lag\\w*|time difference|long[- ]haul)\\b",
+   ".*"
+  ],
+  "points": [
+   "Switch to the destination's time as soon as you board: sleep and eat on the new schedule.",
+   "Get daylight in the morning at your destination, and avoid long naps (20 minutes at most).",
+   "Drink water, go easy on alcohol and caffeine, and move about on the plane.",
+   "Allow roughly a day per hour of time difference to adjust fully; eastward is usually harder."
+  ],
+  "yes": [
+   "I always get terrible jet lag."
+  ],
+  "no": []
+ },
+ {
+  "id": "travel.solo",
+  "area": "travel",
+  "goal": [
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:travel\\w* (?:alone|solo|on my own|by myself)|solo trip|solo travel\\w*|backpack\\w*)\\b",
+   ".*"
+  ],
+  "points": [
+   "Share your itinerary with someone at home and check in regularly.",
+   "Book the first night's stay in advance and arrive in daylight if you can.",
+   "Hostels with good reviews, walking tours and group day trips make it easy to meet people.",
+   "Keep a backup card and some cash separately, and trust your instincts: it's fine to leave any situation."
+  ],
+  "yes": [
+   "I'm going to travel solo for the first time."
+  ],
+  "no": []
+ },
+ {
+  "id": "travel.kids-trip",
+  "area": "travel",
+  "goal": [
+   "plan"
+  ],
+  "needs": [
+   "{CHILD}",
+   "\\b(?:holiday|trip|vacation|long drive|road trip|camping|days out|flight)\\b"
+  ],
+  "avoid": [
+   "\\b(?:baby|babies|infant|newborn|teen\\w*|festival|concert)\\b"
+  ],
+  "points": [
+   "Plan around their routine: travel at nap time, and keep days out short with breaks.",
+   "Pack snacks, water, wipes, a change of clothes and a small bag of new activities to hand out one at a time.",
+   "Involve them: let them choose an activity or two, and explain the plan in advance.",
+   "Build in downtime; a quiet afternoon at the pool often beats another sight."
+  ],
+  "yes": [
+   "We're going on holiday with our kids.",
+   "Any tips for a long drive with a five-year-old?"
+  ],
+  "no": [
+   "We're flying with a baby."
+  ]
+ }
+]

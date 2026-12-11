@@ -1,0 +1,78 @@
+[
+ {
+  "id": "garden.slugs",
+  "area": "garden",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:slugs?|snails?)\\b",
+   "\\b(?:eat\\w*|ate|holes|plants?|lettuce|hostas?|seedlings?|veg\\w*|garden|destroy\\w*)\\b"
+  ],
+  "points": [
+   "Go out with a torch on a damp evening and pick them off; it's the most effective method.",
+   "Beer traps (a sunk jar with an inch of beer) and copper tape or grit round pots reduce the damage.",
+   "Protect young plants with cut-off plastic bottles until they're bigger, and water in the morning rather than the evening.",
+   "Encourage birds, frogs and hedgehogs; avoid slug pellets, which can harm pets and wildlife."
+  ],
+  "yes": [
+   "Slugs are eating my lettuce.",
+   "Snails keep destroying my hostas."
+  ],
+  "no": [
+   "There are no slugs in the garden."
+  ]
+ },
+ {
+  "id": "garden.yellow-leaves",
+  "area": "garden",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:leaves|leaf|plants?|tomato\\w*|houseplants?)\\b",
+   "\\b(?:yellow\\w*|brown\\w*|droop\\w*|wilt\\w*|dying|crispy|curl\\w*|spots)\\b"
+  ],
+  "avoid": [
+   "\\b(?:autumn|raking|tea leaves)\\b",
+   "\\bleaves (?:\\w+ ){0,2}?(?:marks?|stains?|streaks?|residue|smears?|lines|scratches|smells?|behind|me)\\b"
+  ],
+  "points": [
+   "Check the soil with a finger first: overwatering (soggy soil, yellow limp leaves) is more common than underwatering (dry soil, crispy leaves).",
+   "Make sure pots drain, and let the top few centimetres dry out between waterings.",
+   "Pale yellow older leaves can mean the plant is hungry: feed tomatoes and pot plants every week or two in summer.",
+   "Spots, a white coating or sticky leaves point to a pest or disease; remove affected leaves and look under them for bugs."
+  ],
+  "yes": [
+   "My tomato leaves are turning yellow.",
+   "My houseplant leaves are going brown and crispy."
+  ],
+  "no": [
+   "I'm raking the yellow autumn leaves."
+  ]
+ },
+ {
+  "id": "garden.lawn-moss",
+  "area": "garden",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:lawn|grass)\\b",
+   "\\b(?:moss\\w*|bare (?:patches|spots)|patchy|brown patches|weeds?|thin)\\b"
+  ],
+  "points": [
+   "Rake out the moss in spring or autumn (a spring-tine rake or a hired scarifier).",
+   "Over-seed bare patches with grass seed when the soil is moist, and keep it watered for a few weeks.",
+   "Moss loves shade, damp and compacted soil: aerate with a fork, cut back overhanging branches, and don't mow too short.",
+   "Feed the lawn in spring and autumn; thick grass crowds out moss and weeds."
+  ],
+  "yes": [
+   "My lawn is full of moss.",
+   "The grass has bare patches."
+  ],
+  "no": [
+   "The lawn isn't patchy any more."
+  ]
+ }
+]

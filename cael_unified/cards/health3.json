@@ -1,0 +1,236 @@
+[
+ {
+  "id": "health.knee-pain",
+  "area": "health",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:knee|knees|ankle|ankles|wrist|elbow|hip)\\b",
+   "\\b(?:pain\\w*|hurt\\w*|sore|swollen|swelling|twisted|sprain\\w*|clicks?|gives way|stiff|ache\\w*)\\b"
+  ],
+  "points": [
+   "For a new sprain or strain: rest it, ice wrapped in a towel for 20 minutes a few times a day, a support or compression, and keep it raised.",
+   "Paracetamol or ibuprofen gel can ease pain; start gentle movement after a couple of days.",
+   "Strengthening the muscles around the joint (a physio can show you) helps ongoing knee and hip pain more than rest.",
+   "Get it checked urgently if you can't put weight on it, it looks deformed, or there's severe swelling; see a GP or physio if it isn't improving after a few weeks."
+  ],
+  "yes": [
+   "I twisted my ankle playing football.",
+   "My knee hurts when I go down stairs."
+  ],
+  "no": []
+ },
+ {
+  "id": "health.asthma",
+  "area": "health",
+  "goal": [
+   "fix",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:asthma|inhaler|wheez\\w*|tight chest|short of breath|breathless\\w*)\\b",
+   ".*"
+  ],
+  "points": [
+   "Use your preventer inhaler every day as prescribed, even when you feel well; the reliever is for symptoms.",
+   "Check your inhaler technique with a pharmacist or nurse; a spacer helps the medicine reach the lungs.",
+   "Know your triggers (colds, pollen, smoke, exercise, cold air) and have a written asthma action plan.",
+   "Get emergency help if your reliever isn't helping, you're too breathless to speak, or lips look blue; see a GP if you need your reliever three or more times a week."
+  ],
+  "yes": [
+   "My asthma has been bad lately.",
+   "I keep wheezing at night."
+  ],
+  "no": []
+ },
+ {
+  "id": "health.uti",
+  "area": "health",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:uti|urine infection|bladder infection|cystitis|burns? when (?:i )?(?:pee|wee)|stings? when (?:i )?(?:pee|wee)|pee(?:ing)? a lot|need to wee all the time)\\b",
+   ".*"
+  ],
+  "points": [
+   "Drink plenty of water and take paracetamol for pain; mild cystitis in women often clears in a few days.",
+   "A pharmacist can assess you and, in many places, supply treatment without a GP appointment.",
+   "See a GP for symptoms in men, children, pregnancy, if it keeps coming back, or isn't better in a few days.",
+   "Get urgent help for high temperature, shivering, pain in your back or side, confusion or blood in the urine: it may have spread to the kidneys."
+  ],
+  "yes": [
+   "I think I have a urine infection.",
+   "It burns when I pee."
+  ],
+  "no": []
+ },
+ {
+  "id": "health.pregnancy",
+  "area": "health",
+  "goal": [
+   "plan",
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:pregnan\\w*|expecting a baby|weeks pregnant|morning sickness|antenatal|midwife)\\b",
+   ".*"
+  ],
+  "points": [
+   "Book in with a midwife or doctor early, and take folic acid (and vitamin D) as recommended.",
+   "For morning sickness: small, frequent meals, plain snacks, ginger, and rest; get help if you can't keep fluids down.",
+   "Avoid alcohol and smoking, and check food advice (raw or undercooked meat and eggs, some fish and soft cheeses).",
+   "Contact your maternity unit urgently for bleeding, severe pain, leaking fluid, a bad headache with vision changes, or reduced baby movements later on."
+  ],
+  "yes": [
+   "I've just found out I'm pregnant.",
+   "I'm 10 weeks pregnant with bad morning sickness."
+  ],
+  "no": [],
+  "avoid": [
+   "\\b(?:tell (?:my )?(?:boss|manager|employer|work)|at work|maternity (?:leave|pay))\\b"
+  ]
+ },
+ {
+  "id": "health.menopause",
+  "area": "health",
+  "goal": [
+   "fix",
+   "cope"
+  ],
+  "needs": [
+   "\\b(?:menopause|perimenopause|hot flushes|hot flashes|night sweats)\\b",
+   ".*"
+  ],
+  "points": [
+   "Symptoms vary a lot (hot flushes, night sweats, sleep problems, low mood, brain fog, joint aches) and can start years before periods stop.",
+   "Layered clothing, a cool bedroom, less caffeine and alcohol, and regular exercise help with flushes and sleep.",
+   "Talk to a GP: HRT works well for many women, and there are non-hormonal options too.",
+   "Keep a symptom diary to take to the appointment; it makes the conversation easier."
+  ],
+  "yes": [
+   "I think I'm going through the menopause.",
+   "The night sweats are keeping me awake."
+  ],
+  "no": []
+ },
+ {
+  "id": "health.quit-smoking",
+  "area": "health",
+  "goal": [
+   "plan",
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:quit|stop|give up|giving up|cut down)\\b.{0,20}\\b(?:smoking|cigarettes|vaping|vape|nicotine)\\b|\\bquit smoking\\b",
+   ".*"
+  ],
+  "points": [
+   "Set a quit date and tell people; free stop-smoking services make you about three times more likely to succeed.",
+   "Use nicotine replacement (patches plus gum or a spray) or a prescribed medicine; vaping is far less harmful than smoking and helps many people quit.",
+   "Plan for triggers: after meals, with coffee or drinks, stress; have a swap ready.",
+   "Cravings peak in the first few weeks and pass in minutes; slips are common, so just restart. A GP or pharmacist can help."
+  ],
+  "yes": [
+   "I want to quit smoking.",
+   "How do I give up vaping?"
+  ],
+  "no": []
+ },
+ {
+  "id": "health.alcohol",
+  "area": "health",
+  "goal": [
+   "fix",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:drink(?:ing)? too much|cut down on (?:alcohol|drinking|booze)|stop drinking|sober|alcohol\\w*|hangovers?|dry january|binge)\\b",
+   ".*"
+  ],
+  "avoid": [
+   "\\b(?:food poisoning|water)\\b"
+  ],
+  "points": [
+   "Have several alcohol-free days each week, and keep within the low-risk guideline (14 units a week in the UK, spread out).",
+   "Swap some drinks for alcohol-free versions, use smaller glasses, and alternate with water.",
+   "Notice when and why you drink (stress, boredom, social habit) and plan something else for those moments.",
+   "If you drink daily or heavily, don't stop suddenly: talk to a GP, as withdrawal can be dangerous. Free support services and groups can help."
+  ],
+  "yes": [
+   "I think I'm drinking too much.",
+   "I want to cut down on alcohol."
+  ],
+  "no": []
+ },
+ {
+  "id": "health.diabetes",
+  "area": "health",
+  "goal": [
+   "plan",
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:diabet\\w*|prediabet\\w*|blood sugar|type 2|hba1c|insulin)\\b",
+   ".*"
+  ],
+  "points": [
+   "Small, steady changes help most: fewer sugary drinks and refined carbs, more vegetables, wholegrains and fibre, regular meals.",
+   "Move every day; even a 10-minute walk after meals lowers blood sugar.",
+   "Losing a little weight, if you need to, can put type 2 diabetes into remission for some people.",
+   "Go to your regular checks (feet, eyes, blood tests), take medication as prescribed, and ask your GP about a free diabetes education course."
+  ],
+  "yes": [
+   "I've just been diagnosed with type 2 diabetes.",
+   "My blood sugar is high."
+  ],
+  "no": []
+ },
+ {
+  "id": "health.rash",
+  "area": "health",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:rash|hives|red spots|blotchy|itchy spots|bumps on (?:my )?skin)\\b",
+   ".*"
+  ],
+  "avoid": [
+   "\\b(?:nappy rash|heat rash on (?:the )?dog)\\b"
+  ],
+  "points": [
+   "Many rashes are harmless and settle on their own; avoid scratching, use plain unscented soap and a soothing emollient.",
+   "Think about anything new: soap, washing powder, food, medicine or plants.",
+   "Antihistamines from a pharmacist help itchy rashes and hives.",
+   "Get urgent help for a rash that doesn't fade when you press a glass on it, with fever or feeling very unwell, or with swelling of the lips or trouble breathing."
+  ],
+  "yes": [
+   "I've got an itchy rash on my arms.",
+   "My son came out in hives."
+  ],
+  "no": []
+ },
+ {
+  "id": "health.vaccines-travel",
+  "area": "health",
+  "goal": [
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:vaccin\\w*|jabs?|malaria|immunis\\w*)\\b",
+   "\\b(?:travel\\w*|trip|holiday|going to|abroad|thailand|india|africa|asia|south america|need)\\b"
+  ],
+  "points": [
+   "Check the destination's recommended vaccines on an official travel health site, ideally six to eight weeks before you go.",
+   "Some jabs need more than one dose, and a GP practice or travel clinic can give them (some cost money).",
+   "Ask about malaria tablets if you're visiting a malaria area, and pack insect repellent with DEET.",
+   "Bring any regular medicines in their original packaging, with a copy of the prescription."
+  ],
+  "yes": [
+   "Do I need any vaccinations for Thailand?"
+  ],
+  "no": []
+ }
+]

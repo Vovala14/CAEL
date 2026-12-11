@@ -15,12 +15,15 @@ PRICED_OPTION = re.compile(
 MESSAGE = re.compile(
     r"\b(?:(?:text|tell|email|message|notify)\s+|(?:write|draft|compose)\s+(?:a|an|the)\s+(?:message|text|note|email)\s+to\s+)"
     r"([\w'-]+)\s+(?:that|saying)\s+([^;\n]+)", re.I)
+INDIRECT_MESSAGE = re.compile(
+    r"^(?:(?:I|we) (?:would like|want|need)|I'd like|We'd like)\s+([\w'-]+)\s+to know\s+that\s+([^;\n]+)", re.I)
 DAY = r"\b(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\b"
 TIME = (r"\b(?:\d{1,2}(?::[0-5]\d)?\s*(?:a\.?m\.?|p\.?m\.?)|noon|midnight)(?!\w)"
         r"|\b(?:[01]?\d|2[0-3]):[0-5]\d\b|(?i:(?<=at ))\b(?:[01]?\d|2[0-3])\b(?![:.]?\d)")
 REVISION = re.compile(
     r"^(?:(?:actually|correction|I meant|make that|instead)\b[,:\s]*(?:(?:make it|move it to|change it to)\s+)?"
     r"|(?:(?:can|could|would) you\s+)?(?:move it to|change it to|reschedule it for)\s+"
+    r"|the (?:time|day|date)\s+(?:should|must|needs to)\s+(?:move|change|shift)\s+to\s+"
     r"|(?:the (?:correct|new|confirmed) (?:slot|pickup|appointment|time|date)\s+is\s+))", re.I)
 LISTEN = re.compile(r"(?:^|[.!?;]\s*|,\s*)(?:please\s+)?(?:just listen|I just want to vent|no advice|don't give me advice)\b", re.I)
 ASK_REASON = re.compile(r"\b(?:why|explain (?:your|the) (?:choice|decision)|give (?:me )?(?:a|the) reason)\b", re.I)
@@ -96,7 +99,7 @@ def option_prices(facts):
 
 def read(messages, facts, options, primary):
     from .decision_facts import CHOICE_CUE, facts_from_turn
-    from .compound_tasks import ARITHMETIC_AND_DRAFT, RESULT, _ROOM_REQUEST, _TIME_REQUEST
+    from .compound_tasks import ARITHMETIC_AND_DRAFT, RESULT, _ROOM_REQUEST, _TIME_REQUEST, calculation_expression
 
     from .turn_clauses import clauses
 
@@ -155,8 +158,10 @@ def read(messages, facts, options, primary):
         tasks.append(Task('plan', 'timed steps', ('ordered steps',), requires=('duration', 'steps'),
                           span=(len(messages)-1, 0, len(last)), plan=plan))
     draft = DRAFT.search(last)
-    if draft or (not tasks and MESSAGE.search(last)):
-        message = MESSAGE.search(last)
+    located = next(((segment, match) for segment in clauses(last)
+                    if (match := MESSAGE.search(segment.text) or INDIRECT_MESSAGE.search(segment.text))), None)
+    message = located[1] if located else None
+    if draft or message:
         subject = message[2] if message else ('invitation' if re.search(r'\binvit', draft[0], re.I) else primary.object)
         requires = ('message content',)
         if subject == 'invitation':
@@ -164,8 +169,9 @@ def read(messages, facts, options, primary):
         dependencies = (('calculate',) if arithmetic and RESULT.search(last) else
                         ('decide',) if _ROOM_REQUEST.search(last) else ())
         source = message or draft
+        offset = located[0].start if located else 0
         tasks.append(Task('draft', subject, ('sendable text',), requires=requires, depends_on=dependencies,
-                          span=(len(messages)-1, source.start(), source.end())))
+                          span=(len(messages)-1, offset + source.start(), offset + source.end())))
     if not draft and len(messages) >= 3:
         prior = messages[-2]
         if prior['role'] == 'assistant' and re.match(r'^(?:Hi|Hey|Dear|Hello) ', prior['content']):
@@ -174,11 +180,9 @@ def read(messages, facts, options, primary):
                 tasks.append(Task('draft', telling.body, ('sendable text',)))
     if tasks and not arithmetic:
         for segment in clauses(last):
-            expression = re.fullmatch(
-                r'(?i)(?:(?:also|separately|then|please)[,:]?\s+)*(?:calculate|compute|work out)\s+(.+?)\s*[.!?]?',
-                segment.text)
+            expression = calculation_expression(segment.text)
             if expression:
-                tasks.append(Task('calculate', expression[1], ('numeric result',), requires=('expression',),
+                tasks.append(Task('calculate', expression, ('numeric result',), requires=('expression',),
                                   span=(len(messages)-1, segment.start, segment.end)))
                 break
     return tuple(tasks) or (primary,)
@@ -266,7 +270,7 @@ def read_message(messages):
     for turn, clause in _clauses(messages):
         if re.match(r"(?i)^\s*(?:if|suppose|maybe|what if)\b", clause):
             continue
-        match = MESSAGE.search(clause)
+        match = MESSAGE.search(clause) or INDIRECT_MESSAGE.search(clause)
         if match and not re.search(r'\b(?:could|might|maybe|says?|said)\b', clause[:match.start()], re.I):
             body = match[2].rstrip(' .!?')
             schedule = tuple(ScheduleFact(field, item[0], turn) for field, pattern in SCHEDULE_PATTERNS.items()

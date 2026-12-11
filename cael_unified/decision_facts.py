@@ -12,10 +12,11 @@ CHOICE_CUE = re.compile(
     r'|which\s+(?:one|option)\s*(?:[?,.!]|$)|what (?:would|should) (?:you|i|we) (?:pick|choose|buy)'
     r'|which\b[^.!?\n]{0,45}\bgo with\b|what (?:would|should) (?:you|i|we) go with\b'
     r'|(?:would|should) (?:you|i|we) go with\b[^.!?]{1,65}\bor\b|decide between\b'
+    r'|(?:appreciate|welcome|need|want|would like)\s+(?:your|a|the)\s+recommendation\b'
     r'|(?:pick|choose|recommend) (?:one|a|an|the best)\b|help (?:me|us) decide|make (?:a|the) recommendation)\b', re.I)
 _ROW = re.compile(
     r'(?P<name>[A-Z][\w-]*(?:[ \t]+[A-Z][\w-]*){0,4})'
-    r'(?P<join>[ \t]*(?:[:—–]\s*|\(\s*|(?=\$))|[ \t]+(?=(?i:costs?|runs?|is|has|lacks|arrives?|delivers?|ships?|available|can|will|with|offers?)\b))')
+    r'(?P<join>[ \t]*(?:[:—–]\s*|\(\s*|(?=\$))|[ \t]+(?=(?i:costs?|runs?|comes to|is|has|lacks|arrives?|delivers?|ships?|available|can|will|with|offers?)\b))')
 _SEPARATORS = re.compile(r'(?m)(?:^|\n|;\s*|(?<=[.!?])\s+|,\s+(?:(?:and|or)\s+)?|\s+(?:and|or|while|whereas|but)\s+)'
                          r'(?:[-*•]\s+|\d+[.)]\s+)?(?:(?i:options?|choices|prices|alternatives)\s*:\s*)?'
                          r'(?:(?i:option)\s+)?')
@@ -61,13 +62,13 @@ def _measure(body):
         values['seats'] = int(seats[1] or seats[2])
     access = (
         ('wheelchair', r'wheelchair[- ](?:accessible|access|friendly)|accessible\s+by\s+wheelchair'),
-        ('step_free', r'step[- ]free(?:\s+(?:access|entrance))?|no\s+steps'),
+        ('step_free', r'step[- ]free(?:\s+(?:access|entrance))?|no\s+steps|ramp\s+(?:at|to)\s+(?:the\s+)?entrance'),
     )
     for field, pattern in access:
         match = re.search(rf'(?i)(?:(?P<neg>\b(?:not|no|without|lacks?)\s+)(?:an?\s+)?)?(?P<fact>{pattern})\b', body)
         if match:
             values[field] = not bool(match['neg'])
-    if re.search(r'(?i)\b(?:stairs only|steps only|only stairs|only steps|stairs required)\b', body):
+    if re.search(r'(?i)\b(?:stairs only|steps only|only stairs|only steps|stairs required|stairs at the only entrance)\b', body):
         values['step_free'] = False
     return values
 
@@ -113,6 +114,7 @@ def extra_limits(text):
         budget = re.search(rf'(?i)(?:\b(?:budget|cap|ceiling|limit|max(?:imum)?)\s*(?:is|of|:|=)?\s*{AMOUNT}'
                            rf'|{AMOUNT}\s+(?:is\s+(?:(?:my|our|the)\s+)?)?(?:budget|cap|ceiling|maximum|limit)\b'
                            rf'|\b(?:the\s+)?(?:most|max(?:imum)?)\s+(?:I|we)\s+can\s+(?:spend|pay)(?:\s+is)?\s+{AMOUNT}'
+                           rf"|\b(?:I|we)\s+have\s+{AMOUNT}\s+to\s+(?:spend|pay)\b"
                            rf"|\b(?:can spend(?: up to)?|can afford|ca(?:nnot|n't) (?:go|spend|pay) (?:above|over)|"
                            rf"at most|no more than|nothing over|up to|under|below)\s+{AMOUNT})", clause)
         if budget:
@@ -125,12 +127,15 @@ def extra_limits(text):
             rf'(?i)\b(?:deadline\s*(?:is|:)?\s*|(?:need|required?|must|has to|have to)\b[^.?!]{{0,45}}?'
             rf'\b(?P<edge>by|before|no later than)\s+|no later than\s+)({DATE})\b', clause)
         cutoff = re.search(rf'(?i)\b({DATE})\s+(?:is|would be)\s+too late\b', clause)
+        latest = re.search(rf'(?i)\b({DATE})\s+is\s+the latest\b[^.?!]*\b(?:delivery|arrival|pickup)\b', clause)
+        if latest:
+            out.update(deadline=latest[1].casefold(), deadline_exclusive=False)
         if deadline or cutoff:
             out['deadline'] = (cutoff[1] if cutoff else deadline[2]).casefold()
             out['deadline_exclusive'] = bool(cutoff or deadline['edge'] == 'before')
         if re.search(r'(?i)\b(?:need|requires?|requirement|must|non[- ]negotiable|required|only)\b', clause):
             if re.search(r'(?i)\bwheelchair\b', clause):
                 out['wheelchair'] = True
-            if re.search(r'(?i)\b(?:step[- ]free|no steps)\b', clause):
+            if re.search(r'(?i)\b(?:step[- ]free|no steps|without (?:stairs|steps))\b', clause):
                 out['step_free'] = True
     return out

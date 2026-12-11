@@ -29,10 +29,10 @@ _CLEARED = re.compile(
 _VERIFIER = re.compile(r'\b(?:firefighters?|fire (?:crew|department|service|marshal)|responders|electrician|technician)\b', re.I)
 _VERIFIED_CLEAR = re.compile(
     r"\b(?:all[- ]clear|(?:it|safe|cleared|outlet|socket|receptacle|cord|strip)\b[^.;?!]{0,42}\bsafe(?: to use)?"
-    r"|no (?:remaining |further )?(?:danger|fire hazard|fault|electrical fault)|(?:declared|pronounced|deemed|found|certified)\s+safe)\b", re.I)
+    r"|no (?:remaining |further )?(?:fire danger|danger|fire hazard|fault|electrical fault)|(?:declared|pronounced|deemed|found|certified)\s+safe)\b", re.I)
 _INSPECTED = re.compile(r"\b(?:inspect\w*|test(?:ed)?|examin\w*|check(?:ed)?|confirm\w*|declar\w*|pronounc\w*|certif\w*|deemed|verified|gave)\b", re.I)
 _UNCERTAIN = re.compile(r"\b(?:if|whether|might|could|would|may|suppose|hypothetical|not|never|haven't|hasn't|didn't|won't|waiting)\b", re.I)
-_REFERENCE = re.compile(r'^\s*(?:they|he|she|the[y]? contractor|it|that)\b', re.I)
+_REFERENCE = re.compile(r'^\s*(?:they|he|she|the contractor|their (?:inspection|findings|report|tests?)|it|that)\b', re.I)
 
 
 _ISOLATED = re.compile(r"\b(?:isolated|de-?energized|disconnected|power (?:is |was |has been )?(?:cut|shut off))\b", re.I)
@@ -158,12 +158,23 @@ def equipment_reply(electrical, text):
                 'The smoke incident has cleared, but equipment safety still needs confirmation.')
         note += ' Keep it out of use and leave inspection and repairs to a qualified electrician.'
     parts = {'electrical': note}
-    from .turn_clauses import clauses, mask_quotes
-    from .compound_tasks import arithmetic
-    for segment in clauses(mask_quotes(text)):
-        match = re.fullmatch(r'(?i)(?:(?:also|separately|then|please)[,:]?\s+)*(?:calculate|compute|work out)\s+([\d\s+*/().-]+)[!?]?',
-                             segment.text)
-        if match:
-            parts['calculate'] = arithmetic(match[1].rstrip('.'))[1]
+    from .turn_clauses import clauses
+    from .compound_tasks import arithmetic, calculation_expression
+    from . import message_tasks, request_reading
+    for segment in clauses(text):
+        expression = calculation_expression(segment.text)
+        if expression is not None:
+            parts['calculate'] = arithmetic(expression)[1]
+        if _DEVICE.search(segment.text) or re.search(
+                r"\b(?:smoke|fire|wiring|breaker|rewire|repair|reconnect|reuse|plug)\b", segment.text, re.I):
+            continue
+        message = [{'role': 'user', 'content': segment.text}]
+        if message_tasks.MESSAGE.search(segment.text) or message_tasks.INDIRECT_MESSAGE.search(segment.text):
+            reading = request_reading.read(message)
+            candidate = message_tasks.build(reading, message)
+            if candidate and not message_tasks.verify(reading, message, candidate):
+                draft = candidate['completed_tasks'].get('draft')
+                if draft:
+                    parts['draft'] = draft
     return dict(route='chat/electrical-status', response='\n\n'.join(parts.values()), sources=[],
                 completed_tasks=parts, electrical_status=status)

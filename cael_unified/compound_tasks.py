@@ -14,6 +14,21 @@ _EVENT = re.compile(r"(?im)^\s*(?:the\s+)?([\w -]{2,60}?)\s+(?:is|will be|takes 
 _PLAN_REVISION = re.compile(r'(?i)^(?:actually[,:]?\s+)?(?:make it|change it to|use)\s+(\d+)\s*(?:minutes?|mins?)[.!]?$')
 
 
+_CALCULATION = re.compile(
+    r"(?i)(?:(?:also|separately|then|please)[,:]?\s+)*"
+    r"(?:calculate|compute|work out|what(?:'s| is))\s+(.+?)\s*[.!?]?$")
+
+
+def calculation_expression(clause):
+    match = _CALCULATION.fullmatch(clause)
+    if not match:
+        return None
+    expression = match[1]
+    if clause.casefold().startswith(("what's ", "what is ")) and arithmetic(expression)[0] is None:
+        return None
+    return expression
+
+
 def arithmetic(expression):
     result = calculate(expression)
     if result and result['route'] == 'helper/arithmetic':

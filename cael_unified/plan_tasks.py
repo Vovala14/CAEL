@@ -15,10 +15,10 @@ _REST = re.compile(r'\b(?:use|spend|save|reserve|leave|keep)\s+(?:the\s+)?(?:res
 _EDGE = re.compile(r'(.+?)\s+(?:must\s+(?:come|happen|be done)\s+)?\bbefore\b\s+(.+)', re.I)
 _NUMBER = r'(?:\d+|' + '|'.join(ONES) + r')'
 _DURATION = re.compile(rf'({_NUMBER})\s+minutes?\s+(?:for|on|to)\s+(.+)', re.I)
-_EFFORT = re.compile(rf'(.+?)\s+(?:takes?|needs?|requires?)\s+({_NUMBER})\s+minutes?', re.I)
+_EFFORT = re.compile(rf'(.+?)\s+(?:(?:will\s+)?take[s]?|needs?|requires?)\s+({_NUMBER})\s+minutes?', re.I)
 _REMAINDER = re.compile(r'(.+?)\s+(?:gets?|takes?)\s+(?:whatever|the)\s+time\s+(?:is\s+)?left', re.I)
 _REST_TARGET = re.compile(r'(?:put|use|leave|keep)\s+the rest\s+(?:towards?|for|on)\s+(.+)', re.I)
-_AFTER = re.compile(r'(.+?)\s+(?:must\s+follow|(?:must\s+)?(?:comes?|happens?)\s+after)\s+(.+)', re.I)
+_AFTER = re.compile(r'(.+?)\s+(?:must\s+follow|(?:must\s+)?(?:comes?\s+|happens?\s+|go(?:es)?\s+)?after)\s+(.+)', re.I)
 _LEADING_BEFORE = re.compile(r'before\s+(.+?),\s+(.+)', re.I)
 
 
@@ -43,19 +43,33 @@ def _label(text):
 def _matches(text, label):
     words = _STEM.findall(_label(text))
     expected = _STEM.findall(_label(label))
+    def stem(word):
+        root = word.removesuffix('ing').removesuffix('e')
+        return root[:-1] if word.endswith('ing') and len(root) > 2 and root[-1] == root[-2] else root
+
     return len(words) == len(expected) and all(
         x == y or (min(len(x), len(y)) >= 3 and
-                  (x.removesuffix('ing').removesuffix('e') == y.removesuffix('ing').removesuffix('e')))
+                  (stem(x) == stem(y)))
         for x, y in zip(words, expected))
 
 
 def read(text):
     total = _TOTAL.search(text)
     if not total:
+        has_request = re.search(r'(?i)\b(?:plan|schedule|agenda|timetable)\b', text)
+        total = re.search(r'(?i)\b(?:I|we) have (\d+) minutes?\b', text) if has_request else None
+    if not total:
         return None
     steps, rules = [], []
+    segments = []
     for piece in clauses(text):
         clause = piece.text.rstrip('.!?')
+        items = re.split(r',\s*and\s+|,\s*|\s+and\s+', clause, flags=re.I)
+        if len(items) > 1 and all(_EFFORT.fullmatch(item) or _DURATION.fullmatch(item) for item in items):
+            segments.extend(items)
+        else:
+            segments.append(clause)
+    for clause in segments:
         fixed = _FIXED.fullmatch(clause) or _DURATION.fullmatch(clause)
         effort = _EFFORT.fullmatch(clause)
         rest = _REST.fullmatch(clause) or _REMAINDER.fullmatch(clause) or _REST_TARGET.fullmatch(clause)

@@ -475,7 +475,7 @@ class Assistant:
                 direct = accepted_results.provenance(messages, previous)
             structured_choice = (request.tasks and request.tasks[0].action == 'decide'
                                  and (request.hard_constraints.get('choice') or
-                                      (request.decision and (request.decision.limits or request.decision.preference)))
+                                      (request.decision and (request.decision.limits or request.decision.preference or request.decision_facts)))
                                  and request.hard_constraints.get('format') != 'letter')
             candidate = urgent or direct or explanation
             if candidate is None and not structured_choice:

@@ -720,7 +720,10 @@ _SMOKE_CLEARED = re.compile(r"^\s*(?:the\s+)?smoke\s+(?:is gone|has cleared|clea
 
 
 def active_hazards(turns):
+    from .smoke_state import ElectricalSmoke
+
     live = {}
+    electrical = ElectricalSmoke()
     urgent = [c for c in deck() if c.urgent and c.id != 'home.gas-smoke-safety']
     last_kind = None
     for turn in turns:
@@ -732,6 +735,8 @@ def active_hazards(turns):
                 continue
             # Negating cessation asserts continued activity. Normalize it before the scope pass.
             clause = re.sub(r"\b(?:has(?:n't| not)|never) stopped\s+", "continues ", clause, flags=re.I)
+            if electrical.observe(clause):
+                continue
             cells = scope.read(clause)
             inactive = _INACTIVE.search(clause) or re.search(
                 r"\b(?:is|are|was|were) not (?:going off|sound\w*|beep\w*|ring\w*|blaring|leaking|smoking|giving off smoke|emitting smoke)\b",
@@ -763,6 +768,8 @@ def active_hazards(turns):
                        for rx in card.needs) and not any(rx.search(clause) for rx in card.avoid):
                     last_kind = card.id
                     live[card.id] = clause.strip()
+    if electrical.active:
+        live['fire'] = next(iter(electrical.active.values()))
     return live
 
 

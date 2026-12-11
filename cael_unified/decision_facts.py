@@ -1,0 +1,121 @@
+"""Scope explicit prices, delivery dates and access to the alternative that owns them."""
+from datetime import date
+from decimal import Decimal
+import re
+
+DAYS = ('monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday')
+ALIASES = {day[:3]: day for day in DAYS}
+DATE = r'(?:\d{4}-\d\d-\d\d|today|tomorrow|' + '|'.join(DAYS + tuple(ALIASES)) + r')'
+AMOUNT = r'\$\s*(\d+(?:,\d{3})*(?:\.\d{1,2})?)'
+CHOICE_CUE = re.compile(
+    r'\b(?:which\b[^.!?\n]{0,65}\b(?:choose|pick|buy|get|book|works?|fits?|meets?|qualifies|suits?|go with|recommend|makes? sense)'
+    r'|which\s+(?:one|option)\s*(?:[?,.!]|$)|what (?:would|should) (?:you|i|we) (?:pick|choose|buy)'
+    r'|(?:pick|choose|recommend) (?:one|a|an|the best)\b|help (?:me|us) decide|make (?:a|the) recommendation)\b', re.I)
+_ROW = re.compile(
+    r'(?P<name>[A-Z][\w-]*(?:[ \t]+[A-Z][\w-]*){0,4})'
+    r'(?P<join>[ \t]*(?:[:—–]\s*|\(\s*|(?=\$))|[ \t]+(?=(?i:costs?|runs?|is|has|lacks|arrives?|delivers?|ships?|available|can|will|with|offers?)\b))')
+_SEPARATORS = re.compile(r'(?m)(?:^|\n|;\s*|(?<=[.!?])\s+|,\s+(?:(?:and|or)\s+)?|\s+(?:and|or|while|whereas|but)\s+)'
+                         r'(?:[-*•]\s+|\d+[.)]\s+)?(?:(?i:options?|choices|prices|alternatives)\s*:\s*)?'
+                         r'(?:(?i:option)\s+)?')
+_SUBJECT_STOP = {'i','we','my','our','the','budget','deadline','maximum','max','which','it','this','delivery','nothing','need','must','can'}
+_SUGGESTED = re.compile(r'(?i)\b(?:if|maybe|might|perhaps|suppose|reportedly|somebody said|could be)\b')
+_PARTS = re.compile(r'\n+|(?<=[.!?])\s+')
+
+
+def date_key(value):
+    if not value:
+        return None
+    value = value.casefold()
+    value = ALIASES.get(value, value)
+    if value in DAYS:
+        return 'weekday', DAYS.index(value), value.title()
+    if value in ('today', 'tomorrow'):
+        return 'relative', int(value == 'tomorrow'), value
+    try:
+        actual = date.fromisoformat(value)
+    except ValueError:
+        return None
+    return 'calendar', actual.toordinal(), actual.isoformat()
+
+
+def _measure(body):
+    if _SUGGESTED.search(body):
+        return {}
+    values = {}
+    price = re.search(AMOUNT, body)
+    if price:
+        prefix = body[max(0,price.start()-10):price.start()]
+        if not re.search(r'\b(?:not|over|under|about)\b', prefix, re.I):
+            values['cost'] = Decimal(price[1].replace(',', ''))
+    deadline = re.search(rf'\b(?:arriv(?:es|al|e)|deliver(?:s|ed|y)?|ready|available|gets? here|ETA)'
+                         rf'\s*(?:is\s+|on\s+|by\s+|:\s*)?\s*({DATE})\b', body, re.I)
+    if not deadline:
+        deadline = re.search(rf'\b({DATE})\s+(?:arrival|delivery|pickup)\b', body, re.I)
+    if deadline:
+        values['arrival'] = deadline[1].casefold()
+    seats = re.search(r'\b(?:seats?|holds|fits)\s+(\d+)\b|\b(\d+)\s+seats\b', body, re.I)
+    if seats:
+        values['seats'] = int(seats[1] or seats[2])
+    access = (
+        ('wheelchair', r'wheelchair[- ](?:accessible|access|friendly)|accessible\s+by\s+wheelchair'),
+        ('step_free', r'step[- ]free(?:\s+(?:access|entrance))?|no\s+steps'),
+    )
+    for field, pattern in access:
+        match = re.search(rf'(?i)(?:(?P<neg>\b(?:not|no|without|lacks?)\s+)(?:an?\s+)?)?(?P<fact>{pattern})\b', body)
+        if match:
+            values[field] = not bool(match['neg'])
+    if re.search(r'(?i)\b(?:stairs only|steps only|only stairs|only steps|stairs required)\b', body):
+        values['step_free'] = False
+    return values
+
+
+def facts_from_turn(text, names=()):
+    """Discover named rows and collect field/value pairs without borrowing an adjacent row."""
+    text = re.sub(r'"[^"\n]*"|“[^”]*”', ' ', text)
+    anchors = {}
+    for separator in _SEPARATORS.finditer(text):
+        match = _ROW.match(text, separator.end())
+        if match and match['name'].split()[0].casefold() not in _SUBJECT_STOP:
+            anchors[match.start()] = (match['name'], match.end('name'))
+    for name in sorted(names, key=len, reverse=True):
+        for match in re.finditer(rf'(?<![\w-]){re.escape(name)}(?![\w-])', text, re.I):
+            anchors.setdefault(match.start(), (name, match.end()))
+    result = {}
+    ordered = sorted(anchors)
+    for index, start in enumerate(ordered):
+        name, end = anchors[start]
+        stop = ordered[index+1] if index+1 < len(ordered) else len(text)
+        row = _PARTS.split(text[end:stop].strip())[0]
+        row = re.split(r'(?i)\b(?:my budget|our budget|budget cap|the deadline|which |i need|we need)\b', row, maxsplit=1)[0]
+        values = _measure(row)
+        if values:
+            record = result.setdefault(name.casefold(), (name, {}))
+            record[1].update(values)
+    return result
+
+
+def extra_limits(text):
+    """Read explicit hard bounds independently of the order of option descriptions."""
+    out = {}
+    for clause in re.split(r'[;\n]|(?<=[.!?])\s+|,\s+|\s+(?:and|but)\s+(?=(?:I|we|it|the)\b)', text):
+        if _SUGGESTED.search(clause):
+            continue
+        budget = re.search(rf'(?i)(?:\b(?:budget|cap|ceiling|limit|max(?:imum)?)\s*(?:is|of|:|=)?\s*{AMOUNT}'
+                           rf'|{AMOUNT}\s+(?:budget|cap|maximum)\b'
+                           rf'|\b(?:can spend(?: up to)?|can afford|at most|no more than|nothing over|up to|under|below)\s+{AMOUNT})', clause)
+        if budget:
+            strict = bool(re.search(r'(?i)\b(?:under|below)\s*\$', budget[0]))
+            if not strict or not budget.start() or re.search(r'(?i)\b(?:keep|stay|need|want|must|spend|budget|pay)\b', clause[:budget.start()]):
+                value = next(group for group in budget.groups() if group is not None).replace(',', '')
+                out['budget'] = value
+                out['cost_exclusive'] = strict
+        deadline = re.search(rf'(?i)\b(?:deadline\s*(?:is|:)?|need\b[^.?!]{{0,45}}?\bby|must\b[^.?!]{{0,40}}?\b(?:by|no later than)|'
+                             rf'has to\b[^.?!]{{0,40}}?\b(?:by|no later than)|no later than)\s+({DATE})\b', clause)
+        if deadline:
+            out['deadline'] = deadline[1].casefold()
+        if re.search(r'(?i)\b(?:need|require|must|non[- ]negotiable|required|only)\b', clause):
+            if re.search(r'(?i)\bwheelchair\b', clause):
+                out['wheelchair'] = True
+            if re.search(r'(?i)\b(?:step[- ]free|no steps)\b', clause):
+                out['step_free'] = True
+    return out

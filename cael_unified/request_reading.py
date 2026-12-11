@@ -68,6 +68,7 @@ LIMIT_HEAD = re.compile(r"(?i)\b(?:without|with no|no|not|n't|never|instead of|r
 @dataclass
 class Reading:
     decision: object = None
+    decision_facts: dict = field(default_factory=dict)
     tasks: tuple = ()
     action: str = 'listen'
     object: str = ''
@@ -699,14 +700,24 @@ def _complete_reading(r, messages):
     if re.search(r'\b(?:no|without|do not ask|don.t ask) (?:any )?questions?\b', last,re.I):
         constraints['no_questions'] = True
     r.hard_constraints = constraints
+    from . import decision_facts
     from .message_tasks import Task, decision_request, read as read_tasks
     r.tasks = read_tasks(messages, r.sourced_facts, r.options, Task(r.action, r.object, (r.deliverable,)))
     if any(task.action == 'decide' for task in r.tasks):
-        r.hard_constraints['choice'] = choice_constraints(r.sourced_facts)
+        bounds = choice_constraints(r.sourced_facts)
+        for message in messages:
+            if message['role'] == 'user':
+                bounds.update(decision_facts.extra_limits(message['content']))
+        r.hard_constraints['choice'] = bounds
         if r.tasks[0].action == 'decide' and r.tasks[0].options:
             choice = r.tasks[0]
             r.act, r.action, r.object = 'choose', 'decide', choice.object
             r.deliverable, r.options = 'selected option and reason', list(choice.options)
+            for message in messages:
+                if message['role'] != 'user':
+                    continue
+                for key, (_, values) in decision_facts.facts_from_turn(message['content'], choice.options).items():
+                    r.decision_facts.setdefault(key, {}).update(values)
             r.decision = decision_request(choice, r)
     return r
 

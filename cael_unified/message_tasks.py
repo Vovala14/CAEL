@@ -90,19 +90,23 @@ def option_prices(facts):
 
 
 def read(messages, facts, options, primary):
+    from .decision_facts import CHOICE_CUE, facts_from_turn
+
     last = messages[-1]['content']
     if LISTEN.search(last) and not re.search(r"\b(?:actually|now)\b[^.!?]*\b(?:want|give me)\b[^.!?]*\badvice\b", last, re.I):
         return (Task('listen', primary.object, ('listening response',)),)
     tasks = []
     pick = CHOOSE.search(last)
-    shopping = SHOP_CHOICE.search(last)
+    shopping = SHOP_CHOICE.search(last) or CHOICE_CUE.search(last)
     priced = option_prices(facts) if pick or shopping else {}
+    named_pick = False
     if pick:
         raw = re.split(r"(?:\s*,\s*(?:and\s+)?|\s+and\s+)(?=(?:why|tell|say|explain|give|write|draft|compose)\b)",
                        pick[1], maxsplit=1, flags=re.I)[0]
         labels = [label.strip() for label in re.split(r",\s*(?:or\s+)?|\s+(?:or|and)\s+", raw, flags=re.I)]
         if 2 <= len(labels) <= 8 and all(labels):
             options = tuple(labels)
+            named_pick = True
         elif priced and re.match(r"(?i)^(?:a|an|the|one)\b", raw):
             newest = max(item[2] for item in priced.values())
             options = tuple(item[0] for item in priced.values() if item[2] == newest)
@@ -117,9 +121,17 @@ def read(messages, facts, options, primary):
                     names[name.casefold()] = name
             if len(names) >= 2:
                 options = tuple(names.values())
-    if shopping and priced:
+    if shopping and priced and not named_pick:
         newest = max(item[2] for item in priced.values())
         options = tuple(item[0] for item in priced.values() if item[2] == newest)
+    if not named_pick and ((pick or shopping) and len(options) < 2 or shopping):
+        for message in reversed(messages):
+            if message['role'] != 'user':
+                continue
+            found = facts_from_turn(message['content'])
+            if len(found) >= 2:
+                options = tuple(name for name, _ in found.values())
+                break
     if options and (pick or shopping or primary.action == 'decide'):
         tasks.append(Task('decide', ' or '.join(options), ('selected option', 'reason'), tuple(options)))
     elif shopping or (pick and (DRAFT.search(last) or priced)):
@@ -274,14 +286,15 @@ def decision_request(task, reading):
         for field, pattern in _ACCESS_PATTERNS.items():
             match = _option_fact(name, facts, pattern, ('current', 'negated'))
             access[field] = not any(match.groupdict().values()) if match else None
-        options.append(DecisionOption(name=name, cost=Decimal(price[1]) if price else None,
-                                      seats=int(capacity[1]) if capacity else None,
-                                      arrival=arrival[1].casefold() if arrival else None, **access))
+        known = dict(cost=Decimal(price[1]) if price else None, seats=int(capacity[1]) if capacity else None,
+                     arrival=arrival[1].casefold() if arrival else None, **access)
+        known.update(reading.decision_facts.get(name.casefold(), {}))
+        options.append(DecisionOption(name=name, **known))
     return DecisionRequest(tuple(options), limits, _comparison_priority(clauses))
 
 
 def _compare_option(option, limits, preference):
-    from .request_reading import WEEKDAYS
+    from .decision_facts import date_key
 
     reasons, missing, violations, measured = [], [], [], {}
     for name in ('cost', 'seats'):
@@ -298,19 +311,20 @@ def _compare_option(option, limits, preference):
             continue
         text = f'it costs ${value}' if name == 'cost' else f'it seats {value}'
         bound = f'the {label} of ' + ('$' if name == 'cost' else '') + str(threshold)
-        if (value > threshold if name == 'cost' else value < threshold):
+        over = value > threshold or (value == threshold and limits.get('cost_exclusive'))
+        if (over if name == 'cost' else value < threshold):
             violations.append(f'{text}, outside {bound}')
         else:
             reasons.append(f'{text}, which meets {bound}')
     deadline = limits.get('deadline')
     if deadline:
-        arrival = option.arrival
-        if not arrival:
+        arrival, required = date_key(option.arrival), date_key(deadline)
+        if not arrival or not required or arrival[0] != required[0]:
             missing.append('arrival day')
-        elif WEEKDAYS.index(arrival) > WEEKDAYS.index(deadline):
-            violations.append(f'it arrives on {arrival.title()}, after the {deadline.title()} deadline')
+        elif arrival[1] > required[1]:
+            violations.append(f'it arrives {arrival[2]}, after the {required[2]} deadline')
         else:
-            reasons.append(f'it arrives on {arrival.title()}, by the {deadline.title()} deadline')
+            reasons.append(f'it arrives {arrival[2]}, by the {required[2]} deadline')
     for name, label in (('wheelchair', 'wheelchair access'), ('step_free', 'step-free access')):
         if not limits.get(name):
             continue
@@ -373,15 +387,18 @@ def solve_decision(request):
         'cost': 'budget of $', 'seats': 'minimum seating of ', 'deadline': 'deadline of ',
         'wheelchair': 'wheelchair access requirement', 'step_free': 'step-free access requirement',
     }
-    bounds = ' and '.join(bound_labels[name] + ('' if value is True else str(value)) for name, value in limits.items())
+    bounds = ' and '.join(bound_labels[name] + ('' if value is True else str(value))
+                          for name, value in limits.items() if name in bound_labels)
     none = 'Neither option' if len(request.options) == 2 else 'No option'
     return None, f"{none} meets the {bounds}.", [f"{option}: {reason}" for option, reason in rejected.items()]
 
 
 def choice_text(picked, rationale, ask, lead="I'd choose"):
+    from .decision_facts import CHOICE_CUE
     if not picked:
         return rationale
-    explanation = f" because {rationale}" if ASK_REASON.search(ask) else ''
+    wants_rationale = ASK_REASON.search(ask) or (CHOICE_CUE.search(ask) and not DRAFT.search(ask))
+    explanation = f" because {rationale}" if wants_rationale else ''
     return f"{lead} {picked}{explanation}."
 
 
@@ -409,12 +426,13 @@ def build(reading, messages, message=None):
     if choice and not choice.options:
         parts.append(('decide', 'What options should I choose between?'))
     elif choice:
-        result = solve_decision(reading.decision or decision_request(choice, reading))
+        request = reading.decision or decision_request(choice, reading)
+        result = solve_decision(request)
         if result:
             selected, rationale, alternatives = result
             parts.append(('decide', choice_text(selected, rationale, ask)))
             comparison = dict(selected=selected, rationale=rationale, alternatives=alternatives)
-        elif draft:
+        elif draft or reading.decision_facts:
             from dataclasses import replace
             supported = supported_choice(replace(reading, options=list(choice.options)), ask)
             if supported:

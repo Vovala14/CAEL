@@ -97,13 +97,15 @@ def option_prices(facts):
     return prices
 
 
-def read(messages, facts, options, primary):
-    from .decision_facts import CHOICE_CUE, facts_from_turn
+def read(messages, facts, options, primary, evidence=None, draft_record=None):
+    from .decision_facts import CHOICE_CUE
+    from .request_clauses import compile_evidence
     from .compound_tasks import ARITHMETIC_AND_DRAFT, RESULT, _ROOM_REQUEST, _TIME_REQUEST, calculation_expression
 
     from .turn_clauses import clauses
 
     last = messages[-1]['content']
+    evidence = evidence if evidence is not None else compile_evidence(messages)
     if LISTEN.search(last) and not re.search(r"\b(?:actually|now)\b[^.!?]*\b(?:want|give me)\b[^.!?]*\badvice\b", last, re.I):
         return (Task('listen', primary.object, ('listening response',)),)
     tasks = []
@@ -138,17 +140,13 @@ def read(messages, facts, options, primary):
     if shopping and priced and not named_pick:
         newest = max(item[2] for item in priced.values())
         options = tuple(item[0] for item in priced.values() if item[2] == newest)
-    if not named_pick and ((pick or shopping) and len(options) < 2 or shopping):
-        for message in reversed(messages):
-            if message['role'] != 'user':
-                continue
-            found = facts_from_turn(message['content'])
-            if len(found) >= 2:
-                options = tuple(name for name, _ in found.values())
-                break
-    if options and (pick or shopping or primary.action == 'decide'):
+    grounded = evidence.intent_span and evidence.limits and len(evidence.options) >= 2
+    if not named_pick and (grounded or ((pick or shopping) and len(options) < 2 or shopping)):
+        if len(evidence.options) >= 2:
+            options = tuple(name for name, _ in evidence.options.values())
+    if options and (pick or shopping or grounded or primary.action == 'decide'):
         source = pick or shopping
-        span = (len(messages)-1, source.start(), source.end()) if source else ()
+        span = (len(messages)-1, source.start(), source.end()) if source else evidence.intent_span
         tasks.append(Task('decide', ' or '.join(options), ('selected option', 'reason'), tuple(options), span=span))
     elif shopping or (pick and (DRAFT.search(last) or priced)):
         tasks.append(Task('decide', raw if pick else shopping[0], ('selected option', 'reason')))
@@ -158,8 +156,8 @@ def read(messages, facts, options, primary):
         tasks.append(Task('plan', 'timed steps', ('ordered steps',), requires=('duration', 'steps'),
                           span=(len(messages)-1, 0, len(last)), plan=plan))
     draft = DRAFT.search(last)
-    located = next(((segment, match) for segment in clauses(last)
-                    if (match := MESSAGE.search(segment.text) or INDIRECT_MESSAGE.search(segment.text))), None)
+    located = next(((segment, match) for segment in evidence.current
+                    if (match := message_relation(segment.text))), None)
     message = located[1] if located else None
     if draft or message:
         subject = message[2] if message else ('invitation' if re.search(r'\binvit', draft[0], re.I) else primary.object)
@@ -172,12 +170,10 @@ def read(messages, facts, options, primary):
         offset = located[0].start if located else 0
         tasks.append(Task('draft', subject, ('sendable text',), requires=requires, depends_on=dependencies,
                           span=(len(messages)-1, offset + source.start(), offset + source.end())))
-    if not draft and len(messages) >= 3:
-        prior = messages[-2]
-        if prior['role'] == 'assistant' and re.match(r'^(?:Hi|Hey|Dear|Hello) ', prior['content']):
-            telling = read_message(messages[:-1])
-            if telling.body and telling != read_message(messages):
-                tasks.append(Task('draft', telling.body, ('sendable text',)))
+    if not draft and not message and draft_record and draft_record.body:
+        changed = any(fact.turn == len(messages)-1 for fact in draft_record.schedule)
+        if changed or (draft_record.blocker and any(REVISION.match(part.text) for part in evidence.current)):
+            tasks.append(Task('draft', draft_record.body, ('sendable text',)))
     if tasks and not arithmetic:
         for segment in clauses(last):
             expression = calculation_expression(segment.text)
@@ -265,12 +261,25 @@ def _revise_schedule(message, correction, turn):
     return replace(message, body=body, schedule=tuple(schedule), blocker='')
 
 
-def read_message(messages):
+_NOTIFICATION = re.compile(r"^([\w'-]+)\s+(?:needs?|has)\s+to\s+(?:hear|know|be told)\s+that\s+(.+)", re.I)
+
+
+def message_relation(clause):
+    if re.match(r'(?i)^\s*(?:if|suppose|maybe|what if)\b', clause):
+        return None
+    from .turn_clauses import mask_quotes
+    match = MESSAGE.search(clause) or INDIRECT_MESSAGE.search(clause) or _NOTIFICATION.search(clause)
+    if match and mask_quotes(clause)[match.start():match.end(1)].strip():
+        return match
+    return None
+
+
+def read_message(messages, segments=None):
     message = Message()
-    for turn, clause in _clauses(messages):
+    for turn, clause in _clauses(messages) if segments is None else segments:
         if re.match(r"(?i)^\s*(?:if|suppose|maybe|what if)\b", clause):
             continue
-        match = MESSAGE.search(clause) or INDIRECT_MESSAGE.search(clause)
+        match = message_relation(clause)
         if match and not re.search(r'\b(?:could|might|maybe|says?|said)\b', clause[:match.start()], re.I):
             body = match[2].rstrip(' .!?')
             schedule = tuple(ScheduleFact(field, item[0], turn) for field, pattern in SCHEDULE_PATTERNS.items()
@@ -457,11 +466,13 @@ def solve_decision(request):
     return None, f"{none} meets the {bounds}.", [f"{option}: {reason}" for option, reason in rejected.items()]
 
 
-def choice_text(picked, rationale, ask, lead="I'd choose"):
+def choice_text(picked, rationale, ask, lead="I'd choose", grounded=False):
     from .decision_facts import CHOICE_CUE
     if not picked:
         return rationale
-    wants_rationale = ASK_REASON.search(ask) or (CHOICE_CUE.search(ask) and not DRAFT.search(ask))
+    # Explicit legacy picks keep their existing output contract.
+    wants_rationale = ASK_REASON.search(ask) or (not DRAFT.search(ask) and
+                      (CHOICE_CUE.search(ask) or (grounded and not CHOOSE.search(ask) and bool(rationale))))
     explanation = f" because {rationale}" if wants_rationale else ''
     return f"{lead} {picked}{explanation}."
 

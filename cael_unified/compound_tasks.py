@@ -80,7 +80,7 @@ def choice_reply(picked, rationale, ask, venue_required, questions_allowed):
         missing = re.match(r'I need these details to check the options: ([^:]+): ([^,.]+)', rationale)
         if missing:
             return f'What is the {missing[2]} for {missing[1]}?'
-    return choice_text(picked, rationale, ask)
+    return choice_text(picked, rationale, ask, grounded=True)
 
 
 def timed_steps(steps, minutes):

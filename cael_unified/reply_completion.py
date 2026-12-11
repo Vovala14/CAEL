@@ -309,7 +309,7 @@ def choose(r, messages, candidates):
         return answer, [dict(route=answer['route'], response=answer['response'], eligible=True,
                              selected=True, reasons=['electrical incident status checked'])]
     card = target_card(r,messages)
-    draft_state = message_tasks.read_message(messages) if any(task.action == 'draft' for task in r.tasks) else None
+    draft_state = r.draft_record if any(task.action == 'draft' for task in r.tasks) else None
     seen, log = set(), []
     def check(candidate):
         if not candidate:

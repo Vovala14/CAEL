@@ -32,6 +32,8 @@ class Task:
     object: str
     outputs: tuple
     options: tuple = ()
+    requires: tuple = ()
+    depends_on: tuple = ()
 
 
 @dataclass(frozen=True)
@@ -91,11 +93,15 @@ def option_prices(facts):
 
 def read(messages, facts, options, primary):
     from .decision_facts import CHOICE_CUE, facts_from_turn
+    from .compound_tasks import ARITHMETIC_AND_DRAFT, RESULT, _ROOM_REQUEST, _TIME_REQUEST
 
     last = messages[-1]['content']
     if LISTEN.search(last) and not re.search(r"\b(?:actually|now)\b[^.!?]*\b(?:want|give me)\b[^.!?]*\badvice\b", last, re.I):
         return (Task('listen', primary.object, ('listening response',)),)
     tasks = []
+    arithmetic = ARITHMETIC_AND_DRAFT.search(last)
+    if arithmetic:
+        tasks.append(Task('calculate', arithmetic[1], ('numeric result',), requires=('expression',)))
     pick = CHOOSE.search(last)
     shopping = SHOP_CHOICE.search(last) or CHOICE_CUE.search(last)
     priced = option_prices(facts) if pick or shopping else {}
@@ -140,7 +146,12 @@ def read(messages, facts, options, primary):
     if draft or (not tasks and MESSAGE.search(last)):
         message = MESSAGE.search(last)
         subject = message[2] if message else ('invitation' if re.search(r'\binvit', draft[0], re.I) else primary.object)
-        tasks.append(Task('draft', subject, ('sendable text',)))
+        requires = ('message content',)
+        if subject == 'invitation':
+            requires = ('event',) + (('time',) if _TIME_REQUEST.search(last) else ())
+        dependencies = (('calculate',) if arithmetic and RESULT.search(last) else
+                        ('decide',) if _ROOM_REQUEST.search(last) else ())
+        tasks.append(Task('draft', subject, ('sendable text',), requires=requires, depends_on=dependencies))
     if not tasks and REVISION.match(last) and len(messages) >= 3:
         prior = messages[-2]
         if prior['role'] == 'assistant' and re.match(r'^(?:Hi|Hey|Dear|Hello) ', prior['content']):
@@ -414,6 +425,7 @@ def _comparison_priority(clauses):
 def build(reading, messages, message=None):
     """Produce each supported deliverable independently, preserving useful partial replies."""
     from .reply_completion import supported_choice
+    from . import compound_tasks
     tasks = reading.tasks
     actions = {task.action for task in tasks}
     if not actions & {'draft', 'decide'}:
@@ -421,8 +433,16 @@ def build(reading, messages, message=None):
     clauses = '\n'.join(f['text'] for f in reading.sourced_facts if f['status'] == 'current')
     choice = next((task for task in tasks if task.action == 'decide'), None)
     draft = next((task for task in tasks if task.action == 'draft'), None)
+    calculation = next((task for task in tasks if task.action == 'calculate'), None)
     parts, selected, comparison = [], None, None
+    state = None
+    value = None
+    decision_state = 'missing'
     ask = messages[-1]['content']
+    questions = not reading.hard_constraints.get('no_questions')
+    if calculation:
+        value, answer = compound_tasks.arithmetic(calculation.object)
+        parts.append(('calculate', answer))
     if choice and not choice.options:
         parts.append(('decide', 'What options should I choose between?'))
     elif choice:
@@ -430,7 +450,9 @@ def build(reading, messages, message=None):
         result = solve_decision(request)
         if result:
             selected, rationale, alternatives = result
-            parts.append(('decide', choice_text(selected, rationale, ask)))
+            parts.append(('decide', compound_tasks.choice_reply(selected, rationale, ask,
+                        bool(draft and 'decide' in draft.depends_on), questions)))
+            decision_state = ('settled' if selected else 'impossible' if rationale.startswith(('No option', 'Neither option')) else 'missing')
             comparison = dict(selected=selected, rationale=rationale, alternatives=alternatives)
         elif draft or reading.decision_facts:
             from dataclasses import replace
@@ -443,17 +465,20 @@ def build(reading, messages, message=None):
                 parts.append(('decide', 'What requirement should decide between ' + ' and '.join(choice.options) + '?'))
     if draft:
         message = message if message is not None else read_message(messages)
+        if calculation and 'calculate' in draft.depends_on:
+            message = compound_tasks.with_result(message, value)
         if message.blocker:
             parts.append(('draft', message.blocker))
         elif message.recipient and message.body:
             body = message.body[0].lower() + message.body[1:]
             ending = '' if body.endswith('.') else '.'
-            parts.append(('draft', f"Hi {message.recipient}, {body}{ending}"))
+            label = 'Draft with placeholders\n' if calculation and 'calculate' in draft.depends_on and value is None else ''
+            parts.append(('draft', f"{label}Hi {message.recipient}, {body}{ending}"))
         elif draft.object == 'invitation':
-            event = re.search(r"(?im)^\s*(?:the\s+)?([\w -]{2,60}?)\s+(?:is|will be|takes place)\s+((?:on|at|from)\s+[^.!?;\n]+)", clauses)
-            if event:
-                place = f' at {selected}' if selected else ''
-                parts.append(('draft', f"Hi everyone, please join us for the {event[1].strip()}{place} {event[2]}."))
+            state = compound_tasks.invite_state(clauses, ask, selected, decision_state, len(messages)-1,
+                                                choice.options if choice else ())
+            if state:
+                parts.append(('draft', compound_tasks.invitation(state, ask=questions)))
             elif choice:
                 parts.append(('draft', 'What event should the invite be for?'))
         elif choice:
@@ -464,37 +489,60 @@ def build(reading, messages, message=None):
                   completed_tasks=dict(parts), sources=[])
     if comparison:
         result['choice_comparison'] = comparison
+    if state:
+        result['compound_state'] = state
+    if calculation and value is not None:
+        result['compound_calculation'] = dict(value=value, expression=calculation.object, working=dict(parts)['calculate'])
     return result
 
 
 def verify(reading, messages, candidate, message=None):
     """Verify that each requested part produces its deliverable or names its blocker."""
     parts = candidate['completed_tasks']
+    from . import compound_tasks
     if candidate['response'] != '\n\n'.join(parts.values()):
         return ['visible reply differs from the checked parts']
     clauses = '\n'.join(f['text'] for f in reading.sourced_facts if f['status'] == 'current')
+    calculation = next((task for task in reading.tasks if task.action == 'calculate'), None)
+    value = compound_tasks.arithmetic(calculation.object)[0] if calculation else None
     for task in reading.tasks:
         text = parts.get(task.action, '')
         if not text:
             return ['missing ' + task.action]
+        if task.action == 'calculate' and text != compound_tasks.arithmetic(task.object)[1]:
+            return ['calculation does not match the supplied expression']
         if task.action == 'decide':
             checked = solve_decision(reading.decision or decision_request(task, reading)) if task.options else None
             if checked:
                 picked, rationale, _ = checked
-                if text != choice_text(picked, rationale, messages[-1]['content']):
+                dependent = any('decide' in other.depends_on for other in reading.tasks)
+                if text != compound_tasks.choice_reply(picked, rationale, messages[-1]['content'], dependent,
+                                                       not reading.hard_constraints.get('no_questions')):
                     return ['choice does not match the stated bounds and comparison']
             elif not re.search(r"(?i)^I'd\b|^What (?:requirement should decide|options should I choose) ", text):
                 return ['missing choice, reason, or specific blocker']
         if task.action == 'draft':
             message = message if message is not None else read_message(messages)
+            if calculation and 'calculate' in task.depends_on:
+                message = compound_tasks.with_result(message, value)
             if message.blocker:
                 if text != message.blocker:
                     return ['schedule correction needs a specific clarification']
             elif message.recipient and message.body:
                 if not schedule_matches(message, text):
                     return ['draft changes or omits the confirmed day or time']
-                if not text.casefold().startswith(f'hi {message.recipient}, '.casefold()) or message.body.casefold() not in text.casefold():
+                body = text.removeprefix('Draft with placeholders\n')
+                if not body.casefold().startswith(f'hi {message.recipient}, '.casefold()) or message.body.casefold() not in body.casefold():
                     return ['draft omits confirmed details']
+            elif candidate.get('compound_state'):
+                selected = (candidate.get('choice_comparison') or {}).get('selected')
+                option_task = next((other for other in reading.tasks if other.action == 'decide'), None)
+                state = compound_tasks.invite_state(clauses, messages[-1]['content'], selected,
+                                                    candidate['compound_state']['decision'], len(messages)-1,
+                                                    option_task.options if option_task else ())
+                if state != candidate['compound_state'] or text != compound_tasks.invitation(
+                        state, ask=not reading.hard_constraints.get('no_questions')):
+                    return ['invitation does not match the current facts']
             elif not re.match(r'(?i)(?:Hi |What event |What should the message say)', text):
                 return ['missing sendable text']
     if reading.hard_constraints.get('sentences') and len(SENTENCE_BREAK.split(candidate['response'])) > 1:

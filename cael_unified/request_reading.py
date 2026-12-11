@@ -703,6 +703,10 @@ def _complete_reading(r, messages):
     from . import decision_facts
     from .message_tasks import Task, decision_request, read as read_tasks
     r.tasks = read_tasks(messages, r.sourced_facts, r.options, Task(r.action, r.object, (r.deliverable,)))
+    if len(r.tasks) == 1 and r.tasks[0].action in ('plan', 'explain'):
+        from dataclasses import replace
+        required = ('goal', 'duration') if constraints.get('minutes') else ('subject',)
+        r.tasks = (replace(r.tasks[0], requires=required),)
     if any(task.action == 'decide' for task in r.tasks):
         bounds = choice_constraints(r.sourced_facts)
         for message in messages:
@@ -719,6 +723,9 @@ def _complete_reading(r, messages):
                 for key, (_, values) in decision_facts.facts_from_turn(message['content'], choice.options).items():
                     r.decision_facts.setdefault(key, {}).update(values)
             r.decision = decision_request(choice, r)
+            from dataclasses import replace
+            needs = ('named options',) + tuple(field for field in r.decision.limits if field != 'cost_exclusive')
+            r.tasks = (replace(choice, requires=needs), *r.tasks[1:])
     return r
 
 

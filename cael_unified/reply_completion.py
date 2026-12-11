@@ -19,7 +19,8 @@ def offer(answer):
 def describe(r):
     return dict(action=r.action, object=r.object, deliverable=r.deliverable, constraints=r.hard_constraints,
                 options=r.options, facts=r.sourced_facts,
-                tasks=[dict(action=t.action, object=t.object, outputs=t.outputs) for t in r.tasks])
+                tasks=[dict(action=t.action, object=t.object, outputs=t.outputs,
+                            requires=t.requires, depends_on=t.depends_on) for t in r.tasks])
 
 
 def terms(text):
@@ -112,6 +113,16 @@ def assess(r, answer, card=None):
         return [] if route.startswith('chat/chess-') else ['missing chess engine result']
     if r.deliverable == 'orbit fit':
         return [] if route == 'chat/astro-orbit' else ['missing orbit fit']
+    if r.deliverable == 'continued deliverables':
+        parts = answer.get('completed_tasks') or {}
+        state = answer.get('compound_state') or {}
+        if state.get('kind') == 'plan':
+            from .compound_tasks import timed_steps
+            if text != timed_steps(state['steps'], state['minutes']):
+                return ['updated plan does not match its time budget']
+        if route == 'chat/compound-continuation' and parts and text == '\n\n'.join(parts.values()):
+            return []
+        return ['missing checked continuation']
     if r.deliverable == 'answer evidence' and route in ('chat/evidence-missing', 'chat/followup-evidence'):
         return []
     if r.deliverable in ('image files','emoji files'):
@@ -280,9 +291,9 @@ def timed_plan(r, candidates):
         if len(flexible)<2:
             continue
         flexible = flexible[:min(5,total)]
-        duration, extra = divmod(total,len(flexible))
-        steps = [f'{i+1}. {duration + int(i < extra)} minutes: {line}' for i,line in enumerate(flexible)]
-        return dict(route='chat/time-budgeted-plan', response='\n'.join(steps),sources=candidate.get('sources',[]))
+        from .compound_tasks import timed_steps
+        return dict(route='chat/time-budgeted-plan', response=timed_steps(flexible,total),sources=candidate.get('sources',[]),
+                    compound_state=dict(kind='plan', steps=flexible, minutes=total))
     return None
 
 

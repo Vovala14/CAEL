@@ -428,16 +428,27 @@ class Assistant:
                 request.object = last
                 request.deliverable = {'image':'image files','emoji':'emoji files','prompt':'prompt text','story':'story text'}[mode_route]
             elif not urgent:
-                from . import chat_tasks, emotional_chat, helper_chat, message_tasks, stated_limits
+                from . import chat_tasks, compound_tasks, emotional_chat, helper_chat, message_tasks, stated_limits
                 math = helper_chat.complete_followup(last)
                 edit = chat_tasks.shortening_reply(last, messages)
                 explicit_listening = message_tasks.LISTEN.search(last) or stated_limits.LISTEN_LEAD.match(last)
-                carry_listening = (request.act == 'share' and not math and not edit and
+                carry_listening = (len(request.tasks) == 1 and request.act == 'share' and not math and not edit and
                                    emotional_chat.preferences(messages)[0] and not calculate(last))
                 listening = explicit_listening or carry_listening
+                pending = None
+                if len(messages) >= 3 and messages[-2]['role'] == 'assistant' and not explicit_listening:
+                    key = next(reversed(list(accepted_results.transcript_keys(messages[:-1]))))
+                    with self._lock:
+                        record = self._accepted_results.get(key)
+                    pending = compound_tasks.resume(messages, record, not request.hard_constraints.get('no_questions'))
+                if pending:
+                    listening = False
                 if listening and not emotional_chat.wants_advice(last):
                     request.action, request.deliverable = 'listen', 'listening response'
                     direct = dict(route='chat/listening-held', response=stated_limits.listening(messages), sources=[])
+                elif pending:
+                    request.action, request.deliverable = 'draft', 'continued deliverables'
+                    direct = pending
                 elif math:
                     request.action, request.object, request.deliverable = 'calculate', math, 'numeric result'
                     independent = [message for message in messages if message['role'] == 'system']
@@ -478,7 +489,7 @@ class Assistant:
                                       (request.decision and (request.decision.limits or request.decision.preference or request.decision_facts)))
                                  and request.hard_constraints.get('format') != 'letter')
             candidate = urgent or direct or explanation
-            if candidate is None and not structured_choice:
+            if candidate is None and not structured_choice and len(request.tasks) < 2:
                 candidate = self._draft(messages,n,seed,mode,_agents,_improve)
             options = [candidate] if direct else ([candidate] if candidate else []) + list(reversed(pool))
             if request.action == 'recall':

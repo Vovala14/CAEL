@@ -60,6 +60,15 @@ def record(messages, answer, previous=None):
 def capture(messages, answer, previous=None):
     from . import message_tasks
     base = dict(turn=len(messages)-1, sources=answer.get('sources') or [], confidence_label=answer['confidence_label'])
+    if answer.get('compound_state'):
+        state = dict(answer['compound_state'])
+        state.setdefault('turn', len(messages)-1)
+        return _seal(dict(base, kind='compound', result=answer['response'],
+                          compound_state=state, supersedes=None))
+    if answer.get('compound_calculation'):
+        part = answer['compound_calculation']
+        return _seal(dict(base, kind='calculation', task=part['expression'], result=part['value'],
+                          derivation=[part['working']], supersedes=None))
     draft = (answer.get('completed_tasks') or {}).get('draft')
     if draft:
         message = message_tasks.read_message(messages)
@@ -144,6 +153,16 @@ def provenance(messages, active):
             parts.append(f"In message {user_turns[index]}, you changed the " + ' and '.join(changes) + '.')
         parts.append(f'The draft uses these confirmed details: “{active["result"]}”')
         return _evidence_reply(active, ' '.join(parts))
+    if active['kind'] == 'compound':
+        state = active['compound_state']
+        if state['kind'] == 'plan':
+            count = sum(msg['role'] == 'user' for msg in messages[:state['turn']+1])
+            total = state['minutes']
+            return _evidence_reply(active, f'You set a {total}-minute budget in message {count}. The plan’s steps add up to {total} minutes.')
+        if state['kind'] == 'invite':
+            return _evidence_reply(active, f"The invite uses the current details in this chat for the {state['event']} {state['when']}.")
+        return dict(route='chat/evidence-missing',
+                    response='I don’t have a separate evidence record for those parts in this chat.', sources=[])
     titles = [item.get('title') or item.get('url') for item in active['sources'] if isinstance(item, dict)]
     names = [title for title in titles if title]
     text = 'I used these sources: ' + '; '.join(names) + '.' if names else 'I used the sources attached to that answer.'

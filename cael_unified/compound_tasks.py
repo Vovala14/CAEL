@@ -78,12 +78,18 @@ def timed_steps(steps, minutes):
 
 def resume(messages, record, allow_questions=True):
     """Continue a recognized field answer, leaving a settled choice intact."""
-    from . import message_tasks, request_reading
+    from . import message_tasks, plan_tasks, request_reading
     if not record or record.get('kind') != 'compound':
         return None
     state = record['compound_state'].copy()
     last = messages[-1]['content'].strip()
     if state['kind'] == 'plan':
+        if 'fixed_steps' in state:
+            response = plan_tasks.update(state, last, len(messages)-1)
+            if response is None:
+                return None
+            return dict(route='chat/compound-continuation', response=response, completed_tasks={'plan': response},
+                        sources=[], compound_state=state)
         revision = _PLAN_REVISION.fullmatch(last)
         if not revision:
             return None
@@ -115,6 +121,7 @@ def resume(messages, record, allow_questions=True):
             when += ' at ' + fields['time']
         state['when'] = when
         draft = invitation(state, ask=allow_questions)
+        state['status'] = {**state.get('status', {}), 'draft': 'blocked' if '[' in draft else 'complete'}
         return dict(route='chat/compound-continuation', response=draft, completed_tasks={'draft': draft},
                     sources=[], compound_state=state)
     quote = message_tasks.PRICED_OPTION.fullmatch(value)

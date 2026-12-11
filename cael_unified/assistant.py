@@ -441,6 +441,8 @@ class Assistant:
                     with self._lock:
                         record = self._accepted_results.get(key)
                     pending = compound_tasks.resume(messages, record, not request.hard_constraints.get('no_questions'))
+                    if pending:
+                        pending['supersedes_result'] = record['id']
                 if pending:
                     listening = False
                 if listening and not emotional_chat.wants_advice(last):

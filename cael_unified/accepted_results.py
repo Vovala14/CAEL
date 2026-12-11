@@ -64,7 +64,7 @@ def capture(messages, answer, previous=None):
         state = dict(answer['compound_state'])
         state.setdefault('turn', len(messages)-1)
         return _seal(dict(base, kind='compound', result=answer['response'],
-                          compound_state=state, supersedes=None))
+                          compound_state=state, supersedes=answer.get('supersedes_result')))
     if answer.get('compound_calculation'):
         part = answer['compound_calculation']
         return _seal(dict(base, kind='calculation', task=part['expression'], result=part['value'],
@@ -179,6 +179,8 @@ def explain(messages, records, active):
         superseded = {r['supersedes'] for r in records}
         active = next((r for r in reversed(records) if r['kind'] == 'calculation' and r['id'] not in superseded and
                        terms <= set(re.findall(r'\w+',r['task'].lower()))), None)
+    if active and active['kind'] == 'compound' and active['compound_state']['kind'] == 'plan':
+        return provenance(messages, active)
     if not active or active['kind'] != 'calculation':
         return None
     return _evidence_reply(active, f"**{active['result']}**\n\nWorking: " + '\n'.join(active['derivation']), 'chat/followup-working')

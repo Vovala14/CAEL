@@ -20,7 +20,7 @@ def describe(r):
     return dict(action=r.action, object=r.object, deliverable=r.deliverable, constraints=r.hard_constraints,
                 options=r.options, facts=r.sourced_facts,
                 tasks=[dict(action=t.action, object=t.object, outputs=t.outputs,
-                            requires=t.requires, depends_on=t.depends_on) for t in r.tasks])
+                            requires=t.requires, depends_on=t.depends_on, span=t.span) for t in r.tasks])
 
 
 def terms(text):
@@ -118,7 +118,8 @@ def assess(r, answer, card=None):
         state = answer.get('compound_state') or {}
         if state.get('kind') == 'plan':
             from .compound_tasks import timed_steps
-            if text != timed_steps(state['steps'], state['minutes']):
+            from .plan_tasks import validate
+            if not (validate(text, state) if 'fixed_steps' in state else text == timed_steps(state['steps'], state['minutes'])):
                 return ['updated plan does not match its time budget']
         if route == 'chat/compound-continuation' and parts and text == '\n\n'.join(parts.values()):
             return []
@@ -319,13 +320,14 @@ def choose(r, messages, candidates):
             misses = assess(r,candidate,card)
             if not misses and not candidate.get('hazards') and r.hard_constraints.get('choice'):
                 misses = ['choice has not been checked against the stated hard limits']
-            if not misses and not candidate.get('hazards') and draft_state:
+            if not misses and not candidate.get('hazards') and draft_state and r.deliverable != 'continued deliverables':
                 if draft_state.blocker or (draft_state.recipient and not message_tasks.schedule_matches(draft_state, key[1])):
                     misses = ['draft does not match the confirmed schedule']
         log.append(dict(route=key[0], response=key[1], eligible=not misses, reasons=misses))
         return None if misses else candidate
     selected = None
-    if not candidates or not candidates[0].get('hazards'):
+    if not candidates or not (candidates[0].get('hazards') or
+                              candidates[0].get('route') == 'chat/compound-continuation'):
         selected = check(message_tasks.build(r, messages, draft_state))
         if not selected and r.action == 'decide':
             selected = check(supported_choice(r, messages[-1]['content']))

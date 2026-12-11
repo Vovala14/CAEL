@@ -3,7 +3,7 @@ from dataclasses import dataclass, replace
 from decimal import Decimal
 import re
 
-DRAFT = re.compile(r"\b(?:write|draft|compose)\s+(?:(?:me|a|an|the|short|brief|quick|polite)\s+)*(?:message|text|note|email|invite|invitation)\b", re.I)
+DRAFT = re.compile(r"\b(?:write|rewrite|draft|compose)\s+(?:(?:me|a|an|the|short|brief|quick|polite)\s+)*(?:message|text|note|email|invite|invitation)\b", re.I)
 CHOOSE = re.compile(r"\b(?:pick|choose|select)\s+(?:between\s+)?([^.!?;\n]+)", re.I)
 SHOP_CHOICE = re.compile(
     r"\bwhich\s+(?:[\w-]+\s+){0,5}(?:should|would|can)\s+(?:I|we)\s+(?:buy|order|get|pick|choose)\b"
@@ -20,7 +20,7 @@ TIME = (r"\b(?:\d{1,2}(?::[0-5]\d)?\s*(?:a\.?m\.?|p\.?m\.?)|noon|midnight)(?!\w)
         r"|\b(?:[01]?\d|2[0-3]):[0-5]\d\b|(?i:(?<=at ))\b(?:[01]?\d|2[0-3])\b(?![:.]?\d)")
 REVISION = re.compile(
     r"^(?:(?:actually|correction|I meant|make that|instead)\b[,:\s]*(?:(?:make it|move it to|change it to)\s+)?"
-    r"|(?:move it to|change it to)\s+)", re.I)
+    r"|(?:(?:can|could|would) you\s+)?(?:move it to|change it to|reschedule it for)\s+)", re.I)
 LISTEN = re.compile(r"(?:^|[.!?;]\s*|,\s*)(?:please\s+)?(?:just listen|I just want to vent|no advice|don't give me advice)\b", re.I)
 ASK_REASON = re.compile(r"\b(?:why|explain (?:your|the) (?:choice|decision)|give (?:me )?(?:a|the) reason)\b", re.I)
 SENTENCE_BREAK = re.compile(r"(?<![AaPp]\.[Mm]\.)(?<=[.!?])\s+|(?<=[AaPp]\.[Mm]\.)\s+(?=[A-Z])")
@@ -34,6 +34,8 @@ class Task:
     options: tuple = ()
     requires: tuple = ()
     depends_on: tuple = ()
+    span: tuple = ()
+    plan: object = None
 
 
 @dataclass(frozen=True)
@@ -139,9 +141,16 @@ def read(messages, facts, options, primary):
                 options = tuple(name for name, _ in found.values())
                 break
     if options and (pick or shopping or primary.action == 'decide'):
-        tasks.append(Task('decide', ' or '.join(options), ('selected option', 'reason'), tuple(options)))
+        source = pick or shopping
+        span = (len(messages)-1, source.start(), source.end()) if source else ()
+        tasks.append(Task('decide', ' or '.join(options), ('selected option', 'reason'), tuple(options), span=span))
     elif shopping or (pick and (DRAFT.search(last) or priced)):
         tasks.append(Task('decide', raw if pick else shopping[0], ('selected option', 'reason')))
+    from . import plan_tasks
+    plan = plan_tasks.read(last)
+    if plan:
+        tasks.append(Task('plan', 'timed steps', ('ordered steps',), requires=('duration', 'steps'),
+                          span=(len(messages)-1, 0, len(last)), plan=plan))
     draft = DRAFT.search(last)
     if draft or (not tasks and MESSAGE.search(last)):
         message = MESSAGE.search(last)
@@ -151,7 +160,9 @@ def read(messages, facts, options, primary):
             requires = ('event',) + (('time',) if _TIME_REQUEST.search(last) else ())
         dependencies = (('calculate',) if arithmetic and RESULT.search(last) else
                         ('decide',) if _ROOM_REQUEST.search(last) else ())
-        tasks.append(Task('draft', subject, ('sendable text',), requires=requires, depends_on=dependencies))
+        source = message or draft
+        tasks.append(Task('draft', subject, ('sendable text',), requires=requires, depends_on=dependencies,
+                          span=(len(messages)-1, source.start(), source.end())))
     if not tasks and REVISION.match(last) and len(messages) >= 3:
         prior = messages[-2]
         if prior['role'] == 'assistant' and re.match(r'^(?:Hi|Hey|Dear|Hello) ', prior['content']):
@@ -249,7 +260,7 @@ def read_message(messages):
             message = Message(match[1], body, turn=turn, schedule=schedule, source_body=body)
             continue
         fix = REVISION.match(clause)
-        if not message.body or not fix or re.search(r'\b(?:if|might|could|maybe|would|perhaps|not sure)\b', clause, re.I):
+        if not message.body or not fix or re.search(r'\b(?:if|might|could|maybe|would|perhaps|not sure)\b', clause[fix.end():], re.I):
             continue
         correction = re.split(r"\s*(?:[,;]|\band\b)\s*(?=(?:write|draft|compose)\b)", clause[fix.end():], maxsplit=1, flags=re.I)[0]
         correction = correction.strip().rstrip('!?')
@@ -301,7 +312,12 @@ def decision_request(task, reading):
                      arrival=arrival[1].casefold() if arrival else None, **access)
         known.update(reading.decision_facts.get(name.casefold(), {}))
         options.append(DecisionOption(name=name, **known))
-    return DecisionRequest(tuple(options), limits, _comparison_priority(clauses))
+    preference = _comparison_priority(clauses)
+    # When several shipping requirements are satisfied, compare verified prices.
+    # A budget alone only establishes eligibility, as in an explicit bare choice.
+    if not preference and {'cost', 'deadline'} <= limits.keys() and all(option.cost is not None for option in options):
+        preference = 'cost'
+    return DecisionRequest(tuple(options), limits, preference)
 
 
 def _compare_option(option, limits, preference):
@@ -328,14 +344,19 @@ def _compare_option(option, limits, preference):
         else:
             reasons.append(f'{text}, which meets {bound}')
     deadline = limits.get('deadline')
-    if deadline:
+    if deadline or preference == 'arrival':
         arrival, required = date_key(option.arrival), date_key(deadline)
-        if not arrival or not required or arrival[0] != required[0]:
+        strict = limits.get('deadline_exclusive')
+        if not arrival or (deadline and (not required or arrival[0] != required[0])):
             missing.append('arrival day')
-        elif arrival[1] > required[1]:
-            violations.append(f'it arrives {arrival[2]}, after the {required[2]} deadline')
         else:
-            reasons.append(f'it arrives {arrival[2]}, by the {required[2]} deadline')
+            measured['arrival'] = arrival
+            if deadline:
+                edge = 'before' if strict else 'by'
+                if arrival[1] > required[1] or (strict and arrival[1] == required[1]):
+                    violations.append(f'it arrives {arrival[2]}, failing the requirement to arrive {edge} {required[2]}')
+                else:
+                    reasons.append(f'it arrives {arrival[2]}, {edge} the {required[2]} deadline')
     for name, label in (('wheelchair', 'wheelchair access'), ('step_free', 'step-free access')):
         if not limits.get(name):
             continue
@@ -375,6 +396,15 @@ def solve_decision(request):
     if viable:
         if preference and all(preference in details[1] for details in viable.values()):
             values = {option: details[1][preference] for option, details in viable.items()}
+            if preference == 'arrival':
+                if len({value[0] for value in values.values()}) != 1:
+                    return None, "I need the arrival dates on the same calendar to compare them.", []
+                picked = min(values, key=values.get)
+                if sum(value == values[picked] for value in values.values()) == 1:
+                    comparisons = [f"{option} arrives {value[2]}" for option, value in values.items() if option != picked]
+                    comparisons += [f"I ruled out {option} because {reason}" for option, reason in rejected.items()]
+                    return picked, f"it arrives earliest, on {values[picked][2]}", comparisons
+                return None, f"The earliest qualifying options tie on {values[picked][2]}.", []
             best = (min if preference == 'cost' else max)(values.values())
             leads = [option for option, value in values.items() if value == best]
             if len(leads) == 1:
@@ -417,25 +447,31 @@ def _comparison_priority(clauses):
     """Only rank verified options on a preference the user actually stated."""
     cost = re.search(r"\b(?:prefer|prioriti[sz]e|want)\s+(?:the\s+)?(?:cheaper|cheapest|lowest cost|lower cost)\b", clauses, re.I)
     seats = re.search(r"\b(?:prefer|prioriti[sz]e|want)\s+(?:the\s+)?(?:more seats|most seats|more seating|most seating)\b", clauses, re.I)
-    if bool(cost) != bool(seats):
-        return 'cost' if cost else 'seats'
-    return None
+    arrival = re.search(r'\bearliest (?:arrival|delivery|pickup)\b|\b(?:arrives|delivers) (?:first|soonest)\b', clauses, re.I)
+    priorities = [field for field, match in [('cost', cost), ('seats', seats), ('arrival', arrival)] if match]
+    return priorities[0] if len(priorities) == 1 else None
 
 
 def build(reading, messages, message=None):
     """Produce each supported deliverable independently, preserving useful partial replies."""
     from .reply_completion import supported_choice
-    from . import compound_tasks
+    from . import compound_tasks, plan_tasks
     tasks = reading.tasks
     actions = {task.action for task in tasks}
-    if not actions & {'draft', 'decide'}:
+    if not actions & {'draft', 'decide', 'plan'}:
         return None
     clauses = '\n'.join(f['text'] for f in reading.sourced_facts if f['status'] == 'current')
     choice = next((task for task in tasks if task.action == 'decide'), None)
     draft = next((task for task in tasks if task.action == 'draft'), None)
     calculation = next((task for task in tasks if task.action == 'calculate'), None)
     parts, selected, comparison = [], None, None
+    plan_task = next((task for task in tasks if task.plan), None)
     state = None
+    plan_status = None
+    if plan_task:
+        plan = plan_task.plan
+        visible, plan_status = plan_tasks.build(plan)
+        parts.append(('plan', visible))
     value = None
     decision_state = 'missing'
     ask = messages[-1]['content']
@@ -489,6 +525,19 @@ def build(reading, messages, message=None):
                   completed_tasks=dict(parts), sources=[])
     if comparison:
         result['choice_comparison'] = comparison
+    status = {}
+    for action, visible in parts:
+        ready = {
+            'decide': selected is not None, 'calculate': value is not None, 'plan': plan_status,
+            'draft': not visible.endswith('?') and not visible.startswith('Draft with placeholders'),
+        }
+        status[action] = 'complete' if ready[action] else 'blocked'
+    result['deliverable_status'] = status
+    if plan_task:
+        state = dict(kind='plan', minutes=plan.minutes, fixed_steps=plan.steps, order=plan.order,
+                     problem=plan.problem, turn=len(messages)-1)
+    if state:
+        state['status'] = status
     if state:
         result['compound_state'] = state
     if calculation and value is not None:
@@ -499,7 +548,7 @@ def build(reading, messages, message=None):
 def verify(reading, messages, candidate, message=None):
     """Verify that each requested part produces its deliverable or names its blocker."""
     parts = candidate['completed_tasks']
-    from . import compound_tasks
+    from . import compound_tasks, plan_tasks
     if candidate['response'] != '\n\n'.join(parts.values()):
         return ['visible reply differs from the checked parts']
     clauses = '\n'.join(f['text'] for f in reading.sourced_facts if f['status'] == 'current')
@@ -509,6 +558,8 @@ def verify(reading, messages, candidate, message=None):
         text = parts.get(task.action, '')
         if not text:
             return ['missing ' + task.action]
+        if task.plan and text != plan_tasks.build(task.plan)[0]:
+            return ['plan changes the requested steps, order, or duration']
         if task.action == 'calculate' and text != compound_tasks.arithmetic(task.object)[1]:
             return ['calculation does not match the supplied expression']
         if task.action == 'decide':
@@ -534,13 +585,14 @@ def verify(reading, messages, candidate, message=None):
                 body = text.removeprefix('Draft with placeholders\n')
                 if not body.casefold().startswith(f'hi {message.recipient}, '.casefold()) or message.body.casefold() not in body.casefold():
                     return ['draft omits confirmed details']
-            elif candidate.get('compound_state'):
+            elif (candidate.get('compound_state') or {}).get('kind') == 'invite':
                 selected = (candidate.get('choice_comparison') or {}).get('selected')
                 option_task = next((other for other in reading.tasks if other.action == 'decide'), None)
                 state = compound_tasks.invite_state(clauses, messages[-1]['content'], selected,
                                                     candidate['compound_state']['decision'], len(messages)-1,
                                                     option_task.options if option_task else ())
-                if state != candidate['compound_state'] or text != compound_tasks.invitation(
+                observed = {key: value for key, value in candidate['compound_state'].items() if key != 'status'}
+                if state != observed or text != compound_tasks.invitation(
                         state, ask=not reading.hard_constraints.get('no_questions')):
                     return ['invitation does not match the current facts']
             elif not re.match(r'(?i)(?:Hi |What event |What should the message say)', text):

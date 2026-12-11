@@ -10,6 +10,7 @@ AMOUNT = r'\$\s*(\d+(?:,\d{3})*(?:\.\d{1,2})?)'
 CHOICE_CUE = re.compile(
     r'\b(?:which\b[^.!?\n]{0,65}\b(?:choose|pick|buy|get|book|works?|fits?|meets?|qualifies|suits?|go with|recommend|makes? sense)'
     r'|which\s+(?:one|option)\s*(?:[?,.!]|$)|what (?:would|should) (?:you|i|we) (?:pick|choose|buy)'
+    r'|which\b[^.!?\n]{0,45}\bgo with\b|what (?:would|should) (?:you|i|we) go with\b'
     r'|(?:pick|choose|recommend) (?:one|a|an|the best)\b|help (?:me|us) decide|make (?:a|the) recommendation)\b', re.I)
 _ROW = re.compile(
     r'(?P<name>[A-Z][\w-]*(?:[ \t]+[A-Z][\w-]*){0,4})'
@@ -102,18 +103,21 @@ def extra_limits(text):
             continue
         budget = re.search(rf'(?i)(?:\b(?:budget|cap|ceiling|limit|max(?:imum)?)\s*(?:is|of|:|=)?\s*{AMOUNT}'
                            rf'|{AMOUNT}\s+(?:budget|cap|maximum)\b'
-                           rf'|\b(?:can spend(?: up to)?|can afford|at most|no more than|nothing over|up to|under|below)\s+{AMOUNT})', clause)
+                           rf"|\b(?:can spend(?: up to)?|can afford|ca(?:nnot|n't) (?:go|spend|pay) (?:above|over)|"
+                           rf"at most|no more than|nothing over|up to|under|below)\s+{AMOUNT})", clause)
         if budget:
             strict = bool(re.search(r'(?i)\b(?:under|below)\s*\$', budget[0]))
             if not strict or not budget.start() or re.search(r'(?i)\b(?:keep|stay|need|want|must|spend|budget|pay)\b', clause[:budget.start()]):
                 value = next(group for group in budget.groups() if group is not None).replace(',', '')
                 out['budget'] = value
                 out['cost_exclusive'] = strict
-        deadline = re.search(rf'(?i)\b(?:deadline\s*(?:is|:)?|need\b[^.?!]{{0,45}}?\bby|must\b[^.?!]{{0,40}}?\b(?:by|no later than)|'
-                             rf'has to\b[^.?!]{{0,40}}?\b(?:by|no later than)|no later than)\s+({DATE})\b', clause)
+        deadline = re.search(
+            rf'(?i)\b(?:deadline\s*(?:is|:)?\s*|(?:need|required?|must|has to|have to)\b[^.?!]{{0,45}}?'
+            rf'\b(?P<edge>by|before|no later than)\s+|no later than\s+)({DATE})\b', clause)
         if deadline:
-            out['deadline'] = deadline[1].casefold()
-        if re.search(r'(?i)\b(?:need|require|must|non[- ]negotiable|required|only)\b', clause):
+            out['deadline'] = deadline[2].casefold()
+            out['deadline_exclusive'] = deadline['edge'] == 'before'
+        if re.search(r'(?i)\b(?:need|requires?|requirement|must|non[- ]negotiable|required|only)\b', clause):
             if re.search(r'(?i)\bwheelchair\b', clause):
                 out['wheelchair'] = True
             if re.search(r'(?i)\b(?:step[- ]free|no steps)\b', clause):

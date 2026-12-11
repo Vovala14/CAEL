@@ -618,7 +618,9 @@ def _facts(messages):
     for turn, message in enumerate(messages):
         if message['role'] != 'user':
             continue
-        for sentence in (part for line in message['content'].splitlines() for part in _sentences(line)):
+        content = message['content']
+        offset = 0
+        for sentence in (part for line in content.splitlines() for part in _sentences(line)):
             for clause in re.split(r';\s*|\s+(?:but|whereas)\s+|\s+and\s+(?=(?:I|my|she|he|they|we|the)\b)', sentence, flags=re.I):
                 if not clause.strip():
                     continue
@@ -642,7 +644,13 @@ def _facts(messages):
                             if old_named or (not old and followups.substitute(prior['text'], wording, value)):
                                 prior['status'] = 'corrected'
                                 break
-                history.append(dict(turn=turn, text=clause.strip(), status=status, correction=bool(corrected)))
+                clause = clause.strip()
+                start = content.find(clause, offset)
+                end = start + len(clause) if start >= 0 else None
+                if end is not None:
+                    offset = end
+                history.append(dict(turn=turn, text=clause, status=status, correction=bool(corrected),
+                                    span=(start, end) if end is not None else None))
     return history
 
 
@@ -724,7 +732,7 @@ def _complete_reading(r, messages):
                     r.decision_facts.setdefault(key, {}).update(values)
             r.decision = decision_request(choice, r)
             from dataclasses import replace
-            needs = ('named options',) + tuple(field for field in r.decision.limits if field != 'cost_exclusive')
+            needs = ('named options',) + tuple(field for field in r.decision.limits if not field.endswith('_exclusive'))
             r.tasks = (replace(choice, requires=needs), *r.tasks[1:])
     return r
 

@@ -304,6 +304,10 @@ def choose(r, messages, candidates):
 
     if r.tasks and r.tasks[0].outputs == ('listening response',):
         r = replace(r, action='listen', deliverable='listening response')
+    if candidates and candidates[0].get('electrical_status'):
+        answer = candidates[0]
+        return answer, [dict(route=answer['route'], response=answer['response'], eligible=True,
+                             selected=True, reasons=['electrical incident status checked'])]
     card = target_card(r,messages)
     draft_state = message_tasks.read_message(messages) if any(task.action == 'draft' for task in r.tasks) else None
     seen, log = set(), []

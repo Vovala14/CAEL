@@ -2,14 +2,28 @@
 from dataclasses import dataclass
 import re
 
+from .turn_clauses import clauses
+from .word_math import ONES
+
 _TOTAL = re.compile(
     r'\b(?:build|make|give|write|create|set up)\b[^.!?]{0,28}?\b(\d+)[ -]minute\s+(?:plan|schedule|agenda)\b'
     r'|\b(?:plan|schedule|agenda)\b[^.!?]{0,32}?\b(?:for|in|within)\s+(\d+)\s+minutes?\b'
-    r'|\b(?:I|we)\s+have\s+(\d+)\s+minutes?\s+(?:total|in all)\b', re.I)
+    r'|\b(?:I|we)\s+have\s+(\d+)\s+minutes?\s+(?:total|in all)\b'
+    r'|\blay out\b[^.!?]{0,32}?\b(?:for|in|within)\s+(\d+)\s+minutes?\b', re.I)
 _FIXED = re.compile(r'\b(?:spend|use|allow|allocate|set aside|reserve)\s+(\d+)\s+minutes?\s+(?:for|on|to)?\s*(.+)', re.I)
 _REST = re.compile(r'\b(?:use|spend|save|reserve|leave|keep)\s+(?:the\s+)?(?:rest|remaining(?: time)?)\s+(?:for|on|to)\s+(.+)', re.I)
 _EDGE = re.compile(r'(.+?)\s+(?:must\s+(?:come|happen|be done)\s+)?\bbefore\b\s+(.+)', re.I)
-_CLAUSE = re.compile(r'[^.!?;\n]+')
+_NUMBER = r'(?:\d+|' + '|'.join(ONES) + r')'
+_DURATION = re.compile(rf'({_NUMBER})\s+minutes?\s+(?:for|on|to)\s+(.+)', re.I)
+_EFFORT = re.compile(rf'(.+?)\s+(?:takes?|needs?|requires?)\s+({_NUMBER})\s+minutes?', re.I)
+_REMAINDER = re.compile(r'(.+?)\s+(?:gets?|takes?)\s+(?:whatever|the)\s+time\s+(?:is\s+)?left', re.I)
+_REST_TARGET = re.compile(r'(?:put|use|leave|keep)\s+the rest\s+(?:towards?|for|on)\s+(.+)', re.I)
+_AFTER = re.compile(r'(.+?)\s+(?:must\s+follow|(?:must\s+)?(?:comes?|happens?)\s+after)\s+(.+)', re.I)
+_LEADING_BEFORE = re.compile(r'before\s+(.+?),\s+(.+)', re.I)
+
+
+def _number(token):
+    return int(token) if token.isdecimal() else ONES[token.casefold()]
 _REVISION = re.compile(r'(?i)^(?:actually[,:]?\s+)?(?:make it|change it to|use)\s+(\d+)\s*(?:minutes?|mins?)[.!]?$')
 _STEM = re.compile(r'\w+')
 
@@ -40,16 +54,21 @@ def read(text):
     if not total:
         return None
     steps, rules = [], []
-    for piece in _CLAUSE.finditer(text):
-        clause = piece[0].strip()
-        fixed = _FIXED.fullmatch(clause)
-        rest = _REST.fullmatch(clause)
+    for piece in clauses(text):
+        clause = piece.text.rstrip('.!?')
+        fixed = _FIXED.fullmatch(clause) or _DURATION.fullmatch(clause)
+        effort = _EFFORT.fullmatch(clause)
+        rest = _REST.fullmatch(clause) or _REMAINDER.fullmatch(clause) or _REST_TARGET.fullmatch(clause)
+        reversed_edge = _AFTER.fullmatch(clause) or _LEADING_BEFORE.fullmatch(clause)
         edge = _EDGE.fullmatch(clause)
-        if fixed or rest:
-            label = (fixed[2] if fixed else rest[1]).strip()
+        if fixed or effort or rest:
+            label = (fixed[2] if fixed else effort[1] if effort else rest[1]).strip()
+            duration = _number(fixed[1] if fixed else effort[2]) if fixed or effort else None
             if re.search(r'\b(?:unless|if|maybe|at least|at most| or |before|after)\b', label, re.I):
                 return Plan(int(next(v for v in total.groups() if v)), (), (), 'One step has a condition I cannot resolve.')
-            steps.append((label, int(fixed[1]) if fixed else None))
+            steps.append((label[0].lower() + label[1:], duration))
+        elif reversed_edge:
+            rules.append((reversed_edge[2], reversed_edge[1]))
         elif edge and len(clause.split()) < 24:
             rules.append((edge[1], edge[2]))
     if not steps:

@@ -11,6 +11,7 @@ CHOICE_CUE = re.compile(
     r'\b(?:which\b[^.!?\n]{0,65}\b(?:choose|pick|buy|get|book|works?|fits?|meets?|qualifies|suits?|go with|recommend|makes? sense)'
     r'|which\s+(?:one|option)\s*(?:[?,.!]|$)|what (?:would|should) (?:you|i|we) (?:pick|choose|buy)'
     r'|which\b[^.!?\n]{0,45}\bgo with\b|what (?:would|should) (?:you|i|we) go with\b'
+    r'|(?:would|should) (?:you|i|we) go with\b[^.!?]{1,65}\bor\b|decide between\b'
     r'|(?:pick|choose|recommend) (?:one|a|an|the best)\b|help (?:me|us) decide|make (?:a|the) recommendation)\b', re.I)
 _ROW = re.compile(
     r'(?P<name>[A-Z][\w-]*(?:[ \t]+[A-Z][\w-]*){0,4})'
@@ -21,6 +22,7 @@ _SEPARATORS = re.compile(r'(?m)(?:^|\n|;\s*|(?<=[.!?])\s+|,\s+(?:(?:and|or)\s+)?
 _SUBJECT_STOP = {'i','we','my','our','the','budget','deadline','maximum','max','which','it','this','delivery','nothing','need','must','can'}
 _SUGGESTED = re.compile(r'(?i)\b(?:if|maybe|might|perhaps|suppose|reportedly|somebody said|could be)\b')
 _PARTS = re.compile(r'\n+|(?<=[.!?])\s+')
+_OPTION_REFERENCE = re.compile(r'(?i)^(?:it|its)\b')
 
 
 def date_key(value):
@@ -72,7 +74,8 @@ def _measure(body):
 
 def facts_from_turn(text, names=()):
     """Discover named rows and collect field/value pairs without borrowing an adjacent row."""
-    text = re.sub(r'"[^"\n]*"|“[^”]*”', ' ', text)
+    from .turn_clauses import mask_quotes
+    text = mask_quotes(text)
     anchors = {}
     for separator in _SEPARATORS.finditer(text):
         match = _ROW.match(text, separator.end())
@@ -86,9 +89,15 @@ def facts_from_turn(text, names=()):
     for index, start in enumerate(ordered):
         name, end = anchors[start]
         stop = ordered[index+1] if index+1 < len(ordered) else len(text)
-        row = _PARTS.split(text[end:stop].strip())[0]
+        row, *following = _PARTS.split(text[end:stop].strip())
         row = re.split(r'(?i)\b(?:my budget|our budget|budget cap|the deadline|which |i need|we need)\b', row, maxsplit=1)[0]
         values = _measure(row)
+        for clause in following:
+            if not _OPTION_REFERENCE.match(clause):
+                break
+            if re.search(r'(?i)\b(?:must|requires?|should|has to|needs to)\b', clause):
+                break
+            values.update(_measure(clause))
         if values:
             record = result.setdefault(name.casefold(), (name, {}))
             record[1].update(values)
@@ -102,7 +111,8 @@ def extra_limits(text):
         if _SUGGESTED.search(clause):
             continue
         budget = re.search(rf'(?i)(?:\b(?:budget|cap|ceiling|limit|max(?:imum)?)\s*(?:is|of|:|=)?\s*{AMOUNT}'
-                           rf'|{AMOUNT}\s+(?:budget|cap|maximum)\b'
+                           rf'|{AMOUNT}\s+(?:is\s+(?:(?:my|our|the)\s+)?)?(?:budget|cap|ceiling|maximum|limit)\b'
+                           rf'|\b(?:the\s+)?(?:most|max(?:imum)?)\s+(?:I|we)\s+can\s+(?:spend|pay)(?:\s+is)?\s+{AMOUNT}'
                            rf"|\b(?:can spend(?: up to)?|can afford|ca(?:nnot|n't) (?:go|spend|pay) (?:above|over)|"
                            rf"at most|no more than|nothing over|up to|under|below)\s+{AMOUNT})", clause)
         if budget:
@@ -114,9 +124,10 @@ def extra_limits(text):
         deadline = re.search(
             rf'(?i)\b(?:deadline\s*(?:is|:)?\s*|(?:need|required?|must|has to|have to)\b[^.?!]{{0,45}}?'
             rf'\b(?P<edge>by|before|no later than)\s+|no later than\s+)({DATE})\b', clause)
-        if deadline:
-            out['deadline'] = deadline[2].casefold()
-            out['deadline_exclusive'] = deadline['edge'] == 'before'
+        cutoff = re.search(rf'(?i)\b({DATE})\s+(?:is|would be)\s+too late\b', clause)
+        if deadline or cutoff:
+            out['deadline'] = (cutoff[1] if cutoff else deadline[2]).casefold()
+            out['deadline_exclusive'] = bool(cutoff or deadline['edge'] == 'before')
         if re.search(r'(?i)\b(?:need|requires?|requirement|must|non[- ]negotiable|required|only)\b', clause):
             if re.search(r'(?i)\bwheelchair\b', clause):
                 out['wheelchair'] = True

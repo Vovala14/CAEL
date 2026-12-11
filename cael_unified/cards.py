@@ -719,14 +719,15 @@ _SIGNAL = re.compile(r"\b(?:sound(?:s|ing)?|go(?:es|ing)? off|went off|beep\w*|r
 _SMOKE_CLEARED = re.compile(r"^\s*(?:the\s+)?smoke\s+(?:is gone|has cleared|cleared|has stopped|is no longer present)\s*[.!?]*$", re.I)
 
 
-def active_hazards(turns):
+def active_hazards(turns, electrical=None):
     from .smoke_state import ElectricalSmoke
 
     live = {}
-    electrical = ElectricalSmoke()
+    electrical = electrical or ElectricalSmoke()
     urgent = [c for c in deck() if c.urgent and c.id != 'home.gas-smoke-safety']
     last_kind = None
     for turn in turns:
+        electrical.relevant = False
         # A quoted example is not an assertion. Mask the quote before splitting clauses.
         turn = re.sub(r'"[^"]*"|“[^”]*”|‘[^’]*’|(?<!\w)\'[^\'\n]+\'(?!\w)',
                       lambda quote: '. ' if quote[0][-2:-1] in ('.', '!', '?') else ' ', turn)

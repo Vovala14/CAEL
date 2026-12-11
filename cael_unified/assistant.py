@@ -505,7 +505,8 @@ class Assistant:
                     options = [answer for answer in options if is_recall(answer)]
                     options.extend([recalled, missing] if recalled else [missing])
             if urgent:
-                options = [dict(urgent,hazards=urgent.get('hazards') or ['urgent card'])]
+                options = [urgent] if urgent.get('electrical_status') else [
+                    dict(urgent, hazards=urgent.get('hazards') or ['urgent card'])]
             selected, log = reply_completion.choose(request,messages,options)
             if selected.get('route') not in ('chat/completion-unavailable', 'chat/listening-held') and not selected.get('hazards') and request.action=='listen':
                 toned = tone.check(messages,selected)

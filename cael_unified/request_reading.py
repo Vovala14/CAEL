@@ -614,14 +614,15 @@ def choice_constraints(facts):
 def _facts(messages):
     """Keep original assertions and their positions. Supersession changes status, never the source text."""
     from . import scope, followups
+    from .turn_clauses import clauses
     history = []
     for turn, message in enumerate(messages):
         if message['role'] != 'user':
             continue
         content = message['content']
-        offset = 0
-        for sentence in (part for line in content.splitlines() for part in _sentences(line)):
-            for clause in re.split(r';\s*|\s+(?:but|whereas)\s+|\s+and\s+(?=(?:I|my|she|he|they|we|the)\b)', sentence, flags=re.I):
+        for segment in clauses(content):
+            offset = segment.start
+            for clause in re.split(r'\s+(?:but|whereas)\s+|\s+and\s+(?=(?:I|my|she|he|they|we|the)\b)', segment.text, flags=re.I):
                 if not clause.strip():
                     continue
                 states = {row[3] for row in scope.read(clause)}
@@ -721,10 +722,11 @@ def _complete_reading(r, messages):
             if message['role'] == 'user':
                 bounds.update(decision_facts.extra_limits(message['content']))
         r.hard_constraints['choice'] = bounds
-        if r.tasks[0].action == 'decide' and r.tasks[0].options:
-            choice = r.tasks[0]
-            r.act, r.action, r.object = 'choose', 'decide', choice.object
-            r.deliverable, r.options = 'selected option and reason', list(choice.options)
+        choice = next((task for task in r.tasks if task.action == 'decide' and task.options), None)
+        if choice:
+            if r.tasks[0] is choice:
+                r.act, r.action, r.object = 'choose', 'decide', choice.object
+                r.deliverable, r.options = 'selected option and reason', list(choice.options)
             for message in messages:
                 if message['role'] != 'user':
                     continue
@@ -733,7 +735,7 @@ def _complete_reading(r, messages):
             r.decision = decision_request(choice, r)
             from dataclasses import replace
             needs = ('named options',) + tuple(field for field in r.decision.limits if not field.endswith('_exclusive'))
-            r.tasks = (replace(choice, requires=needs), *r.tasks[1:])
+            r.tasks = tuple(replace(task, requires=needs) if task is choice else task for task in r.tasks)
     return r
 
 

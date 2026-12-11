@@ -847,9 +847,11 @@ def urgent_check(messages, answer):
         return None
     from . import scope
     # only what is still the case: "dusted the smoke detector and stopped the false alarms" is solved (batch 5)
-    hazards = _cards.active_hazards(turns)
+    from .smoke_state import ElectricalSmoke, equipment_reply
+    electrical = ElectricalSmoke()
+    hazards = _cards.active_hazards(turns, electrical)
     if not hazards:
-        return None
+        return equipment_reply(electrical, turns[-1])
     home = set(hazards) & {'gas', 'co', 'fire'}
     if home:
         steps = ["Get everyone outside now. Call local emergency services from a safe location and stay outside until responders say it is safe to return."]

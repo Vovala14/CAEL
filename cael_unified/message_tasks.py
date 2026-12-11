@@ -3,7 +3,7 @@ from dataclasses import dataclass, replace
 from decimal import Decimal
 import re
 
-DRAFT = re.compile(r"\b(?:write|rewrite|draft|compose)\s+(?:(?:me|a|an|the|short|brief|quick|polite)\s+)*(?:message|text|note|email|invite|invitation)\b", re.I)
+DRAFT = re.compile(r"\b(?:write|rewrite|revise|draft|compose)\s+(?:(?:me|a|an|the|short|brief|quick|polite)\s+)*(?:message|text|note|email|invite|invitation)\b", re.I)
 CHOOSE = re.compile(r"\b(?:pick|choose|select)\s+(?:between\s+)?([^.!?;\n]+)", re.I)
 SHOP_CHOICE = re.compile(
     r"\bwhich\s+(?:[\w-]+\s+){0,5}(?:should|would|can)\s+(?:I|we)\s+(?:buy|order|get|pick|choose)\b"
@@ -20,7 +20,8 @@ TIME = (r"\b(?:\d{1,2}(?::[0-5]\d)?\s*(?:a\.?m\.?|p\.?m\.?)|noon|midnight)(?!\w)
         r"|\b(?:[01]?\d|2[0-3]):[0-5]\d\b|(?i:(?<=at ))\b(?:[01]?\d|2[0-3])\b(?![:.]?\d)")
 REVISION = re.compile(
     r"^(?:(?:actually|correction|I meant|make that|instead)\b[,:\s]*(?:(?:make it|move it to|change it to)\s+)?"
-    r"|(?:(?:can|could|would) you\s+)?(?:move it to|change it to|reschedule it for)\s+)", re.I)
+    r"|(?:(?:can|could|would) you\s+)?(?:move it to|change it to|reschedule it for)\s+"
+    r"|(?:the (?:correct|new|confirmed) (?:slot|pickup|appointment|time|date)\s+is\s+))", re.I)
 LISTEN = re.compile(r"(?:^|[.!?;]\s*|,\s*)(?:please\s+)?(?:just listen|I just want to vent|no advice|don't give me advice)\b", re.I)
 ASK_REASON = re.compile(r"\b(?:why|explain (?:your|the) (?:choice|decision)|give (?:me )?(?:a|the) reason)\b", re.I)
 SENTENCE_BREAK = re.compile(r"(?<![AaPp]\.[Mm]\.)(?<=[.!?])\s+|(?<=[AaPp]\.[Mm]\.)\s+(?=[A-Z])")
@@ -97,6 +98,8 @@ def read(messages, facts, options, primary):
     from .decision_facts import CHOICE_CUE, facts_from_turn
     from .compound_tasks import ARITHMETIC_AND_DRAFT, RESULT, _ROOM_REQUEST, _TIME_REQUEST
 
+    from .turn_clauses import clauses
+
     last = messages[-1]['content']
     if LISTEN.search(last) and not re.search(r"\b(?:actually|now)\b[^.!?]*\b(?:want|give me)\b[^.!?]*\badvice\b", last, re.I):
         return (Task('listen', primary.object, ('listening response',)),)
@@ -163,20 +166,31 @@ def read(messages, facts, options, primary):
         source = message or draft
         tasks.append(Task('draft', subject, ('sendable text',), requires=requires, depends_on=dependencies,
                           span=(len(messages)-1, source.start(), source.end())))
-    if not tasks and REVISION.match(last) and len(messages) >= 3:
+    if not draft and len(messages) >= 3:
         prior = messages[-2]
         if prior['role'] == 'assistant' and re.match(r'^(?:Hi|Hey|Dear|Hello) ', prior['content']):
             telling = read_message(messages[:-1])
             if telling.body and telling != read_message(messages):
                 tasks.append(Task('draft', telling.body, ('sendable text',)))
+    if tasks and not arithmetic:
+        for segment in clauses(last):
+            expression = re.fullmatch(
+                r'(?i)(?:(?:also|separately|then|please)[,:]?\s+)*(?:calculate|compute|work out)\s+(.+?)\s*[.!?]?',
+                segment.text)
+            if expression:
+                tasks.append(Task('calculate', expression[1], ('numeric result',), requires=('expression',),
+                                  span=(len(messages)-1, segment.start, segment.end)))
+                break
     return tuple(tasks) or (primary,)
 
 
 def _clauses(messages):
     """Keep a dotted clock time with its trailing location or other detail."""
+    from .turn_clauses import clauses
+
     for turn, message in enumerate(messages):
         if message['role'] == 'user':
-            yield from ((turn, clause.strip()) for clause in SENTENCE_BREAK.split(message['content']) if clause.strip())
+            yield from ((turn, clause.text) for clause in clauses(message['content']))
 
 
 def _schedule_fields(text):
@@ -193,7 +207,7 @@ def _clock_key(value):
 
 
 def _revise_schedule(message, correction, turn):
-    new, *old = re.split(r"\s*,?\s+not\s+", correction, maxsplit=1, flags=re.I)
+    new, *old = re.split(r"\s*,?\s+(?:not|instead of|rather than)\s+", correction, maxsplit=1, flags=re.I)
     fields = _schedule_fields(new)
     if not fields:
         days = re.findall(DAY, new, re.I)
@@ -260,9 +274,14 @@ def read_message(messages):
             message = Message(match[1], body, turn=turn, schedule=schedule, source_body=body)
             continue
         fix = REVISION.match(clause)
-        if not message.body or not fix or re.search(r'\b(?:if|might|could|maybe|would|perhaps|not sure)\b', clause[fix.end():], re.I):
+        replacement = re.split(r'\s+(?:instead of|rather than)\s+', clause, maxsplit=1, flags=re.I)
+        explicit_pair = len(replacement) == 2 and _schedule_fields(replacement[0])
+        if not message.body or not (fix or explicit_pair):
             continue
-        correction = re.split(r"\s*(?:[,;]|\band\b)\s*(?=(?:write|draft|compose)\b)", clause[fix.end():], maxsplit=1, flags=re.I)[0]
+        body = clause[fix.end():] if fix else clause
+        if re.search(r'\b(?:if|might|could|maybe|would|perhaps|not sure)\b', body, re.I):
+            continue
+        correction = re.split(r"\s*(?:[,;]|\band\b)\s*(?=(?:write|draft|compose)\b)", body, maxsplit=1, flags=re.I)[0]
         correction = correction.strip().rstrip('!?')
         if not re.search(r"(?i)[ap]\.m\.$", correction):
             correction = correction.rstrip('.')

@@ -29,10 +29,15 @@ _CLEARED = re.compile(
 _VERIFIER = re.compile(r'\b(?:firefighters?|fire (?:crew|department|service|marshal)|responders|electrician|technician)\b', re.I)
 _VERIFIED_CLEAR = re.compile(
     r"\b(?:all[- ]clear|(?:it|safe|cleared|outlet|socket|receptacle|cord|strip)\b[^.;?!]{0,42}\bsafe(?: to use)?"
-    r"|no (?:remaining |further )?(?:danger|fire hazard|fault|electrical fault)|declared safe)\b", re.I)
-_INSPECTED = re.compile(r"\b(?:inspect\w*|test(?:ed)?|examin\w*|check(?:ed)?|confirm\w*|declar\w*|verified|gave)\b", re.I)
+    r"|no (?:remaining |further )?(?:danger|fire hazard|fault|electrical fault)|(?:declared|pronounced|deemed|found|certified)\s+safe)\b", re.I)
+_INSPECTED = re.compile(r"\b(?:inspect\w*|test(?:ed)?|examin\w*|check(?:ed)?|confirm\w*|declar\w*|pronounc\w*|certif\w*|deemed|verified|gave)\b", re.I)
 _UNCERTAIN = re.compile(r"\b(?:if|whether|might|could|would|may|suppose|hypothetical|not|never|haven't|hasn't|didn't|won't|waiting)\b", re.I)
 _REFERENCE = re.compile(r'^\s*(?:they|he|she|the[y]? contractor|it|that)\b', re.I)
+
+
+_ISOLATED = re.compile(r"\b(?:isolated|de-?energized|disconnected|power (?:is |was |has been )?(?:cut|shut off))\b", re.I)
+_REUSE = re.compile(r"\b(?:safe (?:to use|for use|for reuse)|cleared for (?:use|reuse))\b", re.I)
+_EQUIPMENT = re.compile(r"\b(?:use|reuse|repair|fix|reset|reconnect|plug|turn .*?on|safe|isolated|power)\b", re.I)
 
 
 class ElectricalSmoke:
@@ -40,6 +45,20 @@ class ElectricalSmoke:
         self.active = {}
         self.last_source = None
         self.verifier = None
+        self.incidents = {}
+        self.relevant = False
+
+    def close(self, key, clause, verified=False):
+        self.active.pop(key, None)
+        if key not in self.incidents:
+            return
+        self.relevant = True
+        self.last_source = key
+        if verified and _REUSE.search(clause):
+            self.incidents[key] = 'confirmed'
+        elif self.incidents[key] != 'isolated':
+            self.incidents[key] = 'clearance'
+
 
     def _source(self, device, use_last=False):
         if not device:
@@ -64,23 +83,38 @@ class ElectricalSmoke:
         resolved = _CLEARED.search(clause)
         verifier = self.verifier
         self.verifier = None
+        target = self._source(device, use_last=True)
+        refers_back = _EQUIPMENT.search(clause) and re.search(
+            r"\b(?:it|that|this|equipment|device|power|circuit|again|myself)\b", clause, re.I)
+        if target in self.incidents and (device or refers_back):
+            self.relevant = True
+            self.last_source = target
         historical = _HISTORICAL.search(clause) and not _FRESH.search(clause)
-        if not historical and not _UNCERTAIN.search(clause):
-            source = self._source(device)
+        verified_statement = not (historical or _UNCERTAIN.search(clause) or clause.rstrip().endswith('?'))
+        if verified_statement:
+            source = self._source(device, use_last=True)
+            if source in self.incidents and _ISOLATED.search(clause) and not clause.rstrip().endswith('?'):
+                self.incidents[source] = 'isolated'
+                self.relevant = True
             professional = bool(_VERIFIER.search(clause))
             if professional and source and _INSPECTED.search(clause):
                 self.verifier = source
-            if professional and source and _INSPECTED.search(clause) and _VERIFIED_CLEAR.search(clause):
-                self.active.pop(source, None)
+            if professional and source and _INSPECTED.search(clause) and (
+                    _VERIFIED_CLEAR.search(clause) or _REUSE.search(clause)):
+                self.close(source, clause, verified=True)
                 return True
-            if verifier and _REFERENCE.match(clause) and not device and _VERIFIED_CLEAR.search(clause):
-                self.active.pop(verifier, None)
+            if (verifier and not device and _VERIFIED_CLEAR.search(clause)
+                    and (_REFERENCE.match(clause) or re.search(r'\b(?:was|were) found by (?:the )?(?:fire )?crew\b', clause, re.I))):
+                self.close(verifier, clause, verified=True)
                 return True
+        if target in self.incidents and _UNCERTAIN.search(clause) and _REUSE.search(clause):
+            if self.incidents[target] == 'confirmed':
+                self.incidents[target] = 'clearance'
         if not is_smoke and not resolved:
             return False
         if not device and not self.last_source:
             return False
-        if resolved and not historical and not _UNCERTAIN.search(clause):
+        if resolved and verified_statement:
             status = 'cleared'
         elif _NONASSERTED.search(clause):
             return bool(device)
@@ -100,11 +134,36 @@ class ElectricalSmoke:
         if status == 'current':
             if key[1]:
                 self.active.pop((key[0], ''), None)
+            self.incidents[key] = 'active'
             self.active[key] = clause.strip()
             self.last_source = key
         else:
-            self.active.pop(key, None)
+            self.close(key, clause)
             # Keep a referent for an explicit recurrence.
             if not self.active:
                 self.last_source = key
         return True
+
+
+def equipment_reply(electrical, text):
+    """Keep an incident clearance distinct from permission to use the equipment."""
+    status = electrical.incidents.get(electrical.last_source)
+    if not electrical.relevant or status not in ('confirmed', 'isolated', 'clearance'):
+        return None
+    if status == 'confirmed':
+        note = ('You reported that a professional confirmed the equipment was safe to use. '
+                'Follow the electrician’s instructions and leave repairs to them.')
+    else:
+        note = ('The equipment was isolated.' if status == 'isolated' else
+                'The smoke incident has cleared, but equipment safety still needs confirmation.')
+        note += ' Keep it out of use and leave inspection and repairs to a qualified electrician.'
+    parts = {'electrical': note}
+    from .turn_clauses import clauses, mask_quotes
+    from .compound_tasks import arithmetic
+    for segment in clauses(mask_quotes(text)):
+        match = re.fullmatch(r'(?i)(?:(?:also|separately|then|please)[,:]?\s+)*(?:calculate|compute|work out)\s+([\d\s+*/().-]+)[!?]?',
+                             segment.text)
+        if match:
+            parts['calculate'] = arithmetic(match[1].rstrip('.'))[1]
+    return dict(route='chat/electrical-status', response='\n\n'.join(parts.values()), sources=[],
+                completed_tasks=parts, electrical_status=status)

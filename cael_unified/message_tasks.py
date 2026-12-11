@@ -114,41 +114,25 @@ def read(messages, facts, options, primary, evidence=None, draft_record=None):
         tasks.append(Task('calculate', arithmetic[1], ('numeric result',), requires=('expression',)))
     pick = CHOOSE.search(last)
     shopping = SHOP_CHOICE.search(last) or CHOICE_CUE.search(last)
-    priced = option_prices(facts) if pick or shopping else {}
-    named_pick = False
+    grounded = bool(evidence.intent_span and len(evidence.options) >= 2 and
+                    (evidence.limits or evidence.preference or evidence.blocker))
+    labels = ()
     if pick:
         raw = re.split(r"(?:\s*,\s*(?:and\s+)?|\s+and\s+)(?=(?:why|tell|say|explain|justify|give|write|draft|compose)\b)",
                        pick[1], maxsplit=1, flags=re.I)[0]
-        labels = [label.strip() for label in re.split(r",\s*(?:or\s+)?|\s+(?:or|and)\s+", raw, flags=re.I)]
-        if 2 <= len(labels) <= 8 and all(labels):
-            options = tuple(labels)
-            named_pick = True
-        elif priced and re.match(r"(?i)^(?:a|an|the|one)\b", raw):
-            newest = max(item[2] for item in priced.values())
-            options = tuple(item[0] for item in priced.values() if item[2] == newest)
-        elif re.fullmatch(r"(?:a|the|one) (?:room|venue|option|plan)", raw, re.I):
-            names = {}
-            for fact in facts:
-                if fact['status'] != 'current':
-                    continue
-                stated = re.match(r"([A-Z][\w-]*(?: [A-Z][\w-]*)*)\s+(?:costs?\s+\$|(?:seats|holds|fits)\s+\d)", fact['text'])
-                if stated:
-                    name = stated[1]
-                    names[name.casefold()] = name
-            if len(names) >= 2:
-                options = tuple(names.values())
-    if shopping and priced and not named_pick:
-        newest = max(item[2] for item in priced.values())
-        options = tuple(item[0] for item in priced.values() if item[2] == newest)
-    grounded = evidence.intent_span and evidence.limits and len(evidence.options) >= 2
-    if not named_pick and (grounded or ((pick or shopping) and len(options) < 2 or shopping)):
-        if len(evidence.options) >= 2:
-            options = tuple(name for name, _ in evidence.options.values())
-    if options and (pick or shopping or grounded or primary.action == 'decide'):
+        named = tuple(label.strip() for label in re.split(r",\s*(?:or\s+)?|\s+(?:or|and)\s+", raw, flags=re.I))
+        if 2 <= len(named) <= 8 and all(named):
+            labels = named
+    if not labels and (pick or shopping or grounded):
+        recorded = tuple(name for name, _ in evidence.options.values())
+        labels = recorded if len(recorded) >= 2 else tuple(options)
+    if not labels and primary.action == 'decide':
+        labels = tuple(options)
+    if labels and (pick or shopping or grounded or primary.action == 'decide'):
         source = pick or shopping
         span = (len(messages)-1, source.start(), source.end()) if source else evidence.intent_span
-        tasks.append(Task('decide', ' or '.join(options), ('selected option', 'reason'), tuple(options), span=span))
-    elif shopping or (pick and (DRAFT.search(last) or priced)):
+        tasks.append(Task('decide', ' or '.join(labels), ('selected option', 'reason'), labels, span=span))
+    elif shopping or (pick and DRAFT.search(last)):
         tasks.append(Task('decide', raw if pick else shopping[0], ('selected option', 'reason')))
     from . import plan_tasks
     plan = plan_tasks.read(last)
@@ -331,6 +315,7 @@ def decision_request(task, reading):
     if seats:
         limits['seats'] = int(seats[-1][1])
     prices = option_prices(facts)
+    frame = reading.choice_frame
     options = []
     for name in task.options:
         price = prices.get(name.casefold())
@@ -343,8 +328,12 @@ def decision_request(task, reading):
         known = dict(cost=Decimal(price[1]) if price else None, seats=int(capacity[1]) if capacity else None,
                      arrival=arrival[1].casefold() if arrival else None, **access)
         known.update(reading.decision_facts.get(name.casefold(), {}))
+        if frame and frame.currency and known['cost'] is not None:
+            unit = frame.currencies.get(name.casefold(), '$')
+            if unit != frame.currency:
+                known['cost'] = None
         options.append(DecisionOption(name=name, **known))
-    preference = _comparison_priority(clauses)
+    preference = frame.preference if frame else _comparison_priority(clauses)
     # When several shipping requirements are satisfied, compare verified prices.
     # A budget alone only establishes eligibility, as in an explicit bare choice.
     if not preference and {'cost', 'deadline'} <= limits.keys() and all(option.cost is not None for option in options):
@@ -486,6 +475,62 @@ def _comparison_priority(clauses):
     return priorities[0] if len(priorities) == 1 else None
 
 
+def _choice_outcome(reading, request, ask, dependent, questions):
+    from .compound_tasks import choice_reply
+    frame = reading.choice_frame
+    if frame and frame.blocker:
+        reason = frame.blocker if questions else frame.blocker.rstrip('?') + '.'
+        return (None, reason, []), reason
+    if frame and frame.option_conflicts:
+        relevant = set(request.limits)
+        if request.preference:
+            relevant.add(request.preference)
+        if 'deadline' in relevant:
+            relevant.add('arrival')
+        if 'cost' in relevant:
+            relevant.add('currency')
+        for option in request.options:
+            for (name, field), (first, second) in frame.option_conflicts.items():
+                if name == option.name.casefold() and field in relevant:
+                    label = {'cost':'price','seats':'capacity','arrival':'ready date',
+                             'currency':'currency','wheelchair':'wheelchair access','step_free':'step-free access'}[field]
+                    message = f'I have conflicting values for {option.name} ({first} and {second}).'
+                    if questions:
+                        message += f' What is the confirmed {label}?'
+                    return (None, message, []), message
+    if frame and request.preference == 'cost' and not frame.currency:
+        currencies = {frame.currencies.get(option.name.casefold(), '$')
+                      for option in request.options if option.cost is not None}
+        if len(currencies) > 1:
+            text = 'The prices use different currencies. What are the prices in a single currency?' if questions else \
+                   'The prices use different currencies, so I cannot compare them directly.'
+            return (None, text, []), text
+    outcome = solve_decision(request)
+    if not outcome:
+        return None, None
+    selected, reason, alternatives = outcome
+    visible = choice_reply(selected, reason, ask, dependent, questions)
+    if frame and not selected and frame.currency and reason.startswith('I need these details'):
+        mismatched = [option.name for option in request.options if option.cost is None
+                      and frame.currencies.get(option.name.casefold())
+                      and frame.currencies[option.name.casefold()] != frame.currency
+                      and f'{option.name}: price' in reason]
+        if mismatched and questions:
+            names = ' and '.join(mismatched)
+            visible = f'What is the price in {frame.currency} for {names}?'
+    if visible.startswith(('Neither option', 'No option')) and alternatives:
+        visible += ' ' + '. '.join(alternatives) + '.'
+    currency = frame.currency if frame else ''
+    if not currency and frame:
+        currencies = {frame.currencies.get(option.name.casefold(), '$')
+                      for option in request.options if option.cost is not None}
+        if len(currencies) == 1:
+            currency = next(iter(currencies))
+    if currency and currency != '$':
+        visible = re.sub(r'\$(\d+(?:\.\d+)?)', rf'\1 {currency}', visible)
+    return outcome, visible
+
+
 def build(reading, messages, message=None):
     """Produce each supported deliverable independently, preserving useful partial replies."""
     from .reply_completion import supported_choice
@@ -517,11 +562,11 @@ def build(reading, messages, message=None):
         parts.append(('decide', 'What options should I choose between?'))
     elif choice:
         request = reading.decision or decision_request(choice, reading)
-        result = solve_decision(request)
+        result, decision_text = _choice_outcome(reading, request, ask,
+                                                bool(draft and 'decide' in draft.depends_on), questions)
         if result:
             selected, rationale, alternatives = result
-            parts.append(('decide', compound_tasks.choice_reply(selected, rationale, ask,
-                        bool(draft and 'decide' in draft.depends_on), questions)))
+            parts.append(('decide', decision_text))
             decision_state = ('settled' if selected else 'impossible' if rationale.startswith(('No option', 'Neither option')) else 'missing')
             comparison = dict(selected=selected, rationale=rationale, alternatives=alternatives)
         elif draft or reading.decision_facts:
@@ -597,12 +642,12 @@ def verify(reading, messages, candidate, message=None):
         if task.action == 'calculate' and text != compound_tasks.arithmetic(task.object)[1]:
             return ['calculation does not match the supplied expression']
         if task.action == 'decide':
-            checked = solve_decision(reading.decision or decision_request(task, reading)) if task.options else None
+            dependent = any('decide' in other.depends_on for other in reading.tasks)
+            request = reading.decision or decision_request(task, reading)
+            checked, decision_text = _choice_outcome(reading, request, messages[-1]['content'], dependent,
+                                                    not reading.hard_constraints.get('no_questions')) if task.options else (None, None)
             if checked:
-                picked, rationale, _ = checked
-                dependent = any('decide' in other.depends_on for other in reading.tasks)
-                if text != compound_tasks.choice_reply(picked, rationale, messages[-1]['content'], dependent,
-                                                       not reading.hard_constraints.get('no_questions')):
+                if text != decision_text:
                     return ['choice does not match the stated bounds and comparison']
             elif not re.search(r"(?i)^I'd\b|^What (?:requirement should decide|options should I choose) ", text):
                 return ['missing choice, reason, or specific blocker']

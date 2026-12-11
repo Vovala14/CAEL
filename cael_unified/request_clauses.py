@@ -26,6 +26,17 @@ _ACCESS = {'stairs','steps','wheelchair','step-free'}
 _FIND = {'choose','choice','pick','recommend','recommendation','decide','fits','fit','works','work','sense','qualifies','eligible','use','suits'}
 _NON_ENTITY = {'i','we','our','my','the','which','what','everyone','there','the only way','it','this','that','budget','price','cost','limit','deadline'}
 _TOKEN = re.compile(r"[\w-]+")
+_HEADERS = {
+    'name': 'name', 'option': 'name', 'candidate': 'name', 'a': 'name', 'alternative': 'name',
+    'price': 'cost', 'cost': 'cost', 'seats': 'seats', 'capacity': 'seats',
+    'ready': 'arrival', 'available': 'arrival', 'arrival': 'arrival', 'delivery': 'arrival',
+    'access': 'access', 'accessibility': 'access',
+}
+_MONEY = re.compile(r'(?i)(?:(USD|EUR|GBP|CAD|AUD|JPY|[$€£])\s*(\d+(?:,\d{3})*(?:\.\d+)?)|'
+                    r'(\d+(?:,\d{3})*(?:\.\d+)?)\s*(USD|EUR|GBP|CAD|AUD|JPY))')
+_LABELLED = re.compile(r'^([\w][\w -]{0,55}?)\s*[:—–]\s*(.+)$')
+_BOUND_LEAD = {'budget','maximum','max','minimum','min','cap','limit','before','by','choices','options','alternatives','prices'}
+_ASK_VERBS = {'go','lean','take','recommend','pick','choose','fits','qualifies','option','works','meet','meets'}
 _COMPARATIVE = {'which','what','either','both','better','recommend','recommendation','decide'}
 
 
@@ -37,6 +48,12 @@ class Evidence:
     intent_span: tuple = ()
     clauses: list = field(default_factory=list)
     sources: dict = field(default_factory=dict)
+    currencies: dict = field(default_factory=dict)
+    currency: str = ''
+    blocker: str = ''
+    conflicts: dict = field(default_factory=dict)
+    preference: str | None = None
+    option_conflicts: dict = field(default_factory=dict)
 
 
 def _terms(text):
@@ -48,6 +65,96 @@ def _record_option(options, name, values, declared=False):
         return
     label, evidence = options.setdefault(name.casefold(), (name, {}))
     evidence.update(values)
+
+
+def _money(text):
+    match = _MONEY.search(text)
+    if not match:
+        return None
+    before, first, second, after = match.groups()
+    return Decimal((first or second).replace(',', '')), (before or after).upper()
+
+
+def _attribute(key, value):
+    if key == 'cost':
+        money = _money(value)
+        return {'cost': money[0], 'currency': money[1]} if money else {}
+    if key == 'seats':
+        count = re.search(r'\b\d+\b', value)
+        return {'seats': int(count[0])} if count else {}
+    if key == 'arrival':
+        day = re.search(rf'(?i)\b({df.DATE})\b', value)
+        return {'arrival': day[1].casefold()} if day else {}
+    return df._measure(value)
+
+
+def _table(parts):
+    """Consume labelled columns by role, preserving identity when reordered."""
+    header = ()
+    for part in parts:
+        if '|' not in part.text:
+            header = ()
+            continue
+        cells = [item.strip(' .!?') for item in part.text.strip().strip('|').split('|')]
+        fields = tuple(_HEADERS.get(item.casefold()) for item in cells)
+        if 'name' in fields and any(field and field != 'name' for field in fields):
+            header = fields
+        elif header and len(cells) == len(header) and not re.fullmatch(r'[-: ]+', cells[header.index('name')]):
+            name = cells[header.index('name')]
+            values = {}
+            for key, value in zip(header, cells):
+                if key and key != 'name':
+                    values.update(_attribute(key, value))
+            if name:
+                yield part, name, values
+
+
+def _remember_option(frame, facts, name, fields, span, correction=False):
+    for field, value in fields.items():
+        key = (name.casefold(), field)
+        previous = facts.get(key)
+        if previous is None or correction:
+            frame.option_conflicts.pop(key, None)
+        elif previous != value:
+            frame.option_conflicts[key] = (previous, value)
+        facts[key] = value
+        frame.sources.setdefault(f'option.{key[0]}.{field}.claims', []).append(span)
+
+
+def _compact_bounds(text):
+    """Compact requirements express an operator and its typed operand."""
+    words = _terms(text)
+    first = next(iter(_TOKEN.findall(text.casefold())), '')
+    money = _money(text)
+    owned_cap = bool(words & {'budget','ceiling','cap','maximum','max','limit'})
+    spending_bound = bool(words & _SPEND and words & {'under','below','within','less','over','beyond'})
+    limits = {}
+    if money and (owned_cap or spending_bound):
+        limits.update(budget=str(money[0]), cost_exclusive=bool(words & {'under','below','less'}))
+    count = re.search(r'(?i)\b(?:(?:minimum(?: of)?|at least)\s+(\d+)\s+seats?|(\d+)\s+seats?\s+minimum)\b',text)
+    if count:
+        limits['seats'] = int(count[1] or count[2])
+    cutoff = _DEADLINE.search(text)
+    dated_bound = re.search(rf'(?i)\b(?:deadline|cutoff)\s*(?:is|to|:|=)?\s*({df.DATE})\b', text)
+    if cutoff and (first in _BOUND_LEAD or words & _REQUIRED):
+        limits.update(deadline=cutoff[2].casefold(), deadline_exclusive=cutoff[1].casefold() == 'before')
+    elif dated_bound:
+        limits.update(deadline=dated_bound[1].casefold(), deadline_exclusive=False)
+    return limits, money[1] if money and 'budget' in limits else ''
+
+
+def _labels(part):
+    found = _LABELLED.fullmatch(re.sub(r'^(?:[-*•]|\d+[.)])\s+', '', part.text).strip(' .!?'))
+    if not found or found[1].casefold() in _BOUND_LEAD | _NON_ENTITY:
+        return '', {}
+    label, body = found.groups()
+    label = re.sub(r'(?i)^option\s+', '', label, count=1)
+    fields = df._measure(body)
+    if money := _money(body):
+        fields.update(cost=money[0], currency=money[1])
+    if capacity := re.search(r'(?i)\b(?:capacity\s*[:=]?\s*(\d+)|(\d+)\s+seats?)\b', body):
+        fields['seats'] = int(capacity[1] or capacity[2])
+    return label, fields
 
 
 def _relations(text):
@@ -115,6 +222,18 @@ def compile_evidence(messages):
         if turn == users[-1][0]:
             result.current = tuple(clauses(text))
         rows = {}
+        same_turn = {}
+        option_values = {}
+        turn_conflicts = {}
+        for part, name, values in _table(segments):
+            if _TENTATIVE.search(part.text):
+                continue
+            _record_option(rows, name, values, declared=True)
+            span = (turn, part.start, part.end)
+            _remember_option(result, option_values, name, values, span)
+            result.sources[f'option.{name.casefold()}.declared'] = [span]
+            for field in values:
+                result.sources[f'option.{name.casefold()}.{field}'] = [(turn, part.start, part.end)]
         # The row reader retains support for existing lists and paired parentheticals.
         asserted = list(mask_quotes(text))
         for part in segments:
@@ -130,12 +249,20 @@ def compile_evidence(messages):
                 result.sources[f'option.{label}.{key}'] = [(turn, start, end)]
         for part in segments:
             words = _terms(part.text)
-            if turn == users[-1][0] and words & _FIND and words & _COMPARATIVE:
+            comparison = words & {'which','either'} and words & _ASK_VERBS
+            direct = words & {'recommend','recommendation'} and (words & {'please','your','option','one'} or '?' in part.text)
+            if turn == users[-1][0] and (comparison or direct or (words & _FIND and words & _COMPARATIVE)):
                 result.intent_span = (turn, part.start, part.end)
             if _TENTATIVE.search(part.text):
                 continue
             span = (turn, part.start, part.end)
-            label, values = _entity_relation(part.text)
+            label, values = _labels(part)
+            if not values:
+                label, values = _entity_relation(part.text)
+            if label and 'cost' in values and 'currency' not in values:
+                money = _money(part.text)
+                if money:
+                    values['currency'] = money[1]
             assertion = _OPTION_DECLARATION.fullmatch(part.text.rstrip('.!?'))
             if assertion:
                 _record_option(rows, assertion[1], {}, declared=True)
@@ -143,16 +270,46 @@ def compile_evidence(messages):
             extracts = df.extra_limits(part.text)
             if not label:
                 confirmed = _relations(part.text)
-                bounds.update(confirmed)
+                fragments = re.split(r'(?i)(?:,\s*|\s+and\s+)(?=(?:the\s+)?(?:budget|cap|ceiling|deadline|cutoff|minimum|at least)\b)', part.text)
+                for fragment in fragments:
+                    facts, unit = _compact_bounds(fragment)
+                    confirmed.update(facts)
+                    if unit:
+                        result.currency = unit
+                    for field in ('budget','deadline','seats'):
+                        if field not in facts:
+                            continue
+                        value = (facts[field], unit if field == 'budget' else '')
+                        prior = same_turn.setdefault(field, value)
+                        if prior != value:
+                            turn_conflicts[field] = (prior, value)
                 extracts.update(confirmed)
+                bounds.update(extracts)
             for key in extracts:
                 field = 'cost' if key == 'budget' else key
                 result.sources[f'limit.{field}'] = [span]
             _record_option(rows, label, values)
+            if label.casefold() in rows:
+                _remember_option(result, option_values, label, values, span,
+                                 correction=bool(re.match(r'(?i)^(?:actually|correction)\b', part.text)))
             for key in values:
                 if label.casefold() in rows:
                     result.sources[f'option.{label.casefold()}.{key}'] = [span]
         result.limits.update(bounds)
+        for field in same_turn:
+            result.conflicts.pop(field, None)
+        result.conflicts.update(turn_conflicts)
         for label, values in rows.values():
+            currency = values.pop('currency', '')
+            if currency:
+                result.currencies[label.casefold()] = currency
             _record_option(result.options, label, values, declared=True)
+    if result.conflicts:
+        field, (first, second) = next(iter(result.conflicts.items()))
+        noun = {'budget':'budget','deadline':'deadline','seats':'minimum seating'}[field]
+        a, b = (' '.join(str(item) for item in value if item) for value in (first, second))
+        result.blocker = f'Which {noun} should I use, {a} or {b}?'
+    from .message_tasks import _comparison_priority
+    result.preference = _comparison_priority('\n'.join(part for _, part in result.clauses
+                                                    if not _TENTATIVE.search(part) and mask_quotes(part) == part))
     return result

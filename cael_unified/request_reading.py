@@ -71,6 +71,7 @@ class Reading:
     decision_facts: dict = field(default_factory=dict)
     draft_record: object = None
     choice_sources: dict = field(default_factory=dict)
+    choice_frame: object = None
     tasks: tuple = ()
     action: str = 'listen'
     object: str = ''
@@ -714,6 +715,7 @@ def _complete_reading(r, messages):
     from .request_clauses import compile_evidence
     from .message_tasks import Task, decision_request, read as read_tasks, read_message
     evidence = compile_evidence(messages)
+    r.choice_frame = evidence
     r.draft_record = read_message(messages, evidence.clauses)
     r.tasks = read_tasks(messages, r.sourced_facts, r.options, Task(r.action, r.object, (r.deliverable,)),
                          evidence=evidence, draft_record=r.draft_record)

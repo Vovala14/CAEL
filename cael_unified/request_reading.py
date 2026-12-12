@@ -716,6 +716,8 @@ def _complete_reading(r, messages):
     from .message_tasks import Task, decision_request, read as read_tasks, read_message
     evidence = compile_evidence(messages)
     r.choice_frame = evidence
+    if evidence.reported_choice and r.action == 'decide':
+        r.act, r.action, r.deliverable = 'fact', 'explain', 'explanation'
     r.draft_record = read_message(messages, evidence.clauses)
     r.tasks = read_tasks(messages, r.sourced_facts, r.options, Task(r.action, r.object, (r.deliverable,)),
                          evidence=evidence, draft_record=r.draft_record)

@@ -64,6 +64,9 @@ class Evidence:
     conflicts: dict = field(default_factory=dict)
     preference: str | None = None
     option_conflicts: dict = field(default_factory=dict)
+    reported_choice: bool = False
+    reported_spans: tuple = ()
+    speech_act: str = ""
 
 
 def _terms(text):
@@ -220,6 +223,45 @@ def _property_claim(text):
     return '', {}
 
 
+_REPORT = re.compile(
+    r"(?i)^(?:they|he|she|(?:the\s+)?[\w-]+(?:\s+[\w-]+){0,3})\s+"
+    r"(?:tell(?:s|ing)?|told|asked?|asks|say(?:s|ing)?|said|reports?|reads?|describes?|explains?)\b")
+_REQUEST_SUBJECT = re.compile(
+    r'(?i)^(?:(?:please\s+)|(?:can|could|will|would)\s+you\s+|'
+    r'(?:i|we)\s+(?:need|want|would like)\s+you\s+to\s+)?')
+
+
+def _reduce_to_one(text):
+    """Recognize a direct request by its verb, object and endpoint."""
+    body = _REQUEST_SUBJECT.sub('', text, count=1)
+    words = _terms(body)
+    return (re.match(r'(?i)^(?:narrow|reduce|shortlist|filter)\b', body)
+            and words & {'these','those','this','list','options','alternatives','choices','candidates'}
+            and words & {'one','single'})
+
+
+def _reported_comparison(original, masked):
+    words = _terms(original)
+    if not words & {'which','whether','choose','pick','option','recommend','take','fits'}:
+        return False
+    if not masked.strip(' .!?'):
+        return True
+    if re.match(r'(?i)^(?:i|we|please|can|could|would|will|choose|pick|select|recommend|'
+                r'tell|show|identify|rank|narrow|reduce|shortlist|filter|explain)\b', masked):
+        return False
+    return bool(_REPORT.match(masked))
+
+
+def _alternative_cap(text):
+    words = _terms(text)
+    if not words & {'budget','cap','ceiling','limit','maximum'}:
+        return None
+    amounts = list(_MONEY.finditer(text))
+    if len(amounts) != 2 or not re.fullmatch(r'(?i)\s+or\s+', text[amounts[0].end():amounts[1].start()]):
+        return None
+    return tuple((str(value), unit) for value, unit in (_money(match[0]) for match in amounts))
+
+
 def _selection_reference(text):
     """A directive can ask for selection without an interrogative sentence."""
     words = _terms(text)
@@ -281,7 +323,11 @@ def compile_evidence(messages):
     """Collect option facts and user bounds from asserted clauses before reading the ask."""
     result = Evidence()
     users = [(index, msg['content']) for index,msg in enumerate(messages) if msg['role']=='user']
+    active_choice = False
     for turn, text in users:
+        act = ()
+        correction_span = ()
+        reported = False
         segments = tuple(clauses(mask_quotes(text)))
         result.clauses.extend((turn, part.text) for part in clauses(text))
         if turn == users[-1][0]:
@@ -314,19 +360,29 @@ def compile_evidence(messages):
                 result.sources[f'option.{label}.{key}'] = [(turn, start, end)]
         for part in segments:
             words = _terms(part.text)
+            original = text[part.start:part.end]
+            if _reported_comparison(original, part.text):
+                reported = True
+                continue
             comparison = words & {'which','either'} and words & _ASK_VERBS
             direct = words & {'recommend','recommendation'} and (words & {'please','your','option','one'} or '?' in part.text)
-            if turn == users[-1][0] and (comparison or direct or _selection_reference(part.text)
-                                          or (words & _FIND and words & _COMPARATIVE)):
-                result.intent_span = (turn, part.start, part.end)
+            if comparison or direct or _selection_reference(part.text) or _reduce_to_one(part.text) or (
+                    words & _FIND and words & _COMPARATIVE):
+                act = (turn, part.start, part.end)
             if _TENTATIVE.search(part.text):
                 continue
             span = (turn, part.start, part.end)
-            label, values = _property_claim(part.text)
+            corrected = _UPDATE.match(part.text)
+            content = part.text[corrected.end():] if corrected else part.text
+            label, values = _property_claim(content)
             if not values:
                 label, values = _labels(part)
             if not values:
-                label, values = _entity_relation(part.text)
+                label, values = _entity_relation(content)
+            if corrected and label.casefold() in result.options and values:
+                correction_span = span
+            if alternative := _alternative_cap(content):
+                turn_conflicts['budget'] = alternative
             if label and 'cost' in values and 'currency' not in values:
                 money = _money(part.text)
                 if money:
@@ -356,6 +412,8 @@ def compile_evidence(messages):
                             turn_conflicts[field] = (prior, value)
                 extracts.update(confirmed)
                 bounds.update(extracts)
+                if corrected and set(extracts) & {'budget','deadline','seats','wheelchair','step_free'}:
+                    correction_span = span
             for key in extracts:
                 field = 'cost' if key == 'budget' else key
                 result.sources[f'limit.{field}'] = [span]
@@ -375,6 +433,22 @@ def compile_evidence(messages):
             if currency:
                 result.currencies[label.casefold()] = currency
             _record_option(result.options, label, values, declared=True)
+        if turn == users[-1][0]:
+            masked = mask_quotes(text)
+            result.reported_spans = tuple(
+                (part.start, part.end) for part in result.current
+                if _reported_comparison(part.text, masked[part.start:part.end]))
+            result.reported_choice = (reported or bool(result.reported_spans)) and not act
+            if act and len(result.options) >= 2:
+                result.speech_act = 'selection request'
+            elif active_choice and correction_span and len(segments) == 1:
+                act = correction_span
+                result.speech_act = 'active choice correction'
+            elif result.reported_choice:
+                result.speech_act = 'reported choice'
+            result.intent_span = act
+        elif act and len(result.options) >= 2:
+            active_choice = True
     if result.conflicts:
         field, (first, second) = next(iter(result.conflicts.items()))
         noun = {'budget':'budget','deadline':'deadline','seats':'minimum seating'}[field]
@@ -390,7 +464,7 @@ def compile_evidence(messages):
             words = _terms(clause)
             if words & {'prefer','prioritize','preferably','take','favor'} and words & {'lower','lowest','cheaper','cheapest'} and words & {'price','cost'}:
                 result.preference = 'cost'
-    if users and not result.intent_span:
+    if users and not result.intent_span and not result.reported_choice:
         last_turn, last_text = users[-1]
         result.intent_span = _judgement_span(result, last_turn, tuple(clauses(mask_quotes(last_text))))
     return result

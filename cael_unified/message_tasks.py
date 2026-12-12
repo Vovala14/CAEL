@@ -112,8 +112,18 @@ def read(messages, facts, options, primary, evidence=None, draft_record=None):
     arithmetic = ARITHMETIC_AND_DRAFT.search(last)
     if arithmetic:
         tasks.append(Task('calculate', arithmetic[1], ('numeric result',), requires=('expression',)))
-    pick = CHOOSE.search(last)
-    shopping = SHOP_CHOICE.search(last) or CHOICE_CUE.search(last)
+    if evidence.reported_choice and primary.action == 'decide':
+        primary = Task('explain', primary.object, ('explanation',))
+    from .turn_clauses import mask_quotes
+    unquoted = mask_quotes(last)
+    def addressed(match):
+        return (bool(unquoted[match.start():match.start()+1].strip())
+                and not any(start <= match.start() < end for start, end in evidence.reported_spans))
+
+    pick = None if evidence.reported_choice else next(
+        (match for match in CHOOSE.finditer(last) if addressed(match)), None)
+    shopping = None if evidence.reported_choice else next(
+        (match for pattern in (SHOP_CHOICE, CHOICE_CUE) for match in pattern.finditer(unquoted) if addressed(match)), None)
     grounded = bool(evidence.intent_span and len(evidence.options) >= 2 and
                     (evidence.limits or evidence.preference or evidence.blocker))
     labels = ()

@@ -126,7 +126,7 @@ def extra_limits(text):
                            rf'|{AMOUNT}\s+(?:is\s+(?:(?:my|our|the)\s+)?)?(?:budget|cap|ceiling|maximum|limit)\b'
                            rf'|\b(?:the\s+)?(?:most|max(?:imum)?)\s+(?:I|we)\s+can\s+(?:spend|pay)(?:\s+is)?\s+{AMOUNT}'
                            rf"|\b(?:I|we)\s+have\s+{AMOUNT}\s+to\s+(?:spend|pay)\b"
-                           rf"|\b(?:can spend(?: up to)?|can afford|ca(?:nnot|n't) (?:go|spend|pay) (?:above|over)|"
+                           rf"|\b(?:can (?:only |just )?(?:spend|pay)(?: up to)?|can (?:only |just )?afford|ca(?:nnot|n't) (?:go|spend|pay) (?:above|over)|"
                            rf"at most|no more than|nothing over|up to|under|below)\s+{AMOUNT})", clause)
         if budget:
             strict = bool(re.search(r'(?i)\b(?:under|below)\s*\$', budget[0]))

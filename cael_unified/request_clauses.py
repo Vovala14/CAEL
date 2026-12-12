@@ -8,8 +8,9 @@ from .turn_clauses import clauses, mask_quotes
 from .word_math import ONES
 
 _TENTATIVE = re.compile(r"(?i)\b(?:if|maybe|might|perhaps|suppose|hypothetically|reportedly|would be|could be)\b")
-_ENTITY = r'[A-Z][\w-]*(?: [A-Z][\w-]*)*(?: [a-z][\w-]*){0,2}'
-_HEAD = re.compile(rf'^(?:(?i:the|option)\s+)?(?P<name>{_ENTITY})\s+(?P<body>(?i:will|is|becomes?|gets?|has|seats?|holds|fits|costs?|comes|offers?|arrives?|delivers?|needs?|lacks)\b.+)')
+_ENTITY = r"[A-Z][\w-]*(?:['’]s)?(?: [A-Z][\w-]*(?:['’]s)?)*(?: [a-z][\w-]*){0,2}"
+_RELATION_VERB = r'(?i:will|is|becomes?|gets?|has|seats?|holds|fits|costs?|comes|offers?|arrives?|delivers?|needs?|lacks|at)'
+_HEAD = re.compile(rf'^(?:(?i:the|option)\s+)?(?P<name>{_ENTITY})\s+(?P<body>{_RELATION_VERB}\b.+)')
 _PRICE_OWNER = re.compile(rf'^{df.AMOUNT}\s+(?i:for)\s+(?:(?i:the)\s+)?({_ENTITY})\s*$')
 _ACCESS_OWNER = re.compile(rf'\b(?i:at|into|to)\s+(?:(?i:the)\s+)?({_ENTITY})(?=\s+(?i:is|are|has)\b|$)')
 _READY = re.compile(rf'(?i)\b(?:finish(?:ed)?|complete(?:d)?|ready|available)\s+(?:by\s+|on\s+)?({df.DATE})\b')
@@ -20,11 +21,11 @@ _DEADLINE = re.compile(rf'(?i)\b(by|before|no later than)\s+({df.DATE})\b')
 _LATEST = re.compile(rf'(?i)\b(?:later than|after)\s+({df.DATE})\b[^.?!]*\b(?:too late|unacceptable|won.t work)\b')
 _COUNT = r'(?:\d+|' + '|'.join(ONES) + r')'
 _GROUP = re.compile(rf'(?i)^({_COUNT})\s+(?:people|guests|attendees|participants)\b')
-_SEATING = re.compile(rf'(?i)\b(?:at least|minimum of)\s+({_COUNT})\s+(?:seats|places)\b')
-_OPTION_DECLARATION = re.compile(rf'^({_ENTITY})\s+(?i:is (?:an|another) (?:option|alternative))$')
+_SEATING = re.compile(rf'(?i)\b(?:(?:at least|minimum of)\s+({_COUNT})\s+(?:seats|places)|seats?\s+(?:at least|a minimum of)\s+({_COUNT}))\b')
+_OPTION_DECLARATION = re.compile(rf'^(?:(?i:the)\s+)?({_ENTITY})\s+(?i:is (?:also )?(?:an|another) (?:option|alternative))$')
 _ACCESS = {'stairs','steps','wheelchair','step-free'}
 _FIND = {'choose','choice','pick','recommend','recommendation','decide','fits','fit','works','work','sense','qualifies','eligible','use','suits'}
-_NON_ENTITY = {'i','we','our','my','the','which','what','everyone','there','the only way','it','this','that','budget','price','cost','limit','deadline','correction','update','actually'}
+_NON_ENTITY = {'i','we','our','my','the','which','what','everyone','there','the only way','it','this','that','her','his','their','your','its','should','would','could','can','do','does','is','are','will','shall','budget','price','cost','limit','deadline','correction','update','actually'}
 _TOKEN = re.compile(r"[\w-]+")
 _HEADERS = {
     'name': 'name', 'option': 'name', 'candidate': 'name', 'a': 'name', 'alternative': 'name',
@@ -185,7 +186,7 @@ def _relations(text):
         if not count and words & {'seats','seating','sit','capacity'}:
             count = _GROUP.match(text)
         if count:
-            token = count[1].casefold()
+            token = next(group for group in count.groups() if group).casefold()
             values['seats'] = int(token) if token.isdecimal() else ONES[token]
         deadline = _DEADLINE.search(text)
         if deadline and words & {'ready','finished','complete','completed','available','arrive','delivery','by','before'}:
@@ -225,7 +226,10 @@ def _property_claim(text):
 
 _REPORT = re.compile(
     r"(?i)^(?:they|he|she|(?:the\s+)?[\w-]+(?:\s+[\w-]+){0,3})\s+"
-    r"(?:tell(?:s|ing)?|told|asked?|asks|say(?:s|ing)?|said|reports?|reads?|describes?|explains?)\b")
+    # A third-person subject may carry an auxiliary or aspect verb before the reporting verb.
+    r"(?:(?:keeps?|kept|is|was|are|were|has been|have been|will|would)\s+)?"
+    r"(?:tell(?:s|ing)?|told|ask(?:s|ed|ing)?|say(?:s|ing)?|said|reports?|reads?|describes?|explains?|"
+    r"wonder(?:s|ed|ing)?|debat(?:es|ed|ing)|decid(?:es|ed|ing))\b")
 _REQUEST_SUBJECT = re.compile(
     r'(?i)^(?:(?:please\s+)|(?:can|could|will|would)\s+you\s+|'
     r'(?:i|we)\s+(?:need|want|would like)\s+you\s+to\s+)?')
@@ -319,6 +323,64 @@ def _judgement_span(frame, turn, parts):
     return next(((turn, part.start, part.end) for part in parts if _JUDGEMENT.fullmatch(part.text)), ())
 
 
+# A clause may coordinate several relations ("A costs $5 and the B costs $8, and I can spend $6").
+# A new unit starts where the next conjunct opens with its own subject: an option head, a priced
+# owner, a first-person speaker, or a bound noun. Everything else stays with the unit before it.
+_JOIN = re.compile(r'\s*[,:;]\s*(?:(?:and|but|while|whereas)\s+)?|\s+(?:and|but|while|whereas)\s+', re.I)
+_UNIT_START = re.compile(
+    rf'(?:(?:(?i:the|option)\s+)?(?P<name>{_ENTITY})\s+{_RELATION_VERB}\b'
+    rf'|{df.AMOUNT}\s+(?i:for)\b'
+    r'|(?i:i|we|my|our)\b'
+    r'|(?i:the\s+)?(?i:budget|cap|ceiling|limit|deadline|maximum)\b)')
+
+
+def _units(part):
+    from .turn_clauses import Clause
+    cuts = []
+    for join in _JOIN.finditer(part.text):
+        if not join.start() or join.end() >= len(part.text):
+            continue
+        marker = _UPDATE.match(part.text)
+        if marker and marker.end() >= join.end():
+            continue  # "Correction: the X is $5" keeps its update marker
+        head = _UNIT_START.match(part.text, join.end())
+        if head and not (head['name'] and head['name'].casefold().split()[0] in _NON_ENTITY):
+            cuts.append((join.start(), join.end()))
+    if not cuts:
+        yield part
+        return
+    begin = 0
+    for stop, resume in cuts + [(len(part.text), None)]:
+        piece = part.text[begin:stop]
+        lead = len(piece) - len(piece.lstrip())
+        piece = piece.strip()
+        if piece:
+            yield Clause(piece, part.start + begin + lead, part.start + begin + lead + len(piece))
+        begin = resume
+
+
+# Alternatives named by a determiner phrase carry their price inline: "the blue bag for $60 or the grey one at $85".
+_INLINE_OPTION = re.compile(
+    rf"(?i)(?:^|\b(?:get|buy|choose|pick|take|book|order|between|with|or)\s+)(?:the|a|an)\s+"
+    rf"(?P<name>[\w-]+(?:\s+[\w-]+){{0,3}}?)\s*(?:,\s*)?(?:for|at|costing)\s+{df.AMOUNT}")
+
+
+def _inline_options(text):
+    found = []
+    for piece in re.split(r'(?i)\s*,\s*(?=(?:or\s+)?(?:the|a|an)\b)|\s+(?=or\s+(?:the|a|an)\b)', text):
+        match = _INLINE_OPTION.search(piece)
+        if match:
+            found.append((match['name'], {'cost': Decimal(match[2].replace(',', ''))}))
+    return found if len(found) >= 2 else []
+
+
+# A user's own interrogative with a deontic modal asks what to do; with two bound options it asks for a selection.
+_ADVICE_QUESTION = re.compile(
+    r"(?i)^(?:(?:so|and|but|then|ok|okay)\s*,?\s+)?"
+    r"(?:(?:which|what|where|who)\b(?:\s+[\w'’-]+){0,4}?\s+(?:should|shall|ought|would you|do you|could you)\b"
+    r"|(?:should|shall)\s+(?:i|we)\b[^?]*\bor\b)[^.!]*\?\s*$")
+
+
 def compile_evidence(messages):
     """Collect option facts and user bounds from asserted clauses before reading the ask."""
     result = Evidence()
@@ -367,63 +429,72 @@ def compile_evidence(messages):
             comparison = words & {'which','either'} and words & _ASK_VERBS
             direct = words & {'recommend','recommendation'} and (words & {'please','your','option','one'} or '?' in part.text)
             if comparison or direct or _selection_reference(part.text) or _reduce_to_one(part.text) or (
-                    words & _FIND and words & _COMPARATIVE):
+                    words & _FIND and words & _COMPARATIVE) or (
+                    _ADVICE_QUESTION.match(part.text) and not _TENTATIVE.search(part.text)):
                 act = (turn, part.start, part.end)
             if _TENTATIVE.search(part.text):
                 continue
-            span = (turn, part.start, part.end)
-            corrected = _UPDATE.match(part.text)
-            content = part.text[corrected.end():] if corrected else part.text
-            label, values = _property_claim(content)
-            if not values:
-                label, values = _labels(part)
-            if not values:
-                label, values = _entity_relation(content)
-            if corrected and label.casefold() in result.options and values:
-                correction_span = span
-            if alternative := _alternative_cap(content):
-                turn_conflicts['budget'] = alternative
-            if label and 'cost' in values and 'currency' not in values:
-                money = _money(part.text)
-                if money:
-                    values['currency'] = money[1]
-            assertion = _OPTION_DECLARATION.fullmatch(part.text.rstrip('.!?'))
-            if assertion:
-                _record_option(rows, assertion[1], {}, declared=True)
-                result.sources[f'option.{assertion[1].casefold()}.declared'] = [span]
-            extracts = df.extra_limits(part.text)
-            accepted = _LAST_ACCEPTED.search(part.text)
-            if not label or accepted:
-                confirmed = _relations(part.text)
-                if accepted:
-                    confirmed.update(deadline=accepted[1].casefold(), deadline_exclusive=False)
-                fragments = re.split(r'(?i)(?:,\s*|\s+and\s+)(?=(?:the\s+)?(?:budget|cap|ceiling|deadline|cutoff|minimum|at least)\b)', part.text)
-                for fragment in fragments:
-                    facts, unit = _compact_bounds(fragment)
-                    confirmed.update(facts)
-                    if unit:
-                        result.currency = unit
-                    for field in ('budget','deadline','seats'):
-                        if field not in facts:
-                            continue
-                        value = (facts[field], unit if field == 'budget' else '')
-                        prior = same_turn.setdefault(field, value)
-                        if prior != value:
-                            turn_conflicts[field] = (prior, value)
-                extracts.update(confirmed)
-                bounds.update(extracts)
-                if corrected and set(extracts) & {'budget','deadline','seats','wheelchair','step_free'}:
+            for name, values in _inline_options(part.text):
+                _record_option(rows, name, dict(values, currency='$'), declared=True)
+                _remember_option(result, option_values, name, values, (turn, part.start, part.end))
+                result.sources[f'option.{name.casefold()}.cost'] = [(turn, part.start, part.end)]
+            # Each option relation is read in its own unit, so a fact stays with the option that owns it.
+            for part in _units(part):
+                if _TENTATIVE.search(part.text):
+                    continue
+                span = (turn, part.start, part.end)
+                corrected = _UPDATE.match(part.text)
+                content = part.text[corrected.end():] if corrected else part.text
+                label, values = _property_claim(content)
+                if not values:
+                    label, values = _labels(part)
+                if not values:
+                    label, values = _entity_relation(content)
+                if corrected and label.casefold() in result.options and values:
                     correction_span = span
-            for key in extracts:
-                field = 'cost' if key == 'budget' else key
-                result.sources[f'limit.{field}'] = [span]
-            _record_option(rows, label, values)
-            if label.casefold() in rows:
-                _remember_option(result, option_values, label, values, span,
-                                 correction=bool(_UPDATE.match(part.text)))
-            for key in values:
+                if alternative := _alternative_cap(content):
+                    turn_conflicts['budget'] = alternative
+                if label and 'cost' in values and 'currency' not in values:
+                    money = _money(part.text)
+                    if money:
+                        values['currency'] = money[1]
+                assertion = _OPTION_DECLARATION.fullmatch(part.text.rstrip('.!?'))
+                if assertion:
+                    _record_option(rows, assertion[1], {}, declared=True)
+                    result.sources[f'option.{assertion[1].casefold()}.declared'] = [span]
+                extracts = df.extra_limits(part.text)
+                accepted = _LAST_ACCEPTED.search(part.text)
+                if not label or accepted:
+                    confirmed = _relations(part.text)
+                    if accepted:
+                        confirmed.update(deadline=accepted[1].casefold(), deadline_exclusive=False)
+                    fragments = re.split(r'(?i)(?:,\s*|\s+and\s+)(?=(?:the\s+)?(?:budget|cap|ceiling|deadline|cutoff|minimum|at least)\b)', part.text)
+                    for fragment in fragments:
+                        facts, unit = _compact_bounds(fragment)
+                        confirmed.update(facts)
+                        if unit:
+                            result.currency = unit
+                        for field in ('budget','deadline','seats'):
+                            if field not in facts:
+                                continue
+                            value = (facts[field], unit if field == 'budget' else '')
+                            prior = same_turn.setdefault(field, value)
+                            if prior != value:
+                                turn_conflicts[field] = (prior, value)
+                    extracts.update(confirmed)
+                    bounds.update(extracts)
+                    if corrected and set(extracts) & {'budget','deadline','seats','wheelchair','step_free'}:
+                        correction_span = span
+                for key in extracts:
+                    field = 'cost' if key == 'budget' else key
+                    result.sources[f'limit.{field}'] = [span]
+                _record_option(rows, label, values)
                 if label.casefold() in rows:
-                    result.sources[f'option.{label.casefold()}.{key}'] = [span]
+                    _remember_option(result, option_values, label, values, span,
+                                     correction=bool(_UPDATE.match(part.text)))
+                for key in values:
+                    if label.casefold() in rows:
+                        result.sources[f'option.{label.casefold()}.{key}'] = [span]
         result.limits.update(bounds)
         for field in same_turn:
             result.conflicts.pop(field, None)

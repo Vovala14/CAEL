@@ -24,7 +24,7 @@ _SEATING = re.compile(rf'(?i)\b(?:at least|minimum of)\s+({_COUNT})\s+(?:seats|p
 _OPTION_DECLARATION = re.compile(rf'^({_ENTITY})\s+(?i:is (?:an|another) (?:option|alternative))$')
 _ACCESS = {'stairs','steps','wheelchair','step-free'}
 _FIND = {'choose','choice','pick','recommend','recommendation','decide','fits','fit','works','work','sense','qualifies','eligible','use','suits'}
-_NON_ENTITY = {'i','we','our','my','the','which','what','everyone','there','the only way','it','this','that','budget','price','cost','limit','deadline'}
+_NON_ENTITY = {'i','we','our','my','the','which','what','everyone','there','the only way','it','this','that','budget','price','cost','limit','deadline','correction','update','actually'}
 _TOKEN = re.compile(r"[\w-]+")
 _HEADERS = {
     'name': 'name', 'option': 'name', 'candidate': 'name', 'a': 'name', 'alternative': 'name',
@@ -195,6 +195,40 @@ def _relations(text):
     return values
 
 
+
+# Keep entity, relation and value separate when facts are fronted or inverted.
+_PROPERTY = r'(?:(?:quoted|asking)\s+)?(?:price|cost)|(?:handover|delivery|arrival|pickup|collection|ready)(?:\s+(?:date|day))?'
+_PROPERTY_OWNER = re.compile(rf'^(?i:the\s+)?(?P<property>{_PROPERTY})\s+(?i:for|of)\s+(?P<owner>{_ENTITY})'
+                             r'\s+(?i:is|will be|comes to|runs to|has changed to)\s+(?P<value>.+)$')
+_OWNER_PROPERTY = re.compile(rf'^(?i:for)\s+(?P<owner>{_ENTITY})\s*,\s*(?i:the\s+)?(?P<property>{_PROPERTY})'
+                             r'\s+(?i:is|will be|comes to|runs to)\s+(?P<value>.+)$')
+_VALUE_OWNER = re.compile(rf'^(?P<value>(?i:{df.DATE}))\s+(?i:is|will be)\s+(?i:the\s+)?'
+                          rf'(?P<property>{_PROPERTY})\s+(?i:for|of)\s+(?P<owner>{_ENTITY})$')
+_LAST_ACCEPTED = re.compile(rf'(?i)\b({df.DATE})\s+is\s+the\s+(?:last|latest)\s+(?:day|date)\s+'
+                            r'(?:we|i)\s+can\s+(?:take|accept|receive|collect|pick up)\b')
+_UPDATE = re.compile(r'(?i)^(?:actually|correction|update)\s*[:,]\s*')
+
+
+def _property_claim(text):
+    clause = _UPDATE.sub('', text.strip(' .!?'))
+    for shape in (_PROPERTY_OWNER, _OWNER_PROPERTY, _VALUE_OWNER):
+        match = shape.fullmatch(clause)
+        if match:
+            kind = _terms(match['property'])
+            field = 'cost' if kind & {'price', 'cost'} else 'arrival'
+            return match['owner'], _attribute(field, match['value'])
+    return '', {}
+
+
+def _selection_reference(text):
+    """A directive can ask for selection without an interrogative sentence."""
+    words = _terms(text)
+    return (not _TENTATIVE.search(text)
+            and re.match(r'(?i)^(?:please\s+)?(?:tell|show|say|identify|select)\b', text)
+            and 'which' in words
+            and bool(words & {'take','choose','recommend','pick','works','fits','qualifies','meets'}))
+
+
 def _entity_relation(text):
     stripped = text.strip(' .!?')
     if price := _PRICE_OWNER.fullmatch(stripped):
@@ -282,12 +316,15 @@ def compile_evidence(messages):
             words = _terms(part.text)
             comparison = words & {'which','either'} and words & _ASK_VERBS
             direct = words & {'recommend','recommendation'} and (words & {'please','your','option','one'} or '?' in part.text)
-            if turn == users[-1][0] and (comparison or direct or (words & _FIND and words & _COMPARATIVE)):
+            if turn == users[-1][0] and (comparison or direct or _selection_reference(part.text)
+                                          or (words & _FIND and words & _COMPARATIVE)):
                 result.intent_span = (turn, part.start, part.end)
             if _TENTATIVE.search(part.text):
                 continue
             span = (turn, part.start, part.end)
-            label, values = _labels(part)
+            label, values = _property_claim(part.text)
+            if not values:
+                label, values = _labels(part)
             if not values:
                 label, values = _entity_relation(part.text)
             if label and 'cost' in values and 'currency' not in values:
@@ -299,8 +336,11 @@ def compile_evidence(messages):
                 _record_option(rows, assertion[1], {}, declared=True)
                 result.sources[f'option.{assertion[1].casefold()}.declared'] = [span]
             extracts = df.extra_limits(part.text)
-            if not label:
+            accepted = _LAST_ACCEPTED.search(part.text)
+            if not label or accepted:
                 confirmed = _relations(part.text)
+                if accepted:
+                    confirmed.update(deadline=accepted[1].casefold(), deadline_exclusive=False)
                 fragments = re.split(r'(?i)(?:,\s*|\s+and\s+)(?=(?:the\s+)?(?:budget|cap|ceiling|deadline|cutoff|minimum|at least)\b)', part.text)
                 for fragment in fragments:
                     facts, unit = _compact_bounds(fragment)
@@ -322,7 +362,7 @@ def compile_evidence(messages):
             _record_option(rows, label, values)
             if label.casefold() in rows:
                 _remember_option(result, option_values, label, values, span,
-                                 correction=bool(re.match(r'(?i)^(?:actually|correction)\b', part.text)))
+                                 correction=bool(_UPDATE.match(part.text)))
             for key in values:
                 if label.casefold() in rows:
                     result.sources[f'option.{label.casefold()}.{key}'] = [span]
@@ -343,6 +383,13 @@ def compile_evidence(messages):
     from .message_tasks import _comparison_priority
     result.preference = _comparison_priority('\n'.join(part for _, part in result.clauses
                                                     if not _TENTATIVE.search(part) and mask_quotes(part) == part))
+    if not result.preference:
+        for _, clause in result.clauses:
+            if _TENTATIVE.search(clause) or mask_quotes(clause) != clause:
+                continue
+            words = _terms(clause)
+            if words & {'prefer','prioritize','preferably','take','favor'} and words & {'lower','lowest','cheaper','cheapest'} and words & {'price','cost'}:
+                result.preference = 'cost'
     if users and not result.intent_span:
         last_turn, last_text = users[-1]
         result.intent_span = _judgement_span(result, last_turn, tuple(clauses(mask_quotes(last_text))))

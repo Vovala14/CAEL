@@ -1,4 +1,4 @@
-# Installing CAEL 0.4.6 (pass 16 candidate)
+# Installing CAEL 0.4.6 (pass 17 candidate)
 
 This archive is a local candidate for verification and is not a published release. It runs offline on CPU with no neural model.
 
@@ -10,7 +10,7 @@ This archive is a local candidate for verification and is not a published releas
 
 ## Steps (Windows PowerShell)
 
-Extract the ZIP into a new, empty folder, then open the extracted `CAEL-0.4.6-claude-pass16` folder.
+Extract the ZIP into a new, empty folder, then open the extracted `CAEL-0.4.6-claude-pass17` folder.
 
     py -3.12 -m venv .venv
     .\.venv\Scripts\python.exe -m pip install -r requirements-unified.txt -r requirements-astro.txt
@@ -39,6 +39,8 @@ To run the test suite offline:
 - A plan with new facts and a correction: "Help me plan a grocery budget, we spend about $600 a month and want to get it to $450", then "there are 3 of us", then "actually we spend $700 now".
 - A plan with fixed days and a limit: "help me train for a 5k in 8 weeks", then "I can run on Tuesdays, Thursdays and Saturdays", then "my left knee gets sore".
 - Constraints that cannot all hold: "plan a 3 day hiking trip, we can walk at most 10 km a day", then "we want to cover 50 km in total".
+- A choice settled by what you want: "two gym memberships: FlexFit is $25 a month with no classes, CoreClub is $40 a month with classes", then "I mostly want yoga classes".
+- A worked example that changes: "how does compound interest work?", then "show me with $1,000 at 5% for 3 years", then "now make it 4%".
 - An explanation at a different level: "How do vaccines work?", then "explain it for a 10 year old".
 
-See `research/everyday_chat/REPORT.md` (section "Pass 16") for what changed in this pass and the measured results.
+See `research/everyday_chat/REPORT.md` (section "Pass 17") for what changed in this pass and the measured results.

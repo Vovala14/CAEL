@@ -1,3 +1,118 @@
+# Pass 17: knowledge chosen by the task, every fact counted, follow-ups kept on their task
+
+Starting point: Pass 16 packaged commit 708cc66 (newer than 9e06615; it is the build in the Pass 16 ZIP 1a11ca3e…).
+Measured build: 0345eff. Same method as Pass 16: each sealed conversation went through `python -m cael_unified`, one
+process per conversation, offline (`run_cli.py`), and `record_dump.py` rebuilt what each build recorded. Completion and
+record accuracy are scored separately.
+
+## Trace by stage (25 new dev conversations, `dev17_cases.json`: 12 plans, 5 explanations, 4 drafts, 4 choices)
+
+Pass 16 completed 7 of 25. Where the other 18 failed:
+- **Recognition:**
+  - "map out a … plan", "what do we need to do and when", "I need to save $3,000 by October" and "plan it out"
+    were not read as plans.
+  - A one-line explanation edit ("make it shorter") was taken as a request to shorten a pasted message.
+  - Choices worded "two gym memberships: …" or "the evening course for $300 or the online one for $120" were not
+    followed up.
+- **Fact updates:**
+  - A value given in an earlier follow-up could not be changed later ("show me with $1,000 at 5%" … "now make it 4%").
+  - "Actually make that Tuesdays and Fridays" did not replace the earlier list of days.
+  - "Her name is Ms Shah, not Patel" lost the title.
+  - "We've got 400 pounds to spend" was not a budget.
+  - "Has a nut allergy" was not a diet.
+- **Knowledge selection:**
+  - Cards were picked by any shared word: clearing a garage got car repairs, training for a half marathon got rail
+    travel, and a talk got shy-child advice.
+  - Generic planning advice beat the topic's card when both existed.
+- **Construction:**
+  - Facts with no reader (a cat during a move, a shady balcony, a 5-minute speech) vanished silently.
+  - A count goal ("read 18 novels by the end of the year") fell to small talk.
+  - A one-activity plan (swimming) got a general walking/strength mix.
+
+## What changed (general mechanisms, no case-specific text)
+
+- **Card choice by the task's goal and steps (`planner.best_card`):**
+  - A card is used only when its own topic signal (`needs[0]`) is in the task and its other needs are met, or the
+    action is named by it.
+  - Among cards that fit, one naming the thing worked on beats one naming only the action.
+  - Phrasal verbs and "re-" verbs are read plainly ("sort out" → declutter, "repainting" → painting).
+  - When the card was chosen for the object rather than the action, points about the card's other subjects are left
+    out (decking or posts when painting a fence).
+  - Planner phases and cards now come before a general answer.
+- **Every fact counts (`plan_engine.situation_steps`):**
+  - A fact no constraint reader used either brings its own card ("Since you have a cat: …") or is named as not built
+    in, with what is missing.
+  - A fact that was the reason for a change already made ("no pool access, drop swimming") is not repeated.
+- **Count goals (`plan_engine.count_plan`):**
+  - N things by a date gives the pace needed and check-points.
+  - With the user's pace in other units ("25 pages a day"), the reply works out the most each item can be and asks the
+    one missing fact (how long the items are).
+  - Dates read: "end of the year", "by May", "by the end of June".
+- **Event date:** the day the plan leads up to is written into the plan and kept current when changed.
+- **Lengths:** "it should be about 5 minutes", "2,000 words", "a 10-minute talk".
+- **Activity sessions:** a plan for one named activity varies that activity.
+- **Follow-ups:**
+  - Values given in an earlier follow-up are edited where they live.
+  - A day list replaces a day list as one fact.
+  - Name corrections keep the title.
+  - "Make it shorter" stays with an explanation or plan in progress.
+  - New plan recognition: map/lay/set out a plan, "what do we need to do and when", money goals, "N weeks to prepare
+    …, plan it out".
+- **Choices by what the user wants (`choice_features.py`):**
+  - Options are read with their own descriptions, including options named only by description.
+  - A wish ("I mostly want X", "I learn better with X") picks the option whose description has X and not "no X".
+  - One general axis is known: in person against online.
+  - A budget still rules options out first.
+
+## Results
+
+Dev set (`trace_plan.py`, automatic word checks): Pass 16 7/25 → Pass 17 23/25. The two misses are an expected word
+("chord") absent from a usable guitar plan, and a shady balcony that is named as not built in rather than planned for.
+
+Sealed set `test17_cases.json` (24 conversations, SHA-256 `000c143f…`, written and hashed before either build ran it;
+run once per build; graded by hand against each case's "done" line, grades in `test17_grades.json`):
+
+| | Pass 16 | Pass 17 |
+|---|---|---|
+| Completed end to end | 3/24 | 8/24 |
+| Partly completed | 2 | 6 |
+| Record held every key fact and change | 11/24 | 19/24 |
+
+- **Completed by Pass 17 only:**
+  - an 8-week piano plan after a change of days;
+  - a laptop saving plan after a changed monthly amount, with the May shortfall and a question;
+  - a discount example recomputed at 40% ($48);
+  - two choices settled by what the user wants (unlimited data; an in-person class to meet people).
+- **Partly completed:**
+  - a loft clear-out (right steps, decorations kept, but weekday-only not applied);
+  - decking (the brush need named but not planned around);
+  - Lisbon (budget kept, trams only named);
+  - the loan example recomputed at 6% without the surrounding explanation;
+  - two drafts with grammar slips.
+
+Guard sets (23): 378 → 379/421, none lost (won B22-simple-interest-revised). Smoke sets fix12s 11/11, fix13s 24/24,
+fix13t 14/14. Tests: 620 passed (13 new in `tests/test_everyday_pass17.py`).
+
+## Still wrong
+
+- **Record right, answer not (11 sealed cases):**
+  - A picnic got decluttering steps: the timed-day builder still borrows any card's points when the event has none.
+  - A retirement toast got retirement-life advice: a card about the occasion, not the task.
+  - Unread facts were only named (gluten-free nephew, stiff brush, rushing when nervous, trams).
+- **Recognition:**
+  - "lay out a cycling plan" with "only ride at weekends" was answered as small talk.
+  - "Our office is relocating … what has to happen and when?" and "what to plant in a window box" were not read as
+    plans.
+  - A podcast count goal changed by "make it 40 episodes" got only an acknowledgement.
+- **Explanations:**
+  - "why we have tides" and "what is a savings account" have no offline knowledge.
+  - The worked example comes back without the explanation around it.
+- **Drafts:** "lead saying I'll be…" (a recipient split wrongly), "that cancelling my membership", "did really is well".
+- **Choices:**
+  - "unlimited data" was read as an option named "GB".
+  - The job choice ("fully remote" vs "in the office 5 days") had its remote facts unread.
+
+
 # Pass 16: everyday plans built from the recorded constraints
 
 Starting point: Pass 15 final commit 8059650 (ZIP 482bbe85…, verified from a clean extraction before this pass began).

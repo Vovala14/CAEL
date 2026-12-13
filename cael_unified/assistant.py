@@ -417,7 +417,84 @@ class Assistant:
             done = deliverable.follow_up_choice(messages, answer) or deliverable.finish(self, messages, answer, n=n, seed=seed, mode=mode)
             if done:
                 answer = confidence.attach(dict(done, completion=answer.get('completion', {})))
+        if (_agents and mode in ('auto', 'chat') and isinstance(answer, dict) and os.environ.get('CAEL_LEXICON', '1') != '0'):
+            answer = self._read_unseen(messages, answer, n=n, seed=seed, mode=mode, _improve=_improve)
         return answer
+
+    def _read_unseen(self, messages, answer, n=2, seed=None, mode='auto', _improve=None):
+        """General chat with a word the matchers don't know ("kayak", "peckish", "dogsitter", "Zorbly"): the message
+        read again with the dictionary's reading of it, the reply that takes the message on kept, and the assumption
+        said in one line (lexicon.py). Tasks (drafts, plans, explanations, choices) and safety replies are left alone."""
+        from . import deliverable, general_answer, lexicon
+        route = str(answer.get('route', ''))
+        if re.search(r"urgent|crisis|safety|electrical|emergency|medical-urgent|chess|astro", route) or answer.get('hazards'):
+            return answer
+        if not (general_answer.FALLBACK_ROUTES.match(route) or general_answer.WEAK.match(route) or lexicon.WEAK_ROUTE.search(route)
+                or re.match(r"chat/(?:tone-reaction|goal-\w+|structured-message-tasks|general-answer[\w-]*)$", route)):
+            return answer                             # a task, a decision, a sum or a check: its own layer answered it
+        try:
+            if deliverable.goal_and_edits(messages):
+                return answer
+            from . import chat_record
+            record = chat_record.build(messages)
+            if len(record.options) >= 2 or record.deliverables:
+                return answer                         # options on record: a decision, answered by its own layer
+        except Exception:
+            return answer
+        last = messages[-1].get('content', '') if messages and messages[-1].get('role') == 'user' else ''
+        if not last:
+            return answer
+        read, used = lexicon.read_messages(messages)
+        alt = None
+        if read is not None:
+            alt = self._respond_outer(read, n=n, seed=seed, mode=mode, _agents=True, _improve=_improve)
+            read_last = read[-1]['content']
+            if not isinstance(alt, dict) or lexicon.weak_for(alt, read_last) or not str(alt.get('response', '')).strip():
+                alt = None
+            elif not lexicon.weak_for(answer, last) and lexicon.content_overlap(str(alt.get('response', '')), read_last) <= \
+                    lexicon.content_overlap(str(answer.get('response', '')), last):
+                return answer                         # the reading took up no more of the message than the first reply
+        if alt is None and lexicon.weak_for(answer, last):
+            alt = self._card_fallback(read or messages, last)
+            if alt is None:
+                # a name: ask what it is, once, or say what it was taken to be and ask the one thing that matters
+                found = lexicon.names(last)
+                if found:
+                    name, role = found[0]
+                    text = lexicon.name_reply(name, role, last)
+                    trace = dict(answer.get('completion') or {})
+                    trace.update(visible=text, candidates=list(trace.get('candidates') or []) + [text], reread=True)
+                    return dict(route='chat/unseen-name', response=text, sources=[], replaced_route=route, completion=trace)
+        if alt is None:
+            return answer
+        text = lexicon.restore(str(alt['response']), used)
+        said = lexicon.note_for(used)
+        if said:
+            text = text.rstrip() + '\n\n(' + said + ')'
+        trace = dict(answer.get('completion') or {})
+        trace.update(visible=text, candidates=list(trace.get('candidates') or []) + [text], reread=True)
+        return dict(alt, response=text, replaced_route=route, unseen=[list(u) for u in used], completion=trace)
+
+    @staticmethod
+    def _card_fallback(messages, last):
+        """A reply that took nothing of the message on, for a message an offline card fits: good news gets a plain
+        congratulation; a problem or a question gets the card's first points (lexicon.kind, cards.find)."""
+        from . import cards, lexicon
+        turns = [m.get('content', '') for m in messages if m.get('role') == 'user' and m.get('content')]
+        said = turns[-1] if turns else last
+        if lexicon.kind(said) == 'good' and not said.rstrip().endswith('?'):
+            return dict(route='chat/unseen-good-news', response="That's great news, congratulations! You must be really pleased.",
+                        sources=[])
+        try:
+            card = cards.find(turns[-2:] if len(turns) > 1 else turns)
+        except Exception:
+            card = None
+        if card is None or getattr(card, 'generic', False) or getattr(card, 'fallback', False) or len(card.points) < 2:
+            return None
+        lead = ("Here's what usually helps:" if said.rstrip().endswith('?') else
+                "That sounds hard. Here's what usually helps:" if lexicon.kind(said) == 'trouble' else "Here's what usually helps:")
+        points = '\n'.join('- ' + p for p in card.points[:4])
+        return dict(route='chat/unseen-card', response=f"{lead}\n\n{points}", sources=[], details=f'card {card.id}')
 
     def _respond_outer(self, messages, n=2, seed=None, mode='auto', _agents=True, _improve=None):
         from . import accepted_results, general_answer, reply_completion, request_reading, show_work, tone, confidence

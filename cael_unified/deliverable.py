@@ -2332,11 +2332,17 @@ def _head_explained(assistant, goal, seed=None):
     if not 2 <= len(words) <= 4:
         return None
     head, modifier = words[-1], ' '.join(words[:-1])
-    if len(head) < 3 or not re.fullmatch(r"(?i)[a-z][a-z-]+", head):
+    if len(head) < 3 or not re.fullmatch(r"(?i)[a-z][a-z-]+", head) or re.match(r"(?i)(?:to|how|what|why|when|where|and|or)\b", topic):
         return None
+    from . import dictionary
+    found, _ = dictionary.senses(head.casefold())
+    if not found or found[0][0] != 'noun':
+        return None                                # "to convert": an action, not a thing with kinds
     got = _answer(assistant, f"What is a {head}?", seed=seed) or _answer(assistant, f"How does a {head} work?", seed=seed)
     if not got or FAILED.search(got['response']) or re.search(r"(?i)\bI\s+don.?t\s+have\b", got['response']):
         return None
+    if not re.search(r"concept|explain|kb|define|dictionary|topic-card|general-answer", str(got.get('route', ''))):
+        return None                                # advice about something else, not what the thing is
     body = _strip_offers(got['response']).strip()
     first = re.split(r"(?<=[.!?])\s+", body)[0]
     if not re.search(rf"(?i)\b{re.escape(head)}", first):

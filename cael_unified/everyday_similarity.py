@@ -75,6 +75,15 @@ def _forms(word):
     # The commonest sense can expand a cue; a related noun alone cannot decide the task.
     if senses:
         forms.update(understand.stem(w) for w in senses[0][3] if ' ' not in w and '_' not in w)
+    else:
+        # a word the dictionary lacks ("dogsitter", "barkign"): its reading's words
+        try:
+            from . import lexicon
+            got = lexicon.reading(word)
+            if got:
+                forms.update(understand.stem(w) for w in got[0].split())
+        except Exception:
+            pass
     return frozenset(forms)
 
 

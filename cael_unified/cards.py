@@ -21,6 +21,7 @@ Files load in order: core.json, then the area files, then generic.json last, and
 """
 import json
 import math
+import os
 import re
 from functools import lru_cache
 from pathlib import Path
@@ -244,7 +245,19 @@ def fits(card, turns):
 
 
 def _enrich(turn):
-    return synonyms(phrasing.enrich(_time_not_money(turn)))
+    return synonyms(phrasing.enrich(_time_not_money(_read_unseen(turn))))
+
+
+def _read_unseen(turn):
+    """A rare or unknown word read through the dictionary ("cockatiel" -> parrot, "dogsitter" -> dog sitter,
+    "barkign" -> barking), so the card patterns see a word they know (lexicon.py)."""
+    if not turn or os.environ.get('CAEL_LEXICON', '1') == '0':
+        return turn
+    try:
+        from . import lexicon
+        return lexicon.rewrite(turn)[0]
+    except Exception:
+        return turn
 
 
 # money words in their other senses: "spending hours outdoors" is time, "battery-saving settings" and "time-saving
@@ -424,9 +437,28 @@ def _meaning_index():
                for c in deck_}
     for c in deck_:
         # the alternatives of the first signal, each as its own set of words ("forgot my password" | "tablet")
-        alts = [_words(a) for a in c.raw_needs[0].split('|')] if c.needs and c.needs[0] is not None else []
+        alts = [_words(a) for a in _top_alternatives(c.raw_needs[0])] if c.needs and c.needs[0] is not None else []
         signal[c.id] = (signal[c.id], problem[c.id], [a for a in alts if a])
     return deck_, docs, idf, subject, signal
+
+
+def _top_alternatives(pattern):
+    """The pattern's alternatives at its outer level, each with its inner groups whole: "healthy (?:diet|snacks)|junk
+    food" -> ["healthy (?:diet|snacks)", "junk food"], so "healthy snack" is one phrase of the card, not two."""
+    body = re.sub(r"^\\b\(\?:(.*)\)\\b$", r"\1", pattern.strip())
+    out, depth, start = [], 0, 0
+    for i, ch in enumerate(body):
+        if ch == '\\':
+            continue
+        if ch == '(' and (i == 0 or body[i - 1] != '\\'):
+            depth += 1
+        elif ch == ')' and (i == 0 or body[i - 1] != '\\'):
+            depth -= 1
+        elif ch == '|' and depth == 0:
+            out.append(body[start:i])
+            start = i + 1
+    out.append(body[start:])
+    return out
 
 
 def _asserted_words(turns):
@@ -442,7 +474,19 @@ def _asserted_words(turns):
                 continue
             if scope.asserted(cells, m.start(), question=q):
                 out.add(understand.stem(w))
+                for base in _lemmas(w):
+                    out.add(understand.stem(base))    # "aching" is "ache", whatever the stemmer makes of each
     return out
+
+
+@lru_cache(maxsize=20000)
+def _lemmas(word):
+    """The dictionary forms a word may come from ("aching" -> "ache", "teeth" -> "tooth"), other than itself."""
+    try:
+        from . import dictionary
+        return tuple(b for b in dictionary.bases(word)[1:] if len(b) >= 3 and dictionary.senses(b)[0] and dictionary.senses(b)[1] == b)
+    except Exception:
+        return ()
 
 
 def _named_elsewhere(card, turns):

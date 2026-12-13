@@ -449,8 +449,9 @@ class Assistant:
         if read is not None:
             alt = self._respond_outer(read, n=n, seed=seed, mode=mode, _agents=True, _improve=_improve)
             read_last = read[-1]['content']
-            if not isinstance(alt, dict) or lexicon.weak_for(alt, read_last) or not str(alt.get('response', '')).strip():
-                alt = None
+            if not isinstance(alt, dict) or lexicon.weak_for(alt, read_last) or not str(alt.get('response', '')).strip() \
+                    or lexicon.content_overlap(str(alt.get('response', '')), read_last) < 2:
+                alt = None                            # one shared word ("pan") is not a reply that took the message on
             elif not lexicon.weak_for(answer, last) and lexicon.content_overlap(str(alt.get('response', '')), read_last) <= \
                     lexicon.content_overlap(str(answer.get('response', '')), last):
                 return answer                         # the reading took up no more of the message than the first reply
@@ -479,10 +480,17 @@ class Assistant:
     def _card_fallback(messages, last):
         """A reply that took nothing of the message on, for a message an offline card fits: good news gets a plain
         congratulation; a problem or a question gets the card's first points (lexicon.kind, cards.find)."""
-        from . import cards, lexicon
+        from . import cards, deliverable, lexicon, understand
         turns = [m.get('content', '') for m in messages if m.get('role') == 'user' and m.get('content')]
         said = turns[-1] if turns else last
-        if lexicon.kind(said) == 'good' and not said.rstrip().endswith('?'):
+        if any(deliverable.kind_of(t) for t in turns):
+            return None                               # a request to make something: its task layer answers, not a card
+        # news is a statement of what happened, not a request: clauses asking for something ("need to email ...",
+        # "ask them to ...", "can you ...") don't count towards it
+        told = ' '.join(c for c in re.split(r"(?<=[.!?])\s+|\s+[-–—]\s+|,\s+", said)
+                        if not re.match(r"(?i)\s*(?:(?:i|we)\s+)?(?:need|want|have)\s+to\b|\s*(?:can|could|would|will)\s+you\b|\s*(?:please|ask|tell|send|help)\b", c))
+        if told and lexicon.kind(told) == 'good' and not said.rstrip().endswith('?') \
+                and re.search(r"(?i)\b(?:i|we|i've|we've|i'm|we're|my|our)\b", told):
             return dict(route='chat/unseen-good-news', response="That's great news, congratulations! You must be really pleased.",
                         sources=[])
         try:
@@ -490,6 +498,20 @@ class Assistant:
         except Exception:
             card = None
         if card is None or getattr(card, 'generic', False) or getattr(card, 'fallback', False) or len(card.points) < 2:
+            return None
+        # two independent words of the message must agree with what the card is for; one shared word ("bleeding" in
+        # "my knuckle keeps bleeding" against bleeding gums) is a coincidence, not a match
+        if not said.rstrip().endswith('?') and lexicon.kind(said) != 'trouble':
+            return None                               # a card answers a problem or a question, not news or a remark
+        needs = list(getattr(card, 'raw_needs', []) or [])
+        # a long list of fillers inside a need ("lost my (mum|dad|teacher|...)") is a slot, not evidence for the card
+        fillers = {w for group in re.findall(r"\(\?:([^()]*)\)", ' '.join(needs)) if group.count("|") >= 11
+                   for w in re.findall(r"[a-z]{3,}", group.casefold())}
+        own = ' '.join(needs + [str(card.id).replace('.', ' ').replace('-', ' ').replace('_', ' ')])
+        card_words = {w for w in re.findall(r"[a-z]{3,}", own.casefold()) if w not in fillers}
+        asked = {understand.stem(w) for w in lexicon._content(' '.join(turns[-2:]))}
+        agree = {w for w in asked if any(c == w or c.startswith(w) or (len(w) >= 4 and w in c) for c in card_words)}
+        if len(agree) < 2:
             return None
         lead = ("Here's what usually helps:" if said.rstrip().endswith('?') else
                 "That sounds hard. Here's what usually helps:" if lexicon.kind(said) == 'trouble' else "Here's what usually helps:")

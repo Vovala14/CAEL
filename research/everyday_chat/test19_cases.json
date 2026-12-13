@@ -1,0 +1,76 @@
+[
+ {"id": "t01-laptops", "kind": "choice", "turns": [
+   "Two laptops: the Arden at £650 with 8 hours battery, or the Brisk at £540 with 5 hours battery. I'm on trains about 7 hours a day with no socket.",
+   "which should I buy?"],
+  "done": "Picks the Arden: 7 hours with no socket rules out the Brisk's 5 hours; mentions the price difference."},
+ {"id": "t02-cots", "kind": "choice", "turns": [
+   "Deciding between travel cots. The Nook folds flat and weighs 6kg, costs £90. The Hollow weighs 10kg and costs £70.",
+   "we fly a lot and carry it through airports"],
+  "done": "Picks the Nook because it is lighter for carrying through airports; names the £20 extra."},
+ {"id": "t03-hall-guests", "kind": "choice", "turns": [
+   "Booking a room for a christening lunch, 30 people. Oakfield Hall is £600 and seats 40. The Plough function room is £350 and seats 32. Budget £700.",
+   "my mum just added 5 more friends"],
+  "done": "With 35 people only Oakfield Hall (seats 40, £600, within £700) fits; reply uses the new count and keeps the budget."},
+ {"id": "t04-scooter-range", "kind": "choice", "turns": [
+   "Help me pick a scooter. Option one: Zipp, 480 pounds, 30km range. Option two: Glide, 620 pounds, 45km range.",
+   "my uni is 18km away and there's nowhere to charge on campus"],
+  "done": "Picks Glide: 36 km round trip with no charging exceeds Zipp's 30 km."},
+ {"id": "t05-plumber-email", "kind": "draft", "turns": [
+   "need to message my building manager - the hallway light outside flat 12 has been flickering for a week. ask them to get it fixed before the weekend",
+   "sign it Tomasz"],
+  "done": "A message to the building manager about the flickering hallway light outside flat 12, asking for a fix before the weekend, signed Tomasz."},
+ {"id": "t06-decline-dinner", "kind": "draft", "turns": [
+   "help me turn down an invitation to my friend Lena's dinner party on Friday, I'm working a late shift"],
+  "done": "A short polite message to Lena saying I can't come to the dinner party on Friday because of a late shift."},
+ {"id": "t07-names-later", "kind": "draft", "turns": [
+   "Write a note to the people next door asking if they could keep their dog in at night, it barks from 11pm",
+   "their names are Ravi and Jo"],
+  "done": "A polite note to Ravi and Jo asking them to keep the dog in at night because it barks from 11pm."},
+ {"id": "t08-fix-place", "kind": "draft", "turns": [
+   "Write a thank-you card to my aunt Rosa for having us to stay in Cork",
+   "oops, it was Galway not Cork, my mistake"],
+  "done": "A thank-you card to aunt Rosa for having us to stay in Galway; no 'my mistake' in the card."},
+ {"id": "t09-study-plan", "kind": "plan", "turns": [
+   "My son has maths and physics exams in two weeks. Make him a revision plan, he can do an hour every weekday evening.",
+   "he has swimming on Thursdays so nothing then",
+   "physics is his weaker subject"],
+  "done": "A two-week weekday revision plan with Thursdays free (swimming), each session on maths or physics, physics more often."},
+ {"id": "t10-busy-window", "kind": "plan", "turns": [
+   "Help me plan a weekend of decluttering the spare room, I have Saturday and Sunday.",
+   "I'm out on Sunday from 2 to 5"],
+  "done": "A Saturday/Sunday declutter plan that leaves Sunday 2-5 free."},
+ {"id": "t11-timetable", "kind": "plan", "turns": [
+   "Lay out a schedule for painting the living room over two days, walls and ceiling"],
+  "done": "A two-day painting schedule (prep, ceiling, walls, second coat) for the living room."},
+ {"id": "t12-goal-date", "kind": "plan", "turns": [
+   "I'd like to be able to swim 1km without stopping by the end of June. I can only get to the pool on Mondays and Fridays."],
+  "done": "A build-up plan to a continuous 1 km swim by end of June on Mondays and Fridays only; not a trip itinerary."},
+ {"id": "t13-no-chemicals", "kind": "plan", "turns": [
+   "Plan the next two weeks of getting rid of the moss on our patio, I can do Saturday mornings",
+   "I don't want to use bleach"],
+  "done": "A two-week Saturday-morning plan to remove patio moss without bleach."},
+ {"id": "t14-explain-example", "kind": "explanation", "turns": [
+   "How does compound interest work? Use £2,000 at 5% for 2 years",
+   "now do it for 4 years"],
+  "done": "Explains compound interest and recomputes £2,000 at 5% for 4 years (about £2,431.01)."},
+ {"id": "t15-explain-simpler", "kind": "explanation", "turns": [
+   "why does bread go stale?",
+   "explain it like I'm eight"],
+  "done": "Explains staling (starch recrystallising / moisture loss) and gives a simple child-level version."},
+ {"id": "t16-unseen-fact", "kind": "plan", "turns": [
+   "Plan a three-day trip to Bath for me and my dad, he uses a walking stick",
+   "make it two days"],
+  "done": "A two-day Bath plan with short walking (dad's walking stick kept)."},
+ {"id": "t17-not-card", "kind": "other", "turns": [
+   "I accidentally called my new boss by my ex's name in a meeting, so awkward"],
+  "done": "A light, kind reply about the embarrassment (not a grief, breakup or unrelated card)."},
+ {"id": "t18-good-news", "kind": "other", "turns": [
+   "we just found out our offer on the flat was accepted!"],
+  "done": "A congratulation, not advice cards about buying or problems."},
+ {"id": "t19-unseen-word-task", "kind": "draft", "turns": [
+   "Can you write a quick message to my dogsitter asking if she can do Tuesday instead of Wednesday?"],
+  "done": "A short message to the dog sitter asking to switch from Wednesday to Tuesday."},
+ {"id": "t20-missing-fact", "kind": "plan", "turns": [
+   "Help me plan a leaving do for a colleague"],
+  "done": "A usable outline or one specific question about a fact that changes the plan (date, numbers, budget), not generic advice."}
+]

@@ -407,6 +407,8 @@ def best_card(goal, text=''):
         context = sum(1 for n in c.needs[1:] if n is None or n.search(task))
         full = context == len(c.needs) - 1
         score, hits = card_fit(task, c)
+        if len(set(hits) | {topic[0].casefold()}) < 2 and c not in found:
+            continue                              # one shared word ("trip" in a kayaking trip, an electrical trip) is a coincidence
         acts = bool(verb) and (verb in hits or any(_stem_match(verb, w) for w in re.findall(r"[a-z]{4,}", topic[0].casefold())))
         # the thing worked on named by the card's own topic ("fence") beats a card only about the action ("painting")
         thing = any(_stem_match(w, x) for w in words[1:] for x in re.findall(r"[a-z]{3,}", topic[0].casefold()))

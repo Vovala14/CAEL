@@ -523,8 +523,10 @@ def trip(goal, situation='', excluded=()):
     if re.search(r":\s*\S|\b(?:one|a|two)\s+(?:museum|market|day trip|beach|hike|show|tour|gallery)s?\s*,", goal):
         return None                               # the user listed what the trip holds: the itinerary reader keeps their list
     place = re.search(r"\b(?:in|to|around|of)\s+((?:[A-Z][a-z]+)(?:\s+[A-Z][a-z]+)?)", goal)
-    if not place or place[1] in DAYS:
-        return None
+    if not place or place[1] in DAYS or place[1].casefold() in ('january', 'february', 'march', 'april', 'may', 'june', 'july', 'august',
+                                                                 'september', 'october', 'november', 'december', 'spring', 'summer',
+                                                                 'autumn', 'winter', 'christmas', 'easter'):
+        return None                               # "by the end of March": a date, not a place to visit
     both = goal + '. ' + situation
     hated = {x.casefold().rstrip('s') for x in excluded}
     for m in re.finditer(r"(?i)\b(?:hates?|doesn'?t like|don'?t like|not into|no|avoid|skip|can'?t stand)\s+([a-z]+)", both):

@@ -70,6 +70,23 @@ _WRAP = re.compile(r"(?i)^\s*(?:(?:hey|hi|hello|ok(?:ay)?|so|um+|right)\b[,!.]?\
 _PARTY = r"(?:(?:my|our|the|a|an|this|that)\s+)?(?:[\w'’-]+\s+){0,2}?[\w'’-]+"
 
 
+def _answer_verb(verb):
+    """'no' for a verb that means turning something down ("decline", "turn down", "pass up"), 'yes' for accepting it,
+    read from the dictionary's opposites rather than a word list."""
+    from . import dictionary
+    try:
+        found = dictionary.senses(verb.casefold(), 'verb')[0]
+    except Exception:
+        return None
+    for sense in found[:3]:
+        for pair in sense[4]:
+            if pair and pair[-1] == 'accept':
+                return 'no'
+            if pair and pair[0] == 'accept' and pair[-1] in ('refuse', 'reject'):
+                return 'yes'
+    return None
+
+
 def _request_core(text):
     """The request without the polite wrapper, and in the task's own shape: "can you help me write to my landlord? the
     ceiling is leaking" -> "write a message to my landlord saying the ceiling is leaking"; "complain to an airline,
@@ -85,6 +102,25 @@ def _request_core(text):
     m = re.match(rf"(?i)ask\s+({_PARTY}?)\s+(for\s+[^,.;:!?]+?|to\s+[^,.;:!?]+?|if\s+[^,.;:!?]+?)(?:\s*[,:;.!-]+\s*(.+))?$", t, re.S)
     if m and not re.match(r"(?i)(?:you|yourself|me|myself|around)\b", m[1]):
         return f"write a message to {m[1]} asking {m[2]}" + (f". {m[3]}" if m[3] else '')
+    m = re.match(r"(?i)(?P<verb>[a-z]+(?:\s+(?:down|up|out|off))?)\s+(?:an?|the|their|his|her|this|that)\s+(?:invite|invitation|offer)\s+"
+                 r"(?:to|for|from)\s+(?P<what>[^,.;!?]+)(?:\s*[,.;!?-]+\s*(?P<why>.+))?$",
+                 re.sub(r"(?i)^(?:help\s+(?:me|us)\s+(?:to\s+)?)?(?:\w+ly\s+)?", '', t), re.S)
+    answer = _answer_verb(m['verb']) if m else None
+    if answer:                                    # "turn down an invite to Sam's housewarming, I've got ...": the reply to it
+        what, why = m['what'].strip(), (m['why'] or '').strip().rstrip('.!?')
+        owner = re.match(r"(?i)((?:my|our)\s+(?:[\w-]+\s+){0,2}?)?((?-i:[A-Z])[\w-]+)['’]s\s+(.+)$", what)
+        to = f" to {(owner[1] or '')}{owner[2]}" if owner else ''
+        event = f"the {owner[3]}" if owner else what
+        said = ("I can't come to " if answer == 'no' else "I'd love to come to ") + event
+        if why:
+            said += (' because ' if answer == 'no' else '. ') + re.sub(r"^(?i:and|but|as|since|because)\s+", '', why)
+        return f"write a message{to} saying {said}"
+    m = re.match(rf"(?i)(?:text|e-?mail|message|dm|whatsapp|write\s+to|reply\s+to)\s+((?:my|our|the|your|his|her|their)\s+(?:[\w'’-]+\s+){{0,2}}?[\w'’-]+|(?-i:[A-Z])[\w'’-]+(?:\s+(?-i:[A-Z])[\w'’-]+)?)"
+                 r"\s*(?:[-–—:;]+|,)\s+(.+)$", t, re.S)
+    if m and not re.match(r"(?:(?-i:[A-Z])[\w.'’-]*\s+){0,2}(?-i:[A-Z])[\w'’-]+\s*,|(?i:[a-z]+ing)\b", m[2]):
+        # "email my letting agent - the radiator is cold. ask them to ...": the form, its recipient, then what it says
+        # ("my professor, Dr. Hale, asking for ...": the name is the recipient again, and "asking ..." is the request)
+        return f"write a message to {m[1]} saying {m[2]}"
     m = re.match(r"(?i)(text|e-?mail|message|dm|whatsapp)\s+(my|our|the|(?-i:[A-Z])\w*)\s*(\w+(?:\s+(?-i:[A-Z])\w+)?)\s+"
                  r"(?!(?:that|saying|to say|about|asking)\b)((?:i|i'?m|i'?ll|i'?ve|we|we'?re|he|she|they|it|the|my|our)\b.+)$", t, re.S)
     if m:
@@ -129,7 +165,7 @@ def kind_of(text):
     if re.match(r"(?i)\s*(?:i|we)\s+(?:want|need|would like|'d like|am trying|'m trying|have)\s+to\s+(?:save|put\s+(?:money\s+)?aside|pay\s+(?:off|back|down)|clear)\b", text) \
             and re.search(r"[$£€]\s?\d", text) or re.match(r"(?i)\s*(?:i|we)\s+owe\s+[$£€]\s?\d[^.?!]*\b(?:clear|pay\s+(?:it\s+)?(?:off|back|down))\b", text):
         return 'plan'                             # a money goal with its amount: the plan to reach it
-    if re.match(r"(?i)\s*(?:i|we)\s+(?:want|need|would like|'d like|have|am trying|'m trying|plan)\s+to\s+[a-z]+\b[^.?!]{0,60}?"
+    if re.match(r"(?i)\s*(?:i|we)(?:\s+|(?='))(?:want|need|would like|'d like|have|am trying|'m trying|plan)\s+to\s+[a-z]+\b[^.?!]{0,60}?"
                 r"\b(?:(?:in|over|within)\s+(?:the\s+)?(?:next\s+)?(?:\d+|a|an|one|two|three|four|five|six|ten|twelve)\s+(?:days?|weeks?|months?)|by\s+(?:the\s+)?(?:end\s+of|\d))", text) \
             and not re.search(r"\?\s*$", text):
         return 'plan'                             # a goal with a time window: the plan to get there
@@ -159,6 +195,49 @@ def kind_of(text):
             (re.match(r"(?i)\s*(?:should|shall|do)\s+(?:i|we)\s+(?:get|buy|choose|pick|go\s+(?:with|for)|take|rent|book|order|try)\s+[^?]+\s+or\s+[^?]+\?\s*$", text)
              and not re.search(r"[$£€]\s?\d|\d", text)):
         return 'choose'
+    return _shape_kind(text)
+
+
+# verbs that act on a message someone else wrote, or on facts: not a request to write one
+_NOT_WRITING = r"(?:read|reread|find|open|delete|forward|print|explain|understand|check|summari[sz]e|translate|interpret|search|attach|scan|save|" \
+               r"lose|lost|get|got|receive|received|keep|show|ignore|answer\s+(?:a|the)\s+question|decode|share|post\s+it)"
+_LEAD = (r"(?:(?:so|ok(?:ay)?|right|now|and|also|then|just)\s+)*(?:please\s+)?(?:(?:can|could|would|will)\s+you\s+(?:please\s+)?"
+         r"(?:help\s+(?:me|us)\s+(?:to\s+)?)?|help\s+(?:me|us)\s+(?:to\s+)?|(?:i|we)\s+(?:need|want)\s+(?:you\s+)?to\s+|"
+         r"(?:i|we)(?:\s+would|'d)\s+like\s+(?:you\s+)?to\s+|(?:i\s+)?need\s+to\s+|(?:i|we)\s+have\s+to\s+)?(?:\w+ly\s+)?")
+
+
+def _base_verb(word):
+    """A word that can open an instruction: the dictionary has it as a verb, in its plain form."""
+    from . import dictionary
+    try:
+        found = dictionary.senses(word.casefold(), 'verb')[0]
+    except Exception:
+        return False
+    return bool(found) and word.casefold() in {w.casefold() for s in found[:4] for w in s[3]}
+
+
+def _shape_kind(text):
+    """The request read by its shape rather than its wording: an instruction (a plain verb opening a sentence, after
+    "can you", "help me", "I need to" and the like) and what it makes. A message form after it ("turn down an invite",
+    "email my agent - ...") is a draft; a plan noun ("lay out a timetable") or "plan it" after a stated undertaking
+    ("Planning a two-day trip ... Help me plan it") is a plan."""
+    for sentence in re.split(r"(?<=[.!?])\s+|\s+[-–—]\s+", text.strip()):
+        m = re.match(rf"(?i)\s*{_LEAD}(?P<verb>[a-z]+)(?:\s+(?P<part>up|out|down|off|over|together|through|back))?\b(?P<rest>[^.?!]*)", sentence)
+        if not m or not _base_verb(m['verb']) or re.match(rf"(?i){_NOT_WRITING}\b", m['verb'] + m['rest']):
+            continue
+        verb, rest = m['verb'].casefold(), m['rest']
+        if verb in ('explain', 'describe', 'teach'):
+            return 'explain'
+        if verb in ('choose', 'pick', 'decide', 'compare'):
+            return None
+        if re.search(rf"(?i)^(?:\s+[\w'’-]+){{0,6}}?\s+{PLAN_NOUN}\b", rest) and not re.search(r"(?i)\b(?:shopping|grocery|guest|wish|reading)\s+list\b", rest):
+            return 'plan'
+        if verb in ('plan', 'organise', 'organize', 'schedule', 'map') and re.match(r"(?i)\s+(?:it|this|that|them)(?:\s+out)?\s*(?:for\s+(?:me|us))?\s*$", rest) \
+                and re.search(r"(?i)\b(?:planning|organi[sz]ing|going|doing|having|hosting|taking|moving|throwing|running)\b", text):
+            return 'plan'
+        if re.search(rf"(?i)^(?:\s+[\w'’-]+){{0,5}}?\s+(?:an?\s+|the\s+|my\s+|our\s+|this\s+|that\s+)?{FORM}\b", rest) \
+                and verb not in ('plan', 'organise', 'organize', 'schedule'):
+            return 'draft'
     return None
 
 
@@ -403,7 +482,70 @@ def _clause_around(text, s, e):
     return text[start:min(ends) if ends else len(text)].strip(' ,')
 
 
+SELF_FIX = re.compile(r"(?i)\s*(?:sorry,?\s*)?(?:i\s+got\s+(?:that|it|this)\s+wrong|my\s+(?:mistake|bad|error)|(?:that\s+was\s+a\s+)?typo|"
+                      r"i\s+(?:made\s+a\s+mistake|was\s+wrong|mixed\s+(?:it|them|that)\s+up|misspoke)|oops|sorry(?:\s+about\s+that)?)\s*")
+_OCCUPIED = (r"(?:(?:has|have|got|'s\s+got|'ve\s+got)\s+(?!(?:time|free|nothing)\b)(?:[a-z]+\s+){0,2}?[a-z]+|"
+             r"(?:i'?m|we'?re|she'?s|he'?s|they'?re|i\s+am|we\s+are|(?:she|he|it)\s+is|they\s+are)\s+(?:out|away|busy|working|at\s+(?:work|school)|"
+             r"not\s+(?:around|free|available|home|in)|unavailable|tied\s+up|off\s+out)|(?:can'?t|cannot|won'?t)\s+(?:do|make|manage)|no\s+[a-z]+|"
+             r"(?:i|we|she|he|they)\s+(?:work|works|train|trains|play|plays|volunteer|volunteers)\b)")
+_WINDOW = re.compile(r"(?i)\b(?:from\s+)?(\d{1,2}(?::\d\d)?\s*(?:am|pm)?)\s*(?:to|till|until|-|–)\s*(\d{1,2}(?::\d\d)?\s*(?:am|pm)?)\b|"
+                     r"\b(morning|afternoon|evening|night)s?\b")
+
+
+def _limits_in(goal, edit):
+    """Limits a follow-up puts on when and how the task is done, read before anything else so the time in them is not
+    taken for the plan's own times: a day taken up by something else ("she has football on Tuesdays so no revision
+    then"), a window the user is out ("I'm out all Saturday afternoon from 1 to 6"), the part that needs more weight
+    ("biology is her weaker subject"), and something not to be used ("I don't want to use weedkiller")."""
+    ops, rest = [], edit
+    if kind_of(goal) != 'plan':
+        return ops, rest
+    for clause in re.split(r"(?<=[.;!?])\s+|,\s+(?=(?:and\s+|but\s+)?(?:i|we|she|he|they|so)\b)", edit):
+        day = re.search(rf"(?i)\b({DAY})s?\b", clause)
+        occupied = re.search(rf"(?i){_OCCUPIED}", clause)
+        if day and occupied and occupied.start() < day.end() + 40:
+            near = clause[day.start() - 40 if day.start() > 40 else 0:]
+            window = next((w for w in _WINDOW.finditer(near) if w[1]), None) or _WINDOW.search(near)
+            name = day[1].title()
+            what = re.sub(r"(?i)^(?:has|have|got|'s\s+got|'ve\s+got)\s+", '', occupied[0]).strip()
+            reason = what if re.match(r"(?i)(?:has|have|got|'s\s+got|'ve\s+got)\b", occupied[0]) else \
+                ('you\'re out' if re.search(r"(?i)\bout\b", occupied[0]) else 'work' if re.search(r"(?i)\bwork", occupied[0]) else 'busy')
+            plural = re.search(rf"(?i)\b{day[1]}s\b", clause) or re.search(r"(?i)\b(?:every|all)\s+" + day[1] + r"\b(?!\s+(?:morning|afternoon|evening|night))", clause)
+            if window and window[1] and not plural:
+                ops.append(('busy', name, f"{window[1].strip()} to {window[2].strip()}", reason))
+            elif window and window[3] and not plural and re.search(r"(?i)\ball\s+" + day[1] + r"\s+" + window[3], clause) is None \
+                    and not re.search(r"(?i)\ball\s+day\b", clause):
+                ops.append(('busy', name, window[3].casefold(), reason))
+            else:
+                ops.append(('not_days', [name], reason))
+                ops.append(('fact', DISCOURSE.sub('', clause).strip(' .!,')))   # the task record reads it as a day off too
+            rest = rest.replace(clause, ' ')
+            continue
+        weak = re.search(r"(?i)\b([a-z]+)\s+is\s+(?:her|his|my|their|our|the)\s+(?:weaker|weakest|worst|harder|hardest|tougher)\b|"
+                         r"\b(?:weaker|struggles?|struggling|behind)\s+(?:at|with|in)\s+([a-z]+)\b", clause)
+        if weak:
+            ops.append(('focus', (weak[1] or weak[2]).casefold()))
+            rest = rest.replace(clause, ' ')
+            continue
+        unused = re.search(r"(?i)\b(?:don'?t|do\s+not|won'?t|would\s+rather\s+not|'d\s+rather\s+not)\s+(?:want\s+to\s+)?use\s+(?:any\s+)?"
+                           r"([a-z]+(?:\s+[a-z]+)?)", clause)
+        if unused:
+            ops.append(('exclude', re.sub(r"(?i)\s+(?:at\s+all|please|then)$", '', unused[1])))
+            rest = rest.replace(clause, ' ')
+    if ops and re.fullmatch(r"(?i)[\s,.;!?]*(?:so\s+)?(?:no\s+[a-z]+\s+(?:then|that\s+day|on\s+those\s+days))?[\s,.;!?]*", rest):
+        rest = ''
+    return ops, rest
+
+
 def read_edit(goal, edit):
+    """The typed edits in one follow-up turn: limits on when and how first, then everything else; a remark about the
+    user's own slip ("I got that wrong") is not a fact of the task."""
+    pre, rest = _limits_in(goal, edit)
+    ops = pre + (_read_edit_core(goal, rest) if rest.strip(' ,.;!?') else [])
+    return [op for op in ops if not (op[0] in ('fact', 'situation', 'add') and SELF_FIX.fullmatch(str(op[1]).strip(' .!')))]
+
+
+def _read_edit_core(goal, edit):
     """The typed edits in one follow-up turn."""
     ops = []
     text = edit.strip()
@@ -893,7 +1035,7 @@ def parse_message(text):
                      r"announcing|that says|which says|explaining|about|regarding|concerning|to tell (?:them|him|her)|that)\s+(?:that\s+)?", '', rest)
     if about:
         content = 'about ' + content              # what the message is about: "I'm writing about ..."
-    content = re.sub(r"^\s*:\s*", '', content)
+    content = re.sub(r"^[\s?:;,.!–—-]+", '', content)     # "write a message to my landlord? The boiler ...": the question mark ends the request
     if not purpose:
         verb = re.match(r"(?i)(thanking|apologi[sz]ing|inviting|congratulating)\b", content)
         purpose = {'thanking': 'thanks', 'apologising': 'apology', 'apologizing': 'apology', 'inviting': 'invitation',
@@ -1240,6 +1382,9 @@ def message_missing(req):
         return dict(placeholder='', question=f"What's your {req['role'].split()[-1]}'s name?")
     if req['purpose'] != 'invitation' and not re.search(r"(?i)\binvit", req['text']):
         return None
+    if re.search(r"(?i)\b(?:can'?t|cannot|won'?t\s+be\s+able|unable|not\s+able|declin\w*|turn(?:ing)?\s+(?:it\s+)?down|regret|'d\s+love\s+to\s+come|"
+                 r"(?:will|'ll|can)\s+(?:come|be\s+there|make\s+it))\b", req.get('content', '')):
+        return None                               # an answer to someone else's invitation: its time and place are theirs
     text = req['text']
     has_day = re.search(rf"(?i)\b(?:{DAY}|tomorrow|tonight|today|this weekend|next week|\d{{1,2}}(?:st|nd|rd|th)|"
                         r"january|february|march|april|may|june|july|august|september|october|november|december)\b", text)
@@ -1315,8 +1460,8 @@ def draft(goal, ops):
                 req = dict(req, name=to['name'], role=to['role'])
     kept = []
     for op in ops:
-        named = re.search(r"(?i)\b(?:(?:his|her|their|the\s+\w+['’]s|my\s+\w+['’]s)\s+name\s+is|(?:he|she|they)\s+(?:is|are)\s+called|it'?s\s+(?:for|to))\s+"
-                          r"((?-i:(?:Mr|Mrs|Ms|Miss|Dr)\.?\s+)?(?-i:[A-Z][a-z]+)(?:\s+(?-i:[A-Z][a-z]+))?)", str(op[1])) if op[0] in ('add', 'fact') else None
+        named = re.search(r"(?i)\b(?:(?:his|her|their|the\s+\w+['’]s|my\s+\w+['’]s)\s+names?\s+(?:is|are)|(?:he|she|they)(?:\s+(?:is|are)|['’](?:s|re))\s+(?:called|named)|it'?s\s+(?:for|to))\s+"
+                          r"((?-i:(?:Mr|Mrs|Ms|Miss|Dr)\.?\s+)?(?-i:[A-Z][a-z]+)(?:\s+(?:(?:and|&)\s+)?(?-i:[A-Z][a-z]+))?)", str(op[1])) if op[0] in ('add', 'fact', 'situation') else None
         if named:
             req = dict(req, name=named[1])        # "her name is Dana": who it goes to, not a line in the message
             continue
@@ -2135,13 +2280,13 @@ def finish(assistant, messages, answer, n=1, seed=None, mode='chat'):
     else:
         new_goal, rest = apply_edits(goal, ops)
     # a new fact of a plan (folded into the goal) always rebuilds it; only pure value edits can be kept as answered
-    new_fact = kind == 'plan' and edits and any(op[0] in ('fact', 'situation', 'exclude', 'remove', 'removed', 'include', 'days')
+    new_fact = kind == 'plan' and edits and any(op[0] in ('fact', 'situation', 'exclude', 'remove', 'removed', 'include', 'days', 'not_days', 'busy', 'focus')
                                                 for op in read_edit(goal if kind != 'plan' else _goal_before_last(goal, edits), edits[-1]))
     if edits and not new_fact and not FAILED.search(response) and _respects(response, rest) and _delivers(kind, new_goal, response):
         return None
     if edits and kind == 'plan' and not FAILED.search(response) and _plans(response) and _fits_plan(new_goal, response) \
             and _delivers(kind, new_goal, response) and _respects(response, [op for op in rest if op[0] == 'replace']) \
-            and not any(op[0] in ('removed', 'situation', 'max_words', 'max_sentences', 'exclude', 'include', 'fact', 'swap', 'weekdays', 'days')
+            and not any(op[0] in ('removed', 'situation', 'max_words', 'max_sentences', 'exclude', 'include', 'fact', 'swap', 'weekdays', 'days', 'not_days', 'busy', 'focus')
                         for op in rest + list(getattr(read_all, 'every', []))) \
             and not re.search(r"(?i)\b(?:got it|noted)\b", response[:30]):
         return None                                   # a plan another layer already redid with the new value                                   # the reply already did the edited task: keep it and its evidence
@@ -2168,6 +2313,8 @@ def finish(assistant, messages, answer, n=1, seed=None, mode='chat'):
                 text = enforce(text, rest, goal, new_goal)
                 text = _swap_days(text, rest, new_goal)
                 text = _weekdays_only(text, rest, new_goal)
+                text = _focus_items(text, new_goal, rest + list(getattr(read_all, 'every', [])))
+                text = _time_limits(text, rest + list(getattr(read_all, 'every', [])))
     elif kind == 'explain':
         text = explain(assistant, new_goal, rest, response if not edits else _previous_reply(messages), seed=seed)
         if text and edits:
@@ -2249,7 +2396,7 @@ def _respects(response, ops):
             name = re.findall(r"[A-Z][a-z]+", op[1])
             if name and name[-1].casefold() not in low:
                 return False
-        if op[0] in ('tone', 'simple', 'example', 'situation', 'shorter', 'format', 'more', 'days', 'include', 'exclude', 'fact', 'swap', 'weekdays'):
+        if op[0] in ('tone', 'simple', 'example', 'situation', 'shorter', 'format', 'more', 'days', 'include', 'exclude', 'fact', 'swap', 'weekdays', 'not_days', 'busy', 'focus'):
             return False                              # these need the result rewritten; an echo is not proof
         if op[0] == 'max_words' and len(response.split()) > op[1]:
             return False
@@ -2503,6 +2650,77 @@ def _weekdays_only(text, ops, goal):
     head = lines[:rows[0]]
     tail = lines[rows[-1] + 1:]
     return '\n'.join(head + new + ([''] + [note] if note else []) + tail)
+
+
+def _time_limits(text, ops):
+    """Days and windows the user has taken up elsewhere: a day line in the plan becomes a free day with the reason, and a
+    busy window is written in so nothing is planned into it."""
+    seen = set()
+    limits = []
+    for op in ops:
+        key = tuple(map(str, op))
+        if op[0] in ('not_days', 'busy') and key not in seen:
+            seen.add(key)
+            limits.append(op)
+    if not limits:
+        return text
+    lines = text.split('\n')
+    notes = []
+    for op in limits:
+        if op[0] == 'not_days':
+            for day in op[1]:
+                hit = False
+                out = []
+                skip_sub = False
+                for ln in lines:
+                    m = re.match(rf"(\s*(?:\d+\.\s*)?-?\s*\*\*){day}(\*\*:?)", ln)
+                    if m:
+                        out.append(f"{m[1]}{day}{m[2]} free ({op[2]}), nothing planned.")
+                        hit, skip_sub = True, True
+                        continue
+                    if skip_sub and re.match(r"\s{2,}-\s", ln):
+                        continue
+                    skip_sub = False
+                    out.append(ln)
+                lines = out
+                if not hit:
+                    notes.append(f"- {day} is left free ({op[2]}).")
+                lines = [re.sub(rf"(?i)\b(?:and\s+)?{day}s?\b(?:\s+and\b)?", '', ln).replace(' ,', ',').replace('  ', ' ')
+                         if ln.lstrip().startswith('- When:') else ln for ln in lines]
+        else:
+            notes.append(f"- {op[1]} {op[2]} is kept free ({op[3]}); nothing is planned then.")
+    if notes:
+        first = next((i for i, ln in enumerate(lines) if ln.strip() == ''), 0)
+        lines = lines[:first + 1] + notes + ([''] if first + 1 < len(lines) and lines[first + 1].strip() else []) + lines[first + 1:]
+    return '\n'.join(lines)
+
+
+def _focus_items(text, goal, ops):
+    """The things the plan is for ("chemistry and biology exams"), each session given one, with more for the part the
+    user said needs it ("biology is her weaker subject")."""
+    m = re.search(r"(?i)\b((?:[A-Za-z]+,\s*)*[A-Za-z]+\s+(?:and|&)\s+[A-Za-z]+)\s+(?:exams?|tests?|subjects?|papers?|assessments?|modules?|courses?)\b", goal)
+    if not m:
+        return text
+    items = [w.strip() for w in re.split(r",\s*|\s+(?:and|&)\s+", m[1]) if w.strip()]
+    items = [w for w in items if w.casefold() not in ('gcse', 'a', 'level', 'her', 'his', 'my', 'the', 'final', 'mock')]
+    if len(items) < 2 or any(it.casefold() in re.sub(r"\*\*[^*]*\*\*", '', text).casefold().split('\n', 1)[-1] for it in items):
+        return text
+    focus = next((op[1] for op in ops if op[0] == 'focus' and op[1] in [i.casefold() for i in items]), None)
+    others = [i for i in items if i.casefold() != focus]
+    weak = next((i for i in items if i.casefold() == focus), None)
+    order = [it for o in others for it in (weak, o)] + [weak] if focus else items     # the weaker one about twice as often
+    lines = text.split('\n')
+    k = 0
+    for i, ln in enumerate(lines):
+        mm = re.match(rf"(?i)(\s*(?:\d+\.\s*)?-\s*\*\*(?:{DAY}|Day\s+\d+)\*\*:?\s*)(.*)$", ln)
+        if mm and mm[2] and not re.search(r"(?i)\bfree\b|\brest\b", mm[2][:30]):
+            item = order[k % len(order)]
+            lines[i] = f"{mm[1]}{item[:1].upper() + item[1:]}: {mm[2]}"
+            k += 1
+    if focus and k:
+        lines.append('')
+        lines.append(f"{focus[:1].upper() + focus[1:]} gets more of the sessions because it is the weaker subject.")
+    return '\n'.join(lines)
 
 
 def _refers_back(messages, goal):

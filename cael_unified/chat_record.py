@@ -63,7 +63,8 @@ _FACT_VERB = re.compile(r"^\s*(?:['’]s(?:\s+(?!is\b|was\b)[a-z]+){0,2}\s+|[a-z
                         r"can\b|could\b|will\b|delivers?\b|arrives?\b|ships?\b|fits\b|seats\b|holds\b|sleeps\b|has\b|"
                         r"hasn['’]t\b|have\b|haven['’]t\b|offers\b|comes\b|runs\b|goes\b|lists?\b|listed\b|at\s+[$£€]|"
                         r"adds?\b|added\b|just\b|also\b|only\b|gets?\b|gives?\b|includes?\b|lasts?\b|feels?\b|seems?\b|"
-                        r"looks?\b|sounds?\b|takes?\b|needs?\b|requires?\b)")
+                        r"looks?\b|sounds?\b|takes?\b|needs?\b|requires?\b|,\s*(?:about\s+|around\s+|only\s+)?[$£€]\s?\d|"
+                        r"(?-i:[a-z]{3,}s)\b(?=[^.;!?]*(?:[$£€]\s?\d|\d+(?:\.\d+)?\s?(?:kg|g|lb|km|mi|miles|cm|mm|m|gb|tb|mah|w|kw|l|litres|hours|hrs|mph|kmh)\b)))")
 _COST_PART = re.compile(r"(?i)\b(?:fees?|charges?|surcharges?|deposits?|tax(?:es)?|tips?|permits?|tolls?|shipping|postage|"
                         r"commission|markup|insurance)\b(?!\s+(?:[$£€]|about|around|only|just|roughly|me|us|you)\b|\s+[$£€])")
 _ADD_ON = re.compile(r"(?i)\b(?:on\s+top|extra|additional|plus|adds?|added|on\s+top\s+of)\b")
@@ -296,6 +297,15 @@ def limit_day(text):
             op = (found.groupdict().get('op') or '').casefold()
             return day_text(day), (op == 'before') if exclusive is None else exclusive, found.span()
     return None
+
+
+def _plain_amounts(text):
+    """Amounts and labels in the shape the readers take: "1150 dollars" is $1150, "40 quid" is £40, and a list label
+    ("Option one: Kestrel, ...") is not part of the option's name."""
+    text = re.sub(r"(?i)\b(\d{1,3}(?:,\d{3})+|\d+)(\.\d{1,2})?\s*(dollars|bucks|usd|pounds|quid|gbp|euros|eur)\b",
+                  lambda m: {'dollars': '$', 'bucks': '$', 'usd': '$', 'pounds': '£', 'quid': '£', 'gbp': '£'}.get(m[3].casefold(), '€')
+                  + m[1] + (m[2] or ''), text)
+    return re.sub(r"(?i)\b(?:option|choice|number|no\.)\s+(?:one|two|three|four|[1-4]|[a-d])\s*[:)\-–]\s*", '', text)
 
 
 def money(text):
@@ -653,7 +663,8 @@ def _read_option_clause(record, owner, clause, turn, proposal):
     if re.search(r"\(\s*[$£€]", clause):
         return
     cost = money(tail)
-    if cost is not None and _COST_PART.search(tail):
+    # "40km per charge", "on a full charge": a battery measure, not a fee
+    if cost is not None and _COST_PART.search(re.sub(r"(?i)\b(?:per|a|one|on\s+(?:a|one)|(?:a\s+|one\s+)?(?:full|single))\s+(?:charge|tank|fill)\b", ' ', tail)):
         if _ADD_ON.search(tail):
             base = record.get(owner, 'price')
             if base is not None:
@@ -725,7 +736,8 @@ def _read_user_clause(record, clause, turn, proposal):
         noun = (need['noun'] or '').casefold()
         noun = '' if noun in _NOT_UNIT or noun in ('and', 'with', 'for', 'per', 'a', 'the', 'month', 'week', 'day') else noun
         _user_fact(record, f"need:{need['unit'].casefold()}", (Decimal(need[1]), noun), turn, clause, status)
-    more = re.search(rf"(?i)\b(\d+)\s+more\s+(?:{_PEOPLE}|of\s+us)\b|\badd\s+(\d+)\s+(?:more\s+)?(?:{_PEOPLE})\b", clause)
+    more = re.search(rf"(?i)\b(\d+)\s+more\s+(?:{_PEOPLE}|of\s+us|[a-z]+\s+(?:are|will\s+be|is)?\s*(?:coming|joining|attending))\b|"
+                     rf"\badd\s+(\d+)\s+(?:more\s+)?(?:{_PEOPLE})\b", clause)
     held = record.get('user', 'seats')
     if more and isinstance(held, int):           # "that's two more people": the head count grows by two
         _user_fact(record, 'seats', held + int(more[1] or more[2]), turn, clause, status)
@@ -820,6 +832,8 @@ def _user_fact(record, name, value, turn, clause, status):
 
 
 def _read_preferences(record, clause, turn):
+    about_option = not _USER.search(clause) and (any(re.search(rf"(?i)\b{re.escape(n)}\b", clause) for n in record.options)
+                                                 or bool(_names_in(clause)) or re.match(r"(?i)\s*(?:it\s+)?(?:has|have|comes\s+with|with)\b", clause))
     for name in sorted(record.options, key=len, reverse=True):
         clause = re.sub(rf"(?i)\b{re.escape(name)}\b", ' ', clause)
     lowered = clause.casefold()
@@ -831,7 +845,10 @@ def _read_preferences(record, clause, turn):
     # what the user does with it says which measurement matters: carrying it all day wants the lighter one; using it
     # away from a plug all day wants the longer battery
     if re.search(r"\b(?:carry|carrying|carried|lug|lugging|portable|lightweight|light\s+one|lighter|heavy|too\s+heavy|on\s+my\s+back|"
-                 r"travel\s+with|take\s+it\s+everywhere)\b", lowered) and not re.search(r"\bweighs?\s+\d", lowered):
+                 r"travel\s+with|take\s+it\s+everywhere)\b", lowered) and not re.search(r"\bweighs?\s+\d", lowered) \
+            or (_USER.search(clause) and (_STAIRS.search(clause) or access_of(clause) is False
+                                          or re.search(r"(?i)\b(?:\w+\s+)?floor\b[^.;!?]*\b(?:no|without)\s+(?:a\s+)?(?:lift|elevator)\b", clause))):
+        # the user's own place has stairs or no lift: whatever they choose gets carried, so the lighter one is better
         record.preferences.append(dict(quantity='weight', unit='kg', direction='min', turn=turn))
     if re.search(r"\b(?:battery|away\s+from\s+(?:a\s+)?(?:plug|socket|charger)|unplugged|without\s+charging)\b", lowered):
         record.preferences.append(dict(quantity='battery life', unit='hours', direction='max', turn=turn))
@@ -839,6 +856,8 @@ def _read_preferences(record, clause, turn):
                  r"professional(?:ly)?|serious(?:ly)?|several\s+times\s+a\s+(?:day|week))\b", lowered) \
             and re.search(r"\b(?:i|we)\s+(?:use|make|do|run|cook|blend|need|want|play|edit|game|work|shoot|take)\b|\b(?:i'?m|we'?re)\s+(?:a|an)\b", lowered):
         record.preferences.append(dict(quantity='capacity', unit='*', direction='max', turn=turn))   # resolved to the unit they differ on
+    if about_option:
+        return                                    # "the Orsa ... has a bigger basket": what an option has, not what the user wants
     for found in re.finditer(r"\b(?:more|most|bigger|biggest|larger|largest|longer|longest|higher|highest)\s+([a-z]{3,})\b", lowered):
         if found[1] not in ('than', 'expensive', 'money', 'cash', 'of', 'to', 'people', 'seats'):
             record.preferences.append(dict(quantity=found[1], direction='max', turn=turn))
@@ -907,6 +926,8 @@ def _read_event(record, text, turn, draft_turn):
 
 
 _CHOOSING = re.compile(r"(?i)\b(?:i'?m|we'?re|i\s+am|we\s+are)\s+(?:choosing|picking|deciding|comparing|trying\s+to\s+(?:choose|pick|decide))\b|"
+                       r"(?:^|[.!?]\s+)(?:choosing|picking|deciding\s+(?:on|between)|comparing)\s+(?:a|an|the|between|our|my)\b|"
+                       r"\b(?:stuck|torn|undecided|dithering|going\s+back\s+and\s+forth)\s+(?:between|on)\b|"
                        r"\bhelp\s+(?:me|us)\s+(?:choose|pick|decide)\b|\b(?:can'?t|cannot)\s+decide\b|"
                        # "I got two quotes for moving", "two gyms near me:": options counted out are options to choose from
                        r"\b(?:got|have|found|looking\s+at|comparing|considering|between|torn\s+between)\s+(?:two|three|four|2|3|4|a\s+couple\s+of|a\s+few)\s+(?:[a-z-]+\s+)?[a-z]+s\b|"
@@ -947,6 +968,7 @@ def build(messages):
     _lower_words.set(frozenset(re.findall(r"(?<![\w'’-])[a-z][a-z'’-]+", ' '.join(users))))
     for turn, text in enumerate(users):
         text = re.sub(r'"[^"]{0,80}"|“[^”]{0,80}”', ' ', text)     # quoted words are someone else's, not facts
+        text = _plain_amounts(text)
         if turn == len(users) - 1:
             record.changed = set()
         if _DECIDE.search(text) or re.search(r"[A-Za-z)]\s+or\s+(?:the\s+[a-z]|(?:the\s+)?[A-Z])[^.?!]*\?", text):
@@ -1046,7 +1068,8 @@ def build(messages):
     _keep_offered(record, users)
     if not record.wants('decide') and not record.wants('draft') and len(record.options) >= 2 \
             and sum(1 for n in record.options if record.option_facts(n)) >= 2 \
-            and any(record.get('user', f) is not None for f in ('budget', 'deadline', 'seats', 'use_at', 'access')) \
+            and (any(record.get('user', f) is not None for f in ('budget', 'deadline', 'seats', 'use_at', 'access'))
+                 or any(p.get('quantity') for p in record.preferences)) \
             and re.search(r"(?i)\b(?:i|we)(?:'m|'re|\s+am|\s+are)?\s+(?:need|want|looking\s+for|after|shopping\s+for|getting|booking|hiring)\s+"
                           r"(?:a|an|some|one|new|to\s+(?:find|get|book|hire|buy|rent))\b", ' '.join(users)):
         # options with facts, a limit, and a need the user states ("I need a passport photo service"): choosing is the
@@ -1055,6 +1078,7 @@ def build(messages):
         record.deliverables.append(('decide', first))
     for turn, text in enumerate(users):
         _gone(record, text, turn)
+    _trip_need(record, users)
     _apply_needs(record)
     _use_time_in_context(record)
     if record.gone and len([n for n in record.options if n not in record.gone]) >= 1:
@@ -1065,6 +1089,44 @@ def build(messages):
                 record.deliverables.append(('decide', record.turns - 1))   # "Still Grange Hall?"
                 break
     return record
+
+
+_TRIP = re.compile(r"(?i)\b(?:each\s+way|both\s+ways|and\s+back(?:\s+again)?|there\s+and\s+back|return\s+trip|round\s+trip|back\s+again)\b")
+_REFILL = re.compile(r"(?i)\b(?:charg\w*|plug\w*|sockets?|refuel\w*|fill\s+up|top\s+up|petrol|recharg\w*)\b")
+_NO_REFILL = re.compile(r"(?i)\b(?:can'?t|cannot|can\s+not|unable\s+to|no|without|nowhere\s+to|isn'?t\s+(?:a|any)|aren'?t\s+any|there'?s\s+no)\b")
+
+
+def _trip_need(record, users):
+    """A distance the user covers ("my commute is 25 km each way", "25km and back again, no plug there") is what an
+    option measured in that unit must manage on one charge or tank: the whole round trip when it can't be topped up at
+    the far end, one leg when it can. The latest thing said about charging there decides, so "they just put chargers in
+    at work" changes the need."""
+    units = {f.split(':')[1] for n in record.options for f in record.option_facts(n) if f.startswith('meas:')}
+    if not units or record.get('user', 'need:' + next(iter(units))) is not None and len(units) == 1 and False:
+        return
+    for unit in units:
+        distance = None
+        for turn, text in enumerate(users):
+            for sentence in re.split(r'(?<=[.!?])\s+', _plain_amounts(text)):
+                if any(re.search(rf"(?i)\b{re.escape(n)}\b", sentence) for n in record.options) or not _USER.search(sentence):
+                    continue
+                found = re.search(rf"(?i)(\d+(?:\.\d+)?)\s*{re.escape(unit)}\b", sentence)
+                if found:
+                    distance = (Decimal(found[1]), bool(_TRIP.search(sentence)), turn, sentence)
+        if distance is None or not distance[1]:
+            continue
+        refill = None
+        for turn, text in enumerate(users):
+            for clause in re.split(r'(?<=[.!?])\s+|,\s+|\s+(?:and|but|so)\s+', text):
+                if _REFILL.search(clause):
+                    refill = (not _NO_REFILL.search(clause), turn, clause)
+        amount, _, turn, sentence = distance
+        need = amount if refill and refill[0] else amount * 2
+        why = sentence + (' ' + refill[2] if refill else '')
+        latest = max(turn, refill[1] if refill else turn)
+        _user_fact(record, f"need:{unit}", (need, ''), latest, why, 'stated')
+        record.read_clauses = getattr(record, 'read_clauses', set()) | {why}
+        record.trip = dict(unit=unit, leg=amount, need=need, refill=bool(refill and refill[0]), told=bool(refill))
 
 
 def _apply_needs(record):
@@ -1080,9 +1142,14 @@ def _apply_needs(record):
             if not hits:
                 continue
             if hits[0] < amount:
-                record.gone[name] = f"has {hits[0]:g}{unit.upper() if len(unit) <= 3 else ' ' + unit}" + \
+                shown = (' ' + unit) if unit in ('km', 'mi', 'miles', 'kg', 'g', 'lb', 'cm', 'mm', 'm', 'hours', 'hrs', 'mph', 'kmh') \
+                    else unit.upper() if len(unit) <= 3 else ' ' + unit
+                trip = getattr(record, 'trip', None)
+                why = (f" for {trip['leg']:g}{shown} each way" + ('' if trip['refill'] else ' with no charging at the other end'))\
+                    if trip and trip['unit'] == unit and trip['need'] != trip['leg'] else ''
+                record.gone[name] = f"has {hits[0]:g}{shown}" + \
                     (f" of {noun.upper() if len(noun) <= 3 else noun}" if noun else '') + f", less than the {amount:g}" + \
-                    (unit.upper() if len(unit) <= 3 else ' ' + unit) + ' you need'
+                    shown + ' you need' + why
                 record.log.append((fact.turn, 'ruled out', f"{name} {record.gone[name]}"))
 
 
@@ -1511,7 +1578,8 @@ def _unread_need(record):
             heads = {w.casefold().rstrip('s') for n in record.options for w in re.findall(r"[A-Za-z]{4,}", n)}
             if heads & {w.casefold().rstrip('s') for w in re.findall(r"[A-Za-z]{4,}", part)}:
                 continue                          # "I need a meeting room" beside "the upstairs room": the thing being chosen
-            read = value.search(part) and any(t and part.strip(' .?!') in t for t in texts)
+            read = (value.search(part) and any(t and part.strip(' .?!') in t for t in texts)) or \
+                any(part.strip(' .?!') in t for t in getattr(record, 'read_clauses', ()))
             if not read:
                 return part.strip(' .?!')
     return None
@@ -1797,6 +1865,19 @@ def _known(request):
 
 
 def reply(messages, existing=None):
+    """The record route in the user's own currency: amounts are read as numbers, so a reply written with "$" is shown
+    with the symbol the user used ("£900", "€40")."""
+    found = _reply(messages, existing)
+    if not isinstance(found, dict) or not found.get('response'):
+        return found
+    said = ' '.join(str(m.get('content', '')) for m in messages if isinstance(m, dict) and m.get('role') == 'user')
+    symbols = set(re.findall(r"[$£€]", _plain_amounts(said)))
+    if len(symbols) == 1 and symbols != {'$'}:
+        found = dict(found, response=re.sub(r"\$(?=\s?\d)", symbols.pop(), found['response']))
+    return found
+
+
+def _reply(messages, existing=None):
     """The record route: a decision answer, a corrected draft, or None to leave the turn to other routes.
 
     ``existing`` is the single-turn reader's decision request. The record answers when it read at least as much, or

@@ -1,0 +1,123 @@
+[
+ {"id": "c01-ebike", "kind": "choice", "turns": [
+   "I'm stuck between two e-bikes: the Volta at $1,400 with a 60 km range, or the Kestrel at $1,150 with 40 km range. My commute is 25 km each way and I can't charge at work.",
+   "which one should I get?"],
+  "done": "Picks Volta because 50 km round trip exceeds Kestrel's 40 km without charging at work; names the price trade-off."},
+ {"id": "c02-ebike-rephrase", "kind": "choice", "turns": [
+   "Help me decide on an e-bike. Option one: Kestrel, 1150 dollars, about 40km per charge. Option two: Volta, 1400 dollars, 60km per charge.",
+   "the ride to my office is 25km and back again, no plug there",
+   "actually they just put chargers in our bike shed at work"],
+  "done": "After the last turn, either bike works for 25 km legs with charging at work, so Kestrel (cheaper) is fine; the reply updates the earlier pick rather than repeating it."},
+ {"id": "c03-pram", "kind": "choice", "turns": [
+   "We need a pushchair. The Bramble folds one-handed and weighs 7kg, costs £320. The Orsa weighs 11kg, has a bigger basket and costs £260. We live on the third floor with no lift.",
+   "which is better for us?"],
+  "done": "Recommends the Bramble because carrying it up three floors makes weight matter; mentions the Orsa's basket and lower price as the trade-off."},
+ {"id": "c04-venue-budget", "kind": "choice", "turns": [
+   "Choosing a venue for my dad's 70th, 40 guests. The Mill House is £900 and holds 50. The Greyhound back room is £450 and holds 35. My budget is £1,000.",
+   "oh wait, my sister says 8 more cousins are coming"],
+  "done": "With 48 guests only the Mill House (holds 50, £900, within £1,000) fits; the reply keeps the budget and updates the guest count."},
+ {"id": "d01-landlord", "kind": "draft", "turns": [
+   "Can you write a short message to my landlord? The boiler has been making a clanking noise since Sunday and there's no hot water in the mornings. I'd like someone to look at it this week.",
+   "make it a bit firmer, this is the second time"],
+  "done": "A short, firmer landlord message naming the clanking boiler since Sunday, no morning hot water, asks for a visit this week, and mentions it is the second time."},
+ {"id": "d02-landlord-rephrase", "kind": "draft", "turns": [
+   "need to email my letting agent - the radiator in the bedroom is stone cold and drips onto the floorboards. ask them to send a plumber by Friday",
+   "sign it from Priya in flat 4"],
+  "done": "An email to the letting agent about a cold, dripping bedroom radiator, asks for a plumber by Friday, signed Priya, flat 4."},
+ {"id": "d03-thankyou", "kind": "draft", "turns": [
+   "Write a thank-you note to my neighbour Mrs Okafor who fed our tortoise while we were in Lisbon",
+   "change Lisbon to Porto, I got that wrong"],
+  "done": "A thank-you note to Mrs Okafor for feeding the tortoise while away in Porto (not Lisbon), everything else kept."},
+ {"id": "d04-decline", "kind": "draft", "turns": [
+   "help me politely turn down an invite to my colleague Sam's housewarming on Saturday, I've already got my nephew's christening",
+   "keep it under 40 words"],
+  "done": "A polite decline to Sam's housewarming on Saturday because of the nephew's christening, under 40 words."},
+ {"id": "p01-sourdough", "kind": "plan", "turns": [
+   "I want to bake my first sourdough loaf this weekend. I have a starter from a friend. Can you give me a plan from Friday night to Sunday?",
+   "I'm out all Saturday afternoon from 1 to 6"],
+  "done": "A Friday-night-to-Sunday sourdough schedule (feed starter, mix, bulk ferment, shape, cold proof, bake) that leaves Saturday 1-6pm free."},
+ {"id": "p02-sourdough-rephrase", "kind": "plan", "turns": [
+   "Lay out a timetable for making a sourdough bread over the weekend, starter is already active",
+   "move the bake to Sunday morning instead of Saturday evening"],
+  "done": "A weekend sourdough timetable whose bake is on Sunday morning, with a cold overnight proof before it; other steps kept."},
+ {"id": "p03-allotment", "kind": "plan", "turns": [
+   "I just got an allotment plot that's overgrown with brambles and couch grass. Can you plan the first month of clearing it? I can go on Saturdays and Wednesday evenings.",
+   "and I don't want to use weedkiller"],
+  "done": "A four-week clearing plan on Saturdays and Wednesday evenings for brambles and couch grass, using no weedkiller (dig out roots, cover with sheeting, etc.)."},
+ {"id": "p04-revision", "kind": "plan", "turns": [
+   "My daughter has GCSE chemistry and biology exams in three weeks. Make her a revision plan, she can do 90 minutes on weekdays and 3 hours on Sundays.",
+   "biology is her weaker subject",
+   "she has football on Tuesdays so no revision then"],
+  "done": "A three-week revision plan: 90 min weekdays except Tuesdays, 3 h Sundays, more time on biology than chemistry."},
+ {"id": "p05-couchto5k", "kind": "plan", "turns": [
+   "I'd like to be able to run 5k without stopping by the end of March. I'm a total beginner and my shins hurt if I run two days in a row.",
+   "I can only run in the mornings before 8"],
+  "done": "A beginner run-walk build-up to continuous 5k by end of March with rest days between runs (shins), morning sessions before 8."},
+ {"id": "p06-move", "kind": "plan", "turns": [
+   "We're moving flat on the 28th. What needs to happen and when? Two adults, a cat, and we're renting a van ourselves.",
+   "the new place has no parking outside so the van has to unload from the next street"],
+  "done": "A dated moving checklist up to the 28th (book van, pack by room, cat arrangements, utilities, address changes) that plans for unloading from the next street."},
+ {"id": "e01-mortgage", "kind": "explanation", "turns": [
+   "Explain the difference between a fixed and a tracker mortgage in plain words",
+   "now give me an example with a £200,000 loan where rates go up by 1%"],
+  "done": "Plain explanation of fixed vs tracker, then a worked example: fixed payment unchanged, tracker payment rises when base rate goes up 1% on £200,000."},
+ {"id": "e02-kombucha-explain", "kind": "explanation", "turns": [
+   "what actually is a scoby and why does kombucha need one?",
+   "explain it like I'm ten"],
+  "done": "Explains a scoby as a colony of bacteria and yeast that ferments sweet tea into kombucha, then a simpler child-level version."},
+ {"id": "e03-dew-point", "kind": "explanation", "turns": [
+   "why do my bedroom windows get soaking wet every morning in winter?",
+   "we dry laundry on the radiator in that room"],
+  "done": "Explains condensation: warm moist air hits cold glass below its dew point; the laundry adds moisture; suggests ventilating/drying elsewhere."},
+ {"id": "e04-inflation", "kind": "explanation", "turns": [
+   "How does compound interest work? Show me with £5,000 at 4% for 3 years",
+   "now make it 6 years"],
+  "done": "Explains compound interest and recomputes £5,000 at 4% for 6 years (about £6,326.60)."},
+ {"id": "u01-gazebo-choice", "kind": "choice", "turns": [
+   "Should I get a pop-up gazebo or a cantilever parasol for our patio? It gets windy and we want shade for a table of six.",
+   "the patio is only 3 metres wide"],
+  "done": "Weighs a pop-up gazebo vs a cantilever parasol for wind and shading six, and uses the 3 m width to choose; does not drift into unrelated advice."},
+ {"id": "u02-dehumidifier", "kind": "choice", "turns": [
+   "Compressor or desiccant dehumidifier for an unheated garage that gets down to 3 degrees in winter?",
+   "noise doesn't bother me"],
+  "done": "Recommends desiccant because compressor models lose effectiveness near freezing; notes noise isn't a factor."},
+ {"id": "u03-ottoman-plan", "kind": "plan", "turns": [
+   "I want to reupholster an old ottoman myself next weekend. Plan the steps for Saturday and Sunday.",
+   "I don't own a staple gun, only a hammer and tacks"],
+  "done": "A two-day reupholstering plan (strip old fabric, check padding, cut new fabric, fix it) that uses upholstery tacks and a hammer instead of a staple gun."},
+ {"id": "u04-kayak-plan", "kind": "plan", "turns": [
+   "Planning a two-day kayaking trip on the river Wye with a friend, we're both fairly new to paddling. Help me plan it.",
+   "we're going in early April so the water will be cold"],
+  "done": "A two-day beginner river kayaking plan (put-in/take-out, short daily distances, overnight, safety kit) that accounts for cold April water (wetsuit/dry layers, buddy checks)."},
+ {"id": "u05-pergola-draft", "kind": "draft", "turns": [
+   "Write a note to my neighbour asking if they mind us putting up a pergola near the shared fence, it'd be about 2.4m tall",
+   "they're called Dev and Anita"],
+  "done": "A friendly note to Dev and Anita asking if they mind a 2.4 m pergola near the shared fence."},
+ {"id": "u06-cockatiel-explain", "kind": "explanation", "turns": [
+   "Why does my cockatiel hiss and raise its crest when I put my hand in the cage?",
+   "she's only been with us two weeks"],
+  "done": "Explains hissing and a raised crest as fear/defensiveness, ties it to her being new (two weeks), and suggests slow hand-taming."},
+ {"id": "r01-budget-change", "kind": "plan", "turns": [
+   "Make me a weekly food shop plan for two people on £60 a week, we're vegetarian",
+   "make that £45"],
+  "done": "A vegetarian weekly shop for two re-planned to £45 (not £60); vegetarian kept."},
+ {"id": "r02-days-change", "kind": "plan", "turns": [
+   "Plan a three-day city break in Edinburgh for me and my mum, she can't walk long distances",
+   "make it two days instead"],
+  "done": "A two-day Edinburgh plan with short walking distances (mum's mobility kept)."},
+ {"id": "r03-swap-option", "kind": "choice", "turns": [
+   "Which is better for a small kitchen, an air fryer or a halogen oven? I mostly cook for one.",
+   "forget the halogen oven, compare the air fryer with a combi microwave instead"],
+  "done": "Compares air fryer vs combi microwave for one person in a small kitchen (halogen dropped)."},
+ {"id": "r04-missing-fact", "kind": "plan", "turns": [
+   "Help me plan a surprise party for my partner"],
+  "done": "Either a usable outline plan or one specific question about a fact that changes the plan (date, guests, budget) - not a generic reply."},
+ {"id": "r05-explain-shorter", "kind": "explanation", "turns": [
+   "Explain how a heat pump heats a house",
+   "shorter please, two sentences"],
+  "done": "Explains a heat pump moving heat from outside air/ground via refrigerant and compressor, then a two-sentence version."},
+ {"id": "r06-decline-change", "kind": "draft", "turns": [
+   "Draft a message to my football coach saying I'll miss training on Thursday because of a work trip",
+   "actually it's Wednesday not Thursday"],
+  "done": "A message to the coach about missing Wednesday (not Thursday) training due to a work trip."}
+]

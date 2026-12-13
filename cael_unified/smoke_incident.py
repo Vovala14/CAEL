@@ -20,7 +20,7 @@ from dataclasses import dataclass, field
 
 _SMOKE = re.compile(r"(?i)\b(?:smok(?:e|es|ed|ing|y)|smoulder\w*|smolder\w*|fumes|flames?|on fire|caught fire|catch(?:es|ing)? fire|"
                     r"burning\s+(?:smell|plastic|rubber)|smell\w*\s+(?:of\s+|like\s+)?(?:burning|smoke|something burning)|"
-                    r"smell\w*\s+burnt|burnt\s+smell)\b")
+                    r"smell\w*\s+burnt|burnt\s+smell|smell\w*\s+(?:of\s+|like\s+)?(?:melting|hot|burning)\s+(?:plastic|rubber|wires?))\b")
 
 # other meanings of the word
 _FOOD_SENSE = re.compile(r"(?i)\bsmoked\s+(?!(?:a\s+bit|a\s+little|for|when|during|after|before|earlier|yesterday|then|and|but|"
@@ -141,7 +141,8 @@ def _source(clause, previous):
     if re.search(r"(?i)\b(?:burn\w*|melt\w*|hot)\s+plastic|\bplastic\s+(?:smell|burning)|\bsmells?\s+(?:like|of)\s+(?:burning\s+)?(?:plastic|rubber|wires?)\b|"
                  r"\bspark\w*|\b(?:plug|socket|cord|cable|wire)s?\b", clause) and not re.search(r"(?i)\b(?:pan|wok|oil|grease|food)\b.*\bfire\b", clause):
         return 'equipment'                    # an appliance giving off burning plastic or sparks is electrical, even in the kitchen
-    if _COOKING.search(clause) or (_food_in(clause) and not _CURRENT.search(clause)):
+    cooked = re.sub(r"(?i)\b(?:not|n't|never|nothing)\s+(?:\w+\s+){0,2}?(?:cooking|baking|on|in)\b(?:\s+anything)?", ' ', clause)
+    if _COOKING.search(cooked) or (_food_in(cooked) and not _CURRENT.search(clause)):
         return 'cooking'
     if _device(clause) is not None or _CURRENT.search(clause):
         return 'equipment'
@@ -181,6 +182,11 @@ def read(turns):
             elif question and not _ACTIVE.search(clause) and not re.search(r"(?i)\b(?:my|our|the)\b[^?]*\b(?:is|are)\s+smoking\b", clause):
                 sense = 'question'          # "what oil smokes less?", "is incense smoke bad for my lungs?"
             source = _source(clause, previous_source) if sense == 'incident' else ''
+            if sense == 'incident' and re.match(r"(?i)\s*(?:it|it'?s|that|this|they|they'?re)\b", clause) and source in ('', 'equipment') \
+                    and not _CURRENT.search(clause) and not re.search(r"(?i)plastic|rubber|spark", clause):
+                before = turn[:turn.find(clause)] if clause in turn else ''
+                if _COOKING.search(before) or re.search(r"(?i)\b\d{2,3}\s*°?\s*(?:c|f)\b|\bdegrees\b|\bgas\s+mark\b", clause + ' ' + before):
+                    source = 'cooking'        # "seasoning a cast iron skillet, it's smoking in the oven at 250C": the pan being heated
             electrical = sense == 'incident' and (source == 'equipment' or bool(_CURRENT.search(clause)))
             if source == 'built' and _CURRENT.search(clause):
                 source = 'equipment'          # "the fog machine is sparking and smoke is coming from its plug"
@@ -202,7 +208,7 @@ def read(turns):
                 state = 'resolved'            # "puffs white smoke on cold mornings": a pattern, not something burning now
             elif _PAST.search(clause) or (_HISTORICAL.search(clause) and not _FRESH.search(clause)):
                 state = 'past'
-            elif not question and re.search(r"(?i)\bsmok(?:e|ed|es|ing)\b|\bcaught\s+fire\b|\bflames?\b|\bburning\b|\bburnt\b", clause):
+            elif not question and re.search(r"(?i)\bsmok(?:e|ed|es|ing)\b|\bcaught\s+fire\b|\bflames?\b|\bburning\b|\bburnt\b|\bmelting\b", clause):
                 state = 'active'              # a fresh report with no time on it ("smoke came out of it") is happening now
             else:
                 state = ''

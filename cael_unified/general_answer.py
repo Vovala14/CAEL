@@ -514,6 +514,18 @@ def relevant_first(ps, turns, card=None, seen=''):
     said_ = detail_words(turns, card)
     if card is not None and card.urgent:
         seen = ''                                        # safety steps keep their order, even if said once already
+    # a card of several "If X: ..." cases answers the case asked about: when the question names one case's condition,
+    # the other cases (a gas leak, a carbon monoxide alarm) are left out rather than listed beside it
+    asked = norm(' '.join(t for t in turns if isinstance(t, str))) if turns else set()
+    conds = {i: re.match(r"(?i)\s*if\s+([^:]{3,160}?)(?::|,\s)", p) for i, p in enumerate(ps)}
+    conditional = {i: norm(m[1]) for i, m in conds.items() if m}
+    if len(conditional) >= 2 and asked:
+        # only the words that set one case apart count ("smoke" vs "carbon monoxide"), not those every case shares ("alarm")
+        from collections import Counter
+        shared = Counter(w for words in conditional.values() for w in words)
+        hit = {i for i, words in conditional.items() if {w for w in words if shared[w] == 1} & asked}
+        if hit and len(hit) < len(conditional):
+            ps = [p for i, p in enumerate(ps) if i not in conditional or i in hit]
     scored = [(-len(norm(p) & said_), bool(seen) and p.lower()[:40] in seen, i, p) for i, p in enumerate(ps)]
     ordered = [p for *_, p in sorted(scored)]
     return _cards.with_branch(card, ordered, turns) if card is not None else ordered

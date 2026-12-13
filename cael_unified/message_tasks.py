@@ -479,8 +479,8 @@ def _compare_option(option, limits, preference):
 def solve_decision(request):
     """Compare typed option facts against the same bounds for each option."""
     limits, preference = request.limits, request.preference
-    if not limits and not preference:
-        return None
+    if not limits and not preference and not (request.unmeasured and getattr(request, 'quality_scores', ())):
+        return None                               # a measured preference ("I carry it every day") is enough to decide
     viable, unknown, rejected = {}, {}, {}
     for option in request.options:
         reasons, missing, violations, measured = _compare_option(option, limits, preference)

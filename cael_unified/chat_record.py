@@ -215,7 +215,8 @@ def limit_clock(text):
 
 
 _OPEN_ALL = re.compile(r"(?i)\b(?:open\s+(?:24\s*(?:hours|hrs|h|/\s*7|-?7)|all\s+(?:day\s+and\s+)?night|round\s+the\s+clock|around\s+the\s+clock)|24/7|24-hour)\b")
-_OPEN_UNTIL = re.compile(r"(?i)\b(?:open\s+(?:until|till|til|to|up\s+to)|clos(?:es|ing)\s+(?:at\s+)?|shuts?\s+(?:at\s+)?)\s*"
+_OPEN_UNTIL = re.compile(r"(?i)\b(?:open\s+(?:until|till|til|to|up\s+to)|clos(?:es|ing)\s+(?:at\s+)?|shuts?\s+(?:at\s+)?|"
+                         r"(?:runs?|goes|lasts?|finish(?:es)?|ends?|is\s+on|are\s+on)\s+(?:until|till|til|to)\s+|(?:pick-?up|collection)\s+(?:is\s+)?by\s+)\s*"
                          r"(?P<clock>midnight|noon|\d{1,2}(?::\d\d)?\s*(?:am|pm|a\.m\.|p\.m\.))")
 
 
@@ -759,6 +760,13 @@ def _read_user_clause(record, clause, turn, proposal):
     earliest = _EARLIEST.search(clause)
     deadline = limit_day(clause) or (limit_clock(clause) if not earliest else None)
     use = earliest or (_USE_AT.search(clause) if not deadline else None)
+    if use is not None and not earliest:
+        # "I finish work at 5:30 and get there at 5:45": the time they arrive is when the option must be open
+        arriving = [m for m in re.finditer(r"(?i)(?P<clock>\d{1,2}(?::\d\d)?\s*(?:am|pm|a\.m\.|p\.m\.)|\d{1,2}:\d\d\b)", clause)
+                    if re.search(r"(?i)\b(?:get|getting|be|am|arrive|arriving|reach|pick(?:ing)?\s+(?:\w+\s+)?up|turn\s+up|show\s+up)\s+"
+                                 r"(?:there\s+|in\s+)?(?:at|around|about|by)\s+$", clause[max(0, m.start() - 30):m.start()])]
+        if arriving:
+            use = arriving[-1]
     if use is not None and 'clock2' in use.re.groupindex and use['clock'] is None:
         use = re.search(r"(?P<clock>\d{1,2}(?::\d\d)?\s*(?:am|pm))", use[0])
     if use and _minutes(use['clock']) is not None:     # "I train at 11pm": when the user needs the option open
@@ -827,6 +835,10 @@ def _read_preferences(record, clause, turn):
         record.preferences.append(dict(quantity='weight', unit='kg', direction='min', turn=turn))
     if re.search(r"\b(?:battery|away\s+from\s+(?:a\s+)?(?:plug|socket|charger)|unplugged|without\s+charging)\b", lowered):
         record.preferences.append(dict(quantity='battery life', unit='hours', direction='max', turn=turn))
+    if re.search(r"\b(?:every\s+day|daily|all\s+the\s+time|a\s+lot|heavy|heavily|lots\s+of|frozen|tough|big\s+batches|for\s+work|"
+                 r"professional(?:ly)?|serious(?:ly)?|several\s+times\s+a\s+(?:day|week))\b", lowered) \
+            and re.search(r"\b(?:i|we)\s+(?:use|make|do|run|cook|blend|need|want|play|edit|game|work|shoot|take)\b|\b(?:i'?m|we'?re)\s+(?:a|an)\b", lowered):
+        record.preferences.append(dict(quantity='capacity', unit='*', direction='max', turn=turn))   # resolved to the unit they differ on
     for found in re.finditer(r"\b(?:more|most|bigger|biggest|larger|largest|longer|longest|higher|highest)\s+([a-z]{3,})\b", lowered):
         if found[1] not in ('than', 'expensive', 'money', 'cash', 'of', 'to', 'people', 'seats'):
             record.preferences.append(dict(quantity=found[1], direction='max', turn=turn))
@@ -1299,6 +1311,19 @@ def _access_needed(record):
 
 
 def _quantity_scores(record, pref):
+    if pref.get('unit') == '*':
+        # heavy use: more of the one measured capacity the options differ on (never weight, which is a burden, not a capacity)
+        per = {}
+        for name in record.options:
+            for fname, fact in record.option_facts(name).items():
+                if fname.startswith('meas:') and fname.split(':')[1] not in ('kg', 'g', 'lb', 'lbs'):
+                    per.setdefault(fname.split(':')[1], {})[name] = fact.value
+        differ = [u for u, v in per.items() if len(v) == len(record.options) and len(set(v.values())) > 1]
+        if len(differ) != 1:
+            return ()
+        unit = differ[0]
+        pref['quantity'] = UNIT_WORD.get(unit, unit)
+        return tuple((name, float(v), f"{v:g}{_unit_shown(unit)}") for name, v in per[unit].items())
     if pref.get('unit'):
         units = {'kg': {'kg': 1, 'g': .001, 'lb': .4536, 'lbs': .4536}, 'hours': {'hours': 1, 'hour': 1, 'hrs': 1, 'h': 1}}.get(pref['unit'], {pref['unit']: 1})
         found = {}
@@ -1527,6 +1552,16 @@ def _cheaper_dominates(request, names=None):
     return (f"I'd choose {best.name}. It costs ${best.cost:,}, less than {others}, and nothing else you've told me separates them.", best.name)
 
 
+UNIT_WORD = {'kg': 'weight', 'g': 'weight', 'lb': 'weight', 'tb': 'storage', 'hours': 'battery life', 'mah': 'battery', 'w': 'power',
+             'kw': 'power', 'l': 'capacity', 'ml': 'capacity', 'litres': 'capacity', 'liters': 'capacity', 'mp': 'camera resolution',
+             'hz': 'refresh rate', 'cm': 'size', 'in': 'screen size', 'inch': 'screen size', 'mbps': 'speed', 'db': 'loudness', 'rpm': 'speed'}
+UNIT_UPPER = {'gb', 'tb', 'mb', 'w', 'kw', 'l', 'mp', 'mah'}
+
+
+def _unit_shown(unit):
+    return {'mah': 'mAh', 'hz': 'Hz', 'mbps': 'Mbps', 'db': 'dB'}.get(unit) or (unit.upper() if unit in UNIT_UPPER else unit)
+
+
 def _difference_question(record, request):
     """No limit decides it yet: say how the options differ and ask the one question that would."""
     need = _unread_need(record)
@@ -1547,6 +1582,12 @@ def _difference_question(record, request):
         parts = [f"{n} opens at {clock(v)}" + (f" and costs ${o.cost:,}" if o.cost is not None else '')
                  for (n, v), o in zip(opens.items(), request.options)]
         return f"The difference is opening time: {'; '.join(parts)}. What time do you usually go?", None
+    closes = {o.name: getattr(o, 'open_until', None) for o in request.options}
+    if None not in closes.values() and len(set(closes.values())) > 1:
+        clock = lambda m: f"{((m % 1440) // 60) % 12 or 12}{':%02d' % (m % 60) if m % 60 else ''}{'am' if (m % 1440) < 720 else 'pm'}"
+        parts = [f"{n} finishes at {clock(v)}" + (f" and costs ${o.cost:,}" if o.cost is not None else '')
+                 for (n, v), o in zip(closes.items(), request.options)]
+        return f"The difference is the finishing time: {'; '.join(parts)}. What time can you get there?", None
     measured = {}
     for o in request.options:
         for fname, fact in record_.option_facts(o.name).items():
@@ -1561,9 +1602,8 @@ def _difference_question(record, request):
         gains = []
         for unit, values in differ.items():
             noun = next((nn for _, nn in values.values() if nn), '')
-            shown = ' vs '.join(f"{values[o.name][0]:g}{unit.upper() if unit in ('gb', 'tb', 'mb') else unit}" for o in [*dear, cheap])
-            word = {'kg': 'weight', 'g': 'weight', 'lb': 'weight', 'gb': noun.upper() if len(noun) <= 4 and noun else 'GB', 'tb': 'storage',
-                    'hours': 'battery life', 'mah': 'battery'}.get(unit, noun or unit)
+            shown = ' vs '.join(f"{values[o.name][0]:g}{_unit_shown(unit)}" for o in [*dear, cheap])
+            word = {'gb': noun.upper() if len(noun) <= 4 and noun else 'GB'}.get(unit) or UNIT_WORD.get(unit) or noun or unit
             gains.append(f"{word} ({shown})")
         names = ' and '.join(o.name for o in dear)
         return (f"{cheap.name} is cheaper at ${cheap.cost:,} ({names} ${', $'.join(f'{o.cost:,}' for o in dear)}), but they differ on "
@@ -1774,7 +1814,8 @@ def reply(messages, existing=None):
     priced = record.priced()
     changed_decision = record.turns > 1 and any(owner != 'event' for owner, _ in record.changed)
     shared_note = record.turns > 1 and any(turn == record.turns - 1 and stage == 'ignored' for turn, stage, _ in record.log)
-    changed_decision = changed_decision or shared_note
+    new_preference = record.turns > 1 and any(p.get('turn') == record.turns - 1 for p in record.preferences)
+    changed_decision = changed_decision or shared_note or new_preference     # how they use it is a new reason to pick
     decision_live = (len(priced) >= 2 or (record.gone and len(priced) >= 1)) and record.wants('decide') \
         and (record.last_asks('decide') or changed_decision)
     if decision_live and record.turns > 1 and ('user', 'deadline') in record.changed:

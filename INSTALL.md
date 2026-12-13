@@ -1,4 +1,4 @@
-# Installing CAEL 0.4.6 (pass 13 candidate)
+# Installing CAEL 0.4.6 (pass 15 candidate)
 
 This archive is a local candidate for verification and is not a published release. It runs offline on CPU with no neural model.
 
@@ -10,7 +10,7 @@ This archive is a local candidate for verification and is not a published releas
 
 ## Steps (Windows PowerShell)
 
-Extract the ZIP into a new, empty folder, then open the extracted `CAEL-0.4.6-claude-pass14` folder.
+Extract the ZIP into a new, empty folder, then open the extracted `CAEL-0.4.6-claude-pass15` folder.
 
     py -3.12 -m venv .venv
     .\.venv\Scripts\python.exe -m pip install -r requirements-unified.txt -r requirements-astro.txt
@@ -36,5 +36,7 @@ To run the test suite offline:
 - A task with a later edit: "Write a note to my neighbour Mrs. Lopez asking if she can take in a parcel tomorrow", then "Make it shorter".
 - A choice: "Two movers: Swift is $600 and Boxline is $450. My budget is $500. Which one?"
 - Chess: "let's play chess", then "e4", then "take back".
+- A plan with new facts and a correction: "Help me plan a grocery budget, we spend about $600 a month and want to get it to $450", then "there are 3 of us", then "actually we spend $700 now".
+- An explanation at a different level: "How do vaccines work?", then "explain it for a 10 year old".
 
-See `research/decision_handoff/REPORT.md` (section "Pass 13") for what changed in this pass and the measured results.
+See `research/everyday_chat/REPORT.md` (section "Pass 15") for what changed in this pass and the measured results.

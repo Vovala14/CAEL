@@ -218,8 +218,8 @@ def sessions(goal, ops):
     if not weeks and re.search(r"(?i)\b\d+[- ]?(?:minutes?|mins?)\b", goal):
         return _one_session(goal, ops)
     if not weeks or not re.search(r"(?i)\b(?:exercise|fitness|fitter|workout|training|walk|walking|swim|run|cycle|yoga|strength|"
-                                  r"practi[sc]e|stretch)\w*\b", goal):
-        return None
+                                  r"stretch|get fit|cardio|gym)\w*\b", goal):
+        return None                               # "practise guitar 20 minutes a day" is practice, not exercise
     n = _n(weeks[1])
     per = re.search(rf"(?i)\b({NUM})\s+(?:days|times|sessions)\s+(?:a|per|each)\s+week\b", goal)
     per = _n(per[1]) if per else 3
@@ -559,3 +559,115 @@ def trip(goal, situation='', excluded=()):
         tail.append(f"No {', '.join(sorted(h + 's' for h in hated))} in this plan.")
     tail.append("Book anything with timed tickets ahead, and keep one slot loose in case you find somewhere you love.")
     return '\n'.join(lines + [''] + tail)
+
+
+def spend_cut(goal, situation=''):
+    """Bring a regular cost down: from what is spent now to the target, as a weekly budget and four weeks of steps."""
+    both = goal + '. ' + situation
+    now = re.search(r"(?i)\b(?:spend|spending|spent|pay|paying|costs?\s+(?:us|me))\s+(?:about\s+|around\s+|roughly\s+)?[$£€]\s?([\d,]+)\s*(?:a|per|each)?\s*(month|week)?", both)
+    target = re.search(r"(?i)\b(?:get\s+it\s+(?:down\s+)?to|down\s+to|cut\s+(?:it\s+)?to|reduce\s+(?:it\s+)?to|bring\s+it\s+(?:down\s+)?to|target(?:\s+of)?|under)\s+[$£€]\s?([\d,]+)", both)
+    if not now or not target:
+        return None
+    sym = re.search(r"[$£€]", both)[0]
+    x, y = int(now[1].replace(',', '')), int(target[1].replace(',', ''))
+    per = (now[2] or 'month').casefold()
+    if y >= x:
+        return None
+    what = re.search(r"(?i)\b(grocer(?:y|ies)|food|takeaways?|energy|bills?|eating out|shopping|petrol|fuel|subscriptions?)\b", both)
+    thing = (what[1].casefold() if what else 'spending').replace('groceries', 'grocery')
+    weekly = y / 4.33 if per == 'month' else y
+    people = re.search(r"(?i)\b(\d+|two|three|four|five|six)\s+of\s+us\b|\bfamily\s+of\s+(\d+|two|three|four|five|six)\b", both)
+    n = _n(people[1] or people[2]) if people else None
+    lines = [f"**Plan to bring {thing} from {sym}{x:,} to {sym}{y:,} a {per}**", '',
+             f"- The cut: {sym}{x - y:,} a {per} ({round(100 * (x - y) / x)}% less).",
+             f"- Weekly budget: about {sym}{weekly:,.0f}" + (f", which is about {sym}{weekly / n:,.0f} a person" if n else '') + '.']
+    if thing in ('grocery', 'food'):
+        steps = ['Week 1: keep every receipt and note the three biggest costs; do not change anything yet',
+                 f'Week 2: plan the week\'s meals, shop once from a list, and stop at {sym}{weekly:,.0f}',
+                 'Week 3: switch staples to own-brand, cook one batch meal to cover two nights, and use what is already in the cupboard',
+                 f'Week 4: compare the week with {sym}{weekly:,.0f}; keep what worked and cut the next biggest cost']
+    else:
+        steps = ['Week 1: list every payment for this cost and note the three biggest',
+                 f'Week 2: set a weekly limit of {sym}{weekly:,.0f} and track against it',
+                 'Week 3: cancel, switch or renegotiate the biggest item',
+                 f'Week 4: compare with {sym}{weekly:,.0f} a week and adjust']
+    lines += ['', '**Four weeks**', ''] + [f"- {x_}" for x_ in steps]
+    return '\n'.join(lines)
+
+
+def road_trip(goal, situation='', limit=None):
+    """A road trip that starts and ends at home ("from Denver"): a loop over the days given, each day's driving kept to the
+    user's limit, the things they want to see placed on the middle days."""
+    both = goal + '. ' + situation
+    if not re.search(r"(?i)\broad\s*trip|\bdrive\b|\bdriving\s+(?:trip|holiday)", both):
+        return None
+    home = re.search(r"\bfrom\s+([A-Z][a-z]+(?:\s+[A-Z][a-z]+)?)", both)
+    if not home:
+        return None
+    m = re.search(rf"(?i)\b({NUM})[- ]days?\b", goal)
+    n = min(_n(m[1]) or 3, 7) if m else 2 if re.search(r"(?i)\bweekend\b", goal) else 7 if re.search(r"(?i)\ba\s+week\b", goal) else 3
+    wants = re.search(r"(?i)\b(?:see|visit|do|include)\s+([a-z][a-z ,]+?)(?=[.;!?]|$)", situation or goal)
+    sights = [w.strip() for w in re.split(r"\s*,\s*|\s+and\s+", wants[1])] if wants else []
+    cap = re.search(r"(?i)\b(?:at most|no more than|max(?:imum)?(?: of)?|up to|under)\s+(\d+|one|two|three|four|five|six)\s+hours?", both)
+    hours = f"{cap[1]} hours" if cap else '3 to 4 hours'
+    lines = [f"**{n}-day road trip from {home[1]} (a loop)**", '']
+    for d in range(1, n + 1):
+        sight = sights[(d - 1) % len(sights)] if sights else 'the main scenic stop on the route'
+        if d == 1:
+            lines.append(f"- **Day 1**: leave {home[1]} after breakfast; drive no more than {hours} to the first base, with a stop for {sight} on the way")
+        elif d == n:
+            lines.append(f"- **Day {d}**: a morning at {sight}, then drive back to {home[1]} (keep it within {hours})")
+        else:
+            lines.append(f"- **Day {d}**: a short drive (well under {hours}) and a full day for {sight}; same base or the next one")
+    lines += ['', f"Pick the first base by drive time from {home[1]}: anywhere within {hours} on the map is in range. "
+              "Book the nights before you go, and check road and weather conditions the evening before each drive."]
+    return '\n'.join(lines)
+
+
+def _hour(text):
+    m = re.match(r"(?i)(\d{1,2})(?::(\d\d))?\s*(am|pm)?", text.strip())
+    h = int(m[1]) % 12 + (12 if (m[3] or '').lower() == 'pm' else 0)
+    if not m[3] and h < 7:
+        h += 12                                   # "work 9 to 5": 5 is the afternoon
+    return h + (int(m[2]) / 60 if m[2] else 0)
+
+
+def _at(h):
+    hh, mm = int(h), int(round((h - int(h)) * 60))
+    return f"{(hh - 1) % 12 + 1}:{mm:02d}{'am' if hh < 12 else 'pm'}"
+
+
+def care_routine(goal, situation=''):
+    """A daily routine for someone to look after (a puppy, a kitten, a baby), laid around the carers' working hours: what
+    happens before they leave, at lunch if someone is home, when they get back and at bedtime."""
+    both = goal + '. ' + situation
+    who = re.search(r"(?i)\b(puppy|dog|kitten|cat|baby|toddler|rabbit)\b", both)
+    if not who or not re.search(r"(?i)\b(?:routine|schedule|day plan|daily plan)\b", goal):
+        return None
+    work = re.search(r"(?i)\bwork(?:s|ing)?\s+(?:from\s+)?(\d{1,2}(?::\d\d)?\s*(?:am|pm)?)\s*(?:to|-|until|till)\s*(\d{1,2}(?::\d\d)?\s*(?:am|pm)?)", both)
+    lunch = re.search(r"(?i)\b(?:home|back|pop (?:home|back)|come home)\s+(?:at|for|over)\s+lunch|\blunch(?:time)?\s+at\s+home\b", both)
+    age = re.search(r"(?i)\b(\d+)\s+(weeks?|months?)\s+old\b", both)
+    name = who[1].casefold()
+    young = age and ((age[2].startswith('week') and int(age[1]) < 20) or (age[2].startswith('month') and int(age[1]) < 5))
+    lines = [f"**Daily routine for your {name}**" + (f" ({age[0]})" if age else ''), '']
+    if work:
+        a, b = _hour(work[1]), _hour(work[2])
+        lines += [f"- **{_at(a - 1.5)}**: wake up; straight outside for a toilet break, then breakfast and 10 minutes of play",
+                  f"- **{_at(a - 0.5)}**: a last toilet break, then settle in a safe space (crate or pen) with water and a chew"]
+        if lunch:
+            lines.append(f"- **{_at(12.5)}** (home at lunch): toilet break, a small meal, and a short play or training session")
+        else:
+            lines.append(f"- **Midday**: no one is home for {b - a:.0f} hours, so arrange a visit (a dog walker, neighbour or friend)")
+        lines += [f"- **{_at(b + 0.5)}**: home again; toilet break, dinner, then a walk or play and 5 minutes of training",
+                  f"- **{_at(b + 3)}**: calm time together; a last small play",
+                  f"- **{_at(b + 5.5)}**: last toilet break, then bed in the same place every night"]
+        if lunch:
+            gaps = [(a - 0.5, 12.5), (12.5, b + 0.5)]
+            longest = max(e - s_ for s_, e in gaps)
+            lines += ['', f"The longest stretch alone is about {longest:.1f} hours."]
+    else:
+        lines += ["- **Morning**: toilet break, breakfast, play", "- **Midday**: toilet break, a small meal, rest",
+                  "- **Afternoon**: a short walk or play, then quiet time", "- **Evening**: dinner, calm time, last toilet break and bed"]
+    if young:
+        lines.append(f"At {age[0]}, keep spells alone short and build them up slowly; ask your vet how long yours can be left and how many meals a day it needs.")
+    return '\n'.join(lines)

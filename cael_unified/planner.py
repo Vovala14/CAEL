@@ -13,7 +13,7 @@ ASK = re.compile(
     r"(?i)\b(?:help me (?:plan|organi[sz]e|prepare(?: for)?|get ready for|break down)|"
     r"(?:make|give me|write|create|draft|build) (?:me )?(?:a |an )?(?:step[- ]by[- ]step )?(?:plan|roadmap|schedule|timeline|checklist)|"
     r"break (?:it|that|this|.{3,60}?) (?:down )?into (?:steps|stages|phases|parts|weeks)|"
-    r"(?:can|could|would|will) you (?:help me )?plan\b|\bplan (?:out|my|a|an) (?!day\b|morning\b|evening\b|nap\b)|"
+    r"(?:can|could|would|will) you (?:help me )?plan\b|\bplan (?:out|my|a|an|what to do) (?!day\b|morning\b|evening\b|nap\b)|"
     r"how (?:do|should|can|would) i (?:prepare|plan|get ready|train) for|"
     r"what (?:are|would be) the steps (?:to|for)|steps (?:to|for) (?:get|becom|learn|start|prepar|mov|writ|launch|build|run)|"
     r"\b(?:a|me a) (?:plan|roadmap|schedule) (?:to|for) )")
@@ -24,6 +24,8 @@ SPAN = re.compile(r'(?i)\b(?:in|within|over|for|by|next|the next)\s+(?:the next\
 WORDS = {'a': 1, 'an': 1, 'one': 1, 'two': 2, 'three': 3, 'four': 4, 'five': 5, 'six': 6, 'seven': 7, 'eight': 8,
          'nine': 9, 'ten': 10, 'eleven': 11, 'twelve': 12, 'fifteen': 15, 'twenty': 20, 'thirty': 30}
 DAYS = {'day': 1, 'week': 7, 'month': 30, 'year': 365}
+LENGTH = re.compile(r'(?i)\b(\d+|a|an|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty)[- ]'
+                    r'(day|week|month)(?:s)?[- ](?:long\s+)?(?:plan|programme|program|course|schedule|study|revision|challenge|routine|trip|itinerary)\b')
 
 # (name, trigger, [(phase, share of time, [steps])], assumption or None, first step today)
 SCHEMAS = [
@@ -124,8 +126,46 @@ VERBS = {'learn', 'save', 'start', 'write', 'build', 'get', 'run', 'lose', 'find
 NEXT = re.compile(r'(?i)\b(?:next|this coming) (week|month|year)\b|\btomorrow\b')
 
 
+def _until(text):
+    """Days from today to a date the user named: "on the 28th", "by Friday", "on Monday", "at the end of the month"."""
+    import datetime
+    today = datetime.date.today()
+    m = re.search(r"(?i)\b(?:on|by|before|for)\s+(?:the\s+)?(\d{1,2})(?:st|nd|rd|th)\b", text)
+    if m:
+        day = int(m[1])
+        if 1 <= day <= 31:
+            year, month = today.year, today.month
+            if day <= today.day:
+                month += 1
+                if month > 12:
+                    year, month = year + 1, 1
+            try:
+                return (datetime.date(year, month, day) - today).days
+            except ValueError:
+                return None
+    names = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']
+    m = re.search(r"(?i)\b(?:on|by|this|next|from)\s+(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b", text)
+    if m:
+        gap = (names.index(m[1].casefold()) - today.weekday()) % 7 or 7
+        return gap + (7 if re.search(r"(?i)\bnext\s+" + m[1], text) and gap < 7 else 0)
+    if re.search(r"(?i)\bend of (?:the|this) month\b", text):
+        nxt = (today.replace(day=28) + datetime.timedelta(days=4)).replace(day=1)
+        return (nxt - datetime.timedelta(days=1) - today).days or 1
+    return None
+
+
 def span_days(text):
+    first = re.search(r"(?i)\b(?:my|our|the|your)\s+first\s+(day|week|month)\b", text)
+    if first:
+        if first[1].lower() == 'week' and re.search(r"(?i)\b(?:job|work|role|school|college|uni|placement|internship)\b", text):
+            return 5, 'first working week'     # a working week: Monday to Friday
+        return DAYS[first[1].lower()], f'first {first[1].lower()}'
     m = SPAN.search(text)
+    if not m and not NEXT.search(text):
+        until = _until(text)
+        if until:
+            return until, f'{until} day{"s" if until != 1 else ""}'
+    m = SPAN.search(text) or LENGTH.search(text)     # "over 3 weeks" or "a 3-week plan"
     if not m:
         n = NEXT.search(text)
         if n:
@@ -142,6 +182,8 @@ def goal_text(text):
                r'how (?:do|should|can|would) i (?:prepare|plan|get ready|train) for|steps (?:to|for)|'
                r'(?:a |an )?(?:plan|roadmap|schedule|timeline) (?:to|for))\s*', '', text.strip())
     t = re.sub(r'(?i)\b(?:i want to|i\'d like to|i need to)\s+', '', t)
+    t = re.sub(r"(?i)^(?:i'?m|i am|we'?re|we are)\s+", '', t)
+    t = re.sub(r"(?i)^(?:i|we)\s+(start|begin)\s+", r'\1 ', t)
     t = re.sub(r'(?i)[,.]?\s*(?:can you|could you|please|would you).*$', '', t)
     t = re.sub(r'(?i)[,.]?\s*(?:and )?(?:make|give|write|create|draft|build) (?:me|us) (?:a |an )?(?:plan|roadmap|schedule).*$', '', t)
     t = SPAN.sub('', t)
@@ -150,7 +192,49 @@ def goal_text(text):
     t = re.sub(r'(?i)\bmy\b', 'your', t)
     t = re.sub(r'(?i)\b(?:me|myself)\b', 'you', t)
     t = re.sub(r'\s+', ' ', t).strip(' ?.!,')
+    t = re.sub(r'(?i)^to\s+', '', t)
+    t = re.sub(r'(?i)[,.;]\s*(?:we|i|it|it\'s|my|our|the)\b.*$', '', t)      # "moving flat, we move on the 28th": the goal only
+    t = re.sub(r'(?i)\s+(?:on|by|before)\s+(?:the\s+)?(?:\d{1,2}(?:st|nd|rd|th)|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b.*$', '', t)
     return t[:80] or 'your goal'
+
+
+def _step(point):
+    """An advice point as one step: its first clause, as an instruction."""
+    s = re.split(r"(?<=[a-z0-9)])(?:;|\.)\s+|,?\s+(?:rather than|so that|because)\s+", point.strip())[0].strip(' .,;:')
+    return s[:1].upper() + s[1:]
+
+
+def card_phases(goal, text=''):
+    """Ordered phases for a goal with no schema, made from the offline card on the topic: the points that set things up
+    first, the points to repeat, then a review. None when no specific card covers the goal."""
+    try:
+        from . import cards
+        bare = re.sub(r"(?i)^(?:to|your|my|the)\s+|\b(?:this|next)\s+(?:spring|summer|autumn|fall|winter|year|month|week)\b", '', goal).strip()
+        card = cards.find([f"how do I {bare}"]) or cards.find([bare]) or (cards.find([text]) if text else None)
+    except Exception:
+        return None
+    if card and (getattr(card, 'tier', 0) == 2 or str(card.id).startswith('fallback.')):
+        # a whole-field card ("garden"): the specific card of that field sharing most words with the goal
+        field = str(card.area or card.id.split('.')[-1]).split('.')[0]
+        words = {w for w in re.findall(r"[a-z]{4,}", (goal + ' ' + text).casefold())
+                 if w not in ('what', 'your', 'this', 'that', 'with', 'help', 'plan', 'make', 'spring', 'summer', 'autumn', 'winter', 'week', 'weeks')}
+        words -= {field, field + 's', field + 'ing'}
+        stop = {'the', 'and', 'for', 'you', 'are', 'can', 'not', 'any', 'all', 'one', 'two', 'out', 'off', 'but', 'its', 'own'}
+        def overlap(c):
+            body = set(re.findall(r"[a-z]{3,}", ' '.join([c.id.replace('-', ' ').replace('.', ' ')] + list(c.points)).casefold())) - stop
+            return sum(1 for w in words if any(w.startswith(b) and len(b) >= 3 or b.startswith(w[:6]) for b in body))
+        pool = [c for c in cards.deck() if c.tier < 2 and not c.id.startswith('fallback.') and (c.id.split('.')[0] == field or c.area == field)]
+        best = max(pool, key=overlap, default=None)
+        card = best if best is not None and overlap(best) >= 1 else None
+    if not card or getattr(card, 'tier', 2) == 2 or str(getattr(card, 'id', '')).startswith('fallback.') or len(card.points) < 3:
+        return None
+    steps = [_step(p) for p in card.points]
+    setup = [s for s in steps if re.search(r"(?i)\b(?:start|get|book|register|buy|set up|choose|pick|find|basics|first|plan|check|"
+                                           r"sort|list|write down|ask)\b", s)][:2] or steps[:1]
+    rest = [s for s in steps if s not in setup]
+    phases = [('Get set up', 0.2, setup), ('Do it regularly', 0.6, rest or steps[1:]),
+              ('Check and adjust', 0.2, ['Look back at what worked and what did not', 'Adjust the next stretch of the plan to match'])]
+    return phases, setup[0][:1].lower() + setup[0][1:]
 
 
 def plan(text):
@@ -159,12 +243,18 @@ def plan(text):
         return None
     low = text.lower()
     days, span = span_days(text)
-    goal = goal_text(text)
+    goal = goal_text(re.split(r"(?<=[.!?])\s+", text.strip())[0])
     name, phases, assume, first = 'general', GENERAL, None, 'write one sentence saying what "done" looks like for ' + goal
     for n, trig, ph, a, f in SCHEMAS:
+        if n == 'job' and re.search(r"\b(?:start(?:ing)?|begin(?:ning)?)\s+(?:a|my|the|our)\s+new\s+(?:job|role)\b|\bfirst\s+(?:day|week|month)\b", low):
+            continue                              # starting a job is not looking for one
         if re.search(trig, low):
             name, phases, assume, first = n, ph, a, f
             break
+    if name == 'general':
+        known = card_phases(goal, text)
+        if known:
+            name, phases, first = 'card', known[0], known[1]
     unit = None
     if days:
         unit = 'day' if days <= 21 else 'week' if days <= 200 else 'month'
@@ -186,9 +276,22 @@ def plan(text):
         head = f'{i}. **{phase}**'
         if days:
             a, b = bounds[i - 1]
-            head += f' ({u} {a + 1})' if b - a == 1 else f' ({u}s {a + 1}-{b})'
+            if unit == 'day' and span and 'week' in span and days >= 14:
+                # the user counted in weeks: say which week each phase falls in, with its days
+                wa, wb = a // 7 + 1, (b - 1) // 7 + 1
+                head += (f' (Week {wa}' if wa == wb else f' (Weeks {wa}-{wb}') + (f', day {a + 1})' if b - a == 1 else f', days {a + 1}-{b})')
+            else:
+                head += f' ({u} {a + 1})' if b - a == 1 else f' ({u}s {a + 1}-{b})'
         lines.append(head)
         lines += [f'   - {s.format(goal=goal)}' for s in steps]
+    start = re.search(r"(?i)\b(?:on|from|starting)\s+(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b", text)
+    if days and unit == 'day' and days <= 7 and start:
+        # a week that starts on a named day: the days get their names, so fixed appointments can go on them
+        names = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+        k0 = names.index(start[1].title())
+        label = lambda k: names[(k0 + k - 1) % 7]
+        lines = [re.sub(r"\(Days? (\d+)(?:-(\d+))?\)", lambda m: f"({label(int(m[1]))}" + (f" to {label(int(m[2]))})" if m[2] else ')'), ln)
+                 for ln in lines]
     lines.append('')
     if assume:
         lines.append(assume)

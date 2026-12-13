@@ -1,3 +1,146 @@
+# Pass 15: plans, follow-up corrections and explanations
+
+Same method as Pass 14: every conversation went through `python -m cael_unified`, one process per conversation,
+offline (`run_cli.py`). New in this pass, `record_dump.py` rebuilds what each build recorded for a finished
+conversation (task kind, goal, the edits it read, and for choices the options, user facts and preferences). That lets a
+result be judged on what CAEL understood as well as on the final reply.
+
+## Where meaning was lost (Pass 14, 24 new dev conversations, `dev15_cases.json`)
+
+- **Plans.**
+  - Moving, guitar and garden got the generic "Define done / Break it up" skeleton.
+  - Guitar got a fitness layout.
+  - Facts were ignored: vegan guests, evenings only, a balcony, a 4-hour driving limit, a dentist appointment, a weak
+    topic.
+  - Corrections were lost: "the move is on the 30th" kept the 28th, and "$700 now" replaced the $450 target instead of
+    the $600 spend.
+  - Four requests were not read as plans at all ("over the next 2 weeks", "make me a to-do list").
+- **Drafts.**
+  - "more polite", "less formal" and "friendlier" changed nothing.
+  - An apology for a missed birthday dinner became "Happy birthday, Sam!".
+- **Choices.**
+  - "runs until 5pm" was not read as a closing time.
+  - "I make smoothies every day" did not reach the choice.
+- **Explanations.**
+  - "shorter" cut a worked example to one middle line.
+  - "simpler" only added "Put simply:".
+  - "an example with numbers" after a good answer said there was no explanation.
+  - A loan example assumed a 25-year mortgage for a $1,000 loan.
+  - "how does a heat pump work?" got a garbled recommendation message offline.
+
+## What changed
+
+- **Task record** (`deliverable.read_all`):
+  - Follow-ups are read in order against the goal as already edited, so a correction can reach a fact from an
+    earlier turn.
+  - Money values take their role from the nearest verb (spend / target / save / owe / budget, or "… now" for the
+    current amount), and a rate ("a month") stays a rate.
+  - "we have no car" is a missing resource, not a food exclusion.
+  - A new fact always rebuilds a plan.
+  - A style request changes only the register.
+- **Plan check** (`plan_frame.py`, new):
+  - Reads the plan's roles: people and diets, dislikes, session length and time slots, focus, needs and missing
+    resources, limits, appointments, space, age, date.
+  - Fits the finished plan to them: removes excluded items from lists, adds a diet option, puts an appointment on its
+    day, enforces a driving limit.
+  - Ends with "Checked against what you told me: …".
+- **Plan building:**
+  - `planner.card_phases` builds phases from the offline card on the topic instead of the generic skeleton.
+  - Date windows come from "on the 28th", "end of the month", "first week" and "a 3-week plan"; a span the user
+    gives in weeks is labelled by week.
+  - New shapes in `plan_layout`: a spending cut (current to target, the gap, a weekly budget, per person), a road trip
+    from home as a loop within the driving limit, and a care routine around working hours and lunch.
+- **Drafts** (`deliverable._register`):
+  - polite / formal: "Dear", an opening line, thanks, and an apology when something is late or cancelled.
+  - casual: "Hey", contractions, "Cheers".
+  - friendly: "Hi …!", a greeting line, "See you there!".
+  - A reason given with a style request ("he's a friend") is not added as content.
+  - The birthday greeting applies only when the message is about the birthday, not an apology for missing it.
+- **Choices** (`chat_record`):
+  - "runs / goes / ends until" is a closing time.
+  - The time the user arrives is the time that counts.
+  - Daily or heavy use prefers more of the one capacity the options differ on (power, data, volume).
+  - A preference like that now decides the choice; before, the solver needed a limit.
+- **Explanations:**
+  - An example asked for without numbers works the explanation's own rate and amount forward a few steps.
+  - "shorter" keeps the example's own numbers and its result.
+  - "simpler" splits long sentences and swaps hard words for plain ones (each word once, never a gloss of a gloss).
+  - A loan without a term shows one year and asks for the term.
+  - Missing knowledge gets an honest message saying what is missing; failure messages from older routes count as
+    failures.
+- **Answer cards:** a card made of several "If X: …" cases answers only the case the question names. A burnt-toast
+  smoke alarm no longer lists the gas-leak and carbon-monoxide emergency steps.
+
+## Guard checks
+
+- Full offline test suite: 590 passed (Pass 14: 573).
+- All 23 earlier sets after the fixes: 372 -> 377 of 421 passed, none lost
+  (won H14, I04, I18, B14, B16).
+- New tests: `tests/test_everyday_pass15.py` (17 tests, fresh wording).
+- All 23 earlier decision/hand-off sets were rerun through `Assistant.respond` (`results/*_pass15.jsonl`).
+  - The first run lost E07, E08, G08, H12 and S02. The causes were general:
+    - a removed "day trip" wiped every "Day" line;
+    - study plans lost their week labels;
+    - the check line repeated a dropped activity;
+    - a multi-case safety card listed every emergency.
+  - All five were fixed.
+- Smoke sets fix12s / fix13s / fix13t: 11/11, 24/24, 14/14.
+
+## Sealed comparison (`test15_cases.json`, sha256 in `test15.sha256`)
+
+24 new conversations were written and sealed before either build ran:
+- 10 plans, 7 explanations, 4 drafts and 3 choices;
+- new domains, natural follow-ups, one-fact edits, style and reading-level requests.
+
+Each build ran once (`test15_pass14.jsonl`, `test15_pass15.jsonl`), with records in `test15_record14/15.jsonl`. I graded
+by hand against the "done" line written with each case (`test15_grades.json`).
+
+| Group | Pass 14 | Pass 15 |
+|---|---|---|
+| Plans (10) | 0 | 0 (4 partial) |
+| Explanations (7) | 1 | 0 |
+| Drafts (4) | 1 | 2 |
+| Choices (3) | 1 | 2 |
+| **Total (24)** | **3** | **4** |
+
+**What people can now finish that they could not before:**
+- Ask for a casual version of a text and get one, with the dates kept.
+- Say how they will use a product ("I carry it up three flights of stairs") and get the lighter one chosen.
+
+**Partly better but still not finished:**
+- A baby shower plan with the guest-count correction applied, but no gluten-free option.
+- A painting plan moved to the bedroom, but without the ladder.
+- A senior dog's day around 8-to-4 work, but without senior-dog care.
+- An Edinburgh weekend with the castle, but without the budget or train.
+
+**Still failing on fresh wording (both builds):**
+- **Requests not read as tasks.** "help me get that down to $100" went to small talk, and "organise a garage sale"
+  matched a car-garage card.
+- **Recorded facts not used.** The record held exclude gluten, "we don't own a ladder" and "we eat out on Friday",
+  but the plan did not apply them.
+- **Corrections without "actually" or a matching value.** "sorry, it's at Tom's house" was recorded as a new fact
+  next to Lena's; "what if it was 4%?" was not read as an edit to the worked example.
+- **Choices read as plans.** "two phone plans" was read as a plan task.
+- **Reading level and length.** "explain it like I'm 12", "shorter" and "make it shorter" after an example barely
+  changed the text, or asked for a message to paste.
+- **Weak running plan.** A running plan came out as walking, cycling and swimming, with knees ignored.
+
+**Regressions found in the sealed run:**
+- the simpler-text splitter left a sentence fragment;
+- one plain-word gloss fed into another ("tiny tiny bits");
+- "budget" was read as a loan term, so a missing-knowledge reply pointed to a lender and ran to three sentences.
+
+These were fixed after the sealed run (commit after `8f7a17f`), as general fixes to that code. The sealed numbers
+above are from the measured build `8f7a17f` and were not rerun.
+
+## Honest summary
+
+Pass 15 makes the task record hold roles apart, and it makes corrections, style requests and usage preferences behave
+correctly on the shapes it was built and tested on: the dev set, the guard sets and the new tests. On fresh wording the
+end-to-end gain is small, 3 to 4 of 24. Most remaining failures happen before the plan builder: the request is not
+read as a task, or a recorded fact never reaches the layout. Those are the next things to fix.
+
+
 # Pass 14: everyday chat through the real entry point
 
 Every conversation was driven through `python -m cael_unified`: one process per conversation, turns piped in, offline

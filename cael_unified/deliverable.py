@@ -1312,8 +1312,8 @@ def _split_long(flat):
                     if k and re.match(r"(?i)and\s+", part):
                         part = re.sub(r"(?i)^and\s+", '', part)
                         part = 'It ' + part if re.match(r"(?i)(?:releases?|makes?|keeps?|uses?)\b", part) else part
-                    elif k and re.match(r"(?i)(?:releases?|makes?|keeps?|uses?|is|are|was|were|means|helps?)\b", part):
-                        part = 'This ' + part         # the ", which ..." part says something about what came before
+                    elif k and not re.match(r"(?i)(?:so|it|they|this|that|these|the|a|an|as|if|when|because|most|many|some|you|we|i)\b", part):
+                        part = 'It ' + part           # the ", which ..." part says something about what came before
                     if part:
                         fixed.append(part[:1].upper() + part[1:] + '.')
                 out += fixed
@@ -1335,16 +1335,22 @@ def _simplify(text, keep=4):
         return sum(len(w) > 8 for w in words) / max(1, len(words)) + len(words) / 60
     ranked = sorted(range(len(sentences)), key=lambda i: hardness(sentences[i]))[:keep]
     out = ' '.join(sentences[i] for i in sorted(ranked))
+    # one pass over all hard words at once, so a gloss is never glossed again ("molecules" -> "tiny particles" stays)
+    table = {}
     for hard, plain in PLAIN_WORDS:
-        def swap(m, p=plain):
-            # a gloss whose words are already beside the hard word ("green chlorophyll", "glucose, a sugar") would repeat them
-            near = (out[max(0, m.start() - 30):m.start()] + ' ' + out[m.end():m.end() + 30]).casefold()
-            core = [w for w in re.findall(r"[a-z]{3,}", p.casefold()) if w not in ('the', 'and', 'for', 'from', 'that', 'with', 'tiny', 'special', 'its', 'body')]
-            if any(re.search(rf"\b{w}", near) for w in core):
-                return m[0]
-            return p[:1].upper() + p[1:] if m[0][:1].isupper() else p
-        out = re.sub(rf"\b{hard}\b", swap, out)
-    return out
+        table.setdefault(hard, plain)
+    pattern = re.compile(r"\b(?:" + '|'.join(f"(?P<g{k}>{h})" for k, h in enumerate(sorted(table, key=len, reverse=True))) + r")\b", re.I)
+    ordered = sorted(table, key=len, reverse=True)
+
+    def swap(m):
+        p = table[ordered[int(m.lastgroup[1:])]]
+        # a gloss whose words are already beside the hard word ("green chlorophyll", "glucose, a sugar") would repeat them
+        near = (m.string[max(0, m.start() - 30):m.start()] + ' ' + m.string[m.end():m.end() + 30]).casefold()
+        core = [w for w in re.findall(r"[a-z]{3,}", p.casefold()) if w not in ('the', 'and', 'for', 'from', 'that', 'with', 'special', 'its', 'body')]
+        if any(re.search(rf"\b{w}", near) for w in core):
+            return m[0]
+        return p[:1].upper() + p[1:] if m[0][:1].isupper() else p
+    return pattern.sub(swap, out)
 
 
 PLAIN_WORDS = [  # long words with everyday equivalents; applied when the user asks for it simpler
@@ -2012,7 +2018,7 @@ def finish(assistant, messages, answer, n=1, seed=None, mode='chat'):
         honest = True
         # the answer on hand is about something else ("water" -> drinking water): say so rather than send it
         topic = _topic(new_goal)
-        money_term = re.search(r"(?i)\b(?:loan|credit|mortgage|apr|interest|tax|pension|insurance|invest\w*|stock|bond|fund|bank\w*|debt|budget)\b", new_goal)
+        money_term = re.search(r"(?i)\b(?:loan|credit|mortgage|apr|interest|pension|insurance|invest\w*|stocks?|bonds?|funds?|debt|borrow\w*|lend\w*)\b", new_goal)
         where = ("your lender's own explanation or a consumer money-advice site" if money_term
                  else "a good encyclopedia or a trusted guide on it")
         text = (f"I don't have reliable facts about {topic} offline, so I can't explain it without guessing. "

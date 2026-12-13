@@ -87,7 +87,9 @@ def constraints(text, ops=()):
         a = minutes_of(work[1])
         a = a - 12 * 60 if a >= 19 * 60 and not re.search(r"(?i)pm", work[1]) else a
         c['busy'] = (a, minutes_of(work[2], after=a))
-    for m in re.finditer(rf"(?i)\bfrom\s+({CLOCK})\s*(?:to|-|–|until|till)\s*({CLOCK})", t):
+    for m in re.finditer(rf"(?i)(?:\bfrom\s+|\bbetween\s+|(?<![\w:])(?=\d{{1,2}}(?::\d\d)?\s*[ap]\.?m))({CLOCK})\s*(?:to|-|–|until|till|and)\s*({CLOCK})", t):
+        if not re.match(r"(?i)from|between", m[0]) and not re.search(r"(?i)[ap]\.?m", m[2]):
+            continue                              # "2pm to 5pm" needs no "from"; a bare "5 to 10" is not a time
         if work and m.start() >= work.start() and m.end() <= work.end() + 2:
             continue
         a = minutes_of(m[1])
@@ -112,9 +114,19 @@ def constraints(text, ops=()):
     if cg and not re.match(r"(?i)(?:minutes?|hours?|days?|weeks?|months?|years?|times?|km|miles?|pages?|words?|lengths?|laps?|reps?|sets?|steps?|metres?|meters?)\b", cg[3]):
         n = int(cg[2]) if cg[2].isdigit() else F.WORDS.get(cg[2].casefold())
         if n and n > 1:
-            c['count_goal'] = (n, re.sub(r"(?i)\s+(?:by|before|this|next|in|over|a|per|each|every)$", '', cg[3].strip()), cg.group(1))
+            thing = re.sub(r"(?i)\s+(?:by|before|this|next|in|over|a|per|each|every|of|on|from|for|to|at|with)$", '', cg[3].strip())
+            c['count_goal'] = (n, thing, cg.group(1))
     pace = re.search(r"(?i)\b(?:about|around|roughly|maybe|up\s+to)?\s*(\d+)\s+(pages?|chapters?|episodes?|words?|km|miles?|lengths?|rows?)\s+(?:a|per|each|every)\s+(day|night|week|evening)\b", t)
     c['pace'] = (int(pace[1]), pace[2].casefold(), 'week' if pace[3].casefold() == 'week' else 'day') if pace else None
+    # how big each of the counted things is: "each one is about 2 hours", "they're around 300 pages"
+    size = re.search(r"(?i)\b(?:each(?:\s+one)?|every\s+one|they|they'?re|each\s+\w+)\s+(?:is|are|takes?|lasts?|runs?|has|have)?\s*(?:about|around|roughly|maybe)?\s*"
+                     r"(\d+(?:\.\d+)?)\s*(hours?|hrs?|minutes?|mins?|pages?|km|miles?)\b", t)
+    c['item_size'] = (float(size[1]), re.sub(r"(?i)^(?:hrs?|hours?)$", 'hours', re.sub(r"(?i)^mins?$|^minutes?$", 'minutes', size[2]))) if size else None
+    if not pace:
+        hours = re.search(r"(?i)\b(?:about|around|roughly|up\s+to)?\s*(\d+(?:\.\d+)?)\s*(hours?|minutes?|mins?)\s+(?:a|per|each|every)\s+(day|night|evening|week)\b", t)
+        if hours:
+            unit = 'hours' if hours[2].casefold().startswith('h') else 'minutes'
+            c['pace'] = (float(hours[1]), unit, 'week' if hours[3].casefold() == 'week' else 'day')
     # helpers, health limits, budget, totals that must fit a per-day limit, things to keep
     c['helpers'] = [m[1].casefold() for m in re.finditer(
         r"(?i)\bmy\s+(sister|brother|mum|mom|dad|partner|friend|wife|husband|son|daughter|neighbou?r|cousin|flatmate|kids)\s+(?:will|can|could|is going to|'ll|is|are)\s+(?:also\s+)?help", t)]
@@ -672,7 +684,8 @@ def apply(text, goal, ops=()):
     counted = count_plan(c)
     if counted:
         head, ask_count = counted
-        out = head + ('\n\n' + out if _plans_steps(out) else '')
+        # the arithmetic is the plan; generic phases borrowed from a card add nothing to a count of things
+        out = head + ('\n\n' + out if _plans_steps(out) and not re.search(r"\*\*(?:Get set up|Do it regularly)\*\*", out) else '')
         if ask_count:
             return out + '\n\n' + ask_count
     extra, unfitted = situation_steps(out, goal, ops)
@@ -716,15 +729,39 @@ def count_plan(c):
     marks = sorted({max(1, round(days * k / 4)) for k in (1, 2, 3)} | {days})
     lines.append('- Check-points: ' + '; '.join(f"day {d}: {round(n * d / days)} done" for d in marks) + '.')
     question = ''
+    size = c.get('item_size')
+    if size:
+        amount, unit = size
+        total = amount * n
+        per_day = total / days
+        lines.append(f"- In all: {n} × {amount:g} {unit} = {total:,.0f} {unit}, so about {_amount(per_day, unit)} a day "
+                     f"({_amount(per_day * 7, unit)} a week).")
+        if c.get('pace') and c['pace'][1].rstrip('s') == unit.rstrip('s'):
+            rate, _, per = c['pace']
+            have = rate * (days if per == 'day' else days / 7)
+            if have >= total:
+                lines.append(f"- Your {rate:g} {unit} a {per} gives {have:,.0f} {unit} in that time: enough.")
+            else:
+                lines.append(f"- Your {rate:g} {unit} a {per} gives {have:,.0f} {unit} in that time, {total - have:,.0f} short: "
+                             f"you'd need about {_amount(per_day if per == 'day' else per_day * 7, unit)} a {per}, or about {total / (rate if per == 'day' else rate / 7):.0f} days.")
+        return '\n'.join(lines), question
     if c.get('pace'):
         rate, unit, per = c['pace']
         total = rate * (days if per == 'day' else days / 7)
         each = total / n
-        lines.append(f"- Your pace: {rate} {unit} a {per} gives about {total:,.0f} {unit} in that time, so each {one} can be about "
+        lines.append(f"- Your pace: {rate:g} {unit} a {per} gives about {total:,.0f} {unit} in that time, so each {one} can be about "
                      f"{each:,.0f} {unit} long at most.")
         question = (f"How long are the {things} you have in mind, roughly, in {unit}? If they run longer than about {each:,.0f} "
                     f"{unit}, you'd need more {unit} a {per} or more time, and I'll say how much.")
     return '\n'.join(lines), question
+
+
+def _amount(value, unit):
+    if unit == 'hours' and value < 1:
+        return f"{value * 60:.0f} minutes"
+    if unit == 'minutes' and value >= 90:
+        return f"{value / 60:.1f} hours"
+    return f"{value:,.1f} {unit}" if value < 10 else f"{value:,.0f} {unit}"
 
 
 _PLAIN_FACT = set("""have has had with that this they them their there about most really just very will would should could

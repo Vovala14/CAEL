@@ -98,12 +98,13 @@ PLAN_TIME = (r"(?i)\b(?:on|by|before|this|next|for)\s+(?:the\s+)?(?:monday|tuesd
              r"\b(?:in|within|over|for)\s+(?:the\s+)?(?:next\s+)?(?:\d+|a|an|one|two|three|four|five|six|eight|ten|twelve)\s+(?:days?|weeks?|months?)\b|"
              r"\b(?:got|have|has)\s+(?:only\s+)?(?:\d+|a|an|one|two|three|four|five|six|ten)\s+(?:days?|weeks?|months?)\b|"
              r"\b(?:this|next)\s+(?:spring|summer|autumn|fall|winter|year|month|week(?:end)?)\b|\bby\s+(?:the\s+)?end\s+of\b|"
-             r"\band\s+when\b|\b(?:tomorrow|tonight)\b|\bfrom\s+\d{1,2}(?::\d\d)?\s*(?:am|pm)?\s+(?:to|until|till)\s+\d")
+             r"\band\s+when\b|\b(?:in|by|before|until)\s+(?:january|february|march|april|may|june|july|august|september|october|november|december)\b|\b(?:tomorrow|tonight)\b|\bfrom\s+\d{1,2}(?::\d\d)?\s*(?:am|pm)?\s+(?:to|until|till)\s+\d")
 # asking for help getting something done (not for words, an explanation or a choice)
-PLAN_ASK = (r"(?i)\bhelp\s+(?:me|us)\s+(?!(?:to\s+)?(?:write|draft|word|reply|respond|explain|understand|choose|decide|pick|compare|work\s+out\s+(?:what|why|which)|fix|repair|figure\s+out\s+(?:what|why|which)|find)\b)\w+|"
+PLAN_ASK = (r"(?i)\bhelp\s+(?:me|us)\s+(?!(?:to\s+)?(?:write|draft|word|reply|respond|explain|understand|choose|decide|pick|compare|(?:work|figure)\s+out\s+(?:what|why|which)(?!\s+to\s+(?:plant|grow|sow|do|pack|cook|buy|bring|take|make|book|see))|fix|repair|find)\b)\w+|"
             r"\b(?:can|could|would)\s+you\s+(?:help\s+(?:me\s+)?)?(?:plan|organi[sz]e|map\s+out|sort\s+out|schedule|make\s+(?:me\s+|us\s+)?a\s+plan)\b|"
             r"\bplan\s+(?:it|this|that|them)\s+(?:out|for\s+me|for\s+us)\b|\bhow\s+(?:should|do|can)\s+(?:i|we)\s+(?:plan|prepare|organi[sz]e|get\s+ready|go\s+about|schedule)\b|"
             r"\bwhat\s+(?:should|do|must)\s+(?:i|we)\s+(?:need\s+to\s+|have\s+to\s+)?(?:do|plant|pack|cook|prepare|sort|organi[sz]e)\b|\bget\s+(?:me\s+)?organi[sz]ed\b|"
+            r"\bwhat\s+(?:has|needs|have)\s+to\s+(?:happen|be\s+done|get\s+done)\b|\b(?:work|figure)\s+out\s+what\s+to\s+(?:plant|grow|sow|pack|cook|do)\b|"
             r"\b(?:map|lay|draw|sketch|work|set)\s+(?:out|up)\s+(?:a|an|my|our|the|me\s+a)\s+(?:[\w-]+\s+){0,3}?(?:plan|schedule|routine|programme|program|timetable)\b")
 OPTIONS_LISTED = r"(?i)^\s*(?:two|three|four|2|3|4)\s+[\w' -]+?:\s"
 
@@ -111,6 +112,10 @@ OPTIONS_LISTED = r"(?i)^\s*(?:two|three|four|2|3|4)\s+[\w' -]+?:\s"
 def kind_of(text):
     """What the turn asks to have made: 'draft', 'plan', 'explain', 'choose', or None."""
     text = _request_core(text)
+    if re.search(r"(?i)\b(?:want|need|hope|aim|plan|going|trying|would\s+like)\s+to\s+(?:read|finish|watch|knit|bake|cook|visit|complete|"
+                 r"listen\s+to|sew|draw|paint|write|learn|try)\s+(?:at\s+least\s+|about\s+)?(?:\d+|two|three|four|five|six|seven|eight|nine|ten|"
+                 r"twelve|twenty|thirty)\s+(?:more\s+|new\s+|different\s+|classic\s+)?[a-z]+", text) and re.search(PLAN_TIME, text):
+        return 'plan'                             # "finish 8 jigsaw puzzles by March": a counted goal with a date
     if re.match(r"(?i)\s*(?:save|put\s+(?:money\s+)?aside|put\s+away|pay\s+(?:off|back|down)|clear|raise)\s+(?:up\s+)?(?:about\s+)?[$£€]\s?\d", text):
         return 'plan'                             # "(I need to) save $3,000 for a trip by October": a money goal
     if re.search(r"(?i)\bplan\s+(?:it|this|that|them)\s+out\b|\b(?:have|got)\s+(?:only\s+)?(?:\d+|a|an|one|two|three|four|five|six|ten)\s+(?:days?|weeks?|months?)\s+to\s+(?:prepare|get\s+ready|practi[sc]e|learn|finish)\b", text) \
@@ -583,10 +588,13 @@ def read_edit(goal, edit):
         people = r"(?:people|persons?|guests?|friends?|adults?|kids|children|of\s+us)"
         for m in re.finditer(rf"(?i)\b(\d+|{NUM})\s+([a-z]+(?:\s+of\s+us)?)\b", rest):
             noun = m[2].casefold()
+            if len(noun) < 3 or noun in ('the', 'and', 'for', 'per', 'each', 'every', 'more', 'less', 'times') or \
+                    re.match(r"[,.\d]", rest[m.start() - 1:m.start()] or ' ') or re.match(r"[$£€]", rest[max(0, m.start() - 1):m.start()] or ' '):
+                continue                          # "a month", "$350": not a count of things
             if re.fullmatch(UNITS[3:-1], noun) and not re.fullmatch(people, noun):
                 continue                          # a length or a time: the typed values below read it
             same = re.escape(noun.rstrip('s'))
-            pat = rf"(?i)\b(\d+|{NUM})\s+(?:{same}s?|{people})\b" if re.fullmatch(people, noun) else rf"(?i)\b(\d+|{NUM})\s+{same}s?\b"
+            pat = rf"(?i)\b(\d+|{NUM})\s+(?:{same}s?|{people})\b" if re.fullmatch(people, noun) else rf"(?i)(?<![\d,.$£€])\b(\d+|{NUM})\s+(?:[a-z]{{3,}}\s+){{0,2}}?{same}s?\b"
             old_m = re.search(pat, goal)
             if old_m and old_m[1].casefold() != m[1].casefold():
                 ops.append(('replace', old_m[0], f"{m[1]} {old_m[0].split(None, 1)[1]}"))
@@ -984,6 +992,13 @@ def _first_sentences(req):
     about = re.match(r"(?i)about\s+(.+)$", content)
     if about:
         return [_sentence("I'm writing about " + _to_you(about[1]))]
+    gerund = re.match(r"(?i)(?:that\s+)?(?:i'?m\s+|i\s+am\s+|we'?re\s+)?([a-z]{3,}ing)\s+((?:my|our|the|a|an|this|that|your)\b.+)$", content)
+    if gerund and req['purpose'] not in ('thanks', 'apology'):
+        from . import grammar as G
+        base = G.base_verb(gerund[1].casefold())
+        if base and base != gerund[1].casefold() and not re.search(r"(?i)^(?:look|feel|think|hop|wonder|go)$", base):
+            # "an email cancelling my subscription": the message says it, it is not a fragment
+            return [_sentence(f"I'm writing to {base} {_to_you(gerund[2])}")]
     after = re.match(r"(?i)(?:after|following|for)\s+(?:my|our|the)\s+(.+)$", content)
     if req['purpose'] == 'thanks' and after:
         return [_sentence('thank you for ' + ('meeting with me for the ' if re.search(r"(?i)\binterview|meeting|call\b", after[1]) else 'the ') + after[1])]
@@ -1081,7 +1096,7 @@ def _compose_message(req, ops=(), missing=None):
     for op in ops:
         if op[0] == 'add':
             # "my member number, 44812": a labelled value reads "My member number is 44812."
-            labelled = re.sub(r"(?i)^((?:my|our|the)\s+[a-z][a-z ]{1,30}?),?\s+([A-Z0-9][\w-]*)$", r"\1 is \2", op[1].strip(' .'))
+            labelled = re.sub(r"(?i)^((?:my|our|the)\s+[a-z][a-z ]{1,30}?),?\s+((?-i:[A-Z0-9])[\w-]*\d[\w-]*|(?-i:[A-Z][A-Z0-9-]+))$", r"\1 is \2", op[1].strip(' .'))
             asked.append(_sentence(labelled) if labelled != op[1].strip(' .') else _say(op[1]))
             if req['purpose'] == 'apology' and body and re.match(r"(?i)(?:I|we)\s+(?:was|were|had|got|couldn't|could not|didn't)\b", op[1].strip()):
                 body.insert(min(len(body), 2 if body[0] == '' else 1), asked[-1])   # the reason sits right after the apology
@@ -1604,7 +1619,8 @@ def _loan_example(example):
     first = amount * i
     assumed = [] if r and y else [x for x in (None if r else f"{rate:g}% a year", None if y else f"{years} year{'s' * (years != 1)}") if x]
     note = f" (assuming {' over '.join(assumed)}; rates and terms vary)" if assumed else ''
-    text = (f"Example: you borrow {sym}{amount:,.0f}{note}.\n\n"
+    stated = f" at {rate:g}% a year over {years} year{'s' * (years != 1)}" if not assumed else ''
+    text = (f"Example: you borrow {sym}{amount:,.0f}{stated}{note}.\n\n"
             + (f"- Over one year the rate alone is about {sym}{amount * rate / 100:,.0f} of interest on the full {sym}{amount:,.0f}; "
                f"paid back in equal monthly amounts it costs less, because the balance falls each month.\n" if years == 1 else '') +
             f"- Monthly payment: about {sym}{pay:,.0f}, the same every month for {years} year{'s' * (years != 1)} ({n} payments).\n"
@@ -1831,7 +1847,13 @@ def plan(assistant, goal, ops, seed=None):
                 text = L.as_checklist(_strip_offers(got['response']))
                 break
     if text is None:
-        return None
+        # a counted goal by a date with nothing else to lay out: the arithmetic is the plan
+        from . import plan_engine as E
+        record = goal + ' ' + ' '.join(str(op[1]) for op in ops if op[0] in ('situation', 'fact'))
+        counted = E.count_plan(E.constraints(record, ops))
+        if counted:
+            return counted[0] + ('\n\n' + counted[1] if counted[1] else '')
+        return _plan_missing(goal, ops)
     if any(op[0] == 'format' and op[1] == 'checklist' for op in ops) and '- [ ]' not in text:
         text = L.as_checklist(text) or text
     text = _plan_fix(_strip_offers(text), goal, ops)
@@ -1841,6 +1863,35 @@ def plan(assistant, goal, ops, seed=None):
     record = goal + ' ' + ' '.join(str(op[1]) for op in ops if op[0] in ('situation', 'fact'))
     # the plan laid on the recorded hard constraints and checked against them on its structure
     return E.apply(text, record, ops) if text else text
+
+
+def _plan_missing(goal, ops):
+    """No steps offline for this goal: keep what was said, say what is missing, ask for it once (no general checklist)."""
+    from . import planner, plan_engine as E
+    first = re.split(r"(?<=[.!?])\s+|,\s+(?=(?:what|how|when|can|could|help|please|plan)\b)", goal.strip())[0]
+    topic = planner.goal_text(first).strip(' .,!?')
+    topic = re.sub(r"(?i)\s+(?:in|by|before|until|on|this|next)\s+(?:the\s+)?(?:end\s+of\s+)?(?:january|february|march|april|may|june|july|"
+                   r"august|september|october|november|december|spring|summer|autumn|fall|winter|weekend|week|month|year)\b", '', topic)
+    if not topic or len(topic.split()) > 14:
+        return None
+    when = re.search(r"(?i)\b(?:in|by|before|until|on|this|next)\s+(?:the\s+)?(?:end\s+of\s+)?(?:january|february|march|april|may|june|july|"
+                     r"august|september|october|november|december|monday|tuesday|wednesday|thursday|friday|saturday|sunday|"
+                     r"spring|summer|autumn|fall|winter|weekend|week|month|year)\b", goal)
+    facts = [str(op[1]) for op in ops if op[0] in ('fact', 'situation')]
+    facts += [f.strip(' .') for f in re.split(r"(?<=[.!?])\s+", goal.strip())[1:] if f.strip(' .') and f.strip(' .') not in facts]
+    kept = ([f"the date ({when[0]})"] if when else []) + [E._you(f) for f in facts]
+    back = f" and I'll lay them out backwards from {re.sub(r'(?i)^(?:in|by|before|until|on)\s+', '', when[0])}, in order, with dates" if when \
+        else " and I'll put them in order with a date for each"
+    if re.search(r"(?i)\bwhat\s+to\b|^(?:plant|grow|sow|pack|cook|buy|bring|take|make|book|see)\b", first if re.search(r"(?i)\bwhat\s+to\b", first) else topic):
+        # choosing what to do is the missing knowledge itself: say so and ask for the candidates
+        out = (f"I don't have tested offline knowledge to decide what to {topic}, so I won't guess. "
+               f"Which ones are you considering? Give me two or three and I'll check each against what you've told me.")
+    else:
+        out = (f"I don't have tested offline steps for **{topic}**, so I won't invent the order of the work. "
+               f"What are the main jobs involved, and roughly how long does each take? Tell me those{back}.")
+    if kept:
+        out += "\n\nKept so far: " + '; '.join(kept) + '.'
+    return out
 
 
 def _schema_plan(goal):
@@ -2119,6 +2170,8 @@ def finish(assistant, messages, answer, n=1, seed=None, mode='chat'):
                 text = _weekdays_only(text, rest, new_goal)
     elif kind == 'explain':
         text = explain(assistant, new_goal, rest, response if not edits else _previous_reply(messages), seed=seed)
+        if text and edits:
+            text = _keep_gist(text, messages)
     elif kind == 'choose' and not edits:
         text = choice_without_facts(goal)
     honest = False
@@ -2270,6 +2323,51 @@ def _on_topic(goal, text):
     return sum(w[:5] in low for w in words) >= need
 
 
+def _head_explained(assistant, goal, seed=None):
+    """"How does a fixed-rate mortgage work?" with nothing offline on the whole term: what the head thing is (a mortgage),
+    and plainly which part is not covered, rather than nothing or a guess. An answer about another kind of the head
+    ("income tax" for "sales tax") is not used."""
+    topic = _topic(goal)
+    words = topic.split()
+    if not 2 <= len(words) <= 4:
+        return None
+    head, modifier = words[-1], ' '.join(words[:-1])
+    if len(head) < 3 or not re.fullmatch(r"(?i)[a-z][a-z-]+", head):
+        return None
+    got = _answer(assistant, f"What is a {head}?", seed=seed) or _answer(assistant, f"How does a {head} work?", seed=seed)
+    if not got or FAILED.search(got['response']) or re.search(r"(?i)\bI\s+don.?t\s+have\b", got['response']):
+        return None
+    body = _strip_offers(got['response']).strip()
+    first = re.split(r"(?<=[.!?])\s+", body)[0]
+    if not re.search(rf"(?i)\b{re.escape(head)}", first):
+        return None
+    other = re.search(rf"(?i)\b([a-z-]+)\s+{re.escape(head)}\b", first)
+    if other and other[1].casefold() not in ('a', 'an', 'the', 'your', 'this', 'that', 'each', 'every', 'any', 'one') \
+            and other[1].casefold() not in modifier.casefold():
+        return None                                # about another kind of the thing
+    return (f"{body}\n\nThat is the {head} in general. What makes it a **{topic}** rather than any other {head} "
+            f"is not in what I have offline, so I won't guess that part. If you give me the numbers (an amount, a rate and a time), "
+            f"I can work through them.") if re.search(r"(?i)\b(?:loan|mortgage|interest|rate|tax|pay|price|cost)", body) else \
+           (f"{body}\n\nThat is the {head} in general. What makes it a **{topic}** rather than any other {head} "
+            f"is not in what I have offline, so I won't guess that part.")
+
+
+def _keep_gist(text, messages):
+    """A revised explanation that came back as numbers only keeps what the thing is: the first sentence of the
+    explanation first given, when the revision no longer says it."""
+    said = [m.get('content', '') for m in messages if m.get('role') == 'assistant']
+    origin = next((x for x in said if x and not FAILED.search(x) and not re.match(r"(?i)\s*(?:\*\*|example\b|working\b)", x)), '')
+    if not origin:
+        return text
+    gist = re.split(r"(?<=[.!?])\s+", _strip_offers(origin).strip())[0].strip()
+    if not gist or re.search(r"(?i)\bI\s+(?:don.?t|do not|can.?t)\b", gist) or len(gist.split()) < 6 or len(gist.split()) > 45 or re.search(r"[$£€%]", gist) or gist.endswith('?') or gist.endswith(':'):
+        return text
+    key = [w for w in re.findall(r"\*\*([^*]+)\*\*", gist)] or re.findall(r"[a-z]{6,}", gist.casefold())[:3]
+    if key and all(k.casefold() in text.casefold() for k in key):
+        return text                                # the revision still says what it is
+    return gist + '\n\n' + text
+
+
 def explain(assistant, goal, ops, previous, seed=None):
     from . import plan_layout as L
     base = None
@@ -2296,6 +2394,8 @@ def explain(assistant, goal, ops, previous, seed=None):
                 if got and len(got['response'].split()) >= 12 and not FAILED.search(got['response']) and _on_topic(goal, got['response']):
                     base = got['response']
                     break
+    if base is None:
+        base = _head_explained(assistant, goal, seed)
     example = next((op[1] for op in ops if op[0] == 'example'), None)
     given = re.search(r"(?i)\b(?:using|with|on|for|of|at)\s+([^?!]*?\d[^?!]*?)\s*[.?!]?\s*$", goal)
     if example is None and given and re.search(r"[$£€%]|\bpercent\b", given[1]):

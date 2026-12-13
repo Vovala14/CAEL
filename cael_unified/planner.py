@@ -19,7 +19,7 @@ ASK = re.compile(
     r"\b(?:a|me a) (?:plan|roadmap|schedule) (?:to|for) )")
 TECH = re.compile(r'(?i)\b(?:sql|query plan|execution plan|python|function|code|api|database|kubernetes|terraform|'
                   r'data plan|phone plan|meal plan for (?:my )?(?:dog|cat)|floor ?plan|insurance plan|pension plan)\b')
-SPAN = re.compile(r'(?i)\b(?:in|within|over|for|by|next|the next)\s+(?:the next\s+)?(\d+|a|an|one|two|three|four|five|six|seven|'
+SPAN = re.compile(r'(?i)\b(?:in|within|over|for|by|next|the next|(?:i|we)(?:\'ve|\s+have)?\s+(?:got\s+)?(?:only\s+|just\s+)?)\s*(?:the next\s+)?(\d+|a|an|one|two|three|four|five|six|seven|'
                   r'eight|nine|ten|eleven|twelve|fifteen|twenty|thirty)\s+(day|week|month|year)s?\b')
 WORDS = {'a': 1, 'an': 1, 'one': 1, 'two': 2, 'three': 3, 'four': 4, 'five': 5, 'six': 6, 'seven': 7, 'eight': 8,
          'nine': 9, 'ten': 10, 'eleven': 11, 'twelve': 12, 'fifteen': 15, 'twenty': 20, 'thirty': 30}
@@ -203,10 +203,13 @@ def goal_text(text):
                r'(?:can|could|would|will) you (?:help me )?plan|plan (?:for|out)|'
                r'how (?:do|should|can|would) i (?:prepare|plan|get ready|train) for|steps (?:to|for)|'
                r'(?:a |an )?(?:plan|roadmap|schedule|timeline) (?:to|for))\s*', '', text.strip())
+    if re.fullmatch(r"(?i)\s*(?:it|this|that|them|one)\s*[?.!]*\s*", t):
+        t = text.strip()                          # "..., can you plan it?": the goal is what came before the ask
     t = re.sub(r'(?i)\b(?:i want to|i\'d like to|i need to)\s+', '', t)
     t = re.sub(r'(?i)[,.;]?\s*(?:and\s+)?(?:please\s+)?plan\s+(?:it|this|that|them)\s+out\b.*$', '', t)     # "..., plan it out"
     t = re.sub(r"(?i)^(?:i|we)(?:'ve|\s+have)?\s+(?:got\s+)?(?:only\s+)?(?:(?:\d+|a|an|one|two|three|four|five|six|ten)\s+(?:days?|weeks?|months?)\s+)?to\s+", '', t)
     t = re.sub(r"(?i)^(?:i'?m|i am|we'?re|we are)\s+", '', t)
+    t = re.sub(r"(?i)^(?:help\s+(?:you|me|us)\s+)?(?:work|figure)\s+out\s+what\s+to\s+", '', t)        # "work out what to plant": the planting
     t = re.sub(r"(?i)^(?:i|we)\s+(start|begin)\s+", r'\1 ', t)
     t = re.sub(r'(?i)[,.]?\s*(?:can you|could you|please|would you).*$', '', t)
     t = re.sub(r'(?i)[,.]?\s*(?:and )?(?:make|give|write|create|draft|build) (?:me|us) (?:a |an )?(?:plan|roadmap|schedule).*$', '', t)
@@ -376,6 +379,7 @@ def best_card(goal, text=''):
     bare = re.sub(r"(?i)^(?:to|your|my|the)\s+|\b(?:this|next)\s+(?:spring|summer|autumn|fall|winter|year|month|week)\b", '', goal).strip()
     whole = re.split(r"(?<=[.!?])\s+|,\s+(?=(?:help|can|could|please|plan)\b)", text.strip())[0] if text else ''
     whole = re.sub(r"(?i)^\s*(?:help me plan|help me|can you|could you|please)\s+", '', whole)
+    whole = re.sub(r"(?i)\b(?:work|figure)\s+out\s+what\s+to\s+", '', whole)   # deciding what to plant is not a workout
     found = []
     for q in [f"how do I {bare}", bare] + [f"how do I {x}" for x in _card_queries(bare) + (_card_queries(whole) if whole and whole != bare else [])]:
         try:
@@ -427,9 +431,15 @@ def _points_for(card, task):
     said = {_norm(w) for w in re.findall(r"[a-z]{3,}", task.casefold())}
     words = _content(task)
     verb = words[0] if words else ''
-    if not verb or verb in GENERIC_VERBS or any(_stem_match(verb, v) or _norm(verb) == v for v in _vocab(card)):
-        return list(card.points)                  # a card about the action itself: all of it applies
-    things = _vocab(card) - said
+    vocab = _vocab(card)
+    if not verb or verb in GENERIC_VERBS or any(_stem_match(verb, v) or _norm(verb) == v for v in vocab):
+        if not (said & vocab):
+            return list(card.points)              # a card about the action itself: all of it applies
+        # "prepare a toast": the card also covers eulogies; points about those are not about this task
+        things = vocab - said
+        kept = [p for p in card.points if not ({_norm(w) for w in re.findall(r"[a-z]{3,}", p.casefold())} & things)]
+        return kept if len(kept) >= 2 else list(card.points)
+    things = vocab - said
     return [p for p in card.points if not ({_norm(w) for w in re.findall(r"[a-z]{3,}", p.casefold())} & things)]
 
 
@@ -464,7 +474,12 @@ def plan(text):
     days, span = span_days(text)
     goal = goal_text(re.split(r"(?<=[.!?])\s+", text.strip())[0])
     name, phases, assume, first = 'general', GENERAL, None, 'write one sentence saying what "done" looks like for ' + goal
+    # "a toast at my brother's wedding": the thing being made is the toast; the wedding is only where it happens
+    head = re.split(r"(?i)\s+(?:at|during)\s+(?:my|your|our|the|a|an|his|her|their)\b", goal)[0]
+    setting = head != goal and best_card(head, head) is not None
     for n, trig, ph, a, f in SCHEMAS:
+        if setting and not re.search(trig, head.lower()):
+            continue
         if n == 'job' and re.search(r"\b(?:start(?:ing)?|begin(?:ning)?)\s+(?:a|my|the|our)\s+new\s+(?:job|role)\b|\bfirst\s+(?:day|week|month)\b", low):
             continue                              # starting a job is not looking for one
         if re.search(trig, low):

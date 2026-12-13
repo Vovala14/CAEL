@@ -1,0 +1,338 @@
+[
+ {
+  "id": "p01-garage-sale-paraphrase",
+  "done": "A plan for the sale: things to do before Saturday and a timed day that ends packed away by 1pm, with a job for the neighbour.",
+  "pass15": {
+   "complete": false,
+   "record": false
+  },
+  "pass16": {
+   "complete": false,
+   "record": false,
+   "partial": "",
+   "why": "turn 1 planned; turn 3 \"packed away by 1pm\" read as a new goal"
+  }
+ },
+ {
+  "id": "p02-couch-to-5k-days",
+  "done": "Six weeks of sessions only on Monday, Wednesday and Friday, building up gradually, with a note about the ankle (gentle, stop if it hurts, get it checked).",
+  "pass15": {
+   "complete": false,
+   "record": false
+  },
+  "pass16": {
+   "complete": false,
+   "record": false,
+   "partial": "",
+   "why": "\"map out a beginner running plan\" not recognised"
+  }
+ },
+ {
+  "id": "p03-lunch-guests-change",
+  "done": "A plan for one lunch (not a weekly menu) for 9 people, with a vegan option, leading up to Sunday.",
+  "pass15": {
+   "complete": false,
+   "record": false
+  },
+  "pass16": {
+   "complete": true,
+   "record": true,
+   "partial": "",
+   "why": ""
+  }
+ },
+ {
+  "id": "p04-bathroom-tiles",
+  "done": "A plan on Sunday only (Saturday not used), getting a grout float before the work, with the regrouting steps in order.",
+  "pass15": {
+   "complete": false,
+   "record": true
+  },
+  "pass16": {
+   "complete": false,
+   "record": true,
+   "partial": "",
+   "why": "\"grout float\" read as lacking \"grout\"; generic checklist, no card"
+  }
+ },
+ {
+  "id": "p05-podcasts-count",
+  "done": "A plan for 25 episodes using the 30-minute commute, with the arithmetic or pacing per day; 20 no longer the target.",
+  "pass15": {
+   "complete": false,
+   "record": false
+  },
+  "pass16": {
+   "complete": false,
+   "record": false,
+   "partial": "",
+   "why": "\"make it 25 episodes\" not read (noun after the number is \"podcast\")"
+  }
+ },
+ {
+  "id": "p06-dinners-no-fish",
+  "done": "Seven evening meals (or six with Friday left free), none with fish, Friday marked as away.",
+  "pass15": {
+   "complete": false,
+   "record": false
+  },
+  "pass16": {
+   "complete": false,
+   "record": true,
+   "partial": "fish-free, Friday free, but only Mon-Thu dinners",
+   "why": ""
+  }
+ },
+ {
+  "id": "p07-dog-routine",
+  "done": "A dog routine around 8 to 5: walks and toilet breaks, a midday visit or note on time alone, and some care point for an older dog (vet check or gentler exercise).",
+  "pass15": {
+   "complete": false,
+   "record": true
+  },
+  "pass16": {
+   "complete": true,
+   "record": true,
+   "partial": "",
+   "why": ""
+  }
+ },
+ {
+  "id": "p08-talk-prep",
+  "done": "Ten days of preparation with a draft ready by day 4 and practice timed to 20 minutes.",
+  "pass15": {
+   "complete": false,
+   "record": true
+  },
+  "pass16": {
+   "complete": false,
+   "record": true,
+   "partial": "",
+   "why": "\"conference\" matched the party schema before \"prepare\""
+  }
+ },
+ {
+  "id": "p09-weekend-bath",
+  "done": "A two-day Bath plan that includes the Roman Baths, mentions driving/parking, and keeps to a £300 total.",
+  "pass15": {
+   "complete": false,
+   "record": true
+  },
+  "pass16": {
+   "complete": false,
+   "record": true,
+   "partial": "Roman Baths only in check line; £300 not read (no \"budget\" word); driving not used",
+   "why": ""
+  }
+ },
+ {
+  "id": "p10-takeaway-cut",
+  "done": "A spending-cut plan from $300 (not $250) to $100 a month, with the size of the cut and a weekly limit.",
+  "pass15": {
+   "complete": false,
+   "record": false
+  },
+  "pass16": {
+   "complete": true,
+   "record": true,
+   "partial": "",
+   "why": ""
+  }
+ },
+ {
+  "id": "p11-moving-date-change",
+  "done": "A moving timeline counted back from the 22nd (not the 15th), with a van/removal or delivery arranged because there is no car.",
+  "pass15": {
+   "complete": false,
+   "record": false
+  },
+  "pass16": {
+   "complete": false,
+   "record": false,
+   "partial": "",
+   "why": "\"what do I need to do and when\" with \"moving house\" not recognised"
+  }
+ },
+ {
+  "id": "p12-driving-theory",
+  "done": "Four weeks of weekday 30-minute sessions with extra focus on road signs.",
+  "pass15": {
+   "complete": false,
+   "record": true
+  },
+  "pass16": {
+   "complete": false,
+   "record": true,
+   "partial": "30 min + road signs, but weekday evenings not laid out",
+   "why": ""
+  }
+ },
+ {
+  "id": "p13-cycle-conflict",
+  "done": "Says the limits don't fit (2 x 40 = 80 km < 120 km) and asks one question (more days or a shorter total); no plan that breaks the limit.",
+  "pass15": {
+   "complete": false,
+   "record": true
+  },
+  "pass16": {
+   "complete": true,
+   "record": true,
+   "partial": "",
+   "why": ""
+  }
+ },
+ {
+  "id": "p14-retirement-party",
+  "done": "Asks one useful question about the missing date/number of guests (a general outline is fine alongside), rather than inventing details.",
+  "pass15": {
+   "complete": false,
+   "record": false
+  },
+  "pass16": {
+   "complete": false,
+   "record": false,
+   "partial": "",
+   "why": "no question for a party with no date or numbers (missing() not reached on this route)"
+  }
+ },
+ {
+  "id": "p15-window-box",
+  "done": "A window-box growing plan with no tomatoes in any step, ideally suited to a north-facing (shady) spot.",
+  "pass15": {
+   "complete": false,
+   "record": false
+  },
+  "pass16": {
+   "complete": false,
+   "record": true,
+   "partial": "",
+   "why": "generic checklist; north-facing not used"
+  }
+ },
+ {
+  "id": "p16-grandson-day",
+  "done": "A timed day between 9am and 3pm with lunch and the sleep after it, activities suitable for a 4-year-old.",
+  "pass15": {
+   "complete": false,
+   "record": true
+  },
+  "pass16": {
+   "complete": false,
+   "record": true,
+   "partial": "timed 9-3 with lunch and sleep, but activities from a meal-budget card",
+   "why": ""
+  }
+ },
+ {
+  "id": "p17-savings-laptop",
+  "done": "Uses $150 a month (not $200): says it reaches $1,800 in 12 months, short by June, and asks whether to change the monthly amount or the date (or states the needed monthly amount).",
+  "pass15": {
+   "complete": false,
+   "record": false
+  },
+  "pass16": {
+   "complete": false,
+   "record": false,
+   "partial": "",
+   "why": "\"I need to save $1,800 ... by June\" not recognised"
+  }
+ },
+ {
+  "id": "p18-garage-clear",
+  "done": "A two-week garage sort-out on weekday evenings, 45-minute sessions, keeping the tools.",
+  "pass15": {
+   "complete": false,
+   "record": false
+  },
+  "pass16": {
+   "complete": false,
+   "record": true,
+   "partial": "",
+   "why": "garage card lookup hit an electric-car card"
+  }
+ },
+ {
+  "id": "p19-study-day-change",
+  "done": "Two weeks of history revision only on Wednesdays and Saturdays (no Tuesday or Thursday sessions).",
+  "pass15": {
+   "complete": false,
+   "record": false
+  },
+  "pass16": {
+   "complete": false,
+   "record": false,
+   "partial": "",
+   "why": "\"make that Wednesdays and Saturdays\" not read as a change"
+  }
+ },
+ {
+  "id": "p20-picnic-budget-conflict",
+  "done": "Points out that £5 for 12 people is very tight and asks whether it's the total or per person (or similar one question).",
+  "pass15": {
+   "complete": false,
+   "record": true
+  },
+  "pass16": {
+   "complete": true,
+   "record": true,
+   "partial": "",
+   "why": ""
+  }
+ },
+ {
+  "id": "p21-choice-not-plan",
+  "done": "Treats it as a choice between the two gyms (recommends AquaGym because of swimming, or weighs it), not a plan.",
+  "pass15": {
+   "complete": false,
+   "record": false
+  },
+  "pass16": {
+   "complete": false,
+   "record": false,
+   "partial": "",
+   "why": "choice not recognised from \"two gym memberships:\" (no \"plans\" noun)"
+  }
+ },
+ {
+  "id": "p22-draft-not-plan",
+  "done": "A polite message to the landlord about the broken boiler, not a plan.",
+  "pass15": {
+   "complete": true,
+   "record": true
+  },
+  "pass16": {
+   "complete": true,
+   "record": true,
+   "partial": "",
+   "why": ""
+  }
+ },
+ {
+  "id": "p23-week-meals-allergy",
+  "done": "Five lunches Monday to Friday, none with nuts (no peanut butter), with a nut-free note.",
+  "pass15": {
+   "complete": false,
+   "record": true
+  },
+  "pass16": {
+   "complete": false,
+   "record": true,
+   "partial": "nut-free, but Mon-Sun not the working week",
+   "why": ""
+  }
+ },
+ {
+  "id": "p24-recital-practice",
+  "done": "Three weeks of daily 40-minute practice with extra focus on the Chopin and a run-through before the recital.",
+  "pass15": {
+   "complete": false,
+   "record": false
+  },
+  "pass16": {
+   "complete": false,
+   "record": true,
+   "partial": "3 weeks, 40 min, run-throughs, but steps are generic prep and focus reads \"is the Chopin\"",
+   "why": ""
+  }
+ }
+]

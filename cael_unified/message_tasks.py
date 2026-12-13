@@ -50,6 +50,27 @@ class DecisionOption:
     arrival: str | None = None
     wheelchair: bool | None = None
     step_free: bool | None = None
+    # minutes after midnight the option stops being available ("open until 10pm" = 1320; open all day = ALL_DAY)
+    open_until: int | None = None
+    # minutes after midnight the option starts being available ("opens at 6am" = 360)
+    open_from: int | None = None
+
+
+ALL_DAY = 24 * 60 * 7
+
+
+def clock_words(minutes):
+    """1320 -> "10 pm", 1440 -> "midnight"."""
+    if minutes >= ALL_DAY:
+        return 'all day and night'
+    if minutes % 1440 == 0:
+        return 'midnight'
+    h, m = divmod(minutes % 1440, 60)
+    if (h, m) == (12, 0):
+        return 'noon'
+    half = 'am' if h < 12 else 'pm'
+    h = h % 12 or 12
+    return f"{h}:{m:02d} {half}" if m else f"{h} {half}"
 
 
 @dataclass(frozen=True)
@@ -57,6 +78,12 @@ class DecisionRequest:
     options: tuple[DecisionOption, ...]
     limits: dict
     preference: str | None = None
+    # A quality the user compares on that no option fact measures ("more data", "comfier").
+    unmeasured: str = ''
+    # Per-option amounts of that quality in one shared unit, signed so larger is better.
+    quality_scores: tuple = ()
+    # The option the user themselves said has more of the compared quality ("Haven is much comfier").
+    user_rated: str = ''
 
 
 @dataclass(frozen=True)
@@ -97,6 +124,32 @@ def option_prices(facts):
     return prices
 
 
+_LABEL_FILLER = {'the', 'a', 'an', 'option', 'one', 'for', 'me', 'us', 'please'}
+
+
+def resolve_labels(labels, evidence):
+    """Name each picked label by the option the reader already bound, so the solver finds its facts under one identity.
+
+    "Coreflex ($45)", "the Brio for me" and "small" are pick text; the reader bound "Coreflex", "Brio", "small skillet".
+    A label resolves when its words contain an option's words or are contained in them, and only one option fits.
+    """
+    known = [(set(re.findall(r"[\w'’-]+", key)) - _LABEL_FILLER, name) for key, (name, _) in evidence.options.items()]
+    resolved = []
+    for label in labels:
+        words = set(re.findall(r"[\w'’-]+", label.casefold())) - _LABEL_FILLER
+        exact = [name for key, name in known if key == words]
+        hits = exact or [name for key, name in known if key and words and (key <= words or words <= key)]
+        if len(hits) == 1:
+            resolved.append(hits[0])
+        elif known and not re.search(r"[A-Z]", label):
+            continue                      # "for me", "450)": pick-text debris, not a name the reader missed
+        else:
+            resolved.append(label)
+    if len(resolved) < 2:
+        return tuple(labels)
+    return tuple(resolved) if len({name.casefold() for name in resolved}) == len(resolved) else tuple(labels)
+
+
 def read(messages, facts, options, primary, evidence=None, draft_record=None):
     from .decision_facts import CHOICE_CUE
     from .request_clauses import compile_evidence
@@ -130,9 +183,11 @@ def read(messages, facts, options, primary, evidence=None, draft_record=None):
     if pick:
         raw = re.split(r"(?:\s*,\s*(?:and\s+)?|\s+and\s+)(?=(?:why|tell|say|explain|justify|give|write|draft|compose)\b)",
                        pick[1], maxsplit=1, flags=re.I)[0]
-        named = tuple(label.strip() for label in re.split(r",\s*(?:or\s+)?|\s+(?:or|and)\s+", raw, flags=re.I))
+        raw = re.sub(r"\s*\([^)]*\)", "", raw)      # "Northgate ($1,450)": the bracket is a fact, not part of the name
+        named = tuple(label.strip() for label in re.split(r"(?<!\d),\s*(?:or\s+)?|,(?!\d{3})\s*(?:or\s+)?|\s+(?:or|and)\s+",
+                                                          raw, flags=re.I) if label.strip())
         if 2 <= len(named) <= 8 and all(named):
-            labels = named
+            labels = resolve_labels(named, evidence)
     if not labels and (pick or shopping or grounded):
         recorded = tuple(name for name, _ in evidence.options.values())
         labels = recorded if len(recorded) >= 2 else tuple(options)
@@ -348,7 +403,13 @@ def decision_request(task, reading):
     # A budget alone only establishes eligibility, as in an explicit bare choice.
     if not preference and {'cost', 'deadline'} <= limits.keys() and all(option.cost is not None for option in options):
         preference = 'cost'
-    return DecisionRequest(tuple(options), limits, preference)
+    unmeasured = '' if preference else _unmeasured_quality(clauses)
+    names = [option.name for option in options]
+    scores, rated = ((), '')
+    if unmeasured:
+        scores = _quality_scores(names, clauses)
+        rated = _user_rated(names, clauses)
+    return DecisionRequest(tuple(options), limits, preference, unmeasured, scores, rated)
 
 
 def _compare_option(option, limits, preference):
@@ -367,8 +428,8 @@ def _compare_option(option, limits, preference):
         measured[name] = value
         if threshold is None:
             continue
-        text = f'it costs ${value}' if name == 'cost' else f'it seats {value}'
-        bound = f'the {label} of ' + ('$' if name == 'cost' else '') + str(threshold)
+        text = f'it costs ${value:,}' if name == 'cost' else f'it seats {value}'
+        bound = f'the {label} of ' + (f'${threshold:,}' if name == 'cost' else str(threshold))
         over = value > threshold or (value == threshold and limits.get('cost_exclusive'))
         if (over if name == 'cost' else value < threshold):
             violations.append(f'{text}, outside {bound}')
@@ -387,12 +448,26 @@ def _compare_option(option, limits, preference):
                 if arrival[1] > required[1] or (strict and arrival[1] == required[1]):
                     violations.append(f'it arrives {arrival[2]}, failing the requirement to arrive {edge} {required[2]}')
                 else:
-                    reasons.append(f'it arrives {arrival[2]}, {edge} the {required[2]} deadline')
+                    reasons.append(re.sub(r'\bthe the\b', 'the', f'it arrives {arrival[2]}, {edge} the {required[2]} deadline'))
+    use_at = limits.get('use_at')
+    if use_at is not None:                 # "I train at 11pm": the option must still be open then
+        shut, opens = option.open_until, option.open_from
+        at = use_at % 1440 if opens is not None and (shut is None or shut <= 1440) else use_at
+        if shut is None and opens is None:
+            missing.append('opening hours')
+        elif opens is not None and at < opens:
+            violations.append(f'it opens at {clock_words(opens)}, after {clock_words(at)} when you need it')
+        elif shut is not None and shut < at:
+            violations.append(f'it closes at {clock_words(shut)}, before {clock_words(at)} when you need it')
+        else:
+            reasons.append(f'it is open at {clock_words(at)}')
     for name, label in (('wheelchair', 'wheelchair access'), ('step_free', 'step-free access')):
         if not limits.get(name):
             continue
         supported = getattr(option, name)
-        if supported is None:
+        if supported is None and name == 'wheelchair' and option.step_free is False:
+            violations.append('it has steps and no step-free way in')   # steps with no ramp also shut out a wheelchair
+        elif supported is None:
             missing.append(label)
         elif not supported:
             violations.append(f'it lacks {label}')
@@ -415,7 +490,7 @@ def solve_decision(request):
             unknown[option.name] = missing
         else:
             viable[option.name] = reasons, measured
-    if len(viable) == 1 and viable[next(iter(viable))][0]:
+    if len(viable) == 1 and viable[next(iter(viable))][0] and not unknown:
         picked, (reasons, _) = next(iter(viable.items()))
         comparisons = [f"I ruled out {option} because {reason}" for option, reason in rejected.items()]
         comparisons += [f"I couldn't verify {' and '.join(missing)} for {option}" for option, missing in unknown.items()]
@@ -442,24 +517,43 @@ def solve_decision(request):
                 picked = leads[0]
                 unit = '$' if preference == 'cost' else ''
                 suffix = '' if preference == 'cost' else ' seats'
-                others = ', '.join(f"{unit}{value}{suffix} for {option}" for option, value in values.items() if option != picked)
+                others = ', '.join(f"{unit}{value:,}{suffix} for {option}" for option, value in values.items() if option != picked)
                 verb = 'costs' if preference == 'cost' else 'has'
                 meets = 'meets the requirements and ' if viable[picked][0] else ''
                 contrast = [f"I ruled out {option} because {reason}" for option, reason in rejected.items()]
-                rationale = f"it {meets}{verb} {unit}{best}{suffix}"
+                rationale = f"it {meets}{verb} {unit}{best:,}{suffix}"
                 return picked, rationale, [f"Compared with {others}", *contrast]
         names = ' and '.join(viable)
         group = 'both' if len(viable) == 2 else 'all'
+        if request.unmeasured and len(viable) >= 2:
+            fit = (f"{group} fit the ${limits['cost']:,} budget" if limits.get('cost') is not None
+                   else f"{group} meet the requirements")
+            scores = {name: (score, shown) for name, score, shown in request.quality_scores if name in viable}
+            if len(scores) == len(viable):
+                best = max(score for score, _ in scores.values())
+                leads = [name for name, (score, _) in scores.items() if score == best]
+                if len(leads) == 1:
+                    picked = leads[0]
+                    others = ', '.join(f"{shown} for {name}" for name, (_, shown) in scores.items() if name != picked)
+                    contrast = [f"I ruled out {option} because {reason}" for option, reason in rejected.items()]
+                    return (picked, f"{fit} and it has more {request.unmeasured.replace('which one is ', '')} "
+                                    f"({scores[picked][1]})", [f"Compared with {others}", *contrast])
+            if request.user_rated in viable:
+                quality = request.unmeasured.replace('which one is ', '')
+                return (request.user_rated, f"{fit} and you said it is {quality}",
+                        [f"If {quality} is not what you care about most, tell me what is"])
+            return None, f"{names} {group} meet the requirements, so the choice comes down to {request.unmeasured}.", [
+                "I can't weigh that from what you've told me yet; tell me how they differ on it"]
         if preference and all(preference in details[1] for details in viable.values()):
             value = next(iter(viable.values()))[1][preference]
-            shared = f'cost ${value}' if preference == 'cost' else f'have {value} seats'
+            shared = f'cost ${value:,}' if preference == 'cost' else f'have {value} seats'
             return None, f"{names} {group} remain tied.", [f"They {shared}"]
         return None, f"{names} {group} remain tied.", ['The stated requirements do not distinguish them']
     bound_labels = {
         'cost': 'budget of $', 'seats': 'minimum seating of ', 'deadline': 'deadline of ',
         'wheelchair': 'wheelchair access requirement', 'step_free': 'step-free access requirement',
     }
-    bounds = ' and '.join(bound_labels[name] + ('' if value is True else str(value))
+    bounds = ' and '.join(bound_labels[name] + ('' if value is True else f'{value:,}' if name == 'cost' else str(value))
                           for name, value in limits.items() if name in bound_labels)
     none = 'Neither option' if len(request.options) == 2 else 'No option'
     return None, f"{none} meets the {bounds}.", [f"{option}: {reason}" for option, reason in rejected.items()]
@@ -470,10 +564,70 @@ def choice_text(picked, rationale, ask, lead="I'd choose", grounded=False):
     if not picked:
         return rationale
     # Explicit legacy picks keep their existing output contract.
+    # A bare "Pick X or Y." keeps its bare answer; asking for help to decide asks for the deciding reason too.
+    helped = re.search(r"(?i)\bhelp\s+(?:me|us)\b", ask)
     wants_rationale = ASK_REASON.search(ask) or (not DRAFT.search(ask) and
-                      (CHOICE_CUE.search(ask) or (grounded and not CHOOSE.search(ask) and bool(rationale))))
+                      (CHOICE_CUE.search(ask) or (grounded and (helped or not CHOOSE.search(ask)) and bool(rationale))))
     explanation = f" because {rationale}" if wants_rationale else ''
     return f"{lead} {picked}{explanation}."
+
+
+# A comparative over a quality ("more data", "better battery", "comfier") states what the user
+# wants more of; bounds ("no more than", "less than $40") and price words are not qualities.
+_QUALITY = re.compile(r"(?i)(?<!no )\b(?:more|fewer|less|better|most)\s+(?!than\b|expensive\b|costly\b|money\b|cash\b|of\b|to\b)([a-z]{3,})"
+                      r"|(?:\b(?:is|are|was|feels?|seems?|looks?|sounds?|much|way|far|lot|bit|slightly|even)\s+)([a-z]{3,}ier)\b"
+                      r"|\b([a-z]{3,}ier)(?=\s+than\b)")
+
+
+def _unmeasured_quality(clauses):
+    match = _QUALITY.search(clauses)
+    quality = (match[1] or match[2] or match[3]).casefold() if match else ''
+    if not quality or quality in {'earlier', 'seats', 'seating'}:
+        return ''                                                       # measured by option facts
+    return quality if match[1] else f"which one is {quality}"
+
+
+_FEWER = re.compile(r"(?i)\b(?:less|fewer|smaller|lower|shorter|least|fewest)\s+[a-z]")
+_HAS_AMOUNT = r"(?:has|have|gives?|offers?|includes?|comes\s+with|gets?|holds?|lasts?|with|is|runs?)"
+
+
+def _option_spans(names, text):
+    """Each option's own stretch of text: from its name to the next option name or sentence end."""
+    aliases = {name.casefold(): name for name in names}
+    tails = {name.split()[-1].casefold() for name in names if len(name.split()) > 1}
+    if len(tails) == 1 and all(len(name.split()) > 1 for name in names):
+        # "Haven sofa" and "Loft sofa" share their head noun, so "Haven" alone names the option.
+        aliases.update({name.rsplit(' ', 1)[0].casefold(): name for name in names})
+    pattern = '|'.join(re.escape(alias) for alias in sorted(aliases, key=len, reverse=True))
+    marks = list(re.finditer(rf"(?i)\b(?:{pattern})\b|[.?!;]", text))
+    for mark, following in zip(marks, marks[1:] + [None]):
+        if mark[0] in '.?!;':
+            continue
+        owner = aliases[mark[0].casefold()]
+        yield owner, text[mark.end():following.start() if following else len(text)]
+
+
+def _quality_scores(names, clauses):
+    """"Brightnet has 20GB and Tello Plus has 8GB": one number in one shared unit per option."""
+    found = {}
+    for owner, span in _option_spans(names, clauses):
+        amount = re.match(rf"(?i)\s*['’]?s?\s*{_HAS_AMOUNT}\s+(?:about\s+|around\s+|up\s+to\s+|only\s+|just\s+)?"
+                          r"(\d+(?:\.\d+)?)\s*([a-z]{1,12})\b", span)
+        if amount and amount[2].casefold() not in {'a', 'an', 'the', 'and', 'or', 'per', 'for'}:
+            found[owner] = (Decimal(amount[1]), amount[2])
+    if len(found) != len(names) or len({unit.casefold() for _, unit in found.values()}) != 1:
+        return ()
+    sign = -1 if _FEWER.search(clauses) else 1
+    return tuple((name, sign * value, f"{value:g}{unit if len(unit) <= 3 else ' ' + unit}")
+                 for name, (value, unit) in found.items())
+
+
+def _user_rated(names, clauses):
+    """The single option the user called more-something: "Haven is much comfier"."""
+    rated = {owner for owner, span in _option_spans(names, clauses)
+             if re.match(r"(?i)\s*(?:sofa\s+|one\s+)?(?:is|feels|seems|looks|sounds)\s+(?:much\s+|a\s+lot\s+|way\s+|far\s+|"
+                         r"a\s+bit\s+|slightly\s+|definitely\s+)?(?:[a-z]{3,}ier|more\s+[a-z]{3,}|better)\b", span)}
+    return rated.pop() if len(rated) == 1 else ''
 
 
 def _comparison_priority(clauses):

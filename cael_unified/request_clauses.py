@@ -22,10 +22,10 @@ _LATEST = re.compile(rf'(?i)\b(?:later than|after)\s+({df.DATE})\b[^.?!]*\b(?:to
 _COUNT = r'(?:\d+|' + '|'.join(ONES) + r')'
 _GROUP = re.compile(rf'(?i)^({_COUNT})\s+(?:people|guests|attendees|participants)\b')
 _SEATING = re.compile(rf'(?i)\b(?:(?:at least|minimum of)\s+({_COUNT})\s+(?:seats|places)|seats?\s+(?:at least|a minimum of)\s+({_COUNT}))\b')
-_OPTION_DECLARATION = re.compile(rf'^(?:(?i:the)\s+)?({_ENTITY})\s+(?i:is (?:also )?(?:an|another) (?:option|alternative))$')
+_OPTION_DECLARATION = re.compile(rf'^(?:(?i:the)\s+)?({_ENTITY})\s+(?i:is (?:also )?(?:an|another) (?:option|alternative))(?!\w)')
 _ACCESS = {'stairs','steps','wheelchair','step-free'}
 _FIND = {'choose','choice','pick','recommend','recommendation','decide','fits','fit','works','work','sense','qualifies','eligible','use','suits'}
-_NON_ENTITY = {'i','we','our','my','the','which','what','everyone','there','the only way','it','this','that','her','his','their','your','its','should','would','could','can','do','does','is','are','will','shall','budget','price','cost','limit','deadline','correction','update','actually'}
+_NON_ENTITY = {'i','we','our','my','the','which','what','everyone','there','the only way','it','this','that','her','his','their','your','its','should','would','could','can','do','does','is','are','will','shall','budget','price','cost','limit','deadline','correction','update','actually','never','scratch','make','oops','sorry','wait','no','not','just','also','change'}
 _TOKEN = re.compile(r"[\w-]+")
 _HEADERS = {
     'name': 'name', 'option': 'name', 'candidate': 'name', 'a': 'name', 'alternative': 'name',
@@ -74,8 +74,65 @@ def _terms(text):
     return set(_TOKEN.findall(text.casefold()))
 
 
+# A constraint is something the choice must satisfy, never something chosen:
+# a name whose head noun is a bound word (or that opens with a bound
+# modifier) names a limit, not an option.
+_CONSTRAINT_HEAD = {'budget','cap','ceiling','limit','maximum','max','minimum','min','deadline',
+                    'cutoff','allowance','threshold','spend','spending','floor'}
+_CONSTRAINT_MODIFIER = {'max','maximum','min','minimum','upper','lower','spending','total'}
+
+
+def _names_constraint(name):
+    words = name.casefold().split()
+    return bool(words) and (words[-1] in _CONSTRAINT_HEAD or words[-1] in _COST_PART or
+                            (words[0] in _CONSTRAINT_MODIFIER and len(words) > 1 and
+                             words[-1] in _CONSTRAINT_HEAD | {'price','cost','amount'}))
+
+
+# Which fact does a new amount change? Each amount belongs to one owner: an option's price, a cost
+# part ("fuel fee", "deposit"), a cost shared by every option ("either way"), or the user's own
+# spending capacity. Only the last one may replace the budget.
+_COST_PART = {'fee','fees','deposit','deposits','permit','tax','taxes','tip','tips','charge','charges','surcharge',
+              'toll','tolls','shipping','postage','fine','penalty','insurance','commission','markup'}
+_SHARED = re.compile(r"(?i)\b(?:either\s+way|whichever|regardless|no\s+matter|both\s+of\s+them|for\s+both|"
+                     r"same\s+(?:for\s+)?(?:both|either|all|any))\b")
+_CAPACITY = re.compile(r"(?i)\b(?:spend|spending|money|afford|budget|cap|limit|max(?:imum)?|allowance|"
+                       r"go\s+(?:up\s+)?to|can\s+do|(?:have|got|has)\s+(?:only\s+|just\s+)?\$|chipped\s+in|stretch)\b")
+_ADD_ON = re.compile(r"(?i)\b(?:on\s+top|extra|additional|plus|added|surcharge|on\s+top\s+of)\b")
+
+
+def _names_option(text, options):
+    folded = text.casefold()
+    return any(re.search(rf'\b{re.escape(key)}\b', folded) for key in options)
+
+
+def _changes_budget(text, revised, options):
+    """True when the clause's new amount is the user's spending capacity, not a price or a cost part."""
+    words = _terms(text)
+    if words & _COST_PART or _SHARED.search(text) or _names_option(text, options):
+        return False
+    if _CAPACITY.search(text) and (words & {'i','we','my','our','me','us','budget','money'} or revised):
+        return True
+    # A bare restatement ("make that $45", "no wait, $28") revises the last bound.
+    return revised and not re.search(r'(?i)\b(?:the|a|an)\s+[a-z]+', re.sub(r'(?i)\b(?:make|scratch)\s+(?:that|it)\b', '', text))
+
+
+_AUXILIARY = {'can','could','will','would','should','may','might','must','shall','does','did','do','has','have','had',
+              'is','was','are','were','also','only','still','now','then'}
+
+
+def _clean_name(name):
+    """An option name never ends in an auxiliary: "Boltline can deliver" names Boltline."""
+    words = (name or '').split()
+    while len(words) > 1 and words[-1].casefold() in _AUXILIARY:
+        words.pop()
+    return ' '.join(words)
+
+
 def _record_option(options, name, values, declared=False):
-    if not name or (not values and not declared) or name.casefold().split()[0] in _NON_ENTITY:
+    name = _clean_name(name)
+    if (not name or (not values and not declared) or name.casefold().split()[0] in _NON_ENTITY
+            or _names_constraint(name)):
         return
     label, evidence = options.setdefault(name.casefold(), (name, {}))
     evidence.update(values)
@@ -124,6 +181,9 @@ def _table(parts):
 
 
 def _remember_option(frame, facts, name, fields, span, correction=False):
+    name = _clean_name(name)
+    if _names_constraint(name):
+        return
     for field, value in fields.items():
         key = (name.casefold(), field)
         previous = facts.get(key)
@@ -148,6 +208,11 @@ def _compact_bounds(text):
     count = re.search(r'(?i)\b(?:(?:minimum(?: of)?|at least)\s+(\d+)\s+seats?|(\d+)\s+seats?\s+minimum)\b',text)
     if count:
         limits['seats'] = int(count[1] or count[2])
+    # "We're a group of 12", "there are 12 of us", "a party of 12": everyone needs a place
+    group = re.search(r"(?i)\b(?:(?:a\s+)?(?:group|party|team|family)\s+of\s+(\d+)|(?:there\s+(?:are|will\s+be)|we\s+are|we['’]re)\s+(\d+)"
+                      r"(?:\s+of\s+us|\s+people|\s+guests)?\b|(\d+)\s+of\s+us)\b", text)
+    if group and 'seats' not in limits:
+        limits['seats'] = int(group[1] or group[2] or group[3])
     cutoff = _DEADLINE.search(text)
     dated_bound = re.search(rf'(?i)\b(?:deadline|cutoff)\s*(?:is|to|:|=)?\s*({df.DATE})\b', text)
     if cutoff and (first in _BOUND_LEAD or words & _REQUIRED):
@@ -161,7 +226,11 @@ def _labels(part):
     found = _LABELLED.fullmatch(re.sub(r'^(?:[-*•]|\d+[.)])\s+', '', part.text).strip(' .!?'))
     if not found or found[1].casefold() in _BOUND_LEAD | _NON_ENTITY:
         return '', {}
+    if found[1].split()[0].casefold() in ONES or found[1].split()[0].isdigit():
+        return '', {}                     # "Two quotes for painting: ..." is a heading over the list, not an option
     label, body = found.groups()
+    if len(_MONEY.findall(body)) > 1 and re.match(r"\s*(?:the\s+)?[A-Z][\w-]*\s+(?:is|was|costs?|at|for|charges)\b", body):
+        return '', {}                     # "Flights: SkyHop is $380, AirLark is $410" heads a list of options
     label = re.sub(r'(?i)^option\s+', '', label, count=1)
     fields = df._measure(body)
     if money := _money(body):
@@ -175,7 +244,9 @@ def _relations(text):
     values = {}
     words = _terms(text)
     if money := re.search(df.AMOUNT, text):
-        if words & _SPEND and words & _CAP:
+        # "don't want to pay more than $35": a negated "more than" on spending is the same ceiling as "at most"
+        capped = words & _CAP or ('more' in words and _NEGATED.search(text))
+        if words & _SPEND and capped:
             values['budget'] = str(Decimal(money[1].replace(',', '')))
             values['cost_exclusive'] = bool(words & {'under','below','less'})
     cutoff = _LATEST.search(text)
@@ -229,7 +300,8 @@ _REPORT = re.compile(
     # A third-person subject may carry an auxiliary or aspect verb before the reporting verb.
     r"(?:(?:keeps?|kept|is|was|are|were|has been|have been|will|would)\s+)?"
     r"(?:tell(?:s|ing)?|told|ask(?:s|ed|ing)?|say(?:s|ing)?|said|reports?|reads?|describes?|explains?|"
-    r"wonder(?:s|ed|ing)?|debat(?:es|ed|ing)|decid(?:es|ed|ing))\b")
+    r"wonder(?:s|ed|ing)?|debat(?:es|ed|ing)|decid(?:es|ed|ing)|choos(?:es|ing)|chose|pick(?:s|ed|ing)|"
+    r"weigh(?:s|ed|ing)|torn)\b")
 _REQUEST_SUBJECT = re.compile(
     r'(?i)^(?:(?:please\s+)|(?:can|could|will|would)\s+you\s+|'
     r'(?:i|we)\s+(?:need|want|would like)\s+you\s+to\s+)?')
@@ -244,16 +316,30 @@ def _reduce_to_one(text):
             and words & {'one','single'})
 
 
+_PRICED_NAME = re.compile(rf"\b([A-Z][\w-]*(?:\s+[A-Z][\w-]*)*)\s+(?:at|for|costing|priced\s+at)\s+{df.AMOUNT}")
+
+
+def _priced_names(text):
+    """"Talkmore at $35 and Linkup at $25": a capitalised name right before its price."""
+    return [(found[1], {'cost': Decimal(found[2].replace(',', ''))}) for found in _PRICED_NAME.finditer(text)
+            if found[1].casefold().split()[0] not in _NON_ENTITY]
+
+
 def _reported_comparison(original, masked):
     words = _terms(original)
-    if not words & {'which','whether','choose','pick','option','recommend','take','fits'}:
+    if not words & {'which','whether','choose','pick','option','recommend','take','fits',
+                    'choosing','chooses','picking','deciding','decides','between','torn'}:
         return False
     if not masked.strip(' .!?'):
         return True
     if re.match(r'(?i)^(?:i|we|please|can|could|would|will|choose|pick|select|recommend|'
                 r'tell|show|identify|rank|narrow|reduce|shortlist|filter|explain)\b', masked):
         return False
-    return bool(_REPORT.match(masked))
+    found = _REPORT.match(masked)
+    if found and re.search(r"(?i)\b(?:i|we)\s+(?:(?:should|shall|can|could|do|would|will|must)\s+)?(?:ask|tell|say|request)\w*\b",
+                           found[0]):
+        return False                    # "Which table should we ask for?": the speaker's own question, not a report
+    return bool(found)
 
 
 def _alternative_cap(text):
@@ -302,6 +388,63 @@ def _entity_relation(text):
     return name, values
 
 
+# One entity-to-value association per unit. The subject is a name (or a definite noun phrase before a copula or price verb);
+# the predicate's single amount is its price and its single day is its ready/arrival day, whatever verb joins them.
+_NAMED_SUBJECT = re.compile(
+    r"^(?:(?i:the|option)\s+)?(?P<name>[A-Z][\w-]*(?:\s+(?:[A-Z][\w-]*|[A-Z0-9]))*)(?:['’]s)?\s+(?P<body>[a-z][\w'’-]*\b.*)$")
+_PHRASE_SUBJECT = re.compile(r"^(?i:the)\s+(?P<name>[a-z][\w-]*(?:\s+[a-z][\w-]*){0,2}?)\s+(?P<body>(?:is|was|costs?|comes)\b.*)$")
+# A word right after the subject that cannot open a predicate: the capitalised word was an imperative or a preposition's object.
+_NOT_PREDICATE = {'me', 'us', 'you', 'him', 'her', 'them', 'it', 'the', 'a', 'an', 'between', 'with', 'for', 'of', 'to',
+                  'or', 'and', 'if', 'whether', 'which', 'at', 'in', 'on', 'from', 'about', 'into', 'by', 'up', 'out'}
+# Attribute nouns name a property of an option ("the quoted price is $42"), never the option itself.
+_ATTRIBUTE = r'(?:price|prices|cost|costs|quote|quotes|rate|rates|fee|fees|total|budget|date|day|deadline|delivery|handover|arrival|pickup)'
+_ATTRIBUTE_NP = re.compile(rf'(?i)(?:^|\s){_ATTRIBUTE}$')
+_UNSTATED = re.compile(r"(?i)\b(?:price|prices|rate|rates|quote|quotes|cost|costs|fee|fees)\b")
+_NEGATED = re.compile(r"(?i)\b(?:not|no|never|yet)\b|n['’]t\b")
+_CORRECTED = re.compile(r"(?i)^(?:(?:no\s+)?wait|sorry|oops|oh|scratch\s+that|never\s*mind|change\s+of\s+plans?|update)\b"
+                        r"|\bactually\b|\bmake\s+(?:that|it)\b|\bI\s+meant\b")
+
+
+def _subject_values(text):
+    """Return (name, values, declared) for a unit whose subject is an option and whose predicate carries its values."""
+    clause = _UPDATE.sub('', text.strip(' .!?'))
+    match = _NAMED_SUBJECT.match(clause)
+    phrase = False
+    if not match or match['name'].casefold() == 'the':
+        match = _PHRASE_SUBJECT.match(clause)       # "The blue tent is $140": "The" opens a noun phrase, not a name
+        phrase = True
+    if not match:
+        return '', {}, False
+    name, body = match['name'], match['body']
+    if _ATTRIBUTE_NP.search(name):
+        return '', {}, False
+    head = name.casefold().split()[0]
+    if body.split()[0].casefold() in _NOT_PREDICATE or head in _NOT_PREDICATE or head in _NON_ENTITY or head in ONES or head.isdigit() \
+            or re.fullmatch(r'(?:any|no|every|some)(?:thing|one|body|where)|none|all|each|either|neither|both|another|other', head):
+        return '', {}, False
+    words = _terms(body)
+    if words & {'i', 'we', 'my', 'our'} or (words & _SPEND and words & _CAP):
+        return '', {}, False          # the speaker's own bound, not a fact about the option
+    values = df._measure(body)
+    amounts = [found for found in _MONEY.finditer(body)
+               if not re.search(r'(?i)\bnot\s*$', body[max(0, found.start() - 5):found.start()])]
+    if 'cost' not in values and len(amounts) == 1:
+        values['cost'] = _money(amounts[0][0])[0]
+    if values.get('cost') is not None and len(amounts) >= 1:
+        values['currency'] = _money(amounts[0][0])[1]
+    days = {day.casefold() for day in re.findall(rf'(?i)\b({df.DATE})\b', body)}
+    # A bare day after a common noun dates an event ("the seminar is on Tuesday"); only a named option's
+    # lone day is when it can happen ("Maple Dental can see me Thursday").
+    if 'arrival' not in values and len(days) == 1 and not _NEGATED.search(body) and not phrase:
+        values['arrival'] = days.pop()
+    declared = not values and bool(_UNSTATED.search(body)) and bool(_NEGATED.search(body))
+    return name, values, declared
+
+
+# Entities followed by a bracketed amount: "between Coreflex ($45) and Pulse ($29)".
+_BRACKETED = re.compile(rf"(?:(?i:the)\s+)?([A-Z][\w-]*(?:\s+[A-Z][\w-]*)*)\s*\(\s*{df.AMOUNT}\s*\)")
+
+
 def _judgement_span(frame, turn, parts):
     if len(frame.options) < 2:
         return ()
@@ -331,7 +474,10 @@ _UNIT_START = re.compile(
     rf'(?:(?:(?i:the|option)\s+)?(?P<name>{_ENTITY})\s+{_RELATION_VERB}\b'
     rf'|{df.AMOUNT}\s+(?i:for)\b'
     r'|(?i:i|we|my|our)\b'
-    r'|(?i:the\s+)?(?i:budget|cap|ceiling|limit|deadline|maximum)\b)')
+    r'|(?i:the\s+)?(?i:budget|cap|ceiling|limit|deadline|maximum)\b'
+    # any named subject followed by its predicate ("Coatco quoted", "Steer Right asks"), or "the green tent is"
+    rf"|(?:(?i:the)\s+)?[A-Z][\w-]*(?:\s+(?:[A-Z][\w-]*|[A-Z0-9]))*(?:['’]s)?\s+(?!(?:{'|'.join(sorted(_NOT_PREDICATE))})\b)[a-z]"
+    rf'|(?i:the)\s+(?!(?:[a-z][\w-]*\s+){{0,2}}{_ATTRIBUTE}\s)[a-z][\w-]*(?:\s+[a-z][\w-]*){{0,2}}?\s+(?:is|was|costs?|comes)\b)')
 
 
 def _units(part):
@@ -424,11 +570,30 @@ def compile_evidence(messages):
             words = _terms(part.text)
             original = text[part.start:part.end]
             if _reported_comparison(original, part.text):
+                # The choice is someone else's, but the prices given with it are still facts.
                 reported = True
+                for found in _BRACKETED.finditer(part.text):
+                    if found[1].casefold().split()[0] not in _NON_ENTITY:
+                        _record_option(rows, found[1], {'cost': Decimal(found[2].replace(',', '')), 'currency': '$'},
+                                       declared=True)
+                for name, values in _inline_options(part.text) or _priced_names(part.text):
+                    _record_option(rows, name, dict(values, currency='$'), declared=True)
                 continue
             comparison = words & {'which','either'} and words & _ASK_VERBS
             direct = words & {'recommend','recommendation'} and (words & {'please','your','option','one'} or '?' in part.text)
-            if comparison or direct or _selection_reference(part.text) or _reduce_to_one(part.text) or (
+            # "Help me choose between X and Y", "Pick the X or the Y for me": a selection verb over named alternatives
+            imperative = re.match(r"(?i)^(?:please\s+)?(?:(?:help|let)\s+(?:me|us)\s+|(?:can|could|would)\s+you\s+)?"
+                                  r"(?:pick|choose|select|decide)\b[^.?!]*\b(?:between|or)\b", part.text)
+            # "Which bike?", "Which plan gives me more data?": an interrogative "which"
+            # over the open alternatives asks for one of them.
+            which = re.match(r"(?i)^(?:(?:so|ok|okay|and|then|now|well)\b[,\s]*)?which\b[^.!?]*\?", part.text)
+            # "She'll decide tonight": a statement about someone else's choice asks nothing of us.
+            third_party = (not part.text.rstrip().endswith('?') and
+                           re.match(r"(?i)^(?:he|she|they|it)(?:['’]ll|['’]s|['’]re|\b)|^(?:my|his|her|their|our)\s+"
+                                    r"(?!budget|limit|cap|deadline)[a-z]+\s+(?:is|was|will|has|keeps|wants|needs)\b", part.text))
+            if third_party:
+                pass
+            elif comparison or direct or imperative or which or _selection_reference(part.text) or _reduce_to_one(part.text) or (
                     words & _FIND and words & _COMPARATIVE) or (
                     _ADVICE_QUESTION.match(part.text) and not _TENTATIVE.search(part.text)):
                 act = (turn, part.start, part.end)
@@ -438,7 +603,17 @@ def compile_evidence(messages):
                 _record_option(rows, name, dict(values, currency='$'), declared=True)
                 _remember_option(result, option_values, name, values, (turn, part.start, part.end))
                 result.sources[f'option.{name.casefold()}.cost'] = [(turn, part.start, part.end)]
+            for found in _BRACKETED.finditer(part.text):
+                name = found[1]
+                if name.casefold().split()[0] in _NON_ENTITY:
+                    continue
+                values = {'cost': Decimal(found[2].replace(',', ''))}
+                _record_option(rows, name, dict(values, currency='$'), declared=True)
+                _remember_option(result, option_values, name, values, (turn, part.start, part.end))
+                result.sources[f'option.{name.casefold()}.cost'] = [(turn, part.start + found.start(), part.start + found.end())]
             # Each option relation is read in its own unit, so a fact stays with the option that owns it.
+            # A revision cue governs its whole clause: "Never mind the $35, I can do $45".
+            clause_revised = bool(_CORRECTED.search(part.text))
             for part in _units(part):
                 if _TENTATIVE.search(part.text):
                     continue
@@ -450,7 +625,21 @@ def compile_evidence(messages):
                     label, values = _labels(part)
                 if not values:
                     label, values = _entity_relation(content)
-                if corrected and label.casefold() in result.options and values:
+                declared = False
+                if not values:
+                    label, values, declared = _subject_values(content) if not label else (label, values, False)
+                    if declared:
+                        _record_option(rows, label, {}, declared=True)
+                        result.sources[f'option.{label.casefold()}.declared'] = [span]
+                revised = corrected or _CORRECTED.search(part.text) or clause_revised
+                if label and 'cost' in values and _ADD_ON.search(part.text) and _terms(part.text) & _COST_PART:
+                    # "Boxline charges a $40 fuel fee on top": a cost part adds to the option's price.
+                    prior = option_values.get((label.casefold(), 'cost'),
+                                              result.options.get(label.casefold(), ('', {}))[1].get('cost'))
+                    if prior is not None:
+                        values = dict(values, cost=prior + values['cost'])
+                        revised = True
+                if revised and label.casefold() in result.options and values:
                     correction_span = span
                 if alternative := _alternative_cap(content):
                     turn_conflicts['budget'] = alternative
@@ -458,7 +647,7 @@ def compile_evidence(messages):
                     money = _money(part.text)
                     if money:
                         values['currency'] = money[1]
-                assertion = _OPTION_DECLARATION.fullmatch(part.text.rstrip('.!?'))
+                assertion = _OPTION_DECLARATION.match(part.text.rstrip('.!?'))
                 if assertion:
                     _record_option(rows, assertion[1], {}, declared=True)
                     result.sources[f'option.{assertion[1].casefold()}.declared'] = [span]
@@ -483,7 +672,15 @@ def compile_evidence(messages):
                                 turn_conflicts[field] = (prior, value)
                     extracts.update(confirmed)
                     bounds.update(extracts)
-                    if corrected and set(extracts) & {'budget','deadline','seats','wheelchair','step_free'}:
+                    current = bounds.get('budget', result.limits.get('budget'))
+                    if 'budget' not in extracts and current is not None and _changes_budget(
+                            part.text, bool(revised or clause_revised), result.options):
+                        fresh = {str(Decimal(a.replace(',', ''))) for a in re.findall(df.AMOUNT, part.text)} - {str(current)}
+                        if len(fresh) == 1:
+                            extracts['budget'] = bounds['budget'] = fresh.pop()
+                            extracts['cost_exclusive'] = bounds['cost_exclusive'] = bool(
+                                _terms(part.text) & {'under','below','less'})
+                    if revised and set(extracts) & {'budget','deadline','seats','wheelchair','step_free'}:
                         correction_span = span
                 for key in extracts:
                     field = 'cost' if key == 'budget' else key
@@ -491,7 +688,7 @@ def compile_evidence(messages):
                 _record_option(rows, label, values)
                 if label.casefold() in rows:
                     _remember_option(result, option_values, label, values, span,
-                                     correction=bool(_UPDATE.match(part.text)))
+                                     correction=bool(revised))
                 for key in values:
                     if label.casefold() in rows:
                         result.sources[f'option.{label.casefold()}.{key}'] = [span]

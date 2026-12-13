@@ -35,6 +35,21 @@ def date_key(value):
         return 'weekday', DAYS.index(value), value.title()
     if value in ('today', 'tomorrow'):
         return 'relative', int(value == 'tomorrow'), value
+    clock = re.fullmatch(r'(\d{1,2})(?::(\d\d))?\s*(am|pm|a\.m\.|p\.m\.)', value.strip())
+    if clock:                                     # "7:30 pm": a time of day, compared with other times only
+        hour = int(clock[1]) % 12 + (12 if clock[3].startswith('p') else 0)
+        return 'clock', hour * 60 + int(clock[2] or 0), value.strip()
+    rolled = re.fullmatch(r'(?:the\s+)?(\d{1,2})(?:st|nd|rd|th)\s+of\s+next\s+month', value.strip())
+    if rolled:                                    # "the 2nd of next month": after every day of this month
+        return 'monthday', 31 + int(rolled[1]), value.strip()
+    ordinal = re.fullmatch(r'(?:the\s+)?(\d{1,2})(?:st|nd|rd|th)', value.strip())
+    if ordinal:                                   # "the 12th": a day of the month everyone is talking about
+        return 'monthday', int(ordinal[1]), f"the {value.strip().split()[-1]}"
+    named = re.fullmatch(r'(january|february|march|april|may|june|july|august|september|october|november|december)'
+                         r'\s+(\d{1,2})(?:st|nd|rd|th)?', value.strip())
+    if named:
+        months = 'january february march april may june july august september october november december'.split()
+        return 'monthname', months.index(named[1]) * 40 + int(named[2]), f"{named[1].title()} {named[2]}"
     try:
         actual = date.fromisoformat(value)
     except ValueError:
@@ -91,6 +106,8 @@ def facts_from_turn(text, names=(), spans=None):
         name, end = anchors[start]
         stop = ordered[index+1] if index+1 < len(ordered) else len(text)
         tail = text[end:stop]
+        if re.match(r"\s*:\s*(?:the\s+)?[A-Z][\w-]*(?:\s+[A-Z][\w-]*)*\s+(?:is|was|costs?|comes|runs|at|for|charges)\b", tail):
+            continue                      # "Flights: SkyHop is $380, ..." heads a list; the named rows own the values
         row, *following = _PARTS.split(tail.strip())
         first_end = end + len(tail) - len(tail.lstrip()) + len(row)
         evidence_end = first_end

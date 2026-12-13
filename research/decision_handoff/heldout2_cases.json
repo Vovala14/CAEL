@@ -1,0 +1,13 @@
+[
+ {"id":"K01-paren","group":"labels","turns":["Help me pick between Northgate ($1,450) and Riverside ($1,250) for rent. I can't go above $1,300 a month."],"kind":"choose","winner":"Riverside","loser":"Northgate","terms":["$1250","$1300"]},
+ {"id":"K02-ask-first","group":"labels","turns":["Should I book the Harbor Inn or the Oakwood Lodge? The Harbor Inn is $189 a night and the Oakwood Lodge is $139 a night. My budget is $150 a night."],"kind":"choose","winner":"Oakwood","loser":"Harbor","terms":["$139","$150"]},
+ {"id":"K03-which-better","group":"labels","turns":["Which is the better pick for me, the Kestrel or the Falcon? The Kestrel costs $640 and the Falcon costs $560, and I have $600 to spend."],"kind":"choose","winner":"Falcon","loser":"Kestrel","terms":["$560","$600"]},
+ {"id":"K04-decide-between","group":"labels","turns":["I can't decide between Maple Dental and Cedar Dental. Maple Dental can see me Thursday and Cedar Dental can see me Monday. I need an appointment by Friday. Which one should I go with?"],"kind":"choose","winner":"Maple","loser":"Cedar","terms":["thursday","friday"]},
+ {"id":"K05-labels-none","group":"labels","turns":["Choose between the Vista ($88) and the Summit ($95). I want to stay under $80."],"kind":"none","terms":["$80"],"options":["Vista","Summit"]},
+ {"id":"K06-labels-unknown","group":"labels","turns":["Should we go with Brightline or Clearpath? Brightline quoted $2,000. Clearpath is still working on a quote. Our limit is $1,800."],"kind":"ask","terms":["clearpath","price"]},
+ {"id":"K07-reported","group":"reported","turns":["My manager asked whether we should go with Brightline ($2,000) or Clearpath ($1,700). The limit is $1,800."],"kind":"nochoice","options":["Brightline","Clearpath"]},
+ {"id":"K08-explain","group":"explanation","turns":["Brightline is $2,000 and Clearpath is $1,700, and our limit is $1,800. What does a fixed-price quote usually include?"],"kind":"nochoice","options":["Brightline","Clearpath"]},
+ {"id":"K09-correction","group":"correction","turns":["Help me pick between Northgate ($1,450) and Riverside ($1,250) for rent. I can't go above $1,300 a month.","Correction: Riverside is $1,350, not $1,250."],"kind":"none","terms":["$1300"],"options":["Northgate","Riverside"]},
+ {"id":"K10-chat","group":"control","turns":["How do I keep my cast iron pan from rusting?"],"kind":"nochoice","options":[]},
+ {"id":"K11-arith","group":"control","turns":["What is 23 plus 58?"],"kind":"text","terms":["81"]}
+]

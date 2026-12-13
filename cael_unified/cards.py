@@ -282,16 +282,18 @@ def find(turns):
     """The best-fitting card for the conversation (a list of user turns), or None. Specific cards first: the one whose
     signals cover most of what was said (ties: deck order); broad (generic) cards only when no specific card fits."""
     turns = [t for t in turns if t]
+    over = False
     if turns:
         hazards = active_hazards(turns)
         if hazards:
             key = next(iter(hazards))
             wanted = 'home.gas-smoke-safety' if key in _HOME_HAZARDS else key
             return next(c for c in deck() if c.id==wanted)
+        over = _hazard_over(turns)
         # Prevent an inactive signal from resurfacing through the ordinary card ranking.
         turns = [' '.join(part for part in _HAZARD_CLAUSES.split(t) if not (
             any(rx.search(part) for rx in _HOME_HAZARDS.values()) and
-            (_INACTIVE.search(part) or _CONDITIONAL.search(part)))) for t in turns]
+            (_INACTIVE.search(part) or _CONDITIONAL.search(part) or over))) for t in turns]
         turns = [t for t in turns if t.strip()]
     if not turns or any(LISTEN.search(t) for t in turns):
         return None
@@ -301,7 +303,7 @@ def find(turns):
     turns = [_enrich(t) for t in turns]  # everyday wording -> the plain words the cards know
     # understand first: who, what stage of life, what area, what about; a card must fit that, not just share a word
     u = understand.understand([_said(t) for t in turns])   # the area and topic of what was said, not of synonyms
-    best = _best(turns, u, sense_view)
+    best = _best(turns, u, sense_view, over=over)
     if best is None:
         # no card's patterns match the wording: match by meaning (shared words, the rare ones counting most) before
         # falling back to advice for the whole area
@@ -310,7 +312,7 @@ def find(turns):
         return best
     # topic continuity: the card the conversation opened with stays, unless the latest question itself brings in the
     # other card ("camping... with two kids" stays camping; "my laptop is slow... is it worth fixing?" moves on)
-    opener = _best(turns[:1], u, sense_view)
+    opener = _best(turns[:1], u, sense_view, over=over)
     if opener is not None and opener is not best and opener.tier <= best.tier and fits(
             opener, _matching_turns(opener, turns, sense_view)):
         last = turns[-1]
@@ -716,7 +718,9 @@ _HOME_HAZARDS = {
 _INACTIVE = re.compile(r"\b(?:no longer|can't smell|cannot smell|didn't|do not|don't|isn't|wasn't|yesterday|last (?:night|week|year)|used to|false alarm|resolved|repaired|all clear|fixed|stopped|gone)\b", re.I)
 _CONDITIONAL = re.compile(r"\b(?:if|suppose|hypothetically|might|would|drill|example|fictional)\b", re.I)
 _SIGNAL = re.compile(r"\b(?:sound(?:s|ing)?|go(?:es|ing)? off|went off|beep\w*|ring\w*|blaring|activated|warning)\b", re.I)
-_SMOKE_CLEARED = re.compile(r"^\s*(?:the\s+)?smoke\s+(?:is gone|has cleared|cleared|has stopped|is no longer present)\s*[.!?]*$", re.I)
+_SMOKE_CLEARED = re.compile(r"^\s*(?:(?:and|but|so|now)\s+)?(?:the\s+)?(?:smoke|fire|flames?)\s+(?:is\s+|has\s+|had\s+)?(?:all\s+|completely\s+)?"
+                            r"(?:gone|cleared|clearing|stopped|out|died down|over|no longer (?:present|there))"
+                            r"(?:\s+(?:now|already|completely|again|since|for now|by now|thankfully))*\s*[.!?]*$", re.I)
 
 
 def active_hazards(turns, electrical=None):
@@ -731,9 +735,22 @@ def active_hazards(turns, electrical=None):
         # A quoted example is not an assertion. Mask the quote before splitting clauses.
         turn = re.sub(r'"[^"]*"|“[^”]*”|‘[^’]*’|(?<!\w)\'[^\'\n]+\'(?!\w)',
                       lambda quote: '. ' if quote[0][-2:-1] in ('.', '!', '?') else ' ', turn)
+        subject = None
         for clause in _HAZARD_CLAUSES.split(turn.replace('’', "'")):
             if not clause.strip():
                 continue
+            # "The ceiling light flickered, popped and let out a puff of smoke": a piece that starts with its verb keeps
+            # the subject of the sentence it was cut from
+            head = re.match(r"^\s*((?:my|the|our|this|that|a|an)\s+(?:[a-z][\w-]*\s+){0,3}?[a-z][\w-]*)\s+(?=(?:[a-z]+(?:ed|s)|made|gave|let|put|went|began|caught|blew|got|threw|shot)\b)", clause, re.I)
+            if head:
+                subject = head[1]
+            elif subject and re.match(r"^\s*(?:and\s+|then\s+)*(?:[a-z]+ed|let|gave|put|began|started|caught|made)\b", clause, re.I):
+                clause = f"{subject} {clause.strip()}"
+            elif subject and not re.search(r"(?i)\b(?:my|the|our|this|that|his|her|their)\s+[a-z]", clause):
+                # "the router made a crackling sound and smoke came out of it": "it" is the thing just named
+                clause = re.sub(r"(?i)\b(out\s+of|from)\s+it\b", lambda m: f"{m[1]} {subject}", clause)
+            if re.search(r"[.!?]\s*$", clause):
+                subject = None                  # a new sentence names its own subject
             # Negating cessation asserts continued activity. Normalize it before the scope pass.
             clause = re.sub(r"\b(?:has(?:n't| not)|never) stopped\s+", "continues ", clause, flags=re.I)
             if electrical.observe(clause):
@@ -749,6 +766,10 @@ def active_hazards(turns, electrical=None):
                 continue
             if inactive and last_kind and re.match(r"^\s*(?:it's|it is|it was|it has|it's been|it|that's|that is|the leak|the alarm)\b", clause, re.I):
                 live.pop(last_kind, None)
+            if last_kind and re.match(r"^\s*(?:(?:and|but|so|now)\s+)?(?:it's|it is|it was|it went|it has gone|that's)\s+(?:all\s+)?"
+                                      r"(?:out|over)\b(?!\s+of)", clause, re.I):
+                live.pop(last_kind, None)       # "it's out now": the fire or smoke just named is over
+                continue
             for kind, pattern in _HOME_HAZARDS.items():
                 m = pattern.search(clause)
                 if not m:
@@ -769,15 +790,47 @@ def active_hazards(turns, electrical=None):
                        for rx in card.needs) and not any(rx.search(clause) for rx in card.avoid):
                     last_kind = card.id
                     live[card.id] = clause.strip()
+    # one reading of the smoke itself (smoke_incident.py): its sense, source, denial and whether it is active, over or back.
+    # It settles smoke and fire; gas and carbon monoxide keep their own readings.
+    from .smoke_incident import read as read_smoke
+    incident = read_smoke(turns)
+    electrical.incident = incident
+    if incident.decided and not (incident.source == '' and incident.sense == 'incident' and not re.search(
+            r"(?i)\bsmok|\bflames?\b|caught\s+fire|\bfumes\b|burn", ' '.join(c for c, *_ in incident.trail))):
+        if incident.hazard:
+            live.setdefault('fire', incident.text)
+            if incident.electrical:
+                electrical.active.setdefault(('incident', ''), incident.text)
+            elif incident.source in ('building', 'built', 'cooking', 'remote'):
+                electrical.active.clear()      # smoke from the hallway or a stove: cutting the power is not the step
+                return live
+        else:
+            live.pop('fire', None)
+            electrical.active.clear()
+            return live
     if electrical.active:
         live['fire'] = next(iter(electrical.active.values()))
     return live
 
 
-def _best(turns, u=None, sense_view=None):
+def _hazard_over(turns):
+    """The person says the smoke or fire has stopped, and nothing is still active: the emergency is over."""
+    said_over = False
+    for turn in turns:
+        for clause in _HAZARD_CLAUSES.split(turn.replace('’', "'")):
+            if _SMOKE_CLEARED.fullmatch(clause.strip()) or re.match(
+                    r"^\s*(?:(?:and|but|so|now)\s+)?(?:it's|it is|it was|it went|it has gone|that's)\s+(?:all\s+)?(?:out|over|stopped)\b"
+                    r"(?!\s+of)", clause, re.I):
+                said_over = True
+    return said_over and not active_hazards(turns)
+
+
+def _best(turns, u=None, sense_view=None, over=False):
     for card in _ranked(turns, sense_view):
         if one_corner(card, turns):
             continue
+        if card.urgent and over:
+            continue                               # "the smoke has stopped now": answer the question, not the alarm
         if card.urgent and _other_thing(card, turns):
             continue                                   # "my fridge door alarm keeps beeping": an alarm, but not this one
         area = understand.AREA_OF.get(card.area, card.area)

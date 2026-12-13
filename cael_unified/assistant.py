@@ -408,6 +408,18 @@ class Assistant:
         return None
 
     def respond(self, messages, n=2, seed=None, mode='auto', _agents=True, _improve=None):
+        answer = self._respond_outer(messages, n=n, seed=seed, mode=mode, _agents=_agents, _improve=_improve)
+        if (_agents and mode in ('auto', 'chat') and isinstance(answer, dict) and os.environ.get('CAEL_READER', '1') != '0'
+                and os.environ.get('CAEL_DELIVERABLE', '1') != '0'):
+            # one deliverable (a message, a plan, an explanation) and the user's edits to it, finished as a whole,
+            # whichever layer answered first (deliverable.py)
+            from . import confidence, deliverable
+            done = deliverable.follow_up_choice(messages, answer) or deliverable.finish(self, messages, answer, n=n, seed=seed, mode=mode)
+            if done:
+                answer = confidence.attach(dict(done, completion=answer.get('completion', {})))
+        return answer
+
+    def _respond_outer(self, messages, n=2, seed=None, mode='auto', _agents=True, _improve=None):
         from . import accepted_results, general_answer, reply_completion, request_reading, show_work, tone, confidence
         self._validate_request(messages, n, seed, mode)
         if reply_completion.proposals.get() is not None:
@@ -469,6 +481,16 @@ class Assistant:
                             direct = astro_skill.orbit_reply(last)
                             if direct:
                                 request.action, request.deliverable = 'calculate', 'orbit fit'
+                if not direct and not listening and (len({task.action for task in request.tasks}) <= 1 or
+                                                     {task.action for task in request.tasks} <= {'decide', 'draft'}) \
+                        and request.hard_constraints.get('format') != 'letter' \
+                        and os.environ.get('CAEL_CHAT_RECORD', '1') != '0':
+                    # One shared record of options, constraints and changed facts answers decisions and corrected drafts.
+                    from . import chat_record
+                    direct = chat_record.reply(messages, request.decision)
+                    if direct:
+                        request.action = 'decide' if direct['route'] == 'chat/record-decision' else 'draft'
+                        request.deliverable = 'decision' if request.action == 'decide' else 'corrected message'
                 if direct:
                     request.tasks = (message_tasks.Task(request.action, request.object, (request.deliverable,)),)
             explanation = None

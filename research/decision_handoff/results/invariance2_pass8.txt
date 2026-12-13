@@ -1,0 +1,31 @@
+PASS repair-by-date same | want Coilmaster | chat/record-decision | I'd choose Coilmaster because it arrives the 9th, by the 11th deadline. I ruled out HeatHero because it arrives the 13th, failing the requirement to a
+FAIL repair-by-date same | want Coilmaster | chat/memory-recall-situation | You said guests arrive on the 11th, so the boiler must be repaired before then.
+     opts ['Guests', 'HeatHero', 'Coilmaster'] | facts {'Guests.arrival': 'the 11th', 'HeatHero.price': '190', 'HeatHero.arrival': 'the 13th', 'Coilmaster.price': '240', 'Coilmaster.arrival': 'the 9th'}
+PASS repair-by-date same | want Coilmaster | chat/record-decision | I'd choose Coilmaster because it arrives the 9th, by the 11th deadline. I ruled out HeatHero because it arrives the 13th, failing the requirement to a
+PASS repair-by-date flip | want tie-or-HeatHero | chat/record-decision | Coilmaster and HeatHero both meet what you've asked for (Coilmaster $240, arrives the 9th; HeatHero $190, arrives the 10th), so they both remain tied 
+FAIL gym-access same | want Riverfit | chat/guard-unsure | I couldn't work this out reliably.
+     opts ['Ironpeak'] | facts {'user.access': 'True', 'Ironpeak.access': 'False'}
+FAIL gym-access same | want Riverfit | chat/guard-unsure | I couldn't work this out reliably.
+     opts ['Riverfit', 'Ironpeak'] | facts {'Riverfit.access': 'True', 'Ironpeak.access': 'False'}
+FAIL gym-access same | want Riverfit | chat/structured-message-tasks | What options should I choose between?
+     opts [] | facts {'user.access': 'True'}
+PASS gym-access flip | want Ironpeak | chat/record-decision | I'd choose Ironpeak because it has wheelchair access. I ruled out Riverfit because it lacks wheelchair access.
+PASS camp-budget-date same | want Lakeshore | chat/record-decision | I'd choose Lakeshore because it costs $560, which meets the budget of $600 and it arrives July 6, by the July 15 deadline. I ruled out Pinecrest becau
+PASS camp-budget-date same | want Lakeshore | chat/record-decision | I'd choose Lakeshore because it costs $560, which meets the budget of $600 and it arrives July 6, by the July 15 deadline. I ruled out Timberline beca
+PASS camp-budget-date flip | want Pinecrest | chat/record-decision | I'd choose Pinecrest because it costs $580, which meets the budget of $600 and it arrives July 10, by the July 15 deadline. I ruled out Lakeshore beca
+FAIL minibus-seats-access same | want Shuttle Two | chat/record-decision | Shuttle One and Shuttle Two and Shuttle Three both meet what you've asked for (Shuttle One seats 12; Shuttle Two seats 14; Shuttle Three seats 9), so 
+     opts ['Shuttle One', 'Shuttle Two', 'Shuttle Three'] | facts {'user.access': 'True', 'Shuttle One.seats': '12', 'Shuttle One.access': 'False', 'Shuttle Two.seats': '14', 'Shuttle Two.access': 'True', 'Shuttle Three.seats': '9', 'Shuttle Three.access': 'True'}
+FAIL minibus-seats-access same | want Shuttle Two | chat/record-decision | Shuttle Three and Shuttle One and Shuttle Two both meet what you've asked for (Shuttle Three seats 9; Shuttle One seats 12; Shuttle Two seats 14), so 
+     opts ['Shuttle Three', 'Shuttle One', 'Shuttle Two'] | facts {'user.seats': '11', 'Shuttle Three.seats': '9', 'Shuttle Three.access': 'True', 'Shuttle One.seats': '12', 'Shuttle One.access': 'False', 'Shuttle Two.seats': '14', 'Shuttle Two.access': 'True'}
+FAIL minibus-seats-access flip | want Shuttle One | chat/record-decision | Shuttle One and Shuttle Two and Shuttle Three both meet what you've asked for (Shuttle One seats 12; Shuttle Two seats 10; Shuttle Three seats 9), so 
+     opts ['Shuttle One', 'Shuttle Two', 'Shuttle Three'] | facts {'user.access': 'True', 'Shuttle One.seats': '12', 'Shuttle One.access': 'True', 'Shuttle Two.seats': '10', 'Shuttle Two.access': 'True', 'Shuttle Three.seats': '9', 'Shuttle Three.access': 'True'}
+PASS none-qualifies same | want neither | chat/record-decision | Neither option meets the deadline of wednesday and step-free access requirement: Brightsmile lacks step-free access; Gentle Care arrives Thursday, fai
+PASS none-qualifies same | want neither | chat/record-decision | Neither option meets the deadline of wednesday and step-free access requirement: Gentle Care lacks step-free access; Brightsmile lacks step-free acces
+PASS none-qualifies flip | want Brightsmile | chat/record-decision | I'd choose Brightsmile because it arrives Monday, by the Wednesday deadline and it has step-free access. I ruled out Gentle Care because it arrives Th
+PASS deadline-moved same | want Quickframe | chat/record-decision | I'd choose Quickframe because it arrives Tuesday, by the Wednesday deadline. I ruled out Artisan Frames because it arrives Friday, failing the require
+PASS deadline-moved same | want Quickframe | chat/record-decision | I'd choose Quickframe because it arrives Tuesday, by the Wednesday deadline. I ruled out Artisan Frames because it arrives Friday, failing the require
+PASS deadline-moved flip | want tie-or-Artisan Frames | chat/record-decision | Quickframe and Artisan Frames both meet what you've asked for (Quickframe $85, arrives Tuesday; Artisan Frames $60, arrives Friday), so they both rema
+PASS unknown-access same | want ask | chat/record-decision | Bean Street fits your $20 budget, but I can't compare Copper Pot until I know its price. What is Copper Pot's price?
+FAIL unknown-access flip | want Copper Pot | chat/record-decision | Bean Street fits your $20 budget, but I can't compare Copper Pot until I know its price. What is Copper Pot's price?
+     opts ['Copper Pot', 'Bean Street'] | facts {'user.access': 'True', 'Copper Pot.access': 'True', 'Bean Street.access': 'False', 'Bean Street.price': '15', 'user.budget': '20', 'user.budget_exclusive': 'False'}
+14/22

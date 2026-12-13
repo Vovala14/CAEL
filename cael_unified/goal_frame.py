@@ -1446,6 +1446,10 @@ def remark(messages, frame, route=''):
         return None
     if re.search(r"(?i)\b(?:ideas?|tips|advice|suggest\w*|recommend\w*|options|help me)\b", last):
         return None
+    reported = _reported_fit(messages)
+    if reported:
+        return dict(route='chat/reported-choice', sources=[], replaced_route=route, response=reported,
+                    details='reported choice: the facts checked against the stated limit, no pick made for someone else')
     from . import stated_limits
     told = stated_limits._turned(last).rstrip(' .!')
     if re.match(r"(?:Your|You|You're|You've|The|A|An|This|That|It|It's|They|Our|My|Some|There|Everyone|Nobody)\b|"
@@ -1473,6 +1477,36 @@ def remark(messages, frame, route=''):
     return dict(route='chat/goal-remark', sources=[], replaced_route=route,
                 response=f"So {told}. Is there something about it you'd like a hand with, or were you just telling me?",
                 details='goal check: a statement that asks for nothing; the draft was about something else')
+
+
+def _reported_fit(messages):
+    """Someone else's choice that the user only reports ("My brother asked if he should pick Coreflex ($45) or Pulse
+    ($29). His cap is $35."): check each option against the stated limit, but leave the pick to them."""
+    try:
+        from .request_clauses import compile_evidence
+        evidence = compile_evidence(messages)
+    except Exception:
+        return None
+    budget = evidence.limits.get('budget')
+    if not evidence.reported_choice or budget is None or len(evidence.options) < 2:
+        return None
+    from decimal import Decimal
+    limit = Decimal(str(budget))
+    exclusive = bool(evidence.limits.get('cost_exclusive'))
+    inside, outside = [], []
+    for label, values in evidence.options.values():
+        cost = values.get('cost')
+        if cost is None:
+            return None
+        fits = cost < limit if exclusive else cost <= limit
+        (inside if fits else outside).append(f"{label} (${cost:,})")
+    parts = []
+    if inside:
+        parts.append(f"{' and '.join(inside)} {'is' if len(inside) == 1 else 'are'} within the ${limit:,} limit")
+    if outside:
+        parts.append(f"{' and '.join(outside)} {'is' if len(outside) == 1 else 'are'} over it")
+    return ("From what you said, " + ', and '.join(parts) +
+            ". It's their call; do you want help with anything else they should weigh?")
 
 
 # what is worth keeping from a statement: a name, a place, a time or date, a booking, a diet, a preference, a count

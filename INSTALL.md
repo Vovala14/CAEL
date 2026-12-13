@@ -1,0 +1,40 @@
+# Installing CAEL 0.4.6 (pass 13 candidate)
+
+This archive is a local candidate for verification and is not a published release. It runs offline on CPU with no neural model.
+
+## Requirements
+
+- Windows, macOS or Linux with Python 3.12
+- About 2 GB of free disk space after extraction
+- Internet access once, to install the Python dependencies
+
+## Steps (Windows PowerShell)
+
+Extract the ZIP into a new, empty folder, then open the extracted `CAEL-0.4.6-claude-pass13` folder.
+
+    py -3.12 -m venv .venv
+    .\.venv\Scripts\python.exe -m pip install -r requirements-unified.txt -r requirements-astro.txt
+    .\.venv\Scripts\python.exe -m cael_unified --download
+    .\.venv\Scripts\python.exe -m cael_unified --mode chat
+
+On macOS or Linux, use `python3.12 -m venv .venv` and `.venv/bin/python` instead of the Windows paths.
+
+`--download` checks and installs the model bundle that ships in the ZIP (`models/cael-0.4.6.cael`). It does not fetch anything from the network.
+
+## Check the archive
+
+`SHA256SUMS.json` holds the SHA-256 of every file in the archive. To check them all:
+
+    .\.venv\Scripts\python.exe -c "import json,hashlib,pathlib; s=json.load(open('SHA256SUMS.json')); bad=[f for f,h in s.items() if hashlib.sha256(pathlib.Path(f).read_bytes()).hexdigest()!=h]; print(len(s),'files,',len(bad),'mismatches', bad[:5])"
+
+To run the test suite offline:
+
+    $env:CAEL_WEB_SEARCH='0'; $env:CAEL_ONLINE='0'; .\.venv\Scripts\python.exe -m pip install pytest; .\.venv\Scripts\python.exe -X utf8 -m pytest tests -q -p no:cacheprovider
+
+## What to try
+
+- A task with a later edit: "Write a note to my neighbour Mrs. Lopez asking if she can take in a parcel tomorrow", then "Make it shorter".
+- A choice: "Two movers: Swift is $600 and Boxline is $450. My budget is $500. Which one?"
+- Chess: "let's play chess", then "e4", then "take back".
+
+See `research/decision_handoff/REPORT.md` (section "Pass 13") for what changed in this pass and the measured results.

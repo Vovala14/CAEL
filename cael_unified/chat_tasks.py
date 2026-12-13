@@ -1204,17 +1204,25 @@ def workout(text, messages):
     m = WORKOUT_Q.search(text)
     if not m or len(text) > 200:
         return None
-    n = _int(m['n']) or 3
+    stated = m['n'] or (re.search(r'(?i)\b(\d|two|three|four|five|six|seven)[- ]days?\b', text) or [None, None])[1]
+    n = _int(stated) or 3                      # "a weekly workout plan: 4 days" states the count after the plan
     if not 2 <= n <= 7:
         return None
     lines = []
+    # "20 minutes each": a session that must fit a set time gets fewer sets and cardio of that length
+    mins = re.search(r'(?i)\b(\d{1,3})[- ]?(?:minutes?|mins?)\b(?:\s+(?:each|a day|per (?:day|session)|a session|every day))?', text)
+    mins = int(mins[1]) if mins else None
+    short = mins is not None and mins < 30
+    fit = (lambda x: re.sub(r'\b3 sets\b', '2 sets', re.sub(r'3 x ', '2 x ', x))) if short else (lambda x: x)
+    cardio = (f'{mins} minutes of brisk walking, easy cycling or jog-walk intervals (1 minute jogging, 2 minutes walking), at a pace '
+              'where you can still talk') if mins else CARDIO
     for day, kind in zip(WEEK, LAYOUT[n]):
         if kind == 'A':
-            lines.append(f'**{day}: strength A**\n' + '\n'.join('- ' + x for x in STRENGTH_A))
+            lines.append(f'**{day}: strength A**\n' + '\n'.join('- ' + fit(x) for x in STRENGTH_A))
         elif kind == 'B':
-            lines.append(f'**{day}: strength B**\n' + '\n'.join('- ' + x for x in STRENGTH_B))
+            lines.append(f'**{day}: strength B**\n' + '\n'.join('- ' + fit(x) for x in STRENGTH_B))
         elif kind == 'C':
-            lines.append(f'**{day}: cardio**: {CARDIO}.')
+            lines.append(f'**{day}: cardio**: {cardio}.')
         elif kind == 'M':
             lines.append(f'**{day}: mobility**: {MOBILITY}.')
         elif kind == 'walk':
@@ -1222,7 +1230,8 @@ def workout(text, messages):
         else:
             lines.append(f'**{day}: rest**')
     trains = sum(1 for k in LAYOUT[n] if k in 'ABCM' and k != 'rest' and len(k) == 1)
-    return out(f'A {n}-day beginner plan ({trains} training days, the rest easy). No gym needed:\n\n' + '\n\n'.join(lines) +
+    length = f', about {mins} minutes each' if mins else ''
+    return out(f'A {n}-day beginner plan ({trains} training days{length}, the rest easy). No gym needed:\n\n' + '\n\n'.join(lines) +
                '\n\n**How to use it**\n- Warm up for 5 minutes first (marching on the spot, arm circles, a few slow squats).\n'
                '- Rest 60-90 seconds between sets. The last 2 reps of a set should feel hard but keep good form.\n'
                '- Each week add a rep or two, or a little weight. After 4-6 weeks, make the exercises harder.\n'

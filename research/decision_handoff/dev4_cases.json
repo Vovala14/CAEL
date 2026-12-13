@@ -1,0 +1,98 @@
+[
+ {
+  "id": "fee1",
+  "turns": [
+   "Two movers. Swift Moves is $600 and Boxline is $450. My budget is $500. Which one?",
+   "Oh, Boxline actually charges a $40 fuel fee on top. Which one now?"
+  ],
+  "group": "change",
+  "kind": "choose",
+  "winner": "Boxline",
+  "loser": "Swift Moves",
+  "terms": []
+ },
+ {
+  "id": "fee2",
+  "turns": [
+   "Two movers. Swift Moves is $600 and Boxline is $450. My budget is $500. Which one?",
+   "Actually the parking permit fee is $25, but that's the same whichever mover I pick. Which one?"
+  ],
+  "group": "change",
+  "kind": "choose",
+  "winner": "Boxline",
+  "loser": "Swift Moves",
+  "terms": []
+ },
+ {
+  "id": "fee3",
+  "turns": [
+   "Two movers. Swift Moves is $600 and Boxline is $450. My budget is $500. Which one?",
+   "Sorry, the deposit is $100 either way. Which one?"
+  ],
+  "group": "change",
+  "kind": "choose",
+  "winner": "Boxline",
+  "loser": "Swift Moves",
+  "terms": []
+ },
+ {
+  "id": "bud1",
+  "turns": [
+   "Two movers. Swift Moves is $600 and Boxline is $450. My budget is $500.",
+   "Correction: I've got $650 to spend. Which one?"
+  ],
+  "group": "change",
+  "kind": "tie",
+  "terms": [
+   "both remain tied"
+  ]
+ },
+ {
+  "id": "bud2",
+  "turns": [
+   "Two movers. Swift Moves is $600 and Boxline is $450. My budget is $500.",
+   "I was wrong about the money, it's $650. Which one?"
+  ],
+  "group": "change",
+  "kind": "tie",
+  "terms": [
+   "both remain tied"
+  ]
+ },
+ {
+  "id": "bud3",
+  "turns": [
+   "Two movers. Swift Moves is $600 and Boxline is $450. I can't spend more than $500.",
+   "My partner chipped in so we can go to $650 now. Which one?"
+  ],
+  "group": "change",
+  "kind": "tie",
+  "terms": [
+   "both remain tied"
+  ]
+ },
+ {
+  "id": "bud4",
+  "turns": [
+   "Two movers. Swift Moves is $600 and Boxline is $450. My budget is $500.",
+   "Budget's $650 after all. Which one?"
+  ],
+  "group": "change",
+  "kind": "tie",
+  "terms": [
+   "both remain tied"
+  ]
+ },
+ {
+  "id": "opt1",
+  "turns": [
+   "Two movers. Swift Moves is $600 and Boxline is $450. My budget is $500.",
+   "Wait, Swift Moves is actually $480. Which one?"
+  ],
+  "group": "change",
+  "kind": "tie",
+  "terms": [
+   "both remain tied"
+  ]
+ }
+]

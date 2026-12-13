@@ -1,0 +1,39 @@
+FAIL rooms-access same | want studio | chat/structured-message-tasks | I need these details to check the options: upstairs room: wheelchair access, studio by reception: wheelchair access.
+     opts ['upstairs room'] | facts {'user.access': 'True', 'upstairs room.price': '120', 'upstairs room.access': 'False', 'user.budget': '200', 'user.budget_exclusive': 'False'}
+FAIL rooms-access same | want studio | chat/structured-message-tasks | I need these details to check the options: one: wheelchair access and step-free access.
+     opts [] | facts {'user.budget': '200', 'user.budget_exclusive': 'False', 'user.access': 'True'}
+FAIL rooms-access same | want studio | chat/structured-message-tasks | I need these details to check the options: take the upstairs room ($120: price, the studio by reception ($150: price.
+     opts [] | facts {'user.access': 'True', 'user.budget': '200', 'user.budget_exclusive': 'False'}
+FAIL rooms-access flip | want upstairs room | chat/structured-message-tasks | What is the wheelchair access for upstairs room?
+     opts ['upstairs room'] | facts {'user.access': 'True', 'upstairs room.price': '120', 'upstairs room.access': 'True', 'user.budget': '140', 'user.budget_exclusive': 'False'}
+FAIL flats-budget same | want flat on Elm Street | chat/record-decision | I'd choose Elm Street because it costs $1,100, which meets the budget of $1,200. I ruled out the bakery because it costs $1,350, outside the budget of
+     opts ['Elm Street', 'bakery'] | facts {'Elm Street.price': '1100', 'bakery.price': '1350', 'user.budget': '1200', 'user.budget_exclusive': 'False'}
+FAIL flats-budget same | want flat on Elm Street | chat/guard-unsure | I couldn't work this out reliably.
+     opts ['Elm Street'] | facts {'user.budget': '1200', 'user.budget_exclusive': 'False', 'Elm Street.price': '1100'}
+FAIL flats-budget flip | want one above the bakery | chat/record-decision | I'd choose the bakery because it costs $1,150, which meets the budget of $1,200. I ruled out Elm Street because it costs $1,300, outside the budget of
+     opts ['Elm Street', 'bakery'] | facts {'Elm Street.price': '1300', 'bakery.price': '1150', 'user.budget': '1200', 'user.budget_exclusive': 'False'}
+FAIL cakes-deadline same | want bakery downtown | chat/guard-unsure | I couldn't work this out reliably.
+     opts [] | facts {'user.deadline': 'Saturday', 'user.deadline_exclusive': 'False', 'user.budget': '30', 'user.budget_exclusive': 'False'}
+FAIL cakes-deadline same | want bakery downtown | chat/structured-message-tasks | What options should I choose between?
+     opts [] | facts {'user.budget': '30', 'user.budget_exclusive': 'False', 'user.deadline': 'Saturday', 'user.deadline_exclusive': 'False'}
+FAIL cakes-deadline flip | want tie-or-home baker | chat/guard-unsure | I couldn't work this out reliably.
+     opts [] | facts {'user.deadline': 'Saturday', 'user.deadline_exclusive': 'False', 'user.budget': '30', 'user.budget_exclusive': 'False'}
+FAIL seats-tables same | want long table | chat/guard-unsure | I couldn't work this out reliably.
+     opts [] | facts {'user.seats': '9'}
+PASS seats-tables same | want long table | chat/structured-message-tasks | I'd choose Long table at the back because it seats 10, which meets the minimum seating of 9.
+FAIL seats-tables flip | want round table | chat/guard-unsure | I couldn't work this out reliably.
+     opts [] | facts {'user.seats': '5'}
+PASS three-described same | want smaller hall | chat/record-decision | I'd choose the smaller hall because it costs $800, which meets the budget of $900 and it seats 60, which meets the minimum seating of 40. I ruled out 
+FAIL three-described same | want smaller hall | chat/solve-math | **$2,890**.  Working: $600 + $30 + $800 + $60 + $1,200 + $200 = $2,890.
+     opts [] | facts {}
+FAIL three-described flip | want tie-or-garden tent | chat/record-decision | smaller hall and garden tent both meet the requirements, so the choice comes down to hall.
+     opts ['big hall', 'smaller hall', 'garden tent'] | facts {'user.seats': '40', 'user.budget': '900', 'user.budget_exclusive': 'False', 'big hall.price': '1200', 'big hall.seats': '200', 'smaller hall.price': '800', 'smaller hall.seats': '60', 'garden tent.price': '600', 'garden tent.seats': '50'}
+FAIL mixed-name-described same | want Copperleaf | chat/guard-unsure | I couldn't work this out reliably.
+     opts ['Copperleaf'] | facts {'user.budget': '160', 'user.budget_exclusive': 'False', 'Copperleaf.price': '140'}
+FAIL mixed-name-described flip | want place across the street | chat/guard-unsure | I couldn't work this out reliably.
+     opts ['Copperleaf'] | facts {'user.budget': '160', 'user.budget_exclusive': 'False', 'Copperleaf.price': '190'}
+FAIL none-fits same | want neither | chat/guard-unsure | I couldn't work this out reliably.
+     opts ['Her'] | facts {'user.access': 'True', 'Her.price': '180'}
+FAIL none-fits flip | want cheap one by the station | chat/guard-unsure | I couldn't work this out reliably.
+     opts ['Her'] | facts {'user.access': 'True', 'Her.price': '180'}
+2/20

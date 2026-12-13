@@ -161,7 +161,7 @@ def assess(r, answer, card=None):
         return ['asked a question despite explicit limit']
     if limits.get('sentences') and len(re.findall(r'[.!?]+(?:["”])?(?:\s+|$)', text))>limits['sentences']:
         return ['sentence limit exceeded']
-    if limits.get('items') and len(_steps(text))!=limits['items']:
+    if limits.get('items') and not answer.get('record_checked') and len(_steps(text))!=limits['items']:
         return ['wrong number of items']
     if route in ('chat/context-memory', 'chat/personal-unknown') and r.action == 'recall':
         # These readers bind the attribute to its owner and to the supplied turns.
@@ -171,7 +171,7 @@ def assess(r, answer, card=None):
         frame.exclusions = limits['excluded']
         if any(goal_frame._violates(frame,line) for line in text.splitlines()):
             return ['uses an excluded item']
-    if r.action=='decide' and r.options:
+    if r.action=='decide' and r.options and not answer.get('record_checked'):
         if not rr.shape(r,text) or re.search(r'\bthe deciding thing is what you said\b',text,re.I):
             return ['no selected option']
         comparison = answer.get('choice_comparison')
@@ -323,7 +323,7 @@ def choose(r, messages, candidates):
             misses = message_tasks.verify(r, messages, candidate, draft_state)
         else:
             misses = assess(r,candidate,card)
-            if not misses and not candidate.get('hazards') and r.hard_constraints.get('choice'):
+            if not misses and not candidate.get('hazards') and r.hard_constraints.get('choice') and not candidate.get('record_checked'):
                 misses = ['choice has not been checked against the stated hard limits']
             if not misses and not candidate.get('hazards') and draft_state and r.deliverable != 'continued deliverables':
                 if draft_state.blocker or (draft_state.recipient and not message_tasks.schedule_matches(draft_state, key[1])):
@@ -332,7 +332,8 @@ def choose(r, messages, candidates):
         return None if misses else candidate
     selected = None
     if not candidates or not (candidates[0].get('hazards') or
-                              candidates[0].get('route') == 'chat/compound-continuation'):
+                              candidates[0].get('route') == 'chat/compound-continuation' or
+                              candidates[0].get('route', '').startswith('chat/record-')):
         selected = check(message_tasks.build(r, messages, draft_state))
         if not selected and r.action == 'decide':
             selected = check(supported_choice(r, messages[-1]['content']))

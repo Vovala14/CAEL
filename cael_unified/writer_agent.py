@@ -35,7 +35,8 @@ def to_you(s):
     s = re.sub(r"(?i)\b(?:she|he|they) (wants|needs|likes|knows|thinks|prefers)\b", lambda m: 'you ' + m[1][:-1], s)
     s = re.sub(r"(?i)\b(?:she|he|they)\b", "you", s)
     s = re.sub(r"(?i)\b(?:him|them)\b", "you", s)
-    s = re.sub(r"(?i)\bher(?= (?:to|if|for|about|that|on|with|know|when|how|and|at|in|by|what|where|why)\b|\s*[.,!?]|\s*$)", "you", s)
+    s = re.sub(r"(?i)\bher(?= (?:to|if|for|about|that|on|with|know|when|how|and|at|in|by|what|where|why|up|off|out|back|over|down|"
+               r"around|again|home|there|here|tomorrow|today|tonight)\b|\s*[.,!?]|\s*$)", "you", s)
     s = re.sub(r"(?i)\b(?:her|his|their)\b", "your", s)
     return s
 

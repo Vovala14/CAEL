@@ -102,6 +102,13 @@ def shortening_reply(text, messages):
             if supplied:
                 body = supplied[1].strip().strip('"“”').strip()
         if not body:
+            try:                                  # "make it shorter" about an explanation or plan in progress: that task's edit
+                from . import deliverable as _D
+                frame = _D.goal_and_edits(messages)
+            except Exception:
+                frame = None
+            if len(messages) >= 3 and frame and frame.get('kind') in ('explain', 'plan', 'choose'):
+                return None
             return out(PASTE_TO_SHORTEN, 'chat/task-rewrite-missing')
     elif preceding.get('role') == 'assistant' and preceding['content'] == PASTE_TO_SHORTEN and not text.endswith('?'):
         body = text

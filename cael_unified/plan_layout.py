@@ -234,6 +234,13 @@ def sessions(goal, ops):
     if listed:
         items = [re.sub(r"(?i)^(?:and|some|a bit of|a little)\s+", '', x.strip()) for x in re.split(r",|\band\b", listed[1]) if x.strip()]
         items = [x for x in items if x and not any(r.split()[-1] in x.casefold() for r in removed)]
+    one = re.findall(r"(?i)\b(swim|run|jog|cycl|walk|row|yoga)\w*", goal)
+    if not items and len({x.casefold() for x in one}) == 1:
+        # one named activity ("a swimming plan"): its sessions vary the activity itself, not a general fitness mix
+        act = {'swim': 'swimming', 'run': 'running', 'jog': 'jogging', 'cycl': 'cycling', 'walk': 'walking', 'row': 'rowing',
+               'yoga': 'yoga'}[one[0].casefold()]
+        items = [f"easy {act}, stopping whenever you need", f"{act} technique: short stretches with rests between",
+                 f"longer steady {act} at a pace you can keep"]
     if not items:
         items = ['brisk walking', 'strength work (squats, push-ups, rows)', 'easy cycling or a swim']
         items = [x for x in items if not any(r.split()[-1].rstrip('ming') in x.casefold() for r in removed)]

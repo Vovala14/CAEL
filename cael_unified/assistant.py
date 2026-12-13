@@ -486,8 +486,8 @@ class Assistant:
                         and request.hard_constraints.get('format') != 'letter' \
                         and os.environ.get('CAEL_CHAT_RECORD', '1') != '0':
                     # One shared record of options, constraints and changed facts answers decisions and corrected drafts.
-                    from . import chat_record
-                    direct = chat_record.reply(messages, request.decision)
+                    from . import chat_record, choice_features
+                    direct = choice_features.reply(messages) or chat_record.reply(messages, request.decision)
                     if direct:
                         request.action = 'decide' if direct['route'] == 'chat/record-decision' else 'draft'
                         request.deliverable = 'decision' if request.action == 'decide' else 'corrected message'

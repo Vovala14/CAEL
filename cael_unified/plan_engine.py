@@ -102,7 +102,19 @@ def constraints(text, ops=()):
         what = re.sub(r"(?i)^(?:to\s+see\s+|see\s+)", '', m[1]).strip()
         c['milestones'].append((what, m[2].casefold()))
     ln = re.search(r"(?i)\b(?:is|lasts|runs(?:\s+for)?|takes)\s+(?:about\s+)?(\d+)\s*(minutes?|mins?|hours?)\s+long\b|\b(\d+)[- ](minute|hour)\s+(?:talk|pitch|presentation|speech|set|slot|show|performance)\b", t)
-    c['length'] = f"{ln[1] or ln[3]} {(ln[2] or ln[4]).rstrip('s')}s" if ln else ''
+    c['length'] = f"{ln[1] or ln[3]} {(ln[2] or ln[4]).rstrip('s')}s" if ln else re.sub(r"^about\s+", 'about ', c.get('length') or '')
+    # a goal counted in things, done by a date ("read 18 novels by the end of the year") and the pace the user has
+    # ("about 25 pages a day"): the plan is the arithmetic between them
+    request = re.split(r"(?<=[.!?])\s+", t.strip())[0]        # the goal is in the request, not in what they can do now
+    cg = re.search(rf"(?i)\b(read|finish|write|watch|knit|make|bake|cook|learn|visit|complete|listen\s+to|run|walk|swim|sell|paint|sew|draw)\s+"
+                   rf"(?:at\s+least\s+|about\s+)?(\d+|{F.NUM})\s+(?:more\s+|new\s+|different\s+)?([a-z]+(?:\s+[a-z]+)?)", request)
+    c['count_goal'] = None
+    if cg and not re.match(r"(?i)(?:minutes?|hours?|days?|weeks?|months?|years?|times?|km|miles?|pages?|words?|lengths?|laps?|reps?|sets?|steps?|metres?|meters?)\b", cg[3]):
+        n = int(cg[2]) if cg[2].isdigit() else F.WORDS.get(cg[2].casefold())
+        if n and n > 1:
+            c['count_goal'] = (n, re.sub(r"(?i)\s+(?:by|before|this|next|in|over|a|per|each|every)$", '', cg[3].strip()), cg.group(1))
+    pace = re.search(r"(?i)\b(?:about|around|roughly|maybe|up\s+to)?\s*(\d+)\s+(pages?|chapters?|episodes?|words?|km|miles?|lengths?|rows?)\s+(?:a|per|each|every)\s+(day|night|week|evening)\b", t)
+    c['pace'] = (int(pace[1]), pace[2].casefold(), 'week' if pace[3].casefold() == 'week' else 'day') if pace else None
     # helpers, health limits, budget, totals that must fit a per-day limit, things to keep
     c['helpers'] = [m[1].casefold() for m in re.finditer(
         r"(?i)\bmy\s+(sister|brother|mum|mom|dad|partner|friend|wife|husband|son|daughter|neighbou?r|cousin|flatmate|kids)\s+(?:will|can|could|is going to|'ll|is|are)\s+(?:also\s+)?help", t)]
@@ -110,6 +122,12 @@ def constraints(text, ops=()):
         r"(?i)\b(?:my\s+)?(?:left\s+|right\s+|bad\s+)?(knees?|back|ankles?|hips?|shoulders?|feet|foot|wrists?)\s+(?:gets?|is|are|hurts?|aches?|has been|have been|can get)\b[^.]{0,20}?\b(?:sore|bad|painful|stiff|hurt|aches?|weak|dodgy|injured)?", t)
         if re.search(r"(?i)sore|bad|pain|stiff|hurt|ache|weak|dodgy|injur", t[m.start():m.end() + 25])]
     b = re.search(r"(?i)\bbudget\s+(?:is|of|=)?\s*(?:about|around|roughly|only)?\s*([$£€])?\s?(\d[\d,]*)\s*(pounds|dollars|euros|quid)?", t)
+    if not b:
+        # "we've got 400 pounds to spend", "we have $300 for the weekend": an amount the user has, to spend on this
+        b = re.search(r"(?i)\b(?:got|have|has|spend(?:ing)?|allow(?:ing)?)\s+(?:about|around|roughly|only|up\s+to)?\s*([$£€])?\s?(\d[\d,]*)\s*(pounds|dollars|euros|quid)?\s+"
+                      r"(?:to\s+spend|for\s+(?:the|this|it|everything|food|travel)|in\s+total|total)\b", t)
+        if b and not (b[1] or b[3]):
+            b = None
     c['budget'] = None
     if b:
         sym = b[1] or {'pounds': '£', 'quid': '£', 'dollars': '$', 'euros': '€'}.get((b[3] or '').casefold(), '$')
@@ -556,12 +574,20 @@ def check(text, c):
         else:
             lines.insert(_first_item(lines), f"- Length: {c['length']}; time every run-through and cut what runs over.")
         held.append(f"{c['length']} long")
+    # the day it all leads up to ("we're moving on the 10th"): the plan has to say it, and say it as it stands now
+    if c.get('date'):
+        day = c['date'] if not re.match(r"\d", str(c['date'])) else f"the {c['date']}"
+        if not re.search(rf"(?i)\b{re.escape(str(c['date']))}\b", '\n'.join(x for x in lines if x)):
+            head = next((i for i, x in enumerate(lines) if x and x.strip()), None)
+            if head is not None:
+                lines[head] = re.sub(r"(:?\s*)$", lambda m: f", leading up to {day}{m[1]}", lines[head].rstrip(), count=1)
+            held.append(f"everything done by {day}")
     # 11. things to keep stay out of any clear-out step
     for item in c['keep']:
         lines.insert(_first_item(lines), f"- Keep the {item}: set them aside first so they don't end up in a bag.")
         held.append(f"keep the {item}")
     text = re.sub(r"\n{3,}", '\n\n', '\n'.join(x for x in lines if x is not None)).strip()
-    rest = dict(c, dislikes=[], lacks=[], limits=[], size=c['size'], minutes=None, per_week=None, slots=[])
+    rest = dict(c, dislikes=[], lacks=[], limits=[], size=c['size'], minutes=None, per_week=None, slots=[], length='')
     if any(rest[k] for k in ('diets', 'focus', 'appointments', 'needs', 'size')):
         fitted = F.fit(text, rest)
         m = re.search(r"\n\nChecked against what you told me: (.*?)\.(?: (.*))?$", fitted, re.S)
@@ -643,12 +669,119 @@ def apply(text, goal, ops=()):
         n = -(-c['target'][1] // rate)
         out += f"\n\nAt {sym}{rate:,} a month you reach {sym}{c['target'][1]:,} in {n} months" + \
             (f", in time for {_month_name(c['by_month'])}." if c['by_month'] else '.')
+    counted = count_plan(c)
+    if counted:
+        head, ask_count = counted
+        out = head + ('\n\n' + out if _plans_steps(out) else '')
+        if ask_count:
+            return out + '\n\n' + ask_count
+    extra, unfitted = situation_steps(out, goal, ops)
+    if extra:
+        marks = [i for i in (out.find('\nFirst step'), out.find('\nIf you tell me'), out.find('\n\nKept to:')) if i >= 0]
+        at = min(marks) if marks else len(out)
+        out = out[:at].rstrip() + '\n' + '\n'.join(extra) + out[at:]
     notes = [msg for kind, msg in trouble if kind == 'note']
     if notes:
         out += '\n\n' + notes[0]
     elif ask:
         out += '\n\n' + ask
+    elif unfitted:
+        out += '\n\n' + unfitted
     return out
+
+
+def _plans_steps(text):
+    """The text holds real steps (a numbered or bulleted plan), not a few remarks."""
+    items = re.findall(r"(?m)^\s*(?:\d+\.|[-*])\s+(?!\[ \])", text)
+    return len(items) >= 3 and not re.search(r"(?i)\bthat'?s a good goal\b|\bhow is it going\b", text)
+
+
+def count_plan(c):
+    """A goal of N things by a date, worked out: the pace it needs, what the user's own pace gives, and the one fact
+    missing when the two can't be compared. (lines, question or '') or None."""
+    if not c.get('count_goal') or not c.get('span_days'):
+        return None
+    n, thing, verb = c['count_goal']
+    days = c['span_days']
+    verb = verb.casefold()
+    things = thing if n != 1 else re.sub(r"s$", '', thing)
+    one = re.sub(r"s$", '', thing.split()[-1]) if thing.split() else thing
+    lines = [f"**{verb.capitalize()} {n} {things} in {days} day{'s' * (days != 1)}**"]
+    if days >= n:
+        every = days / n
+        rate = f" (about {7 / every:.1f} a week)" if 7 / every >= 1 else f" (about {30 / every:.1f} a month)"
+        lines.append(f"- Pace needed: one {one} every {every:.1f} days" + (rate if days >= 14 else '') + '.')
+    else:
+        lines.append(f"- Pace needed: {n / days:.1f} {things} a day.")
+    marks = sorted({max(1, round(days * k / 4)) for k in (1, 2, 3)} | {days})
+    lines.append('- Check-points: ' + '; '.join(f"day {d}: {round(n * d / days)} done" for d in marks) + '.')
+    question = ''
+    if c.get('pace'):
+        rate, unit, per = c['pace']
+        total = rate * (days if per == 'day' else days / 7)
+        each = total / n
+        lines.append(f"- Your pace: {rate} {unit} a {per} gives about {total:,.0f} {unit} in that time, so each {one} can be about "
+                     f"{each:,.0f} {unit} long at most.")
+        question = (f"How long are the {things} you have in mind, roughly, in {unit}? If they run longer than about {each:,.0f} "
+                    f"{unit}, you'd need more {unit} a {per} or more time, and I'll say how much.")
+    return '\n'.join(lines), question
+
+
+_PLAIN_FACT = set("""have has had with that this they them their there about most really just very will would should could
+some much many been being into from also because still only always never every each other more less than then when
+were what which while your yours ours our we're it's that's""".split())
+
+
+def situation_steps(plan_text, goal, ops):
+    """Facts the user gave that no constraint reader used ("we have a cat", "it's shady most of the day") must still
+    count: a fact that brings its own offline card adds that card's first step, said as following from the fact; a fact
+    with nothing behind it is named as not fitted, so the plan doesn't pretend it was. Returns (lines, note)."""
+    from . import planner
+    lines, missing = [], []
+    low = plan_text.casefold()
+    topic = planner.goal_text(re.split(r"(?<=[.!?])\s+", goal.strip())[0]) if goal else ''
+    said = [x for x in re.split(r"(?<=[.!?])\s+", goal.strip())[1:] if x.strip()] if goal else []
+    said += [op[1] for op in ops or () if op[0] in ('fact', 'situation') and isinstance(op[1], str)]
+    for fact in dict.fromkeys(x.strip().rstrip('.!') for x in said):
+        if not fact or fact.endswith('?'):
+            continue
+        alone = constraints(fact, [('fact', fact)])
+        if any(v for k, v in alone.items() if k != 'record'):
+            continue                              # a constraint: the builder and checker already used it
+        words = [w for w in re.findall(r"[a-z]{3,}", fact.casefold()) if w not in _PLAIN_FACT and w not in ('the', 'and', 'for', 'but', 'are', 'was', 'you', 'its', 'not', 'can', 'all', 'any', 'one', 'two', 'day', 'got')]
+        if any(op[0] in ('remove', 'removed', 'exclude', 'replace') for op in ops or ()) and \
+                re.search(r"(?i)\b(?:don'?t|do not|doesn'?t|no longer|can'?t|cannot|not|anymore|isn'?t|aren'?t|won'?t)\b", fact):
+            continue                              # the reason for a change already made ("no pool access, drop swimming")
+        if not words or all(re.search(rf"\b{re.escape(w[:5])}", low) for w in words) or \
+                re.match(r"(?i)(?:thanks|thank you|ok|okay|great|perfect|cool|nice|sounds good)\b", fact):
+            continue                              # the plan already deals with it
+        card = None
+        try:
+            found = planner.best_card(f"{topic} {fact}", f"{topic}. {fact}")
+            if found is not None and found.needs and found.needs[0] is not None and found.needs[0].search(fact) and \
+                    not any(p[:40].casefold() in low for p in found.points):
+                card = found                      # the fact itself is what brings this card in
+        except Exception:
+            card = None
+        you = _you(fact)
+        if card:
+            point = card.points[0].rstrip('.')
+            lines.append(f"- Since {you}: {point[0].lower() + point[1:]}.")
+        else:
+            missing.append(you)
+    note = ''
+    if missing:
+        note = (f"You said {missing[0]}; I haven't built that into the steps because I have nothing offline on how it changes "
+                f"them. Tell me what it rules out, or check it before you start.")
+    return lines, note
+
+
+def _you(fact):
+    t = re.sub(r"(?i)^(?:and|also|oh|so|but|btw)[,\s]+", '', fact.strip())
+    for a, b in ((r"\bI'?m\b", 'you are'), (r"\bI am\b", 'you are'), (r"\bI'?ve\b", "you've"), (r"\bI\b", 'you'),
+                 (r"\bmy\b", 'your'), (r"\bme\b", 'you'), (r"\bwe'?re\b", 'you are'), (r"\bwe\b", 'you'), (r"\bour\b", 'your'), (r"\bus\b", 'you')):
+        t = re.sub(rf"(?i){a}", b, t)
+    return t[0].lower() + t[1:] if t else t
 
 
 def _months_until(month):

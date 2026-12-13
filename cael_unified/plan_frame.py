@@ -38,7 +38,7 @@ def read(text):
     """The roles in a plan request and its facts."""
     t = re.sub(r"\s+", ' ', text.replace('’', "'"))
     f = dict(people=None, who='', diets=[], dislikes=[], minutes=None, per_week=None, slots=[], focus=[], needs=[], lacks=[],
-             limits=[], appointments=[], size='', age='', date='')
+             limits=[], appointments=[], size='', age='', date='', length='')
     m = re.search(rf"(?i)\b({NUM})\s+(kids|children|guests|people|adults|friends|of us|families|players|students)\b", t)
     if m:
         f['people'], f['who'] = _n(m[1]), m[2].casefold().replace('of us', 'people')
@@ -47,7 +47,7 @@ def read(text):
     for m in re.finditer(rf"(?i)\b(?:({NUM})\s+(?:of\s+(?:the|them|us)\s+)?(?:\w+\s+)?(?:is|are|guests?\s+(?:is|are))\s+|(?:i'?m|i am|we'?re|we are|he'?s|she'?s|they'?re)\s+)"
                          rf"({'|'.join(map(re.escape, DIETS))})\b", t):
         f['diets'].append((_n(m[1]) if m[1] else None, DIETS[m[2].casefold()]))
-    for m in re.finditer(r"(?i)\b(?:allergic to|have a)\s+(nuts?|peanuts?|nut allergy|gluten|dairy|eggs?)\b", t):
+    for m in re.finditer(r"(?i)\b(?:allergic to|(?:have|has|got)\s+an?)\s+(nuts?|peanuts?|nut allergy|gluten|dairy|eggs?)\b", t):
         label = {'nut': 'nut-free', 'peanut': 'nut-free', 'gluten': 'gluten-free', 'dairy': 'dairy-free', 'egg': 'egg-free'}.get(
             re.sub(r"s$| allergy$", '', m[1].casefold()), 'nut-free')
         f['diets'].append((None, label))
@@ -106,6 +106,13 @@ def read(text):
         f['size'] = m[0].strip()
     if re.search(r"(?i)\b(?:small|tiny|little)\s+(?:balcony|flat|garden|kitchen|room|space|yard)\b", t) and not f['size']:
         f['size'] = re.search(r"(?i)\b(?:small|tiny|little)\s+(?:balcony|flat|garden|kitchen|room|space|yard)\b", t)[0].casefold()
+    # how long the thing being made should be: "it should be about 5 minutes", "a 10-minute talk", "2,000 words max"
+    m = re.search(r"(?i)\b(?:it|the\s+\w+|this)\s+(?:should|needs?\s+to|has\s+to|must|can)\s+(?:only\s+)?(?:be|last|run)\s+(?:about|around|roughly|at\s+most|under|no\s+more\s+than|up\s+to)?\s*"
+                  r"(\d[\d,]*)\s*(minutes?|mins?|words?|pages?|slides?)\b|\b(?:an?|the)\s+(\d+)[- ](minute|word|page|slide)\s+(?:speech|talk|toast|presentation|essay|report|story|letter|piece)\b", t)
+    if m:
+        n, unit = (m[1], m[2]) if m[1] else (m[3], m[4])
+        unit = re.sub(r"(?i)^mins?$", 'minute', unit.rstrip('s'))
+        f['length'] = f"about {n} {unit}{'' if n == '1' else 's'}"
     m = re.search(rf"(?i)\b({NUM})\s+(weeks?|months?|years?)\s+old\b", t)
     if m:
         f['age'] = m[0]
@@ -230,6 +237,11 @@ def fit(text, frame, food_words=None):
     if frame['size']:
         lines.append(f"- Space: {frame['size']}, so choose compact options and start with a few things.")
         kept.append(frame['size'])
+    if frame['length']:
+        unit = frame['length'].split()[-1]
+        how = 'time it on each practice run and cut until it fits' if unit.startswith('minute') else 'check the count at each draft and cut to fit'
+        lines.append(f"- Length: {frame['length']}; {how}.")
+        kept.append(f"{frame['length']} long")
     if frame['age']:
         kept.append(frame['age'])
     if frame['people'] and not re.search(rf"\b{frame['people']}\b", '\n'.join(lines)):
@@ -248,4 +260,4 @@ def fit(text, frame, food_words=None):
 
 def any_facts(frame):
     return any(frame[k] for k in ('diets', 'dislikes', 'minutes', 'per_week', 'slots', 'focus', 'needs', 'lacks', 'limits',
-                                  'appointments', 'size'))
+                                  'appointments', 'size', 'length'))

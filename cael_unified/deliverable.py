@@ -103,13 +103,19 @@ PLAN_TIME = (r"(?i)\b(?:on|by|before|this|next|for)\s+(?:the\s+)?(?:monday|tuesd
 PLAN_ASK = (r"(?i)\bhelp\s+(?:me|us)\s+(?!(?:to\s+)?(?:write|draft|word|reply|respond|explain|understand|choose|decide|pick|compare|work\s+out\s+(?:what|why|which)|fix|repair|figure\s+out\s+(?:what|why|which)|find)\b)\w+|"
             r"\b(?:can|could|would)\s+you\s+(?:help\s+(?:me\s+)?)?(?:plan|organi[sz]e|map\s+out|sort\s+out|schedule|make\s+(?:me\s+|us\s+)?a\s+plan)\b|"
             r"\bplan\s+(?:it|this|that|them)\s+(?:out|for\s+me|for\s+us)\b|\bhow\s+(?:should|do|can)\s+(?:i|we)\s+(?:plan|prepare|organi[sz]e|get\s+ready|go\s+about|schedule)\b|"
-            r"\bwhat\s+should\s+(?:i|we)\s+(?:do|plant|pack|cook|prepare)\b|\bget\s+(?:me\s+)?organi[sz]ed\b")
+            r"\bwhat\s+(?:should|do|must)\s+(?:i|we)\s+(?:need\s+to\s+|have\s+to\s+)?(?:do|plant|pack|cook|prepare|sort|organi[sz]e)\b|\bget\s+(?:me\s+)?organi[sz]ed\b|"
+            r"\b(?:map|lay|draw|sketch|work|set)\s+(?:out|up)\s+(?:a|an|my|our|the|me\s+a)\s+(?:[\w-]+\s+){0,3}?(?:plan|schedule|routine|programme|program|timetable)\b")
 OPTIONS_LISTED = r"(?i)^\s*(?:two|three|four|2|3|4)\s+[\w' -]+?:\s"
 
 
 def kind_of(text):
     """What the turn asks to have made: 'draft', 'plan', 'explain', 'choose', or None."""
     text = _request_core(text)
+    if re.match(r"(?i)\s*(?:save|put\s+(?:money\s+)?aside|put\s+away|pay\s+(?:off|back|down)|clear|raise)\s+(?:up\s+)?(?:about\s+)?[$£€]\s?\d", text):
+        return 'plan'                             # "(I need to) save $3,000 for a trip by October": a money goal
+    if re.search(r"(?i)\bplan\s+(?:it|this|that|them)\s+out\b|\b(?:have|got)\s+(?:only\s+)?(?:\d+|a|an|one|two|three|four|five|six|ten)\s+(?:days?|weeks?|months?)\s+to\s+(?:prepare|get\s+ready|practi[sc]e|learn|finish)\b", text) \
+            and not re.search(r"(?i)\b(?:which|or)\b[^.?!]*\?", text):
+        return 'plan'                             # "3 weeks to prepare a speech, plan it out": the preparation, not the speech itself
     if re.match(OPTIONS_LISTED, text) and len(re.findall(r"[$£€]\s?\d", text)) >= 2:
         return None                               # "two phone plans: A is $20 ..., B is $35 ...": options to choose between
     if re.search(r"(?i)\b(?:get|bring|cut|reduce)\s+(?:that|it|this|them)\s+(?:down\s+)?(?:to|under|below)\s+[$£€]\s?\d", text) \
@@ -287,12 +293,17 @@ def _correction(goal, text):
         if not where:
             continue
         new = new.replace('\u2024', '.')
+        # "her name is Ms Shah, not Patel": the value is what the name is, not the words saying so
+        new = re.sub(r"(?i)^\s*(?:(?:his|her|their|the|my|our)\s+(?:\w+'?s?\s+)?(?:name|surname|first name|last name)\s+is|(?:she|he|they)'?s?\s+(?:called|named))\s+", '', new)
         value = _typed_like(goal[where.start():where.end()], new)
         if not value or value.casefold() == where[0].casefold():
             continue
-        head = re.match(r"(?i)([a-z]+)\s+(?=\S)", value)
-        if head and re.search(rf"(?i)\b{re.escape(head[1])}\s+$", goal[:where.start()]):
+        head = re.match(r"(?i)([a-z]+)\.?\s+(?=\S)", value)
+        if head and re.search(rf"(?i)\b{re.escape(head[1])}\.?\s+$", goal[:where.start()]):
             value = value[head.end():]            # "terminal 3, not 2": the goal already says "terminal"
+            ops.append(('replace', where[0], value))
+            used.append(span)
+            continue
         lead = re.match(r"(?i)(because|due to|for|since|as)\b", value)
         if lead:                                  # "because of work" -> "because my kid is sick": the connector goes too
             back = re.search(rf"(?i)\b{re.escape(lead[1])}(?:\s+of)?\s+(?:my\s+|the\s+)?$", goal[:where.start()])
@@ -359,6 +370,21 @@ def read_all(goal, edits):
     text, rest, last, every = goal, [], [], []
     for e in edits:
         last = read_edit(text, e)
+        # a value given in an earlier follow-up ("show me with $1,000 at 5%") lives in that edit, not in the goal text:
+        # a later "now make it 4%" changes it there
+        held = [op for op in rest if op[0] == 'example' and re.search(r"\d", str(op[1]))]
+        if held and not any(op[0] == 'replace' for op in last):
+            carried = '. '.join(str(op[1]) for op in held)
+            again = read_edit(f"{text.rstrip('.?! ')}. {carried}", e)
+            moved = [op for op in again if op[0] == 'replace' and op[1] in carried and op[1] not in text]
+            if moved:
+                for _, old, new in moved:
+                    rest = [(op[0], op[1].replace(old, new, 1)) + tuple(op[2:]) if op[0] == 'example' and old in str(op[1]) else op for op in rest]
+                every += moved
+                last = moved + [op for op in last if op[0] not in ('fact', 'example', 'situation')]
+                text, part = apply_edits(text, [op for op in last if op[0] != 'replace'])
+                rest += part
+                continue
         every += last
         text, part = apply_edits(text, last)
         rest += part
@@ -512,6 +538,8 @@ def read_edit(goal, edit):
             ops.append(('add', m[1].strip()))
             used.append(m.span())
     for m in re.finditer(r"(?i)\b(?:his|her|their|my)(?:\s+\w+['’]s)?\s+name\s+is\s+([A-Z][a-z]+)", text):
+        if any(s0 <= m.start() < e0 for s0, e0 in used):
+            continue                              # already read as a correction of a name in the task
         ops.append(('add', m[0]))
         used.append(m.span())
     for m in re.finditer(r"(?i)\b(?:also\s+)?ask\s+(?:them|him|her|you)?\s*((?:if|whether|when|what|where|who|how|for|about|to)\b.+?)\s*(?=[.;!?]|$)", text):
@@ -527,6 +555,15 @@ def read_edit(goal, edit):
         ops.append(('swap', m[1].title(), m[2].strip()))
         used.append(m.span())
 
+    # "actually make that Tuesdays and Fridays": a list of days replaces the task's list of days as one fact
+    day_list = rf"(?:{DAY})s?(?:\s*(?:,|and|or|&)\s*(?:{DAY})s?)*"
+    new_days = re.search(rf"(?i)\b{day_list}", text)
+    if new_days and kind_of(goal) == 'plan' and re.search(r"(?i)\b(?:actually|instead|make\s+(?:that|it|them)|change|switch|now|rather|not)\b", text):
+        old_days = [m for m in re.finditer(rf"(?i)\b{day_list}", goal) if len(re.findall(DAY, m[0], re.I)) >= 1]
+        if old_days and old_days[-1][0].casefold() != new_days[0].casefold() and \
+                (len(re.findall(DAY, new_days[0], re.I)) > 1 or len(re.findall(DAY, old_days[-1][0], re.I)) > 1):
+            ops.append(('replace', old_days[-1][0], new_days[0]))
+            used.append(new_days.span())
     # typed values: a value of the same kind in the goal is replaced
     rest = text
     for s, e in used:
@@ -567,8 +604,9 @@ def read_edit(goal, edit):
             if old.casefold() != value.casefold():
                 ops.append(('replace', old, value))
             continue
-        if kind == 'count' and _unit(value) in ('word', 'sentence', 'line', 'year'):
-            continue
+        if kind == 'count' and _unit(value) in ('word', 'sentence', 'line', 'year') and \
+                not (_unit(value) == 'year' and any(v[0] == 'count' and _unit(v[3]) == 'year' and not re.match(r"(?i)\S+[- ]years?[- ]old", goal[v[1]:v[2] + 5]) for v in goal_values)):
+            continue                              # "a 10 year old": an age, unless the task already has a length in years
         if kind == 'daytime' and re.search(r"(?i)\b(?:out|away|busy|working|at work|not (?:home|around|free|available|in)|can'?t|cannot|off|"
                                            r"eat(?:ing)? out|got (?:plans|something)|have (?:plans|something on))\b[^.?!,]{0,20}$", rest[:s]) \
                 and not re.search(r"(?i)\b(?:instead|make it|move|change|actually)\b", rest):
@@ -685,6 +723,9 @@ def _plain_fact(text):
     words = t.split()
     if not 3 <= len(words) <= 40 or text.strip().endswith('?') or re.match(r"(?i)(?:like|as if|as though)\b", t):
         return False
+    if re.match(r"(?i)(?:keep|leave)\s+(?:the|my|our|all\s+the)\s+[a-z]+(?:\s+(?:in|where|alone|out|there|as))?|"
+                r"(?:don'?t|do\s+not)\s+(?:throw|touch|move|get\s+rid|bin)\b", t):
+        return True                               # "keep the bikes in there": a thing the plan must leave alone
     if re.match(r"(?i)(?:please\s+)?(?:make|put|change|rewrite|redo|turn|keep|use|write|send|give|swap|skip|drop|remove|cut|try|"
                 r"shorten|lengthen|fix|show|list|explain|plan|draft)\b", t):
         return False                              # an instruction, read by the edit readers, not a fact
@@ -1758,7 +1799,13 @@ def plan(assistant, goal, ops, seed=None):
     if text is not None and subject and not _about(subject[1], text, goal):
         text = None                               # a plan about something else is not this plan
     if text is None:
-        got = _answer(assistant, asked, seed=seed) or (_answer(assistant, goal, seed=seed) if situation else None)
+        # the planner's own phases for this kind of goal, or the offline card that fits the task's goal and steps,
+        # come before a general answer to the request
+        text = _schema_plan(goal)
+    if text is None:
+        first = re.split(r"(?<=[.!?])\s+", goal.strip())[0]   # the request itself: the engine handles the facts after it
+        asked = first if not situation else f"{first.rstrip('.!?')} ({situation})"
+        got = _answer(assistant, asked, seed=seed) or (_answer(assistant, first, seed=seed) if situation else None)
         text = got['response'] if got and _plans(got['response']) and _fits_plan(goal, got['response']) else None
         if text is not None and subject and not _about(subject[1], text, goal):
             text = None

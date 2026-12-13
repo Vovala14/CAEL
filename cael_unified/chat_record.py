@@ -835,7 +835,7 @@ def _read_preferences(record, clause, turn):
         record.preferences.append(dict(quantity='weight', unit='kg', direction='min', turn=turn))
     if re.search(r"\b(?:battery|away\s+from\s+(?:a\s+)?(?:plug|socket|charger)|unplugged|without\s+charging)\b", lowered):
         record.preferences.append(dict(quantity='battery life', unit='hours', direction='max', turn=turn))
-    if re.search(r"\b(?:every\s+day|daily|all\s+the\s+time|a\s+lot|heavy|heavily|lots\s+of|frozen|tough|big\s+batches|for\s+work|"
+    if re.search(r"\b(?:every\s+day|daily|all\s+the\s+time|a\s+lot|heavy|heavily|lots\s+of|loads\s+of|tons\s+of|plenty\s+of|frozen|tough|big\s+batches|for\s+work|"
                  r"professional(?:ly)?|serious(?:ly)?|several\s+times\s+a\s+(?:day|week))\b", lowered) \
             and re.search(r"\b(?:i|we)\s+(?:use|make|do|run|cook|blend|need|want|play|edit|game|work|shoot|take)\b|\b(?:i'?m|we'?re)\s+(?:a|an)\b", lowered):
         record.preferences.append(dict(quantity='capacity', unit='*', direction='max', turn=turn))   # resolved to the unit they differ on

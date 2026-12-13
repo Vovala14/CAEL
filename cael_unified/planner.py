@@ -157,6 +157,19 @@ def _until(text):
     if m:
         gap = (names.index(m[1].casefold()) - today.weekday()) % 7 or 7
         return gap + (7 if re.search(r"(?i)\bnext\s+" + m[1], text) and gap < 7 else 0)
+    if re.search(r"(?i)\b(?:end of (?:the|this) year|by new year|by christmas)\b", text):
+        end = datetime.date(today.year, 12, 25 if re.search(r"(?i)christmas", text) else 31)
+        return max((end - today).days, 1)
+    months = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december']
+    m = re.search(r"(?i)\b(?:by|before|until)\s+(?:the\s+(?:start|beginning)\s+of\s+|the\s+end\s+of\s+)?(" + '|'.join(months) + r")\b", text)
+    if m:
+        month = months.index(m[1].casefold()) + 1
+        year = today.year + (1 if month <= today.month else 0)
+        if re.search(r"(?i)\bend\s+of\s+" + m[1], text):
+            day = (datetime.date(year + (month == 12), month % 12 + 1, 1) - datetime.timedelta(days=1))
+        else:
+            day = datetime.date(year, month, 1)
+        return max((day - today).days, 1)
     if re.search(r"(?i)\bend of (?:the|this) month\b", text):
         nxt = (today.replace(day=28) + datetime.timedelta(days=4)).replace(day=1)
         return (nxt - datetime.timedelta(days=1) - today).days or 1
@@ -191,6 +204,8 @@ def goal_text(text):
                r'how (?:do|should|can|would) i (?:prepare|plan|get ready|train) for|steps (?:to|for)|'
                r'(?:a |an )?(?:plan|roadmap|schedule|timeline) (?:to|for))\s*', '', text.strip())
     t = re.sub(r'(?i)\b(?:i want to|i\'d like to|i need to)\s+', '', t)
+    t = re.sub(r'(?i)[,.;]?\s*(?:and\s+)?(?:please\s+)?plan\s+(?:it|this|that|them)\s+out\b.*$', '', t)     # "..., plan it out"
+    t = re.sub(r"(?i)^(?:i|we)(?:'ve|\s+have)?\s+(?:got\s+)?(?:only\s+)?(?:(?:\d+|a|an|one|two|three|four|five|six|ten)\s+(?:days?|weeks?|months?)\s+)?to\s+", '', t)
     t = re.sub(r"(?i)^(?:i'?m|i am|we'?re|we are)\s+", '', t)
     t = re.sub(r"(?i)^(?:i|we)\s+(start|begin)\s+", r'\1 ', t)
     t = re.sub(r'(?i)[,.]?\s*(?:can you|could you|please|would you).*$', '', t)
@@ -264,44 +279,180 @@ def _card_queries_plain(goal):
     return [q for q in dict.fromkeys(out) if q and q != goal]
 
 
+# words that say nothing about what the task is
+PLAIN = set("""help plan make want need next week weeks days month months year years this that these those with your their
+there here start basic best good time over about around after before every each some minutes hours today tomorrow weekend
+morning evening night spring summer autumn winter really just only also into from what when where which should could would
+will them they have having getting going doing done able much many more most less than then once twice daily weekly
+monthly first last other another thing things stuff ready ahead able like love end""".split())
+
+
+def _norm(w):
+    w = w.casefold()
+    if w.endswith('ing') and len(w) > 5:
+        w = _base_verb(w)
+    for end in ('ies', 'es', 's', 'ed', 'e'):
+        if w.endswith(end) and len(w) - len(end) >= 4:
+            w = w[:-len(end)] + ('y' if end == 'ies' else '')
+            break
+    return w
+
+
+def _stem_match(a, b):
+    return len(a) >= 4 and len(b) >= 4 and _norm(a) == _norm(b)
+
+
+_IDF = {}
+
+
+def _idf(word):
+    """How rare a word is across the deck: a word most cards use ("prepare", "start") says little about the task."""
+    from . import cards
+    if not _IDF:
+        deck = [c for c in cards.deck()]
+        counts = {}
+        for c in deck:
+            for w in {_norm(x) for x in _card_words(c)}:
+                counts[w] = counts.get(w, 0) + 1
+        import math
+        _IDF['_n'] = len(deck)
+        _IDF.update({w: math.log((len(deck) + 1) / (n + 0.5)) for w, n in counts.items()})
+    return _IDF.get(_norm(word), math.log(_IDF['_n'] + 1) if (math := __import__('math')) else 1.0)
+
+
+def _content(text):
+    plain = text
+    for pat, verb in PHRASAL:
+        plain = re.sub(rf"(?i){pat}", verb, plain)
+    plain = re.sub(rf"(?i){KIN}", 'child', plain)
+    words = [w for w in re.findall(r"[a-z]{4,}", plain.casefold()) if w not in PLAIN]
+    return [_base_verb(w) if w.endswith('ing') else w for w in words]
+
+
+_DECK_WORDS = {}
+
+
+def _card_words(card):
+    got = _DECK_WORDS.get(card.id)
+    if got is None:
+        text = ' '.join([card.id.replace('.', ' ').replace('-', ' '), ' '.join(card.yes), ' '.join(card.points), ' '.join(card.goal)])
+        got = _DECK_WORDS[card.id] = set(re.findall(r"[a-z]{4,}", text.casefold()))
+    return got
+
+
+def card_fit(goal, card):
+    """How well a card fits what the task is: (score, words matched). The task's action counts more than a shared noun,
+    and a word in the card's own name counts more than one buried in its points: "sort out the garage" fits the
+    decluttering card, not the car-repair one that also says "garage"."""
+    words = _content(goal)
+    if not words:
+        return 0.0, []
+    name = set(re.findall(r"[a-z]{4,}", card.id.replace('.', ' ').replace('-', ' ').casefold()))
+    asked = set(re.findall(r"[a-z]{4,}", ' '.join(card.yes).casefold()))   # what people ask when this card fits
+    body = _card_words(card)
+    verb = words[0]
+    hits, score = [], 0.0
+    for w in dict.fromkeys(words):
+        in_name = any(_stem_match(w, b) for b in name)
+        in_asked = in_name or any(_stem_match(w, b) for b in asked)
+        in_body = in_asked or any(_stem_match(w, b) for b in body)
+        if in_body:
+            hits.append(w)
+            # the task's own action named by the card ("read" in "reading-habit") says most about the fit
+            score += (3.0 if in_name else 1.5 if in_asked else 0.5) * _idf(w)   # a card about the word, not one that mentions it
+    # a card covering more of the task (the action and what it is done to) beats one that only names the action
+    total = len(dict.fromkeys(words))
+    return score * (1 + len(hits)) / (1 + total), hits
+
+
+GENERIC_VERBS = {'give', 'make', 'have', 'take', 'prepare', 'plan', 'start', 'sort', 'organise', 'organize', 'host', 'hold',
+                 'throw', 'run', 'want', 'need', 'help', 'finish', 'complete', 'manage', 'handle', 'book', 'arrange', 'entertain'}
+
+
+def best_card(goal, text=''):
+    """The offline card that fits the task, or None: candidates from the card finder and from the whole deck, kept only
+    when they match the task's action or two of its words, the best fit first."""
+    from . import cards
+    bare = re.sub(r"(?i)^(?:to|your|my|the)\s+|\b(?:this|next)\s+(?:spring|summer|autumn|fall|winter|year|month|week)\b", '', goal).strip()
+    whole = re.split(r"(?<=[.!?])\s+|,\s+(?=(?:help|can|could|please|plan)\b)", text.strip())[0] if text else ''
+    whole = re.sub(r"(?i)^\s*(?:help me plan|help me|can you|could you|please)\s+", '', whole)
+    found = []
+    for q in [f"how do I {bare}", bare] + [f"how do I {x}" for x in _card_queries(bare) + (_card_queries(whole) if whole and whole != bare else [])]:
+        try:
+            c = cards.find([q])
+        except Exception:
+            c = None
+        if c is not None and c not in found:
+            found.append(c)
+    task = bare + ' ' + whole
+    plain = task
+    for pat, verb in PHRASAL:
+        plain = re.sub(rf"(?i){pat}", verb, plain)
+    plain = re.sub(r"(?i)\bre(?=(?:paint|grout|seal|decorat|tile|plant|pot|wir|carpet|roof|upholster)\w*)", '', plain)
+    task = f"{task} . {plain}" if plain != task else task      # "sort out" is decluttering, "repainting" is painting
+    words = list(dict.fromkeys(_content(task)))
+    verb = words[0] if words and words[0] not in GENERIC_VERBS else ''
+    best, best_key = None, None
+    for c in cards.deck():
+        if c.tier == 2 or c.id.startswith('fallback.') or c.urgent or len(c.points) < 3 or not c.needs or c.needs[0] is None:
+            continue
+        # the card's own topic signal must be in the task: the card is about this thing, not one that mentions a word of it
+        topic = c.needs[0].search(task)
+        if not topic or any(a.search(task) for a in c.avoid):
+            continue
+        context = sum(1 for n in c.needs[1:] if n is None or n.search(task))
+        full = context == len(c.needs) - 1
+        score, hits = card_fit(task, c)
+        acts = bool(verb) and (verb in hits or any(_stem_match(verb, w) for w in re.findall(r"[a-z]{4,}", topic[0].casefold())))
+        # the thing worked on named by the card's own topic ("fence") beats a card only about the action ("painting")
+        thing = any(_stem_match(w, x) for w in words[1:] for x in re.findall(r"[a-z]{3,}", topic[0].casefold()))
+        key = (full, context + (1 if acts else 0) + (1 if thing else 0), c in found, score, context)
+        if best_key is None or key > best_key:
+            best, best_key = c, key
+    if best is not None and not best_key[0] and best_key[4] == 0 and best not in found:
+        return None                               # only the topic word, nothing else the card needs: too weak to use
+    return best
+
+
+def _vocab(card):
+    """The things a card is about, from its own topic signal: "fence|fence post|shed|decking|gate" -> those words."""
+    raw = card.raw_needs[0] if card.raw_needs and card.raw_needs[0] else ''
+    raw = re.sub(r"\\[bBwWsSdD]|\(\?[:!=i-]+|[()?*+|\\\[\]{}^$.]", ' ', raw)
+    return {_norm(w) for w in re.findall(r"[a-z]{4,}", raw.casefold()) if w not in PLAIN}
+
+
+def _points_for(card, task):
+    """The card's points that apply to this task: a point about another thing the card covers ("decking", "a rotten
+    post" when the task is painting a fence) is left out."""
+    said = {_norm(w) for w in re.findall(r"[a-z]{3,}", task.casefold())}
+    words = _content(task)
+    verb = words[0] if words else ''
+    if not verb or verb in GENERIC_VERBS or any(_stem_match(verb, v) or _norm(verb) == v for v in _vocab(card)):
+        return list(card.points)                  # a card about the action itself: all of it applies
+    things = _vocab(card) - said
+    return [p for p in card.points if not ({_norm(w) for w in re.findall(r"[a-z]{3,}", p.casefold())} & things)]
+
+
 def card_phases(goal, text=''):
     """Ordered phases for a goal with no schema, made from the offline card on the topic: the points that set things up
     first, the points to repeat, then a review. None when no specific card covers the goal."""
     try:
-        from . import cards
-        bare = re.sub(r"(?i)^(?:to|your|my|the)\s+|\b(?:this|next)\s+(?:spring|summer|autumn|fall|winter|year|month|week)\b", '', goal).strip()
-        card = cards.find([f"how do I {bare}"]) or cards.find([bare]) or (cards.find([text]) if text else None)
-        whole = re.split(r"(?<=[.!?])\s+|,\s+(?=(?:help|can|could|please|plan)\b)", text.strip())[0] if text else ''
-        whole = re.sub(r"(?i)^\s*(?:help me plan|help me|can you|could you|please)\s+", '', whole)
-        for q in ([] if card else _card_queries(bare) + (_card_queries(whole) if whole and whole != bare else [])):
-            card = cards.find([f"how do I {q}"])
-            if card:
-                break
+        card = best_card(goal, text)
     except Exception:
         return None
-    if card and (getattr(card, 'tier', 0) == 2 or str(card.id).startswith('fallback.')):
-        # a whole-field card ("garden"): the specific card of that field sharing most words with the goal
-        field = str(card.area or card.id.split('.')[-1]).split('.')[0]
-        words = {w for w in re.findall(r"[a-z]{4,}", (goal + ' ' + text).casefold())
-                 if w not in ('what', 'your', 'this', 'that', 'with', 'help', 'plan', 'make', 'spring', 'summer', 'autumn', 'winter', 'week', 'weeks')}
-        words -= {field, field + 's', field + 'ing'}
-        stop = {'the', 'and', 'for', 'you', 'are', 'can', 'not', 'any', 'all', 'one', 'two', 'out', 'off', 'but', 'its', 'own'}
-        def overlap(c):
-            body = set(re.findall(r"[a-z]{3,}", ' '.join([c.id.replace('-', ' ').replace('.', ' ')] + list(c.points)).casefold())) - stop
-            return sum(1 for w in words if any(w.startswith(b) and len(b) >= 3 or b.startswith(w[:6]) for b in body))
-        pool = [c for c in cards.deck() if c.tier < 2 and not c.id.startswith('fallback.') and (c.id.split('.')[0] == field or c.area == field)]
-        best = max(pool, key=overlap, default=None)
-        card = best if best is not None and overlap(best) >= 1 else None
     if not card or getattr(card, 'tier', 2) == 2 or str(getattr(card, 'id', '')).startswith('fallback.') or len(card.points) < 3:
         return None
-    steps = [_step(p) for p in card.points]
+    steps = [_step(p) for p in _points_for(card, goal + ' ' + (text or ''))]
+    if len(steps) < 2:
+        return None
     setup = [s for s in steps if re.search(r"(?i)\b(?:prepar\w*|before you|start|get|book|register|buy|set up|choose|pick|find|basics|plan|check|"
                                            r"sort|list|write down|ask)\b", s)]
     setup = sorted(setup, key=lambda s: 0 if re.search(r"(?i)\bprepar|\bbefore you\b|^start\b", s) else 1)[:2] or \
         [s for s in steps if re.search(r"(?i)\bfirst\b", s)][:1] or steps[:1]
     rest = [s for s in steps if s not in setup]
+    target = re.sub(r"(?i)^(?:to|your|my|the)\s+", '', goal).strip()
     phases = [('Get set up', 0.2, setup), ('Do it regularly', 0.6, rest or steps[1:]),
-              ('Check and adjust', 0.2, ['Look back at what worked and what did not', 'Adjust the next stretch of the plan to match'])]
+              ('Finish and check', 0.2, [f'Check where you are against the goal ({target}) and give the weakest part the last sessions'])]
     return phases, setup[0][:1].lower() + setup[0][1:]
 
 

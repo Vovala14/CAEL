@@ -92,9 +92,29 @@ def _request_core(text):
     return t
 
 
+# a time the work is anchored to: a day, a date, a span, a season, a deadline, or "and when"
+PLAN_TIME = (r"(?i)\b(?:on|by|before|this|next|for)\s+(?:the\s+)?(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|weekend)\b|"
+             r"\b(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b|\b(?:on|by|before)\s+the\s+\d{1,2}(?:st|nd|rd|th)\b|"
+             r"\b(?:in|within|over|for)\s+(?:the\s+)?(?:next\s+)?(?:\d+|a|an|one|two|three|four|five|six|eight|ten|twelve)\s+(?:days?|weeks?|months?)\b|"
+             r"\b(?:got|have|has)\s+(?:only\s+)?(?:\d+|a|an|one|two|three|four|five|six|ten)\s+(?:days?|weeks?|months?)\b|"
+             r"\b(?:this|next)\s+(?:spring|summer|autumn|fall|winter|year|month|week(?:end)?)\b|\bby\s+(?:the\s+)?end\s+of\b|"
+             r"\band\s+when\b|\b(?:tomorrow|tonight)\b|\bfrom\s+\d{1,2}(?::\d\d)?\s*(?:am|pm)?\s+(?:to|until|till)\s+\d")
+# asking for help getting something done (not for words, an explanation or a choice)
+PLAN_ASK = (r"(?i)\bhelp\s+(?:me|us)\s+(?!(?:to\s+)?(?:write|draft|word|reply|respond|explain|understand|choose|decide|pick|compare|work\s+out\s+(?:what|why|which)|fix|repair|figure\s+out\s+(?:what|why|which)|find)\b)\w+|"
+            r"\b(?:can|could|would)\s+you\s+(?:help\s+(?:me\s+)?)?(?:plan|organi[sz]e|map\s+out|sort\s+out|schedule|make\s+(?:me\s+|us\s+)?a\s+plan)\b|"
+            r"\bplan\s+(?:it|this|that|them)\s+(?:out|for\s+me|for\s+us)\b|\bhow\s+(?:should|do|can)\s+(?:i|we)\s+(?:plan|prepare|organi[sz]e|get\s+ready|go\s+about|schedule)\b|"
+            r"\bwhat\s+should\s+(?:i|we)\s+(?:do|plant|pack|cook|prepare)\b|\bget\s+(?:me\s+)?organi[sz]ed\b")
+OPTIONS_LISTED = r"(?i)^\s*(?:two|three|four|2|3|4)\s+[\w' -]+?:\s"
+
+
 def kind_of(text):
     """What the turn asks to have made: 'draft', 'plan', 'explain', 'choose', or None."""
     text = _request_core(text)
+    if re.match(OPTIONS_LISTED, text) and len(re.findall(r"[$£€]\s?\d", text)) >= 2:
+        return None                               # "two phone plans: A is $20 ..., B is $35 ...": options to choose between
+    if re.search(r"(?i)\b(?:get|bring|cut|reduce)\s+(?:that|it|this|them)\s+(?:down\s+)?(?:to|under|below)\s+[$£€]\s?\d", text) \
+            and re.search(r"[$£€]\s?\d[^.?!]*[$£€]\s?\d", text):
+        return 'plan'                             # "we spend $180 ..., help me get that down to $60": a spending cut
     if re.match(r"(?i)\s*(?:i|we)\s+(?:want|need|would like|'d like|am trying|'m trying|have)\s+to\s+(?:save|put\s+(?:money\s+)?aside|pay\s+(?:off|back|down)|clear)\b", text) \
             and re.search(r"[$£€]\s?\d", text) or re.match(r"(?i)\s*(?:i|we)\s+owe\s+[$£€]\s?\d[^.?!]*\b(?:clear|pay\s+(?:it\s+)?(?:off|back|down))\b", text):
         return 'plan'                             # a money goal with its amount: the plan to reach it
@@ -115,6 +135,9 @@ def kind_of(text):
     if re.search(r"(?i)\b(?:help me|can you|could you|let'?s|i need to|i want to|please)?\s*\bplan\s+(?:my|our|a|an|the|some|\w+'s)\s+\w+", text) \
             and not re.search(r"(?i)\bplan\s+(?:on|to)\b", text) and not re.search(r"(?i)\b(?:which|or)\b[^.?!]*\?", text):
         return 'plan'
+    if re.search(PLAN_ASK, text) and re.search(PLAN_TIME, text) and not re.search(rf"(?i)\b{FORM}\b", text) \
+            and not re.search(r"(?i)\b(?:which|or)\b[^.?!]*\?", text):
+        return 'plan'                             # help doing something, anchored in time: a plan
     if _concept_question(text):
         return 'explain'
     if re.match(r"(?i)\s*(?:please\s+)?(?:can you\s+|could you\s+)?(?:explain|describe)\s+(?!(?:it|that|this|them)\b)", text) or \
@@ -178,6 +201,9 @@ def _values(text):
             before = [w for w in before if w not in ('at', 'on', 'by', 'to', 'from', 'the', 'a', 'an', 'until', 'for', 'is', 'it', 'its', "it's")]
             found.append((kind, m.start(), m.end(), m[0], before[-1] if before else ''))
     return sorted(found, key=lambda v: v[1])
+
+
+PEOPLE_UNITS = ('people', 'person', 'guest', 'friend', 'adult', 'kid', 'child', 'children', 'of u')
 
 
 def _unit(value):
@@ -515,6 +541,20 @@ def read_edit(goal, edit):
         r"wrong|mean[t]?|push(?:ed)?|bring\s+(?:it\s+)?forward|earlier|later|swap|from\s+\S+\s+to|shift(?:ed)?|only|just|more like|"
         r"it'?s\s+(?:on|at|now|actually|really)|it\s+is\s+(?:on|at))\b", rest)) or len(bare.split()) <= 4 or \
         any(v[4] and v[4] in {g[4] for g in goal_values if g[0] == v[0]} for v in edit_values)
+    # "make it 15 books" for "10 books", "make it 10 people" for "8 friends": a count of the same thing, whatever the noun
+    if correcting:
+        people = r"(?:people|persons?|guests?|friends?|adults?|kids|children|of\s+us)"
+        for m in re.finditer(rf"(?i)\b(\d+|{NUM})\s+([a-z]+(?:\s+of\s+us)?)\b", rest):
+            noun = m[2].casefold()
+            if re.fullmatch(UNITS[3:-1], noun) and not re.fullmatch(people, noun):
+                continue                          # a length or a time: the typed values below read it
+            same = re.escape(noun.rstrip('s'))
+            pat = rf"(?i)\b(\d+|{NUM})\s+(?:{same}s?|{people})\b" if re.fullmatch(people, noun) else rf"(?i)\b(\d+|{NUM})\s+{same}s?\b"
+            old_m = re.search(pat, goal)
+            if old_m and old_m[1].casefold() != m[1].casefold():
+                ops.append(('replace', old_m[0], f"{m[1]} {old_m[0].split(None, 1)[1]}"))
+                used.append(m.span())
+                edit_values = [v for v in edit_values if not (v[1] < m.end() and v[2] > m.start())]
     if edit_values and not correcting and _plain_fact(DISCOURSE.sub('', text)) and kind_of(goal) in ('draft', 'plan'):
         edit_values = []
         ops.append(('fact', DISCOURSE.sub('', rest).strip(' .!,')))
@@ -529,14 +569,25 @@ def read_edit(goal, edit):
             continue
         if kind == 'count' and _unit(value) in ('word', 'sentence', 'line', 'year'):
             continue
+        if kind == 'daytime' and re.search(r"(?i)\b(?:out|away|busy|working|at work|not (?:home|around|free|available|in)|can'?t|cannot|off|"
+                                           r"eat(?:ing)? out|got (?:plans|something)|have (?:plans|something on))\b[^.?!,]{0,20}$", rest[:s]) \
+                and not re.search(r"(?i)\b(?:instead|make it|move|change|actually)\b", rest):
+            if not any(op[0] in ('fact', 'situation') for op in ops):
+                ops.append(('fact', _clause_around(rest, s, e)))
+            continue                              # "we're out on Wednesday": a day taken, not a new date for the task
         # a length of time is one fact whatever its unit: "90 minutes now" replaces "3 hours"
-        family = lambda u: 'clocktime' if u in ('hour', 'minute', 'min') else u
+        family = lambda u: 'clocktime' if u in ('hour', 'minute', 'min') else 'people' if u in PEOPLE_UNITS else u
         same = [v for v in goal_values if v[0] == kind and (kind != 'count' or family(_unit(v[3])) == family(_unit(value)))]
         # a fact keeps its role: "$200 a month" is a rate, not the $1200 target; "wake at 6:30" is the start, not the end
         role = _role(rest, s, e, kind)
         verb = _money_verb(rest[:s]) if kind == 'money' else None
         if kind == 'money' and not verb and re.match(r"(?i)[^.;]{0,25}?\b(?:now|these\s+days|at\s+the\s+moment|currently)\b", rest[e:]):
             verb = 'spend'                            # "it's $210 now": what it is at present, the spending
+        approx = r"(?i)\b(?:about|around|roughly|approximately|nearly|almost|over|closer\s+to|more\s+like|nearer)\s*$"
+        if kind == 'money' and not verb and re.search(approx, rest[:s]):
+            guessed = [v for v in same if re.search(approx, goal[:v[1]])]
+            if len(guessed) == 1:
+                same, role = guessed, ''          # "it's closer to $220": it corrects the amount that was a guess ("about $180")
         by_verb = [v for v in same if verb and _money_verb(goal[:v[1]]) == verb]
         if by_verb and role == 'rate':
             by_verb = [v for v in by_verb if _role(goal, v[1], v[2], kind) == 'rate']    # "$100 a month" is never the $1,200 target
@@ -1711,6 +1762,13 @@ def plan(assistant, goal, ops, seed=None):
         text = got['response'] if got and _plans(got['response']) and _fits_plan(goal, got['response']) else None
         if text is not None and subject and not _about(subject[1], text, goal):
             text = None
+        if text is not None and not subject:
+            # an answer that names nothing of what is being planned is general planning advice: the topic's own steps first
+            from . import planner
+            core = planner.goal_text(re.split(r"(?<=[.!?])\s+|,\s+(?=(?:can|could|help|please|plan)\b)", goal.strip())[0])
+            words = [w for w in re.findall(r"[a-z]{4,}", core.casefold()) if w not in ('help', 'plan', 'make', 'this', 'that', 'next', 'week', 'weekend', 'with', 'want', 'need')]
+            if words and not any(planner._base_verb(w)[:5] in text.casefold() for w in words):
+                text = None
     if text is None or re.search(r"(?i)\*\*Define done\*\*|Define done", text or ''):
         text = _schema_plan(goal) or (None if text and 'Define done' in text else text)
     if text is None:
@@ -1732,11 +1790,10 @@ def plan(assistant, goal, ops, seed=None):
     text = _plan_fix(_strip_offers(text), goal, ops)
     if not _plans(text):
         return None
-    from . import plan_frame as F
-    frame = F.read(goal + ' ' + ' '.join(str(op[1]) for op in ops if op[0] in ('situation', 'fact')))
-    if F.any_facts(frame):
-        text = F.fit(text, frame)                 # every recorded fact kept, and the plan says what it was checked against
-    return text
+    from . import plan_engine as E
+    record = goal + ' ' + ' '.join(str(op[1]) for op in ops if op[0] in ('situation', 'fact'))
+    # the plan laid on the recorded hard constraints and checked against them on its structure
+    return E.apply(text, record, ops) if text else text
 
 
 def _schema_plan(goal):
@@ -1747,6 +1804,7 @@ def _schema_plan(goal):
     core = re.sub(r"(?i)^\s*(?:please\s+)?(?:can you\s+|could you\s+)?(?:help me\s+)?(?:plan|make (?:me |us )?(?:a |an )?(?:plan|to-?do list|list|schedule|routine)(?: (?:for|to))?)\s+", '', first)
     core = re.sub(r"(?i)^(?:make|give|create|write|build|draw up)\s+(?:me|us)\s+(?:a|an)\s+(?:[\w-]+\s+){0,3}?(?:plan|schedule|routine|programme|program)\s+(?:to|for)\s+", '', core)
     core = re.sub(r"(?i)^(?:i|we)\s+(?:want|need|would like|'d like|have)\s+to\s+", '', core)
+    core = re.sub(r"(?i)^(?:please\s+)?(?:can you\s+|could you\s+)?help\s+(?:me|us)\s+(?:to\s+)?(?!plan\b)", '', core)
     span = planner.SPAN.search(first) or planner.LENGTH.search(first)
     keep = f" over {span[1]} {span[2]}s" if span and not planner.SPAN.search(core) else ''   # the window survives the rewording
     got = planner.plan(f"help me plan {core}{keep}. {goal[len(first):].strip()}".strip())
@@ -1864,6 +1922,10 @@ def plan_missing(goal):
     money = L.money_missing(goal)
     if money:
         return money
+    from . import plan_engine as E
+    blocking = E.missing(goal, E.constraints(goal))
+    if blocking:
+        return blocking
     if re.search(r"(?i)\b(?:trip|getaway|holiday|vacation|break|itinerary)\b", goal) \
             and not re.search(r"(?i)\bpack(?:ing)?\b|\blist\b|\bchecklist\b", goal) and not re.search(r"(?i)\b(?:to|in|around|visit(?:ing)?)\s+(?:the\s+)?[A-Z]", goal) \
             and not re.search(r"(?i)\broad\s*trip\b[^.]*\bfrom\s+[A-Z]", goal):        # a road trip from home is a loop: no destination needed
@@ -2365,7 +2427,7 @@ STEP_SETS = [  # (what the plan is about, steps with relative lengths); the last
                                                 ('Screens off and wind down: reading, a bath or stretching', 3), ('Bed', 0)]),
     (r"\bmorning\b|\bwake\b|\bschool\b", [('Wake up, wash and get dressed', 3), ('Breakfast', 3), ('Brush teeth', 1),
                                           ('Pack bags and check what is needed for the day', 1), ('Shoes and coats on', 1), ('Leave', 0)]),
-    (r"\bmeeting|workshop|session|training|class\b", [('Welcome and goals', 1), ('Main item', 4), ('Short break', 1),
+    (r"\b(?:meeting|workshop|session|training|class)\b", [('Welcome and goals', 1), ('Main item', 4), ('Short break', 1),
                                                      ('Second item or practice', 3), ('Wrap-up and next steps', 1), ('Finish', 0)]),
 ]
 
@@ -2409,7 +2471,9 @@ def _timeline(goal):
         a += 720
     if b <= a:
         return None
-    steps = next((st for pat, st in STEP_SETS if re.search(rf"(?i){pat}", goal)), STEP_SETS[-1][1])
+    steps = next((st for pat, st in STEP_SETS if re.search(rf"(?i){pat}", re.split(r"(?<=[.!?])\s+", goal.strip())[0])), None)
+    if steps is None:
+        return None                               # no known shape for this stretch of time: the card's steps are laid on it instead
     weight = sum(w for _, w in steps) or 1
     total = b - a
     lines, t = [], a

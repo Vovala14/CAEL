@@ -62,12 +62,13 @@ def read(text):
                   rf"\b(?:about|around|roughly)?\s*(an?|one|\d+(?:\.\d+)?)\s+(hour|hours|minutes)\b(?=[^.]*\b(?:free|spare|a day|each|evenings?|per))", t)
     if not m:
         for sent in re.split(r"(?<=[.!?])\s+", t):
-            if re.search(r"(?i)\b(?:free|spare|available|can (?:do|spend|give|practi[sc]e|study)|a day|each day|per day|(?:only|just)\s+(?:have|got))\b", sent):
+            if re.search(r"(?i)\b(?:free|spare|available|can (?:only |just )?(?:do|spend|give|practi[sc]e|study|train|work|manage)|a day|each day|per day|"
+                         r"(?:only|just)\s+(?:have|got)|each (?:evening|morning|night|weekday))\b", sent):
                 m = re.search(r"(?i)\b(?:about|around|roughly|only|just)?\s*()()(an?|one|\d+(?:\.\d+)?)\s+(hour|hours|minutes|mins)\b", sent)
                 if m:
                     break
         t_m = t if not m else None
-    if m and not re.search(r"(?i)\b(?:drive|driving|travel|walk|commute)\b[^.]{0,25}$", t[:m.start()] if m.string is t else m.string[:m.start()]):
+    if m and not re.search(r"(?i)\b(?:drive|travel|walk|commute|trip)\b(?:\s+(?:is|takes|of|time))?\s*(?:about|around|roughly)?\s*$", t[:m.start()] if m.string is t else m.string[:m.start()]):
         n, unit = (m[1], m[2]) if m[1] else (m[3], m[4])
         n = float(n) if re.match(r"\d", n) else _n(n)
         f['minutes'] = int(round(n * 60)) if unit.casefold().startswith('h') else int(n)
@@ -79,14 +80,18 @@ def read(text):
         if word.casefold() not in f['slots']:
             f['slots'].append(word.casefold())
     for m in re.finditer(r"(?i)\b(?:weakest|worst|weak|struggle(?:s|d)?(?:\s+most)?|struggling|worried|nervous|stuck)\s+(?:at|with|on|about)\s+([a-z][a-z' -]{2,40}?)(?=[,.;!?]|$|\s+and\b)|"
-                         r"\b(?:want|wants|would like|'d like|hope|hoping)\s+to\s+(?:see|visit|do|try|focus on|work on|include)\s+([a-z][a-z' ,-]{2,60}?)(?=[.;!?]|$)", t):
-        what = (m[1] or m[2]).strip(' ,')
+                         r"\b(?:want|wants|would like|'d like|hope|hoping)\s+to\s+(?:see|visit|do|try|focus on|work on|include)\s+([a-z][a-z' ,-]{2,60}?)(?=[.;!?]|$)|"
+                         r"\b([a-z][a-z' -]{2,40}?)\s+(?:is|are)\s+(?:my|our|his|her|their)\s+(?:weak\s+spot|weakness|weakest\s+\w+|worst\s+\w+|biggest\s+worry)", t):
+        what = re.sub(r"(?i)^(?:and|but|so|the|my|our|definitely|really)\s+", '', (m[1] or m[2] or m[3] or '').strip(' ,'))
         if what not in f['focus']:
             f['focus'].append(what)
     for m in re.finditer(r"(?i)\b(?:need|needs|will need|'ll need|have to get|must get)\s+(?:a|an|some|to (?:hire|book|get) a)\s+([a-z][a-z-]+(?:\s+[a-z]+)?)\b", t):
         f['needs'].append(m[1].casefold())
-    for m in re.finditer(r"(?i)\b(?:have|has|got|own)\s+no\s+([a-z]+)|\b(?:don'?t|doesn'?t|do not)\s+(?:have|own)\s+(?:a|an|any)\s+([a-z]+)|\bwithout\s+(?:a|an)\s+([a-z]+)", t):
-        f['lacks'].append(next(x for x in m.groups() if x).casefold())
+    for m in re.finditer(r"(?i)\b(?:have|has|got|own)\s+no\s+([a-z]+(?:\s+(?:or|and|nor)\s+(?:a\s+|an\s+|any\s+)?[a-z]+)*)|"
+                         r"\b(?:don'?t|doesn'?t|do not)\s+(?:have|own)\s+(?:a|an|any)\s+([a-z]+(?:\s+(?:or|and|nor)\s+(?:a\s+|an\s+|any\s+)?[a-z]+)*)|\bwithout\s+(?:a|an)\s+([a-z]+)", t):
+        for item in re.split(r"\s+(?:or|and|nor)\s+(?:a\s+|an\s+|any\s+)?", next(x for x in m.groups() if x).casefold()):
+            if item not in f['lacks']:
+                f['lacks'].append(item)
     for m in re.finditer(rf"(?i)\b(?:at most|no more than|max(?:imum)?(?: of)?|up to|under)\s+({NUM}|\d+(?:\.\d+)?)\s+(hours?|minutes?|miles?|km|kilometres?)\s+(?:a|per|each)\s+(day|week)\b|"
                          rf"\b({NUM}|\d+)\s+(hours?|miles?|km)\s+(?:a|per)\s+(day)\s+(?:at most|max)\b", t):
         g = m.groups()

@@ -98,7 +98,9 @@ SCHEMAS = [
         ('Plan days', 0.25, ['List must-see places and book tickets that sell out', 'Rough day-by-day plan with free time']),
         ('Pack and go', 0.15, ['Packing list; copies of documents', 'Tell your bank; download offline maps'])],
      None, 'fix the dates and the total budget'),
-    ('event', r'\b(wedding|party|birthday|conference|event|celebration)\b', [
+    ('event', r'\b(wedding|party|birthday|conference|event|celebration)\b|'
+              r'\b(?:hold|holding|host|hosting|throw|throwing|run|running|put on|putting on)\s+(?:a|an|our|my|the)\s+[a-z]+(?:\s+[a-z]+)?\s+(?:on|this|next|in)\b|'
+              r'\b(?:a|an)\s+(?:[a-z]+\s+)?(?:dinner|lunch|brunch|meal|barbecue|bbq|picnic|get-together)\s+for\s+(?:\d+|two|three|four|five|six|seven|eight|nine|ten|twelve)\b', [
         ('Frame', 0.25, ['Date, budget and number of guests', 'Choose and book the venue']),
         ('Book suppliers', 0.3, ['Food and drink', 'Music or entertainment, photos', 'Send invitations']),
         ('Details', 0.3, ['Track replies', 'Decorations, schedule for the day', 'Confirm every supplier a week before']),
@@ -111,6 +113,13 @@ SCHEMAS = [
                            'Review progress every month']),
         ('Keep it going', 0.1, ['Raise the automatic amount when income rises', 'Set the next goal'])],
      None, 'list last month\'s income and spending in one sheet'),
+    # getting ready for something the user has to do on a date (a talk, a pitch, a performance, a match): any such thing
+    ('prepare', r'\b(?:get(?:ting)?\s+ready\s+for|prepar(?:e|ing)\s+for|prep(?:ping)?\s+for)\b', [
+        ('Pin it down', 0.15, ['Write down what it is, how long it lasts and what a good result looks like', 'Find out who will be there and what they care about']),
+        ('Make it', 0.4, ['Draft the content: the main point first, then two or three supports', 'Make what you need to show or hand over']),
+        ('Practise', 0.3, ['Run through it out loud, timed, and cut what runs over', 'Do one run-through in front of someone and ask what was unclear']),
+        ('Final checks', 0.15, ['Check the place, the kit and the timings the day before', 'Sleep well and arrive early'])],
+     None, 'write down what it is, how long it lasts and what a good result looks like'),
 ]
 
 GENERAL = [('Define done', 0.1, ['Write what finished looks like, in one sentence', 'Decide how you will measure progress']),
@@ -195,6 +204,8 @@ def goal_text(text):
     t = re.sub(r'(?i)^to\s+', '', t)
     t = re.sub(r'(?i)[,.;]\s*(?:we|i|it|it\'s|my|our|the)\b.*$', '', t)      # "moving flat, we move on the 28th": the goal only
     t = re.sub(r'(?i)\s+(?:on|by|before)\s+(?:the\s+)?(?:\d{1,2}(?:st|nd|rd|th)|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b.*$', '', t)
+    t = re.sub(r'(?i)\s+(?:over|in|within|for|during)(?:\s+the)?(?:\s+next)?\s*$', '', t)      # "over the next week" with the span gone
+    t = re.sub(r"(?i)^what\s+(?:should|can|do)\s+(?:i|we)\s+", '', t)               # "what should I plant on ...": the doing itself
     return t[:80] or 'your goal'
 
 
@@ -204,6 +215,55 @@ def _step(point):
     return s[:1].upper() + s[1:]
 
 
+def _base_verb(word):
+    """The base form of a verb in -ing ("repainting" -> "paint", "getting" -> "get"), without a "re-" prefix."""
+    w = word.casefold()
+    if w.endswith('ing') and len(w) > 5:
+        stem = w[:-3]
+        if len(stem) > 2 and stem[-1] == stem[-2] and stem[-1] not in 'lsz':
+            stem = stem[:-1]                      # getting -> get, running -> run
+        elif re.search(r"[^aeiou][aeiou][^aeiouwxy]$", stem) and not re.search(r"(?:en|er|on|it)$", stem):
+            stem += 'e'                           # making -> make, preparing -> prepare
+        w = stem
+    if w.startswith('re') and len(w) > 6 and w[2] not in 'aeiou':
+        w = w[2:]                                 # repaint -> paint, redecorate -> decorate
+    return w
+
+
+# everyday phrasal verbs and the plain verb the offline cards are written with (a dictionary, read by sentence shape)
+PHRASAL = [(r"\b(?:clear(?:ing)?|sort(?:ing)?|tid(?:y|ying))\s+(?:out|up)\b", 'declutter'),
+           (r"\b(?:get(?:ting)?\s+rid\s+of\s+(?:stuff|things|clutter))\b", 'declutter'),
+           (r"\b(?:look(?:ing)?\s+after|babysit(?:ting)?|mind(?:ing)?|watch(?:ing)?)\b(?=\s+(?:my|our|the|a)\s+\w+)", 'entertain'),
+           (r"\b(?:brush(?:ing)?\s+up\s+on)\b", 'learn'), (r"\b(?:cut(?:ting)?\s+down\s+on)\b", 'reduce'),
+           (r"\b(?:do(?:ing)?|fix(?:ing)?)\s+up\b", 'renovate'), (r"\b(?:tak(?:e|ing)\s+up)\b", 'start')]
+KIN = r"\b(?:niece|nephew|grand(?:son|daughter|child|kids)|son|daughter|kids?|little\s+one|toddler|stepson|stepdaughter)\b"
+
+
+def _card_queries(goal):
+    """Plainer forms of a goal to look a card up by: the verb in its base form, without numbers and time phrases;
+    a phrasal verb as the plain verb; a young relative as "a child"."""
+    plain = goal
+    for pat, verb in PHRASAL:
+        plain = re.sub(rf"(?i){pat}", verb, plain)
+    plain = re.sub(rf"(?i)\b(?:my|our|the|a)\s+(?:\w+\s+)?{KIN}", 'a child', plain)
+    plain = re.sub(r"(?i)^\s*(?:i'?m|i\s+am|we'?re|we\s+are)\s+", '', plain)
+    if plain != goal:
+        return [q for q in dict.fromkeys(_card_queries_plain(plain) + _card_queries_plain(goal)) if q]
+    return _card_queries_plain(goal)
+
+
+def _card_queries_plain(goal):
+    g = re.sub(r"(?i)\b(?:by|before|in|over|within|for)\s+(?:the\s+)?(?:end\s+of\s+)?(?:the\s+)?(?:next\s+)?(?:\d+\s+)?(?:days?|weeks?|months?|year|weekend)\b|"
+               r"\b(?:on|this|next)\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|weekend)\b", '', goal)
+    words = g.split()
+    if words:
+        words[0] = _base_verb(words[0])
+    out = [' '.join(words)]
+    out.append(re.sub(r"\s+", ' ', re.sub(r"\b\d[\d,]*\b", '', out[0])).strip())
+    out.append(' '.join(w for w in out[-1].split() if w.casefold() not in ('a', 'an', 'the', 'my', 'our', 'some')))
+    return [q for q in dict.fromkeys(out) if q and q != goal]
+
+
 def card_phases(goal, text=''):
     """Ordered phases for a goal with no schema, made from the offline card on the topic: the points that set things up
     first, the points to repeat, then a review. None when no specific card covers the goal."""
@@ -211,6 +271,12 @@ def card_phases(goal, text=''):
         from . import cards
         bare = re.sub(r"(?i)^(?:to|your|my|the)\s+|\b(?:this|next)\s+(?:spring|summer|autumn|fall|winter|year|month|week)\b", '', goal).strip()
         card = cards.find([f"how do I {bare}"]) or cards.find([bare]) or (cards.find([text]) if text else None)
+        whole = re.split(r"(?<=[.!?])\s+|,\s+(?=(?:help|can|could|please|plan)\b)", text.strip())[0] if text else ''
+        whole = re.sub(r"(?i)^\s*(?:help me plan|help me|can you|could you|please)\s+", '', whole)
+        for q in ([] if card else _card_queries(bare) + (_card_queries(whole) if whole and whole != bare else [])):
+            card = cards.find([f"how do I {q}"])
+            if card:
+                break
     except Exception:
         return None
     if card and (getattr(card, 'tier', 0) == 2 or str(card.id).startswith('fallback.')):
@@ -229,8 +295,10 @@ def card_phases(goal, text=''):
     if not card or getattr(card, 'tier', 2) == 2 or str(getattr(card, 'id', '')).startswith('fallback.') or len(card.points) < 3:
         return None
     steps = [_step(p) for p in card.points]
-    setup = [s for s in steps if re.search(r"(?i)\b(?:start|get|book|register|buy|set up|choose|pick|find|basics|first|plan|check|"
-                                           r"sort|list|write down|ask)\b", s)][:2] or steps[:1]
+    setup = [s for s in steps if re.search(r"(?i)\b(?:prepar\w*|before you|start|get|book|register|buy|set up|choose|pick|find|basics|plan|check|"
+                                           r"sort|list|write down|ask)\b", s)]
+    setup = sorted(setup, key=lambda s: 0 if re.search(r"(?i)\bprepar|\bbefore you\b|^start\b", s) else 1)[:2] or \
+        [s for s in steps if re.search(r"(?i)\bfirst\b", s)][:1] or steps[:1]
     rest = [s for s in steps if s not in setup]
     phases = [('Get set up', 0.2, setup), ('Do it regularly', 0.6, rest or steps[1:]),
               ('Check and adjust', 0.2, ['Look back at what worked and what did not', 'Adjust the next stretch of the plan to match'])]
@@ -251,6 +319,20 @@ def plan(text):
         if re.search(trig, low):
             name, phases, assume, first = n, ph, a, f
             break
+    if name == 'event' and re.search(r'\b(?:dinner|lunch|brunch|meal|barbecue|bbq|picnic)\s+for\b', low) and not re.search(r'\b(wedding|party|birthday|conference)\b', low):
+        # a meal the user is cooking for guests: menu, shopping and cooking ahead, then the evening itself
+        phases = [('Fix the basics', 0.2, ['Confirm the numbers and ask everyone about allergies and diets', 'Choose a menu that can mostly be made ahead']),
+                  ('Shop', 0.3, ['Write the shopping list from the menu, with amounts for the number coming', 'Buy what keeps a few days early; fresh things the day before']),
+                  ('Cook ahead', 0.3, ['Make the dessert and any sauce the day before', 'Lay the table and chill the drinks in the morning']),
+                  ('On the night', 0.2, ['Start the main so it is ready when people sit down', 'Serve, then clear up together'])]
+        first = 'confirm the numbers and ask about allergies'
+    elif name == 'event' and not re.search(r'\b(wedding|party|birthday|conference|celebration)\b', low):
+        # an event the user is putting on, of no named kind: the steps every hosted event shares
+        phases = [('Fix the basics', 0.25, ['Pin down the date, the place and the hours', 'List what you need and who can help']),
+                  ('Get ready', 0.35, ['Gather, borrow or buy what you need', 'Let people know it is happening (a message, a post or a sign)']),
+                  ('The day before', 0.2, ['Lay everything out and check it', 'Agree who does what on the day']),
+                  ('The day', 0.2, ['Set up early', 'Clear up and put things back'])]
+        first = 'write down the date, the place and the hours'
     if name == 'general':
         known = card_phases(goal, text)
         if known:

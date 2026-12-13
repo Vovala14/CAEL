@@ -50,9 +50,14 @@ DISHES = {  # dish: what it contains (for includes and exclusions)
 
 
 def meals(goal, ops, banned=()):
-    m = re.search(r"(?i)\b(dinners?|suppers?|lunch(?:es|box(?:es)?)?|breakfasts?|meals?)\b", goal)
-    if not m or not re.search(r"(?i)\b(?:plan|menu|week|ideas|each day|every day|days?)\b", goal):
+    # what is being planned is named in the request sentence; a later fact ("she naps after lunch") only adds to it
+    request = re.split(r"(?<=[.!?])\s+", goal.strip())[0]
+    m = re.search(r"(?i)\b(dinners?|suppers?|lunch(?:es|box(?:es)?)?|breakfasts?|meals?)\b", request)
+    if not m or not re.search(r"(?i)\b(?:plan|menu|week|ideas|each day|every day|days?)\b", request):
         return None
+    if re.search(r"(?i)\b(?:a|one|the)\s+(?:\w+\s+)?(?:dinner|supper|lunch)\s+(?:party\s+)?for\b", request) \
+            and not re.search(r"(?i)\b(?:week|days|each|every|nights)\b", request):
+        return None                               # one dinner for some friends is an occasion, not a week of meals
     word = m[1].casefold()
     slot = 'dinner' if word.startswith(('dinner', 'supper', 'meal')) else 'lunch' if word.startswith('lunch') else 'breakfast'
     days = days_of(goal, ops)
@@ -505,6 +510,9 @@ def trip(goal, situation='', excluded=()):
     leaving out what they dislike."""
     if not re.search(r"(?i)\b(?:weekend|trip|break|holiday|day|days|getaway|city break|visit)\b", goal):
         return None
+    if re.search(r"(?i)\b(?:save|saving|put\s+(?:money\s+)?aside|pay\s+(?:off|for)|afford|budget\s+for)\b[^.?!]*[$£€]\s?\d|[$£€]\s?\d[^.?!]*\b(?:save|saving)\b",
+                 re.split(r"(?<=[.!?])\s+", goal.strip())[0]):
+        return None                               # saving up for a holiday is a money plan, not the itinerary
     if re.search(r":\s*\S|\b(?:one|a|two)\s+(?:museum|market|day trip|beach|hike|show|tour|gallery)s?\s*,", goal):
         return None                               # the user listed what the trip holds: the itinerary reader keeps their list
     place = re.search(r"\b(?:in|to|around|of)\s+((?:[A-Z][a-z]+)(?:\s+[A-Z][a-z]+)?)", goal)
@@ -637,37 +645,58 @@ def _at(h):
     return f"{(hh - 1) % 12 + 1}:{mm:02d}{'am' if hh < 12 else 'pm'}"
 
 
+# what each kind of animal needs from a daily routine (a dictionary of needs, not a script per case)
+ANIMAL = {
+    'dog': dict(toilet='straight outside for a toilet break', play='a walk or play', settle='settle in a safe space with water and a chew',
+                visit='a dog walker, neighbour or friend', alone=4, train=True, senior=8),
+    'cat': dict(toilet='check and clean the litter tray', play='10 minutes of play with a wand or ball toy', settle='fresh water, a quiet spot and a toy left out',
+                visit=None, alone=10, train=False, senior=11),
+    'rabbit': dict(toilet='clean the litter corner and refresh the hay', play='time out of the hutch to run and explore', settle='fresh hay and water in a safe enclosure',
+                   visit=None, alone=10, train=False, senior=6),
+}
+ANIMAL.update(puppy=dict(ANIMAL['dog'], alone=2), kitten=dict(ANIMAL['cat'], alone=4))
+
+
 def care_routine(goal, situation=''):
-    """A daily routine for someone to look after (a puppy, a kitten, a baby), laid around the carers' working hours: what
-    happens before they leave, at lunch if someone is home, when they get back and at bedtime."""
+    """A daily routine for an animal to look after, laid around the carers' working hours from what that kind of animal
+    needs: before they leave, the middle of the day, when they get back and at bedtime; young and old animals get the
+    extra care their age calls for."""
     both = goal + '. ' + situation
-    who = re.search(r"(?i)\b(puppy|dog|kitten|cat|baby|toddler|rabbit)\b", both)
+    who = re.search(r"(?i)\b(puppy|dog|kitten|cat|rabbit)\b", both)
     if not who or not re.search(r"(?i)\b(?:routine|schedule|day plan|daily plan)\b", goal):
         return None
+    name = who[1].casefold()
+    need = ANIMAL[name]
     work = re.search(r"(?i)\bwork(?:s|ing)?\s+(?:from\s+)?(\d{1,2}(?::\d\d)?\s*(?:am|pm)?)\s*(?:to|-|until|till)\s*(\d{1,2}(?::\d\d)?\s*(?:am|pm)?)", both)
     lunch = re.search(r"(?i)\b(?:home|back|pop (?:home|back)|come home)\s+(?:at|for|over)\s+lunch|\blunch(?:time)?\s+at\s+home\b", both)
-    age = re.search(r"(?i)\b(\d+)\s+(weeks?|months?)\s+old\b", both)
-    name = who[1].casefold()
-    young = age and ((age[2].startswith('week') and int(age[1]) < 20) or (age[2].startswith('month') and int(age[1]) < 5))
+    age = re.search(r"(?i)\b(\d+)[- ](weeks?|months?|years?)[- ]old\b", both)
+    young = bool(age and ((age[2].startswith('week') and int(age[1]) < 20) or (age[2].startswith('month') and int(age[1]) < 5))) or name in ('puppy', 'kitten')
+    old = bool(age and age[2].startswith('year') and int(age[1]) >= need['senior'])
     lines = [f"**Daily routine for your {name}**" + (f" ({age[0]})" if age else ''), '']
+    meal = 'a small breakfast' if young or old else 'breakfast'
     if work:
         a, b = _hour(work[1]), _hour(work[2])
-        lines += [f"- **{_at(a - 1.5)}**: wake up; straight outside for a toilet break, then breakfast and 10 minutes of play",
-                  f"- **{_at(a - 0.5)}**: a last toilet break, then settle in a safe space (crate or pen) with water and a chew"]
+        lines += [f"- **{_at(a - 1.5)}**: {need['toilet']}, then {meal} and {need['play']}",
+                  f"- **{_at(a - 0.5)}**: {need['settle']} before you leave"]
+        away = b - a
         if lunch:
-            lines.append(f"- **{_at(12.5)}** (home at lunch): toilet break, a small meal, and a short play or training session")
-        else:
-            lines.append(f"- **Midday**: no one is home for {b - a:.0f} hours, so arrange a visit (a dog walker, neighbour or friend)")
-        lines += [f"- **{_at(b + 0.5)}**: home again; toilet break, dinner, then a walk or play and 5 minutes of training",
-                  f"- **{_at(b + 3)}**: calm time together; a last small play",
-                  f"- **{_at(b + 5.5)}**: last toilet break, then bed in the same place every night"]
+            lines.append(f"- **{_at(12.5)}** (home at lunch): {need['toilet']}, a small meal and a short play")
+        elif away > need['alone'] or young:
+            lines.append(f"- **Midday**: you're out for {away:.0f} hours, longer than a {name} should be alone, so arrange a visit"
+                         + (f" ({need['visit']})" if need['visit'] else ' (a neighbour or a pet sitter)'))
+        lines += [f"- **{_at(b + 0.5)}**: home again; {need['toilet']}, dinner, then {need['play']}"
+                  + (" and 5 minutes of training" if need['train'] else ''),
+                  f"- **{_at(b + 3)}**: calm time together",
+                  f"- **{_at(b + 5)}**: a last check of water and " + ('a last toilet break, then bed' if name in ('dog', 'puppy') else 'food, then bed')]
         if lunch:
             gaps = [(a - 0.5, 12.5), (12.5, b + 0.5)]
-            longest = max(e - s_ for s_, e in gaps)
-            lines += ['', f"The longest stretch alone is about {longest:.1f} hours."]
+            lines += ['', f"The longest stretch alone is about {max(e - s_ for s_, e in gaps):.1f} hours."]
     else:
-        lines += ["- **Morning**: toilet break, breakfast, play", "- **Midday**: toilet break, a small meal, rest",
-                  "- **Afternoon**: a short walk or play, then quiet time", "- **Evening**: dinner, calm time, last toilet break and bed"]
+        lines += [f"- **Morning**: {need['toilet']}, {meal}, {need['play']}", "- **Midday**: fresh water, a rest",
+                  f"- **Afternoon**: {need['play']}, then quiet time", "- **Evening**: dinner, calm time and bed"]
     if young:
-        lines.append(f"At {age[0]}, keep spells alone short and build them up slowly; ask your vet how long yours can be left and how many meals a day it needs.")
+        lines.append(f"\nWhile it's young, keep spells alone short and build them up slowly; ask your vet how long yours can be left and how many meals a day it needs.")
+    if old:
+        lines.append(f"\nAt {age[1]} your {name} is older: smaller meals more often, a warm bed that is easy to get into, and a vet check "
+                     "every six months. Watch for drinking more, eating less or weight loss, and see the vet if you notice them.")
     return '\n'.join(lines)

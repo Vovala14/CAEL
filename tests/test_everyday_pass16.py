@@ -102,3 +102,9 @@ def test_animal_routine_uses_its_needs():
 def test_card_lookup_by_base_verb_and_phrasal():
     assert planner._base_verb('repainting') == 'paint'
     assert any('declutter' in q for q in planner._card_queries('clear out the spare room'))
+
+
+def test_allowed_days_written_into_week_plans():
+    plan = "**8-week plan**\n\n1. **Week 1**: 3 runs: run 2 min, walk 3 min.\n2. **Week 2**: 3 runs."
+    out, held, broken = E.check(plan, E.constraints("help me train for a 5k in 8 weeks. I can run on Tuesdays and Saturdays"))
+    assert 'every session goes on Tuesday and Saturday' in out and not broken

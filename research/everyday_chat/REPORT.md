@@ -87,6 +87,13 @@ Six more were partial:
 - p23: Monday–Sunday instead of the working week.
 - p24: generic prep steps.
 
+## One fix after the sealed run (not rescored)
+
+The clean-extraction CLI check showed a week-by-week 5k plan ending "Kept to: only Tuesday, Thursday, Saturday" without
+naming any day in the plan. Now, when a plan names no day, the allowed days are written into the plan itself; the check
+line no longer claims what the structure does not show. Tests 607 passed, guard sets still 378/421 with none lost.
+The sealed scores above are for 76653a6 and were not rerun.
+
 ## What is still wrong (seen in the sealed run, not patched)
 
 - **The record is now ahead of construction.** 16 conversations were recorded correctly but only 6 were finished.

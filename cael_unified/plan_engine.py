@@ -467,6 +467,10 @@ def check(text, c):
         if named and not named <= set(c['days_allowed']):
             broken.append(f"sessions outside {', '.join(allowed)}")
         else:
+            if not any(re.search(rf"(?i)\b{d}\b", x) for x in lines for d in c['days_allowed']):
+                # a plan laid out by week or phase names no day: the days go into the plan itself, not only the check line
+                said = ', '.join(allowed[:-1]) + ' and ' + allowed[-1] if len(allowed) > 1 else allowed[0]
+                lines.insert(_first_item(lines), f"- When: every session goes on {said}; the other days are rest or free.")
             held.append('only ' + ', '.join(allowed))
     # 4. the day's window: timed steps sit inside it and the last one ends by the finish time
     lo, hi = c['window'] or (None, None)

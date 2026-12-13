@@ -10,7 +10,7 @@ This archive is a local candidate for verification and is not a published releas
 
 ## Steps (Windows PowerShell)
 
-Extract the ZIP into a new, empty folder, then open the extracted `CAEL-0.4.6-claude-pass13` folder.
+Extract the ZIP into a new, empty folder, then open the extracted `CAEL-0.4.6-claude-pass14` folder.
 
     py -3.12 -m venv .venv
     .\.venv\Scripts\python.exe -m pip install -r requirements-unified.txt -r requirements-astro.txt

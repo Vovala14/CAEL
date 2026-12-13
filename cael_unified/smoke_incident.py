@@ -138,6 +138,9 @@ def _source(clause, previous):
     if _BUILDING.search(clause):
         return 'building'
     from .smoke_state import _device, _food_in
+    if re.search(r"(?i)\b(?:burn\w*|melt\w*|hot)\s+plastic|\bplastic\s+(?:smell|burning)|\bsmells?\s+(?:like|of)\s+(?:burning\s+)?(?:plastic|rubber|wires?)\b|"
+                 r"\bspark\w*|\b(?:plug|socket|cord|cable|wire)s?\b", clause) and not re.search(r"(?i)\b(?:pan|wok|oil|grease|food)\b.*\bfire\b", clause):
+        return 'equipment'                    # an appliance giving off burning plastic or sparks is electrical, even in the kitchen
     if _COOKING.search(clause) or (_food_in(clause) and not _CURRENT.search(clause)):
         return 'cooking'
     if _device(clause) is not None or _CURRENT.search(clause):

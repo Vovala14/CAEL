@@ -536,8 +536,12 @@ def solve_decision(request):
                     picked = leads[0]
                     others = ', '.join(f"{shown} for {name}" for name, (_, shown) in scores.items() if name != picked)
                     contrast = [f"I ruled out {option} because {reason}" for option, reason in rejected.items()]
-                    return (picked, f"{fit} and it has more {request.unmeasured.replace('which one is ', '')} "
-                                    f"({scores[picked][1]})", [f"Compared with {others}", *contrast])
+                    quality = request.unmeasured.replace('which one is ', '')
+                    lower = best <= 0 and all(score <= 0 for score, _ in scores.values())
+                    said = ('it is lighter' if quality == 'weight' and lower else f"it has less {quality}" if lower
+                            else f"it has more {quality}")
+                    return (picked, f"{fit} and {said} ({scores[picked][1]} against {others.replace(' for ', ' for the ')})",
+                            [f"Compared with {others}", *contrast])
             if request.user_rated in viable:
                 quality = request.unmeasured.replace('which one is ', '')
                 return (request.user_rated, f"{fit} and you said it is {quality}",

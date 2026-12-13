@@ -91,7 +91,10 @@ def meals(goal, ops, banned=()):
     lines += [f"- **{day}**: {dish[0]}" for day, dish in zip(days, plan)]
     note = []
     if excluded:
-        note.append(f"Nothing here contains {', '.join(sorted(excluded))}; still check labels on bought items.")
+        heads = sorted(w for w in excluded if w in ('meat', 'fish', 'pork', 'beef', 'chicken', 'lamb', 'seafood', 'shellfish', 'turkey',
+                                                    'nuts', 'nut', 'peanut', 'dairy', 'egg', 'eggs', 'gluten', 'tomato', 'tomatoes'))
+        shown = heads if len(excluded) > 6 and heads else sorted(excluded)[:6]
+        note.append(f"Nothing here contains {', '.join(shown)}; still check labels on bought items.")
     if wanted:
         note.append(f"{wanted[0][0].capitalize()} is in {sum(wanted[0][0].rstrip('s') in d[0].casefold() for d in plan)} of the {len(days)} days.")
     note.append("Shop once from this list and cook anything that keeps poorly early in the week.")
@@ -149,8 +152,8 @@ def money_plan(goal, ops=()):
 
 
 def money_missing(goal):
-    if money_plan(goal) is None and re.search(r"(?i)\b(?:save|saving|savings|pay (?:off|down|back)|debt|balance)\b", goal) \
-            and _money(goal) and re.search(r"(?i)\bplan\b", goal):
+    if money_plan(goal) is None and re.search(r"(?i)\b(?:save|saving|savings|pay (?:it )?(?:off|down|back)|debt|balance|owe|clear)\b", goal) \
+            and _money(goal) and re.search(r"(?i)\b(?:plan|want|need|trying|would like|'d like|owe|goal|aim)\b", goal):
         return "How much can you put towards it each month?"
     return None
 
@@ -212,6 +215,8 @@ def sessions(goal, ops):
     weeks = re.search(rf"(?i)\b({NUM})[- ]weeks?\b", goal)
     if not weeks and re.search(rf"(?i)\b{NUM}[- ]days?\b[^.]*\bweek\b|\b{NUM}\s+(?:days|times|sessions)\s+(?:a|per|each)\s+week\b", goal):
         return _one_week(goal, ops)
+    if not weeks and re.search(r"(?i)\b\d+[- ]?(?:minutes?|mins?)\b", goal):
+        return _one_session(goal, ops)
     if not weeks or not re.search(r"(?i)\b(?:exercise|fitness|fitter|workout|training|walk|walking|swim|run|cycle|yoga|strength|"
                                   r"practi[sc]e|stretch)\w*\b", goal):
         return None
@@ -239,6 +244,53 @@ def sessions(goal, ops):
         lines.append(f"- **Week {w}**: " + '; '.join(day_plan))
     lines += ['', "Start easy enough to finish each session, add a few minutes each week, and take a rest day between harder sessions."]
     return '\n'.join(lines)
+
+
+LIMITS = [  # a sore or injured part, and the moves that load it, with what to do instead
+    (r"knee", ['jump', 'lunge', 'squat', 'burpee', 'high knees', 'mountain climber', 'step-up', 'calf raise'],
+     ['glute bridges', 'straight-leg raises', 'clamshells', 'wall sit (shallow)', 'seated leg extensions']),
+    (r"back", ['burpee', 'deadlift', 'superman', 'sit-up', 'crunch', 'kettlebell', 'toe touch'],
+     ['bird dog', 'dead bug', 'glute bridges', 'cat-cow', 'side-lying leg raises']),
+    (r"shoulder", ['push-up', 'press', 'dip', 'plank', 'burpee', 'mountain climber'],
+     ['band pull-aparts (or towel pulls)', 'wall slides', 'glute bridges', 'squats', 'standing march']),
+    (r"wrist", ['push-up', 'plank', 'dip', 'burpee', 'mountain climber'],
+     ['forearm plank', 'squats', 'glute bridges', 'standing march', 'dead bug']),
+]
+
+
+def _one_session(goal, ops):
+    """One workout or stretch session of the minutes given, with moves that spare a sore part the user names."""
+    kind = re.search(r"(?i)\b(workout|exercise|training|strength|stretch\w*|yoga|mobility|cardio|hiit)\b", goal)
+    if not kind:
+        return None
+    mins = int(re.search(r"(?i)\b(\d+)[- ]?(?:minutes?|mins?)\b", goal)[1])
+    stretch = re.search(r"(?i)stretch|yoga|mobility", kind[1])
+    moves = (['neck rolls', 'shoulder rolls', 'cat-cow', "child's pose", 'knee-to-chest', 'figure-four stretch', 'hamstring stretch',
+              'lying twist'] if stretch else
+             ['squats', 'push-ups (knees if needed)', 'glute bridges', 'lunges', 'plank', 'dead bug', 'jumping jacks', 'standing march'])
+    spared = []
+    for part, bad, good in LIMITS:
+        if re.search(rf"(?i)\b(?:bad|sore|injured|weak|dodgy|stiff|painful|hurt\w*|problem\w*\s+with\s+(?:my|a))\s+(?:\w+\s+)?{part}s?\b|\b{part}s?\s+(?:is|are|hurts?|injury|pain|problems?)\b", goal):
+            spared.append(part)
+            moves = [m for m in moves if not any(b in m.casefold() for b in bad)] + [g for g in good if g not in moves]
+    warm, cool = (3, 2) if mins < 20 else (5, 5)
+    work = max(4, mins - warm - cool)
+    each = 40 if mins >= 15 else 30
+    rounds = max(1, round(work * 60 / (len(moves[:5]) * (each + 20))))
+    lines = [f"**{mins}-minute {'stretch routine' if stretch else 'home workout'}"
+             + (f", easy on the {' and '.join(spared)}" if spared else '') + "**", '',
+             f"- **Warm-up ({warm} min)**: march on the spot, arm circles, gentle hip circles"]
+    if stretch:
+        per = max(30, round(work * 60 / len(moves[:6])))
+        lines += [f"- **{m.capitalize()}**: {per} seconds, breathing slowly" for m in moves[:6]]
+    else:
+        lines.append(f"- **Main ({work} min)**: {rounds} rounds of {each} s on, 20 s rest:")
+        lines += [f"  - {m}" for m in moves[:5]]
+    lines.append(f"- **Cool-down ({cool} min)**: slow walk, then stretch whatever feels tight")
+    tail = ["Stop any move that hurts (dull effort is fine, sharp pain is not)."]
+    if spared:
+        tail.append(f"If the {spared[0]} pain is new or getting worse, get it checked by a GP or physio before training on it.")
+    return '\n'.join(lines + [''] + tail)
 
 
 def _one_week(goal, ops):
@@ -416,3 +468,94 @@ def menu(goal, situation=''):
         lines += ['', f"Cook for {people + 1}: a little extra means no one goes short, and leftovers keep for the next day."]
     lines += ["Do as much as you can the day before, so on the night you only roast the main and finish the sides."]
     return '\n'.join(lines)
+
+
+_SIGHTS = [  # what a short city break is usually made of; each tagged by what it is, so a disliked kind is left out
+    ('walk', "a walk through the old town or main square to get your bearings"),
+    ('food', "lunch somewhere local (ask for the regional dish)"),
+    ('views', "the best viewpoint: a hill, tower or rooftop, ideally near sunset"),
+    ('museum', "one museum or gallery the city is known for"),
+    ('market', "a local market or food hall"),
+    ('park', "a park, river or seafront stroll"),
+    ('shopping', "independent shops and cafés in the liveliest neighbourhood"),
+    ('night', "dinner, then a bar, live music or a show"),
+    ('tour', "a short guided walking or boat tour"),
+]
+
+
+def _clock(text):
+    m = re.search(r"(?i)\b(noon|midday|midnight|\d{1,2}(?::\d{2})?\s*(?:am|pm)?)\b", text)
+    if not m:
+        return None
+    word = m[1].casefold()
+    if word in ('noon', 'midday'):
+        return 12
+    if word == 'midnight':
+        return 0
+    h = int(re.match(r"\d+", word)[0])
+    if 'pm' in word and h < 12:
+        h += 12
+    elif 'am' not in word and h < 8:
+        h += 12                                   # "leave at 5": afternoon
+    return h
+
+
+def trip(goal, situation='', excluded=()):
+    """A short trip to a named place ("a weekend in Edinburgh"), laid out from the arrival to the departure the user gave,
+    leaving out what they dislike."""
+    if not re.search(r"(?i)\b(?:weekend|trip|break|holiday|day|days|getaway|city break|visit)\b", goal):
+        return None
+    if re.search(r":\s*\S|\b(?:one|a|two)\s+(?:museum|market|day trip|beach|hike|show|tour|gallery)s?\s*,", goal):
+        return None                               # the user listed what the trip holds: the itinerary reader keeps their list
+    place = re.search(r"\b(?:in|to|around|of)\s+((?:[A-Z][a-z]+)(?:\s+[A-Z][a-z]+)?)", goal)
+    if not place or place[1] in DAYS:
+        return None
+    both = goal + '. ' + situation
+    hated = {x.casefold().rstrip('s') for x in excluded}
+    for m in re.finditer(r"(?i)\b(?:hates?|doesn'?t like|don'?t like|not into|no|avoid|skip|can'?t stand)\s+([a-z]+)", both):
+        hated.add(m[1].casefold().rstrip('s'))
+    hated |= {'museum'} if hated & {'gallery', 'galleries', 'galler'} else set()
+    sights = [(k, t) for k, t in _SIGHTS if not any(h in (k + ' ' + t).casefold() for h in hated)]
+    weekend = re.search(r"(?i)\bweekend\b", goal)
+    m = re.search(rf"(?i)\b({NUM})[- ](?:day|night)s?\b", goal)
+    n = min(_n(m[1]) or 2, 5) if m else (2 if weekend else 1 if re.search(r"(?i)\bday\b", goal) else 3)
+    arrive = re.search(r"(?i)\b(?:arrive|arriving|get\s+in|land|landing|from)\b[^.,;]*", both)
+    leave = re.search(r"(?i)\b(?:leave|leaving|depart|departing|fly\s+(?:home|back)|train\s+home|until|till|to)\b[^.,;]*", situation) \
+        or re.search(r"(?i)\b(?:leave|leaving|depart|departing)\b[^.,;]*", goal)
+    start = _clock(arrive[0]) if arrive else None
+    end = _clock(leave[0]) if leave else None
+    days = DAYS[5:7] if weekend else [f"Day {k}" for k in range(1, n + 1)]
+    names = re.findall(rf"(?i)\b({'|'.join(DAYS)})\b", both)
+    if names and not weekend:
+        first = DAYS.index(names[0].title())
+        days = [DAYS[(first + k) % 7] for k in range(n)]
+    slots = [('Morning', 9, 12), ('Afternoon', 13, 17), ('Evening', 18, 22)]
+    lines = [f"**{'Weekend' if weekend else f'{n}-day trip'} in {place[1]}**", '']
+    k = 0
+    for d, day in enumerate(days):
+        parts = []
+        for label, a, b in slots:
+            if d == 0 and start is not None and b <= start:
+                continue
+            if d == len(days) - 1 and end is not None and a >= end:
+                continue
+            if d == 0 and start is not None and a < start < b:
+                label = f"From {start % 12 or 12}{'pm' if start >= 12 else 'am'}"
+            if d == len(days) - 1 and end is not None and a < end <= b:
+                label = f"{label} (until {end % 12 or 12}{'pm' if end >= 12 else 'am'})"
+            what = 'night' if label.startswith('Evening') and any(x == 'night' for x, _ in sights) else None
+            pick = next(((x, t) for x, t in sights if x == what), None) or sights[k % len(sights)]
+            if label.startswith('Morning') and pick[0] in ('food', 'night'):
+                k += 1
+                pick = sights[k % len(sights)]       # lunch and nights out are not morning things
+            if pick[0] != 'night':
+                k += 1
+            parts.append(f"{label}: {pick[1]}")
+        if d == len(days) - 1 and end is not None:
+            parts.append(f"head to the station or airport by {(end - 1) % 12 or 12}{'pm' if end - 1 >= 12 else 'am'}")
+        lines.append(f"- **{day}**: " + '; '.join(parts))
+    tail = []
+    if hated:
+        tail.append(f"No {', '.join(sorted(h + 's' for h in hated))} in this plan.")
+    tail.append("Book anything with timed tickets ahead, and keep one slot loose in case you find somewhere you love.")
+    return '\n'.join(lines + [''] + tail)

@@ -118,7 +118,7 @@ _NEED_QTY = re.compile(r"(?i)\b(?:i|we)\s+(?:only\s+|usually\s+|probably\s+|real
 _NOT_UNIT = {'am', 'pm', 'st', 'nd', 'rd', 'th', 'a', 'an', 'the', 'and', 'or', 'of', 'per', 'for', 'to', 'in', 'at', 'on',
              'hour', 'hours', 'hr', 'night', 'nights', 'day', 'days', 'week', 'weeks', 'month', 'months', 'year', 'years',
              'people', 'guests', 'seats', 'of', 'us', 'person', 'minutes', 'mins', 'percent', 'times', 'x', 'k', 'is'}
-_DECIDE = re.compile(r"(?i)\b(?:which|who|whom)\b[^.?!]*\?|\b(?:should\s+(?:i|we)|pick|choose|recommend|go\s+with|decide|"
+_DECIDE = re.compile(r"(?i)\bwhat\s+(?:do|should|can|would)\s+(?:i|we)\s+do\b|\bwhat\s+now\b|\bwhat\s+are\s+my\s+options\b|\b(?:which|who|whom)\b[^.?!]*\?|\b(?:should\s+(?:i|we)|pick|choose|recommend|go\s+with|decide|"
                      r"book|hire|rent|buy|get)\b[^.!]*\?|(?:^|[.!?]\s+)(?:please\s+)?(?:(?:help|let)\s+(?:me|us)\s+)?"
                      r"(?:pick|choose|select|decide)\b")
 _SELECT = re.compile(r"(?i)\b(?:the|whichever(?:\s+one)?\s+is)\s+(?:[a-z]+er|[a-z]+est|more\s+[a-z]+|less\s+[a-z]+|best|better)\b"
@@ -409,8 +409,8 @@ class Record:
 def _clauses(text):
     """Sentences, then clauses that start a new owner: a new name, "the X", or the user."""
     text = re.sub(r"\s+", ' ', text.replace('’', "'"))
-    for sentence in re.split(r'(?<=[.!?])\s+(?=[A-Z0-9"\'(])', text):
-        pieces = re.split(r"\s*;\s*|:\s+(?=(?:the\s+)?[A-Z])|,?\s+(?:and|but|while|whereas)\s+(?=(?:the\s+)?[A-Z]|(?:i|we|my|our)\b)|,\s+or\s+(?=(?:the\s+)?[A-Z][\w'-]+)"
+    for sentence in re.split(r'(?<!\bMr\.)(?<!\bMs\.)(?<!\bDr\.)(?<!\bSt\.)(?<!\bMrs\.)(?<=[.!?])\s+(?=[A-Za-z0-9"\'(])', text):
+        pieces = re.split(r"\s*;\s*|:\s+(?=(?:the\s+)?[A-Z])|,?\s+(?:and|but|while|whereas)\s+(?=(?:the\s+)?[A-Z]|(?:i|we|my|our)\b)|,\s+or\s+(?=(?:the\s+)?[A-Z][\w'-]+)|\s+(?:or|vs\.?|versus)\s+(?=[A-Z][\w'-]*(?:\s+[A-Z0-9][\w'-]*)?\s+(?:is\s+|at\s+|for\s+|costs?\s+)?[$£€\d])"
                           r"|,\s+(?=(?:the\s+)?[A-Z][\w'-]*(?:\s+&\s+[A-Z][\w'-]*|\s+[A-Z0-9][\w'-]*)*\s+(?:is|was|costs?|"
                           r"charges|quoted|at|asks|wants|can|delivers|arrives|has|fits|seats|gives|offers|includes|comes|runs|sleeps|"
                           r"holds|opens|closes|takes|gets|starts)\b)"
@@ -477,6 +477,8 @@ def _described_in(sentence):
             lead = (lead + ' x').rstrip('x').rstrip()
         if not determiner and not (lead == '' or lead[-1:] in '.;:?!' or re.search(r"\bor$", lead)):
             continue
+        if re.search(r"(?:^|\s)(?:Mr|Ms|Mrs|Dr|St|Prof)\.$", lead):
+            continue                            # "Dr. Lin's office": a title's full stop does not start a new phrase
         # without "the", a list label: lower-case words after the first ("Long table at the back:")
         if not determiner and (len(words) < 2 or not words[1][:1].islower()) and words[0].casefold() not in _lower_words.get():
             continue
@@ -818,6 +820,13 @@ def _read_preferences(record, clause, turn):
         record.preferences.append(dict(field='price', direction='min', turn=turn))
     if re.search(r"\b(?:earliest|soonest|fastest|first\s+available|sooner)\b", lowered):
         record.preferences.append(dict(field='arrival', direction='min', turn=turn))
+    # what the user does with it says which measurement matters: carrying it all day wants the lighter one; using it
+    # away from a plug all day wants the longer battery
+    if re.search(r"\b(?:carry|carrying|carried|lug|lugging|portable|lightweight|light\s+one|lighter|heavy|too\s+heavy|on\s+my\s+back|"
+                 r"travel\s+with|take\s+it\s+everywhere)\b", lowered) and not re.search(r"\bweighs?\s+\d", lowered):
+        record.preferences.append(dict(quantity='weight', unit='kg', direction='min', turn=turn))
+    if re.search(r"\b(?:battery|away\s+from\s+(?:a\s+)?(?:plug|socket|charger)|unplugged|without\s+charging)\b", lowered):
+        record.preferences.append(dict(quantity='battery life', unit='hours', direction='max', turn=turn))
     for found in re.finditer(r"\b(?:more|most|bigger|biggest|larger|largest|longer|longest|higher|highest)\s+([a-z]{3,})\b", lowered):
         if found[1] not in ('than', 'expensive', 'money', 'cash', 'of', 'to', 'people', 'seats'):
             record.preferences.append(dict(quantity=found[1], direction='max', turn=turn))
@@ -886,7 +895,10 @@ def _read_event(record, text, turn, draft_turn):
 
 
 _CHOOSING = re.compile(r"(?i)\b(?:i'?m|we'?re|i\s+am|we\s+are)\s+(?:choosing|picking|deciding|comparing|trying\s+to\s+(?:choose|pick|decide))\b|"
-                       r"\bhelp\s+(?:me|us)\s+(?:choose|pick|decide)\b|\b(?:can'?t|cannot)\s+decide\b")
+                       r"\bhelp\s+(?:me|us)\s+(?:choose|pick|decide)\b|\b(?:can'?t|cannot)\s+decide\b|"
+                       # "I got two quotes for moving", "two gyms near me:": options counted out are options to choose from
+                       r"\b(?:got|have|found|looking\s+at|comparing|considering|between|torn\s+between)\s+(?:two|three|four|2|3|4|a\s+couple\s+of|a\s+few)\s+(?:[a-z-]+\s+)?[a-z]+s\b|"
+                       r"^\s*(?:two|three|four|2|3|4)\s+(?:[a-z-]+\s+){0,2}[a-z]+s\b[^.?!]{0,30}:")
 _GONE = re.compile(r"(?i)\s*(?:\s(?:is|are|was|has|have)|'s|'re|’s|’re)\s+(?:now\s+|just\s+|already\s+)?(?:been\s+)?(?P<why>sold\s+out|unavailable|not\s+available|"
                    r"no\s+longer\s+available|out\s+of\s+stock|fully\s+booked|booked\s+up|closed(?:\s+down)?|discontinued|gone)\b|"
                    r"\s+(?P<why2>isn'?t\s+available|aren'?t\s+available|isn'?t\s+an\s+option|can'?t\s+do\s+(?:it|that|the\s+\w+|"
@@ -936,7 +948,7 @@ def build(messages):
             if _SELECT.search(text) and not _DECIDE.search(text):
                 record.deliverables.append(('decide', turn))
         _read_event(record, text, turn, draft_turn)
-        for sentence in re.split(r'(?<=[.!?])\s+', re.sub(r"\s+", ' ', text.replace('’', "'"))):
+        for sentence in re.split(r'(?<!\bMr\.)(?<!\bMs\.)(?<!\bDr\.)(?<!\bSt\.)(?<!\bMrs\.)(?<=[.!?])\s+', re.sub(r"\s+", ' ', text.replace('’', "'"))):
             for name, _, _ in _described_in(sentence):
                 if not record.option(name):
                     record.add_option(name)
@@ -1287,6 +1299,18 @@ def _access_needed(record):
 
 
 def _quantity_scores(record, pref):
+    if pref.get('unit'):
+        units = {'kg': {'kg': 1, 'g': .001, 'lb': .4536, 'lbs': .4536}, 'hours': {'hours': 1, 'hour': 1, 'hrs': 1, 'h': 1}}.get(pref['unit'], {pref['unit']: 1})
+        found = {}
+        for name in record.options:
+            for fname, fact in record.option_facts(name).items():
+                unit = fname.split(':')[1] if fname.startswith('meas:') else ''
+                if unit in units:
+                    found[name] = (fact.value * Decimal(str(units[unit])), fact.value, unit)
+        if len(found) != len(record.options):
+            return ()
+        sign = 1 if pref['direction'] == 'max' else -1
+        return tuple((name, sign * float(base), f"{shown:g}{unit}") for name, (base, shown, unit) in found.items())
     found = {}
     for name in record.options:
         for fname, fact in record.option_facts(name).items():
@@ -1363,6 +1387,14 @@ def decision_reply(record, ask=''):
     if not decided:
         return None
     request, outcome = decided
+    if outcome is None and len(request.options) == 1 and record.gone and not request.limits:
+        # the others dropped out on a fact the user gave ("has 10GB, less than the 25GB you need"): the one left is the answer
+        left = request.options[0].name
+        why = '; '.join(f"{n} {w}" for n, w in record.gone.items())
+        cost = f" (${request.options[0].cost:,})" if request.options[0].cost is not None else ''
+        fresh = any(t == record.turns - 1 and stage == 'ruled out' for t, stage, _ in record.log)
+        return (f"I'd choose {left}{cost}, the only one that fits." if fresh else
+                f"I'd choose {left}{cost}, the only one that fits: {why}."), left
     if outcome is None:
         return _difference_question(record, request)
     picked, rationale, comparisons = outcome
@@ -1383,6 +1415,12 @@ def decision_reply(record, ask=''):
     if rationale.startswith(('Neither', 'No option')) and comparisons:
         # say why each one fails: the deciding facts, not just the verdict
         text = rationale.rstrip('.') + ': ' + '; '.join(c.replace(': it ', ' ', 1) for c in comparisons) + '.'
+        budget = request.limits.get('cost')
+        over = sorted((o.cost - budget, o.name) for o in request.options if o.cost is not None and budget is not None and o.cost > budget)
+        if over and all('budget' in c for c in comparisons):
+            gap, name = over[0]
+            text += (f" {name} is the closest, ${gap:,} over. You could ask {name} to come down to ${budget:,}, stretch the "
+                     f"budget by ${gap:,}, or get one more quote to compare.")
     elif 'remain tied' in rationale:
         tied = [o.name for o in request.options if re.search(rf"\b{re.escape(o.name)}\b", rationale.split(' both remain')[0])]
         tied = tied or [o.name for o in request.options]
@@ -1402,7 +1440,13 @@ def decision_reply(record, ask=''):
         text = (f"{names} {word} meet what you've asked for ({shared}), so they {word} remain tied on what you've told me.")
         if out:
             text += f" {' and '.join(out)} {'does' if len(out) == 1 else 'do'} not meet your requirements."
-        text += " Tell me what else matters, like location or reviews, and I'll pick one."
+        priced_tied = sorted((o for o in request.options if o.name in tied and o.cost is not None), key=lambda o: o.cost)
+        if len(priced_tied) == len(tied) >= 2 and priced_tied[0].cost < priced_tied[1].cost:
+            saving = priced_tied[1].cost - priced_tied[0].cost
+            text += (f" On price alone {priced_tied[0].name} saves you ${saving:,}, so I'd lean that way unless something else "
+                     f"matters more to you, like location or reviews.")
+        else:
+            text += " Tell me what else matters, like location or reviews, and I'll pick one."
     return (f"{lead}: {_soften(text)}" if lead else text), None
 
 
@@ -1461,6 +1505,19 @@ def _cheaper_dominates(request, names=None):
             values.discard('None')
         if len(values) > 1:
             return None
+    for attr in ('open_from', 'open_until'):
+        if len({str(getattr(o, attr, None)) for o in opts}) > 1:
+            return None                           # one opens earlier or closes later: price is not the only difference
+    record = current.get()
+    if record is not None:
+        measured = {}
+        for o in opts:
+            for fname, fact in record.option_facts(o.name).items():
+                if fname.startswith('meas:'):
+                    measured.setdefault(fname.split(':')[1], {})[o.name] = fact.value
+        met = {u for u in measured if record.get('user', f'need:{u}') is not None}
+        if any(len(v) == len(opts) and len(set(v.values())) > 1 and u not in met for u, v in measured.items()):
+            return None                           # more memory, less weight: the cheaper one is not better on every count
     costs = sorted(opts, key=lambda o: o.cost)
     if costs[0].cost == costs[1].cost:
         return None
@@ -1483,6 +1540,35 @@ def _difference_question(record, request):
         need_text = re.sub(r"(?i)\bmy\b", 'your', need_text)
         return (f"I can't yet check {names} against one thing you said: {need_text}. Which of them fits that? "
                 f"Then I'll pick."), None
+    record_ = current.get() or record
+    opens = {o.name: getattr(o, 'open_from', None) for o in request.options}
+    if None not in opens.values() and len(set(opens.values())) > 1:
+        clock = lambda m: f"{(m // 60) % 12 or 12}{':%02d' % (m % 60) if m % 60 else ''}{'am' if m < 720 else 'pm'}"
+        parts = [f"{n} opens at {clock(v)}" + (f" and costs ${o.cost:,}" if o.cost is not None else '')
+                 for (n, v), o in zip(opens.items(), request.options)]
+        return f"The difference is opening time: {'; '.join(parts)}. What time do you usually go?", None
+    measured = {}
+    for o in request.options:
+        for fname, fact in record_.option_facts(o.name).items():
+            if fname.startswith('meas:'):
+                unit, noun = fname.split(':')[1], fname.split(':')[2]
+                measured.setdefault(unit, {})[o.name] = (fact.value, noun)
+    differ = {u: v for u, v in measured.items() if len(v) == len(request.options) and len({x for x, _ in v.values()}) > 1
+              and record_.get('user', f'need:{u}') is None}     # a need every option meets no longer separates them
+    if differ and all(o.cost is not None for o in request.options):
+        cheap = min(request.options, key=lambda o: o.cost)
+        dear = [o for o in request.options if o is not cheap]
+        gains = []
+        for unit, values in differ.items():
+            noun = next((nn for _, nn in values.values() if nn), '')
+            shown = ' vs '.join(f"{values[o.name][0]:g}{unit.upper() if unit in ('gb', 'tb', 'mb') else unit}" for o in [*dear, cheap])
+            word = {'kg': 'weight', 'g': 'weight', 'lb': 'weight', 'gb': noun.upper() if len(noun) <= 4 and noun else 'GB', 'tb': 'storage',
+                    'hours': 'battery life', 'mah': 'battery'}.get(unit, noun or unit)
+            gains.append(f"{word} ({shown})")
+        names = ' and '.join(o.name for o in dear)
+        return (f"{cheap.name} is cheaper at ${cheap.cost:,} ({names} ${', $'.join(f'{o.cost:,}' for o in dear)}), but they differ on "
+                f"{' and '.join(gains)}. What matters more to you: the lower price, or {' and '.join(g.split(' (')[0] for g in gains)}? "
+                f"Or tell me your budget and how you'll use it, and I'll pick."), None
     fields = [('wheelchair', 'step-free access', "Do you need step-free access?"),
               ('arrival', 'timing', "By what day do you need it?"),
               ('seats', 'size', "How many people does it need to fit?"),

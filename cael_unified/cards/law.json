@@ -130,7 +130,7 @@
    "fix"
   ],
   "needs": [
-   "\\b(?:will|wills|inheritance|inherit\\w*|estate|probate|executor|power of attorney|lasting power)\\b",
+   "\\b(?:(?:a|my|your|the|his|her|their|our|living|new)\\s+will\\b|wills|inheritance|inherit\\w*|estate|probate|executor|power of attorney|lasting power)\\b",
    "\\b(?:make|making|write|writing|need|died|passed|left|dispute\\w*|deal with|sort out|mum|dad|parent|family)\\b"
   ],
   "avoid": [

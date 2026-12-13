@@ -33,16 +33,16 @@ NUM_WORDS = {'one': 1, 'two': 2, 'three': 3, 'four': 4, 'five': 5, 'six': 6, 'se
 NUM = r"(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fourteen|twenty|thirty)"
 DAY = r"(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)"
 PART = r"(?:morning|afternoon|evening|night)"
-FORM = (r"(?:message|text|note|e-?mail|letter|invitation|invite|post|card|reply|memo|announcement|toast|speech|update|apology(?!\s+(?:message|text|note|e-?mail|letter|card))|"
+FORM = (r"(?:message|text|note|e-?mail|letter|complaint|invitation|invite|post|card|reply|memo|announcement|toast|speech|update|apology(?!\s+(?:message|text|note|e-?mail|letter|card))|"
         r"tweet|caption|bio|cover letter|thank[- ]you(?: note| card| email| message)?)")
-PLAN_NOUN = r"(?:plan|routine|schedule|itinerary|timetable|list|checklist|menu|agenda|programme|program|chart|rota|roster|regime|regimen)"
+PLAN_NOUN = r"(?:plan|routine|workout|schedule|itinerary|timetable|list|checklist|menu|agenda|programme|program|chart|rota|roster|regime|regimen)"
 MAKE = (r"(?:write|draft|compose|put together|create|make|give|prepare|plan|come up with|help me (?:write|draft|plan|make|put together)|"
         r"can you (?:write|draft|make|give|plan|create)|could you (?:write|draft|make|give|plan|create)|i need|we need|i want|i'd like|send)")
 UNITS = (r"(?:days?|weeks?|months?|hours?|minutes?|mins?|nights?|people|persons?|guests?|sentences?|words?|lines?|"
          r"paragraphs?|items?|steps?|tips?|degrees?|years?|sessions?|meals?|times?)")
 FAILED = re.compile(r"(?i)couldn't produce a reliable|don't have a reliable explanation|couldn't work this out|can't write that one well|i'm not sure of the exact|"
                     r"is there something about it you'd like|were you just telling me|how are you feeling about it|tell me more about it|"
-                    r"what would help most right now|what's your reason for|^\W*(?:got it|noted|thanks, that helps)\b")
+                    r"what would help most right now|what's your reason for|tell me a bit more and i can be more specific|that detail matters|^\W*(?:got it|noted|thanks, that helps)\b")
 
 
 def _int(word):
@@ -63,8 +63,40 @@ def _sentence(text):
 
 # ---------------------------------------------------------------------------------------------------- the goal
 
+_WRAP = re.compile(r"(?i)^\s*(?:(?:hey|hi|hello|ok(?:ay)?|so|um+|right)\b[,!.]?\s*)*(?:(?:can|could|would|will)\s+you\s+(?:please\s+)?|please\s+|"
+                   r"(?:i\s+)?need\s+(?:you\s+)?to\s+|i\s+want\s+you\s+to\s+|i'?d\s+like\s+you\s+to\s+|pls\s+)*"
+                   r"(?:help\s+me\s+(?:to\s+)?(?=(?:write|draft|plan|make|put|complain|ask|text|e-?mail|message|reply|respond|tell|pick|choose|decide|save|pay)\b))?")
+_PARTY = r"(?:(?:my|our|the|a|an|this|that)\s+)?(?:[\w'’-]+\s+){0,2}?[\w'’-]+"
+
+
+def _request_core(text):
+    """The request without the polite wrapper, and in the task's own shape: "can you help me write to my landlord? the
+    ceiling is leaking" -> "write a message to my landlord saying the ceiling is leaking"; "complain to an airline,
+    they lost my bag" -> "write a complaint to an airline saying they lost my bag"; "ask a shop for a refund, the kettle
+    broke" -> "write a message to a shop asking for a refund. The kettle broke"."""
+    t = _WRAP.sub('', text.strip()).strip()
+    m = re.match(rf"(?i)(?:write|send\s+something|reply|respond)\s+(?:back\s+)?to\s+({_PARTY}?)(?:\s*[?:,.;!-]+\s*|\s+(?:about|saying|that|to\s+say|asking)\s+)(.+)$", t, re.S)
+    if m and not re.match(rf"(?i)(?:an?|the)\s+{FORM}\b", m[1]):
+        return f"write a message to {m[1]} saying {m[2]}"
+    m = re.match(rf"(?i)(?:complain|write\s+a\s+complaint)\s+(?:to|at)\s+({_PARTY}?)(?:\s*[,:;.!-]+\s*|\s+(?:about|that|because)\s+)(.+)$", t, re.S)
+    if m:
+        return f"write a complaint to {m[1]} saying {m[2]}"
+    m = re.match(rf"(?i)ask\s+({_PARTY}?)\s+(for\s+[^,.;:!?]+?|to\s+[^,.;:!?]+?|if\s+[^,.;:!?]+?)(?:\s*[,:;.!-]+\s*(.+))?$", t, re.S)
+    if m and not re.match(r"(?i)(?:you|yourself|me|myself|around)\b", m[1]):
+        return f"write a message to {m[1]} asking {m[2]}" + (f". {m[3]}" if m[3] else '')
+    m = re.match(r"(?i)(text|e-?mail|message|dm|whatsapp)\s+(my|our|the|(?-i:[A-Z])\w*)\s*(\w+(?:\s+(?-i:[A-Z])\w+)?)\s+"
+                 r"(?!(?:that|saying|to say|about|asking)\b)((?:i|i'?m|i'?ll|i'?ve|we|we'?re|he|she|they|it|the|my|our)\b.+)$", t, re.S)
+    if m:
+        return f"{m[1]} {m[2]} {m[3]} that {m[4]}"
+    return t
+
+
 def kind_of(text):
     """What the turn asks to have made: 'draft', 'plan', 'explain', 'choose', or None."""
+    text = _request_core(text)
+    if re.match(r"(?i)\s*(?:i|we)\s+(?:want|need|would like|'d like|am trying|'m trying|have)\s+to\s+(?:save|put\s+(?:money\s+)?aside|pay\s+(?:off|back|down)|clear)\b", text) \
+            and re.search(r"[$£€]\s?\d", text) or re.match(r"(?i)\s*(?:i|we)\s+owe\s+[$£€]\s?\d[^.?!]*\b(?:clear|pay\s+(?:it\s+)?(?:off|back|down))\b", text):
+        return 'plan'                             # a money goal with its amount: the plan to reach it
     low = text.casefold().strip()
     if re.search(rf"(?i)\b{MAKE}\b[^.?!]{{0,40}}?\b{FORM}\b", text):
         return 'draft'
@@ -82,7 +114,9 @@ def kind_of(text):
             (re.match(r"(?i)\s*(?:what(?:'s| is) the difference between|how (?:does|do|did)|why (?:is|are|does|do|did))\b", text)
              and not re.match(r"(?i)\s*(?:how|why)\s+(?:does|do|did|is|are)\s+(?:you|that|this|it|i|we|my|our)\b", text)):
         return 'explain'
-    if re.match(r"(?i)\s*(?:help me|can you help me|could you help me)?\s*(?:pick|choose|decide)\s+between\b", low):
+    if re.match(r"(?i)\s*(?:help me|can you help me|could you help me)?\s*(?:pick|choose|decide)\s+between\b", low) or \
+            (re.match(r"(?i)\s*(?:should|shall|do)\s+(?:i|we)\s+(?:get|buy|choose|pick|go\s+(?:with|for)|take|rent|book|order|try)\s+[^?]+\s+or\s+[^?]+\?\s*$", text)
+             and not re.search(r"[$£€]\s?\d|\d", text)):
         return 'choose'
     return None
 
@@ -160,7 +194,7 @@ VALUE_NOUNS = {'time': 'clock', 'times': 'clock', 'start time': 'clock', 'day': 
 END_WORDS = r"(?:end|ends|ending|finish|finishes|until|till|close|closes|leave|leaving|out|done|stop|over|home|bed|bedtime|by)"
 START_WORDS = r"(?:start|starts|starting|begin|begins|from|wake|waking|get up|getting up|open|opens|arrive|arrival|kick off)"
 TONE_WORDS = (r"(?:apologetic|sorry|formal|professional|polite|friendl(?:y|ier)|casual|informal|warm(?:er)?|grateful|thankful|"
-              r"enthusiastic|excited|upbeat|positive|cheerful|firm(?:er)?|direct|serious|kind(?:er)?|nicer|softer|gentler|confident|personal)")
+              r"enthusiastic|excited|upbeat|positive|cheerful|funn(?:y|ier)|playful|light-?hearted|humou?rous|firm(?:er)?|direct|serious|kind(?:er)?|nicer|softer|gentler|confident|personal)")
 
 
 # Words that open a turn without carrying content: "Oops,", "Sorry, I misread:", "Wait,", "No wait,", "Actually".
@@ -330,8 +364,13 @@ def read_edit(goal, edit):
     if re.search(r"(?i)\b(?:tone it down|tone down|calm(?:er)? it down|less (?:angry|harsh|aggressive|rude|blunt)|calmer|"
                  r"(?:don'?t|do not) want (?:it )?to sound (?:angry|rude|harsh|aggressive|upset|mad))\b", text):
         ops.append(('tone', 'polite'))
-    for less, t in re.findall(rf"(?i)\b(?:(less|not so|not as)|more|a bit|a little|bit|make it|sound|be)\s+(?:more\s+)?({TONE_WORDS})\b", text):
+    for tm in re.finditer(rf"(?i)\b(?:(?:make|keep)\s+it\s+)?(?:(less|not so|not as)|more|a bit|a little|bit|make it|sound|be)\s+(?:more\s+)?({TONE_WORDS})\b"
+                          rf"(?:\s+and\s+(?:a\s+(?:bit|little)\s+|more\s+)?({TONE_WORDS})\b)?", text):
+        less, t = tm[1], tm[2]
         ops.append(('tone', opposite.get(t.casefold(), 'friendly') if less else t.casefold()))
+        if tm[3]:
+            ops.append(('tone', tm[3].casefold()))
+        used.append(tm.span())
     example = re.search(r"(?i)\b(?:give|show)(?:\s+me)?\s+(?:an?|another|one)\s+(?:worked\s+)?example\s*(?:with|about|of|using|for|on)?\s*(.*?)\s*[.!?]?\s*$|"
                         r"\b(?:with|using)\s+(?:an?\s+)?example\s+(?:about|of|from|with|using|for)\s+(.*?)\s*[.!?]?\s*$|"
                         r"^\s*(?:show|do|work out|try)\s+(?:me\s+)?(?:it\s+)?(?:with|for)?\s*(.*?\d.*?)\s*[.!?]?\s*$", text)
@@ -343,6 +382,10 @@ def read_edit(goal, edit):
     if shape:
         ops.append(('format', 'checklist' if re.search(r"(?i)check-?list|tick", shape[0]) else 'steps'))
         used.append(shape.span())
+    if re.search(r"(?i)\b(?:skip|no|not\s+on|except|without|free|off|leave\s+out|take\s+off)\s+(?:the\s+)?(?:weekends?|weekend\s+days|saturdays?\s+and\s+sundays?)\b|"
+                 r"\bweekends?\s+(?:off|free)\b", text) and kind_of(goal) == 'plan' and re.search(rf"(?i)\b{NUM}\s+days?\b|\b{NUM}-day\b", goal):
+        ops.append(('weekdays', True))            # a day-count plan laid on the calendar from today, weekends left free
+        used.append((0, len(text)))
     days = re.search(rf"(?i)\b(?:just\s+|only\s+)?(?:weeknights|weekdays|week days|work days)\b|\b({DAY})\s+(?:to|through|thru|-|until)\s+({DAY})\b", text)
     if days:
         names = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
@@ -364,7 +407,7 @@ def read_edit(goal, edit):
     for m in re.finditer(r"(?i)\b(?:take|leave|cut|drop|remove|delete|skip|lose|get rid of)\s+(?:out\s+|off\s+)?(?!(?:it|this|that)\s+(?:to|down|back)\b)"
                          r"(?!(?:about|around|only|just|a|an)\s+(?:\d|one|two|three|four|five|few|couple|hour|minute))"
                          r"((?:my|the|that|our|this|your)\s+)?([\w' -]+?)(?:\s+(?:out|off))?(?:\s+(?:bit|part|line|sentence|thing|mention))?(?=\s*(?:[,.;!?]|\band\b|$))", text):
-        if any(s0 <= m.start() < e0 for s0, e0 in used) or (re.match(r"(?i)take\b", m[0]) and not re.search(r"(?i)\b(?:out|off)\b", m[0])):
+        if any(s0 <= m.start() < e0 for s0, e0 in used) or (re.match(r"(?i)(?:take|leave)\b", m[0]) and not re.search(r"(?i)\b(?:out|off)\b", m[0])):
             continue                              # "take my number out" removes; "take the bus" does not
         what = re.sub(r"(?i)\s+(?:bit|part|line|sentence|thing)$", '', m[2].strip())
         kind = VALUE_NOUNS.get(what.casefold())
@@ -373,9 +416,25 @@ def read_edit(goal, edit):
     for m in re.finditer(r"(?i)\b(?:don'?t|do not|no need to|never)\s+(?:mention|say|include|bring up|talk about)\s+(?:that\s+|the\s+|my\s+)?(.+?)\s*(?=[.;!?]|$)", text):
         ops.append(('remove', m[1].strip()))
         used.append(m.span())
-    for m in re.finditer(r"(?i)\b(?:also\s+)?(?:mention|add|include|say|note|tell (?:them|him|her)|let (?:them|him|her) know)\s+(?:that\s+)?"
+    for m in re.finditer(r"(?i)\b(?:also\s+)?(?:mention|add|include|say|note|tell (?:them|him|her)|let (?:them|him|her) know|put)\s+(?:that\s+)?"
                          r"(.+?)\s*(?=[.;!?]|$|,?\s+and\s+(?:sign|make|take|remove|drop)\b)", text):
+        back = re.fullmatch(r"(?i)(?:(?:that|it|this)\s+)?in(?:\s+there|\s+too)?", m[1].strip()) and re.search(r"(?i)\b(?:that|it|this)\s+in\b", m[0])
+        if re.match(r"(?i)put\b", m[0].strip()) and not back:
+            continue                              # "put that in" points back; "put the kettle on" is not an edit
+        if back:
+            other = DISCOURSE.sub('', text[:m.start()] + ' ' + text[m.end():]).strip(' ,;.!-')
+            if other:
+                ops.append(('add', other))
+                used.append((0, len(text)))
+            continue
         if any(s0 <= m.start() < e0 for s0, e0 in used) or re.match(r"(?i)(?:don'?t|do not|no need to|never)\s+$", text[max(0, m.start() - 8):m.start()]):
+            continue
+        if re.fullmatch(r"(?i)(?:that|it|this|those|them)", m[1].strip()):
+            # "she loves gardening, mention that": what to mention is the rest of the turn
+            other = DISCOURSE.sub('', (text[:m.start()] + ' ' + text[m.end():])).strip(' ,;.!-')
+            if other and not any(s0 <= m.start() < e0 for s0, e0 in used):
+                ops.append(('add', other))
+                used.append((0, len(text)))
             continue
         if not re.match(r"(?i)(?:an?\s+)?(?:example|sentence|line)\b", m[1]):
             ops.append(('add', m[1].strip()))
@@ -390,12 +449,29 @@ def read_edit(goal, edit):
         ops.append(('suggest', m[1].strip()))
         used.append(m.span())
 
+    # "swap thursday for something quick": one day of the plan gets something else
+    for m in re.finditer(rf"(?i)\b(?:swap|change|replace|switch)\s+(?:out\s+)?(?:the\s+)?({DAY})(?:['’]s\s+\w+|\s+(?:dinner|lunch|meal|one|session|day|night))?"
+                         rf"\s+(?:for|with|to|into)\s+(.+?)(?=[,.;!?]|$)", text):
+        ops.append(('swap', m[1].title(), m[2].strip()))
+        used.append(m.span())
+
     # typed values: a value of the same kind in the goal is replaced
     rest = text
     for s, e in used:
         rest = rest[:s] + ' ' * (e - s) + rest[e:]
     goal_values = _values(goal)
     edit_values = _values(rest)
+    # a value replaces one in the task only when the turn corrects it ("actually Monday", "make it 3pm", "Thursday
+    # instead", "the 6th not the 4th", or the value said on its own); "Thursday afternoon works for a plumber" adds a fact
+    bare = DISCOURSE.sub('', rest).strip(' .!,')
+    correcting = bool(re.match(r"(?i)\s*(?:actually|oops|sorry|wait|no\b|nope|correction|my (?:bad|mistake))", text)) or bool(re.search(
+        r"(?i)\b(?:instead|not|change[ds]?|move[ds]?|moving|switch(?:ed)?|make\s+(?:it|that|them)|now|rather|should\s+(?:be|say)|update[ds]?|"
+        r"wrong|mean[t]?|push(?:ed)?|bring\s+(?:it\s+)?forward|earlier|later|swap|from\s+\S+\s+to|shift(?:ed)?|only|just|more like|"
+        r"it'?s\s+(?:on|at|now|actually|really)|it\s+is\s+(?:on|at))\b", rest)) or len(bare.split()) <= 4 or \
+        any(v[4] and v[4] in {g[4] for g in goal_values if g[0] == v[0]} for v in edit_values)
+    if edit_values and not correcting and _plain_fact(DISCOURSE.sub('', text)) and kind_of(goal) in ('draft', 'plan'):
+        edit_values = []
+        ops.append(('fact', DISCOURSE.sub('', rest).strip(' .!,')))
     for kind, s, e, value, anchor in edit_values:
         # "the 5th to the 12th" for "the 3rd to the 10th": as many values of a kind as the goal has, matched in order
         mine = [v for v in edit_values if v[0] == kind]
@@ -439,6 +515,10 @@ def read_edit(goal, edit):
             same = [v for v in lengths if v[4] == anchor] or lengths[:1] or same[:1]
         if same:
             ops.append(('replace', same[0][3], _same_form(same[0][3], value)))
+        elif kind_of(goal) == 'draft':
+            if not any(op[0] == 'fact' for op in ops) and _plain_fact(DISCOURSE.sub('', rest)):
+                ops.append(('fact', DISCOURSE.sub('', rest).strip(' .?!,')))     # "it's Saturday the 14th from 7pm"
+            break
         elif kind in ('count', 'money', 'clock') and not any(op[0] in ('example',) for op in ops):
             ops.append(('example', rest.strip(' .?!')))
             break
@@ -467,7 +547,36 @@ def read_edit(goal, edit):
                      r"\bhow (?:do|can|could|should) (?:i|we)\s+.*\b(?:it|mine|that|this|them|one)\b.*", text)
     if more and not any(op[0] in ('example', 'format') for op in ops):
         ops.append(('more', more[0].strip(' .?!')))
+    building = kind_of(goal) in ('draft', 'plan')     # facts change what is built; an explanation is not built from them
+    if ops and building:
+        # "make it a bit firmer, this is the third time": a statement left over beside an instruction is a fact too
+        for part in re.finditer(r"[^,;.!?]+(?:,\s*(?:at|on|in|from|for|by|with|about|around|roughly|which|who|until|till)\b[^,;.!?]*)*", text):
+            clause = re.sub(r"(?i)^\s*(?:and|but|also|plus|oh|so)\s+", '', part[0]).strip()
+            if any(s0 < part.end() and part.start() < e0 for s0, e0 in used) or not _plain_fact(clause) \
+                    or any(op[0] == 'replace' and str(op[2]).casefold() in clause.casefold() for op in ops) \
+                    or re.search(r"(?i)\b(?:still|same|unchanged|as before|keep(?:ing)?)\b", clause) \
+                    or any(op[0] in ('situation', 'fact', 'add') and clause.casefold() in str(op[1]).casefold() for op in ops):
+                continue
+            ops.append(('fact', clause))
+    elif not ops and building and _plain_fact(DISCOURSE.sub('', text)):
+        ops.append(('fact', DISCOURSE.sub('', text).strip(' .!')))     # any other plain statement is a fact of the task
     return ops
+
+
+def _plain_fact(text):
+    """A statement that adds to the task ("her name is Dana", "she doesn't eat meat", "we arrive saturday at noon",
+    "I can do 2 hours a day"), not a question, thanks, a greeting or a reaction."""
+    t = re.sub(r"(?i)^(?:(?:ok(?:ay)?|now|so|right|and|then|also|alright)[,\s]+)+", '', text.strip(' .!'))
+    words = t.split()
+    if not 3 <= len(words) <= 40 or text.strip().endswith('?') or re.match(r"(?i)(?:like|as if|as though)\b", t):
+        return False
+    if re.match(r"(?i)(?:please\s+)?(?:make|put|change|rewrite|redo|turn|keep|use|write|send|give|swap|skip|drop|remove|cut|try|"
+                r"shorten|lengthen|fix|show|list|explain|plan|draft)\b", t):
+        return False                              # an instruction, read by the edit readers, not a fact
+    if re.match(r"(?i)(?:thanks|thank you|cheers|great|perfect|cool|nice|ok(?:ay)?|lol|haha|bye|good ?night|hi|hello|hey|"
+                r"what|why|how|who|where|when|which|is|are|do|does|did|can|could|would|will|should)\b", t):
+        return False
+    return not re.search(r"(?i)\b(?:you'?re (?:great|amazing|the best|useless|wrong)|love you|hate you)\b", t)
 
 
 def apply_edits(goal, ops):
@@ -530,7 +639,9 @@ def _remove_part(text, what):
 
 # ---------------------------------------------------------------------------------------------------- messages
 
-PERSON_ROLE = (r"(?:landlord|landlady|boss|manager|teacher|neighbou?rs?|colleagues?|coworkers?|friend|flatmate|housemate|roommate|doctor|"
+PERSON_ROLE = (r"(?:group chat|team chat|family chat|chat|airline|shop|store|company|bank|council|school|nursery|hotel|restaurant|gym|"
+               r"clinic|surgery|practice|insurer|insurance company|letting agent|estate agent|agency|seller|retailer|courier|"
+               r"vet clinic|vet practice|landlord|landlady|boss|manager|teacher|neighbou?rs?|colleagues?|coworkers?|friend|flatmate|housemate|roommate|doctor|"
                r"dentist|professor|tutor|coach|client|customer|supplier|plumber|builder|mum|mom|dad|mother|father|sister|brother|"
                r"partner|wife|husband|son|daughter|team|class|group|host|guests?|family|parents|staff|members|followers|students|"
                r"aunt|auntie|uncle|cousin|niece|nephew|grandma|grandmother|grandpa|grandfather|granny|godmother|godfather|"
@@ -546,7 +657,7 @@ def _recipient(rest):
     """Who the message is to when no known role names them: the noun phrase after "to/for" ("to the store", "to my yoga
     teacher", "to my neighbour Mrs. Lopez"), or the object of the content verb ("inviting the neighbours to ...",
     "asking my friend Ben if he can ..."). Returns name, role and the rest with the person replaced by a pronoun."""
-    m = re.match(rf"(?i)\s*(?:to|for)\s+(?P<np>(?:my|our|the|his|her|their|(?-i:(?:Mr|Mrs|Ms|Miss|Dr|Prof)\.?\s+[A-Z])|(?-i:[A-Z]))"
+    m = re.match(rf"(?i)\s*(?:to|for)\s+(?P<np>(?:my|our|the|his|her|their|an?|(?-i:(?:Mr|Mrs|Ms|Miss|Dr|Prof)\.?\s+[A-Z])|(?-i:[A-Z]))"
                  rf"(?:(?!\s+{STOP_WORDS}\b)[^,.;:!?])*?)(?=\s*(?:[,.;:!?]|$)|\s+{STOP_WORDS}\b)", rest)
     if m:
         if re.search(r"['’]s\s+(?!(?:card|note|gift|present)\b)\w+", m['np']) or re.search(
@@ -579,6 +690,7 @@ def _person_parts(np_):
 
 def parse_message(text):
     """Form, recipient, purpose and the content of a message request, in the user's words."""
+    text = _request_core(text)
     m = re.search(rf"(?i)\b{MAKE}\b\s+(?:me\s+|us\s+)?(?:an?\s+|the\s+|my\s+)?(?P<mods>(?:[\w-]+\s+){{0,3}}?)(?P<form>{FORM})\b(?P<rest>.*)$", text, re.S)
     if not m:
         # the form used as the verb: "Text my brother that ...", "Email the gym to cancel ...", "Message Sam about ..."
@@ -672,8 +784,32 @@ def _say(part):
     say = re.match(r"(?i)(?:please\s+)?(?:also\s+)?(?:say|mention|add|note|tell (?:them|him|her)|let (?:them|him|her) know)\s+(?:that\s+)?(.+)$", part)
     if say:
         return _sentence(_to_you(say[1]))
+    tell = re.match(r"(?i)(?:please\s+)?(?:also\s+)?(?:tell|remind|ask)\s+(?:people|everyone|guests|them|the\s+\w+)\s+(?:to\s+)?(.+)$", part)
+    if tell:
+        return _sentence('please ' + re.sub(r"(?i)\bthey\b", 'you', re.sub(r"(?i)\btheir\b", 'your', tell[1])))
+    part = re.sub(r"(?i)^i want\s+(?:them|him|her|you)\s+to\b", 'I would like you to', part)
     part = re.sub(r"(?i)^i want\b", 'I would like', part)
-    return _sentence(_to_you(part))
+    return _agree_you(_sentence(_to_you(part)))
+
+
+def _agree_you(text):
+    """"You loves gardening" -> "You love gardening": the verb after a "you" that was a she/he agrees with it."""
+    fixes = {'is': 'are', 'was': 'were', 'has': 'have', "doesn't": "don't", 'does': 'do'}
+    def one(m):
+        verb = m[2]
+        low = verb.casefold()
+        if low in fixes:
+            new = fixes[low]
+        elif re.fullmatch(r"[a-z]{3,}(?:ies)", low):
+            new = low[:-3] + 'y'
+        elif re.fullmatch(r"[a-z]{2,}(?:ches|shes|sses|xes|oes)", low):
+            new = low[:-2]
+        elif re.fullmatch(r"[a-z]{3,}[^s]s", low) and low not in ('always', 'perhaps', 'sometimes', 'thanks', 'this', 'yes', 'less'):
+            new = low[:-1]
+        else:
+            return m[0]
+        return m[1] + new
+    return re.sub(r"(?i)(\byou\s+(?:really\s+|still\s+|always\s+|just\s+)?)([a-z']+)\b", one, text)
 
 
 def _content_sentences(req):
@@ -742,7 +878,11 @@ def _compose_message(req, ops=(), missing=None):
         or bool(re.match(r"(?:Mr|Mrs|Ms|Miss|Dr|Prof)\b", req['name'])) or req['purpose'] in ('thanks', 'apology') and req['form'] in ('email', 'e-mail', 'letter')
     if tones & {'friendly', 'friendlier', 'casual', 'informal', 'warm', 'warmer'}:
         formal = False
-    who = req['name'] or ({'team': 'team', 'neighbours': 'neighbours', 'neighbors': 'neighbors', 'class': 'everyone', 'group': 'everyone',
+    org = r"(?:airline|shop|store|company|bank|council|school|nursery|hotel|restaurant|gym|clinic|surgery|practice|insurer|insurance company|agent|agency|seller|retailer|courier|landlord|landlady)"
+    if re.search(rf"(?i)\b{org}$", req['role']) or req['form'] == 'complaint':
+        formal = formal or not tones & {'friendly', 'friendlier', 'casual', 'informal', 'warm', 'warmer'}
+    group = re.search(r"(?i)\b(?:chat|club|committee|group|class|parents|members|everyone|guests|team chat)$", req['role'])
+    who = req['name'] or ('everyone' if group and req['role'] != 'team' else '') or ({'team': 'team', 'neighbours': 'neighbours', 'neighbors': 'neighbors', 'class': 'everyone', 'group': 'everyone',
                            'family': 'everyone', 'staff': 'everyone', 'parents': 'everyone', 'guests': 'everyone'}.get(req['role'], ''))
     post = req['form'] in ('post', 'tweet', 'caption', 'bio', 'update') or req['platform'] in ('linkedin', 'facebook', 'instagram', 'twitter', 'x')
     title = {'professor': 'Professor', 'doctor': 'Dr', 'dentist': 'Dr'}.get(req['role'], '')
@@ -766,12 +906,25 @@ def _compose_message(req, ops=(), missing=None):
             if not re.search(r"(?i)\bsorry\b", ' '.join(sentences[1:])):
                 sentences.append("Thank you for your patience, and please let me know if there's anything I can do to put this right."
                                  if req['role'] in ('customer', 'client', 'guests', 'guest') else "I hope I can make it up to you.")
+        if req['form'] == 'complaint' and sentences:
+            sentences.insert(0, "I'm writing to make a complaint.")
+        birthday = re.search(r"(?i)\bbirthday\b", req['text']) and not re.search(r"(?i)\b(?:invit\w*|party|parties|celebration|do)\b", req['text'])
+        if birthday:
+            age = re.search(r"(?i)\bturn(?:s|ing)?\s+(\d{1,3})\b|\b(\d{1,3})(?:st|nd|rd|th)\s+birthday", req['text'] + ' ' + req['content'])
+            n = int(age[1] or age[2]) if age else None
+            nth = f"{n}{'th' if 10 <= n % 100 <= 20 else {1: 'st', 2: 'nd', 3: 'rd'}.get(n % 10, 'th')} " if n else ''
+            dear = (req['name'] or (req['role'].title() if req['role'] in ('grandma', 'grandpa', 'granny', 'mum', 'mom', 'dad', 'nan', 'nana') else ''))
+            sentences = [f"Happy {nth}birthday{', ' + dear if dear else ''}!"] + [x for x in sentences if not re.search(r"(?i)\bturning\b|birthday", x)]
+            if n and n >= 70:
+                sentences.append(f"{n} years of stories, and you still make every one of them better.")
+            sentences.append("I hope today is full of the people and things you love.")
         body.extend(sentences)
     asked = []                                    # sentences the user's edits asked for: a shorter version keeps them
     for op in ops:
         if op[0] == 'add':
             # "my member number, 44812": a labelled value reads "My member number is 44812."
-            asked.append(_sentence(re.sub(r"(?i)^((?:my|our|the)\s+[a-z][a-z ]{1,30}?),?\s+([A-Z0-9][\w-]*)$", r"\1 is \2", op[1].strip(' .'))))
+            labelled = re.sub(r"(?i)^((?:my|our|the)\s+[a-z][a-z ]{1,30}?),?\s+([A-Z0-9][\w-]*)$", r"\1 is \2", op[1].strip(' .'))
+            asked.append(_sentence(labelled) if labelled != op[1].strip(' .') else _say(op[1]))
             body.append(asked[-1])
         elif op[0] == 'ask':
             short = any(o[0] in ('shorter', 'max_words') for o in ops)
@@ -782,6 +935,15 @@ def _compose_message(req, ops=(), missing=None):
             body.append(asked[-1])
     if tones & {'apologetic', 'sorry'} and req['purpose'] != 'apology':
         body.append("Sorry again for the short notice.")
+    if tones & {'firm', 'firmer', 'direct', 'serious'}:
+        body.append("I need this dealt with promptly, so please reply by the end of this week with a date for the repair."
+                    if re.search(r"(?i)\b(?:leak|broken|repair|fix|damp|mould|heating|boiler)\w*", req['content'] + ' ' + req['text'])
+                    else "Please reply by the end of this week with how you will resolve this.")
+    if tones & {'funny', 'funnier', 'playful', 'light-hearted', 'lighthearted', 'humorous', 'humourous'}:
+        body.append("Don't worry, I'm not counting the candles. The fire brigade is."
+                    if re.search(r"(?i)\bbirthday\b", req['text']) else "No pressure, but my sense of humour is riding on your reply.")
+    if tones & {'warm', 'warmer'}:
+        body.append("Sending you lots of love." if not formal else "With warm wishes.")
     if missing:
         body.append(missing['placeholder'])
     body = [b for b in body if b]
@@ -798,6 +960,11 @@ def _compose_message(req, ops=(), missing=None):
                     else "It was really kind of you.")
     if req['purpose'] == 'invitation':
         body.append("Please let me know if you can come.")
+    if req['form'] == 'complaint' and not any(re.search(r"(?i)\b(?:refund|pay|compensat|replace|reimburs)", b) for b in body):
+        body.append("Please let me know how you will put this right.")
+    if tones & {'warm', 'warmer'} and not formal and not signer:
+        close = 'Lots of love,\n[Your name]'
+    body = [re.sub(rf"(?i)\b({DAY})\b", lambda d: d[1].title(), b) for b in body]
     text = '\n\n'.join(x for x in (hello, ' '.join(body), close) if x)
     limit = next((op[1] for op in ops if op[0] == 'max_words'), None)
     if limit or any(op[0] == 'shorter' for op in ops):
@@ -850,7 +1017,7 @@ def message_missing(req):
     has_day = re.search(rf"(?i)\b(?:{DAY}|tomorrow|tonight|today|this weekend|next week|\d{{1,2}}(?:st|nd|rd|th)|"
                         r"january|february|march|april|may|june|july|august|september|october|november|december)\b", text)
     has_time = re.search(r"(?i)\b\d{1,2}(?::\d{2})?\s*(?:am|pm)\b|\b\d{1,2}:\d{2}\b|\bat \d{1,2}\b(?![\d%])|\b(?:noon|midday|morning|afternoon|evening|lunchtime)\b", text)
-    has_place = re.search(r"(?i)\b(?:at|in)\s+(?:the\s+|our\s+|my\s+)?[A-Z]\w+|\bat (?:home|ours|my place|our place|our house)\b", text)
+    has_place = re.search(r"(?i)\b(?:at|in)\s+(?:the\s+|our\s+|my\s+)?[A-Z]\w+|\b(?:at\s+)?\d+[a-z]?\s+[A-Z]\w+\s+(?:road|street|st|avenue|ave|lane|close|drive|way|place|court|crescent|terrace|gardens)\b|\bat (?:home|ours|my place|our place|our house)\b", text)
     if not has_day:
         return dict(placeholder='[Day and date]', question='What day is it?')
     if not has_time:
@@ -919,7 +1086,19 @@ def draft(goal, ops):
             to = parse_message(f"Write a message to {op[1]}.")
             if to and (to['name'] or to['role']):
                 req = dict(req, name=to['name'], role=to['role'])
-    missing = message_missing(req)
+    kept = []
+    for op in ops:
+        named = re.search(r"(?i)\b(?:(?:his|her|their|the\s+\w+['’]s|my\s+\w+['’]s)\s+name\s+is|(?:he|she|they)\s+(?:is|are)\s+called|it'?s\s+(?:for|to))\s+"
+                          r"((?-i:(?:Mr|Mrs|Ms|Miss|Dr)\.?\s+)?(?-i:[A-Z][a-z]+)(?:\s+(?-i:[A-Z][a-z]+))?)", str(op[1])) if op[0] in ('add', 'fact') else None
+        if named:
+            req = dict(req, name=named[1])        # "her name is Dana": who it goes to, not a line in the message
+            continue
+        kept.append(op)
+    ops = kept
+    told = ' '.join(str(op[1]) for op in ops if op[0] in ('add', 'fact'))
+    missing = message_missing(dict(req, text=req['text'] + ' ' + told))
+    if missing and re.search(r"(?i)name\?", missing.get('question', '')) and re.search(rf"(?i)\b{FAMILY}$|\b(?:grandma|grandpa|granny|nan|nana)$", req['role']):
+        missing = None                            # "Grandma" is how the message greets her
     removed = [op for op in ops if op[0] == 'removed']
     if missing and any(re.search(r"\d{1,2}(?::\d{2})?\s*(?:am|pm)|\d:\d{2}", op[1]) for op in removed) and 'time' in missing['question']:
         missing = dict(placeholder='The time will follow.', question='')     # the user took the time out on purpose
@@ -1004,7 +1183,21 @@ def _simplify(text, keep=4):
         words = re.findall(r"[A-Za-z]+", s)
         return sum(len(w) > 8 for w in words) / max(1, len(words)) + len(words) / 60
     ranked = sorted(range(len(sentences)), key=lambda i: hardness(sentences[i]))[:keep]
-    return ' '.join(sentences[i] for i in sorted(ranked))
+    out = ' '.join(sentences[i] for i in sorted(ranked))
+    for hard, plain in PLAIN_WORDS:
+        out = re.sub(rf"\b{hard}\b", lambda m, p=plain: p[:1].upper() + p[1:] if m[0][:1].isupper() else p, out)
+    return out
+
+
+PLAIN_WORDS = [  # long words with everyday equivalents; applied when the user asks for it simpler
+    ('approximately', 'about'), ('purchase', 'buy'), ('purchases', 'buys'), ('obtain', 'get'), ('require', 'need'),
+    ('requires', 'needs'), ('sufficient', 'enough'), ('additional', 'extra'), ('individuals', 'people'), ('however', 'but'),
+    ('therefore', 'so'), ('consequently', 'so'), ('assist', 'help'), ('commence', 'start'), ('utili[sz]e', 'use'),
+    ('instalments', 'payments'), ('installments', 'payments'), ('as security', 'as a promise'), ('residence', 'home'),
+    ('approximately', 'about'), ('numerous', 'many'), ('demonstrate', 'show'), ('substantial', 'big'),
+    ('subsequently', 'later'), ('in order to', 'to'), ('prior to', 'before'), ('the lender', 'the bank'),
+    ('lenders', 'banks'), ('photovoltaic', 'solar'), ('generate', 'make'), ('generates', 'makes'), ('convert', 'turn'),
+    ('converts', 'turns'), ('electrons', 'tiny charged bits (electrons)')]
 
 
 def _as_question(goal):
@@ -1303,7 +1496,10 @@ def plan(assistant, goal, ops, seed=None):
     skip = [op[1] for op in ops if op[0] == 'removed']
     from . import plan_layout as L
     layout_ops = list(ops) + [('removed', s_, s_) for s_ in skip]
-    text = (L.menu(goal, situation) or L.budget_split(goal, situation) or _topic_list(goal, situation) or _meal_plan(goal, units, situation) or L.meals(goal, layout_ops, excluded_foods(goal + '. ' + situation))
+    excluded_items = [op[1] for op in ops if op[0] == 'exclude']
+    banned = excluded_foods(goal + '. ' + situation + ''.join(f". no {x}" for x in excluded_items))
+    text = (L.trip(goal, situation, excluded_items) or L.menu(goal, situation) or L.budget_split(goal, situation) or _topic_list(goal, situation)
+            or _meal_plan(goal, units, situation) or L.meals(goal, layout_ops, banned)
             or L.money_plan(goal) or L.rota(goal, layout_ops) or _run_plan(goal, units) or L.sessions(goal, layout_ops)
             or _cleaning(goal, skip) or _timeline(goal) or _task_reader(goal))
     subject = _plan_subject(goal)
@@ -1469,14 +1665,16 @@ MENU = ("**Starter**: a simple seasonal soup or a salad with a sharp dressing; b
 
 
 def choice_without_facts(goal):
-    names = re.search(r"(?i)between\s+(?:the\s+)?(.+?)\s+and\s+(?:the\s+)?(.+?)(?:\s+for\s+(.+?))?\s*[.?!]*\s*$", goal)
+    names = re.search(r"(?i)between\s+(?:the\s+)?(.+?)\s+and\s+(?:the\s+)?(.+?)(?:\s+for\s+(.+?))?\s*[.?!]*\s*$", goal) or \
+        re.search(r"(?i)\b(?:should|shall|do)\s+(?:i|we)\s+(?:get|buy|choose|pick|go\s+(?:with|for)|take|rent|book|order|try)\s+"
+                  r"(?:the\s+)?(.+?)\s+or\s+(?:the\s+)?(.+?)(?:\s+for\s+(.+?))?\s*[.?!]*\s*$", goal)
     if not names:
         return None
     a, b, purpose = names[1].strip(), names[2].strip(), (names[3] or '').strip()
     if re.search(r"[$£€]\d|\d+\s*(?:stars?|minutes?|km|miles?)", goal):
         return None
     use = f" for {W.to_you(purpose)}" if purpose else ''
-    the = lambda x: x if re.match(r"(?i)(?:the|a|an|my|our)\b", x) or not re.match(r"[A-Z]", x) else 'the ' + x
+    the = lambda x: x if re.match(r"(?i)(?:the|a|an|my|our|his|her|their)\b", x) else 'the ' + x
     return (f"I can't fairly pick between {the(a)} and {the(b)}{use} yet: nothing you've told me sets them apart. "
             f"Compare them on price, on how well each fits what you need it for, and on what recent reviews say; "
             f"give me those for both, or the one that matters most, and I'll make the call.\n\n"
@@ -1537,7 +1735,8 @@ def finish(assistant, messages, answer, n=1, seed=None, mode='chat'):
         return None
     if edits and kind == 'plan' and not FAILED.search(response) and _plans(response) and _fits_plan(new_goal, response) \
             and _delivers(kind, new_goal, response) and _respects(response, [op for op in rest if op[0] == 'replace']) \
-            and not any(op[0] in ('removed', 'situation', 'max_words', 'max_sentences') for op in rest) \
+            and not any(op[0] in ('removed', 'situation', 'max_words', 'max_sentences', 'exclude', 'include', 'fact', 'swap', 'weekdays', 'days')
+                        for op in rest) \
             and not re.search(r"(?i)\b(?:got it|noted)\b", response[:30]):
         return None                                   # a plan another layer already redid with the new value                                   # the reply already did the edited task: keep it and its evidence
     text = None
@@ -1561,6 +1760,8 @@ def finish(assistant, messages, answer, n=1, seed=None, mode='chat'):
             text = plan(assistant, new_goal, rest, seed=seed)
             if text:
                 text = enforce(text, rest, goal, new_goal)
+                text = _swap_days(text, rest, new_goal)
+                text = _weekdays_only(text, rest, new_goal)
     elif kind == 'explain':
         text = explain(assistant, new_goal, rest, response if not edits else _previous_reply(messages), seed=seed)
     elif kind == 'choose' and not edits:
@@ -1588,12 +1789,16 @@ def follow_up_choice(messages, answer):
     if re.search(r"urgent|crisis|safety|electrical|emergency|record-", route):
         return None
     users = [m.get('content', '') for m in messages if m.get('role') == 'user']
-    if len(users) < 2 or kind_of(users[-1]) in ('draft', 'plan', 'explain'):
+    decided_here = bool(re.search(r"structured-message-tasks|decision|choice", route)) and \
+        re.match(r"(?i)\s*I'?d (?:choose|pick|go with)", str(answer.get('response', '')))
+    if kind_of(users[-1] if users else '') in ('draft', 'plan', 'explain'):
         return None
+    if len(users) < 2 and not re.search(r"math|calc|show-work|arith|unit|convert|numeric", route):
+        return None                               # one turn: only a sum someone else made of the options is taken back
     from . import chat_record
     record = chat_record.build(messages)
-    if not record.wants('decide') or record.wants('draft') or not any(owner not in ('event', 'user') or field in ('budget', 'deadline', 'seats', 'use_at', 'access')
-                                             for owner, field in record.changed):
+    if not record.wants('decide') or record.wants('draft') or (len(users) >= 2 and not any(owner not in ('event', 'user') or field in ('budget', 'deadline', 'seats', 'use_at', 'access')
+                                             for owner, field in record.changed) and (not record.last_asks('decide') or decided_here)):
         return None
     got = chat_record.reply(messages)
     if got and got.get('route') == 'chat/record-decision':
@@ -1630,7 +1835,7 @@ def _respects(response, ops):
             name = re.findall(r"[A-Z][a-z]+", op[1])
             if name and name[-1].casefold() not in low:
                 return False
-        if op[0] in ('tone', 'simple', 'example', 'situation', 'shorter', 'format', 'more', 'days', 'include', 'exclude', 'fact'):
+        if op[0] in ('tone', 'simple', 'example', 'situation', 'shorter', 'format', 'more', 'days', 'include', 'exclude', 'fact', 'swap', 'weekdays'):
             return False                              # these need the result rewritten; an echo is not proof
         if op[0] == 'max_words' and len(response.split()) > op[1]:
             return False
@@ -1746,7 +1951,11 @@ def explain(assistant, goal, ops, previous, seed=None):
         if stepped:
             return stepped
     if any(op[0] == 'simple' for op in ops):
-        base = _simplify(_strip_offers(base))
+        plain = _simplify(_strip_offers(base))
+        sentences = [x for x in re.split(r"(?<=[.!?])\s+", plain) if x]
+        if len(sentences) > 3:
+            plain = ' '.join(sentences[:3])
+        base = "Put simply: " + plain[:1].lower() + plain[1:] if plain and not plain.startswith('I') else plain
     elif any(op[0] == 'shorter' for op in ops):
         flat = re.sub(r"\s*\n+\s*", ' ', _strip_offers(base))
         count = len([x for x in re.split(r"(?<=[.!?])\s+", flat) if x])
@@ -1756,6 +1965,61 @@ def explain(assistant, goal, ops, previous, seed=None):
             base = ' '.join(re.split(r"(?<=[.!?])\s+", base)[:-1])
             words = base.split()
     return enforce(_strip_offers(base), ops, goal, goal)
+
+
+QUICK_MEALS = ['Omelette with spinach, cheese and toast (15 min)', 'Pesto pasta with peas and cherry tomatoes (15 min)',
+               'Bean and cheese quesadillas with salad (15 min)', 'Egg-fried rice with frozen veg (15 min)',
+               'Halloumi and hummus wraps (10 min)', 'Tomato and chickpea soup with crusty bread (20 min)',
+               'Prawn and noodle stir-fry (15 min)', 'Chicken and veg stir-fry with ready noodles (15 min)']
+
+
+def _swap_days(text, ops, goal):
+    """"Swap Thursday for something quick": that day's line gets a new item that keeps the plan's limits."""
+    swaps = [op for op in ops if op[0] == 'swap']
+    if not swaps:
+        return text
+    banned = excluded_foods(goal + ''.join(f". no {op[1]}" for op in ops if op[0] == 'exclude'))
+    food = re.search(r"(?i)\b(?:dinner|lunch|meal|menu|breakfast|food|cook)", goal + ' ' + text[:120])
+    for _, day, what in swaps:
+        line = re.search(rf"(?m)^(.*\*\*{day}\*\*:?\s*:?\s*)(.+)$", text)
+        if not line:
+            continue
+        if food:
+            used = text.casefold()
+            pick = next((q for q in QUICK_MEALS if not any(re.search(rf"(?i)\b{re.escape(b)}s?\b", q) for b in banned)
+                         and q.split()[0].casefold() not in used), None)
+            new = pick if re.search(r"(?i)\b(?:quick|fast|easy|simple|lazy|no[- ]cook|light)\b", what) and pick else what[:1].upper() + what[1:]
+        else:
+            new = what[:1].upper() + what[1:]
+        text = text[:line.start(2)] + new + text[line.end(2):]
+    return text
+
+
+def _weekdays_only(text, ops, goal):
+    """A day-count plan ("exam in 10 days") with the weekends left free: the days are laid on the calendar from today."""
+    if not any(op[0] == 'weekdays' for op in ops):
+        return text
+    import datetime
+    m = re.search(rf"(?i)\b({NUM})[- ]days?\b", goal)
+    total = _int(m[1]) if m else None
+    lines = text.split('\n')
+    rows = [i for i, ln in enumerate(lines) if re.match(r"\s*(?:\d+\.\s*)?\*\*Day\s+\d+\*\*", ln)]
+    if not total or not rows:
+        return text
+    today = datetime.date.today()
+    dates = [today + datetime.timedelta(days=k) for k in range(total)]
+    work = [d for d in dates if d.weekday() < 5]
+    bodies = [re.sub(r"^\s*(?:\d+\.\s*)?\*\*Day\s+\d+\*\*:?\s*", '', lines[i]) for i in rows]
+    # the plan's stages are kept in order and spread over the weekdays that are left
+    new = []
+    for k, d in enumerate(work):
+        body = bodies[min(len(bodies) - 1, k * len(bodies) // max(1, len(work)))]
+        new.append(f"{k + 1}. **{d.strftime('%A')} {d.day} {d.strftime('%b')}**: {body}")
+    off = [d for d in dates if d.weekday() >= 5]
+    note = f"Weekends off: {', '.join(d.strftime('%a') + ' ' + str(d.day) for d in off)}." if off else ''
+    head = lines[:rows[0]]
+    tail = lines[rows[-1] + 1:]
+    return '\n'.join(head + new + ([''] + [note] if note else []) + tail)
 
 
 def _refers_back(messages, goal):
@@ -1971,6 +2235,12 @@ def excluded_foods(text):
             if not word or len(word) < 3:
                 continue
             out.add(word.rstrip('s') if word.endswith('s') and word[:-1] in _meat_kinds() else word)
+            if word in ('meat', 'meats', 'red meat'):
+                # "doesn't eat meat": every land-animal kind the dictionary knows, not fish (that is said separately)
+                for kind, cuts in _meat_kinds().items():
+                    if kind not in ('fish', 'seafood', 'shellfish') and (word != 'red meat' or kind in ('beef', 'lamb', 'pork', 'mutton', 'veal', 'venison')):
+                        out |= {kind} | {c for c in cuts if c in _first_food()}
+                out |= {'meat', 'mince', 'sausage', 'bacon', 'ham', 'meatball', 'burger'}
             kinds = _meat_kinds().get(word) or _meat_kinds().get(word.rstrip('s'))
             if kinds:
                 out |= {k for k in kinds if k in _first_food()} | {word}

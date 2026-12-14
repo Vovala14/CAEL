@@ -57,11 +57,11 @@ thanks thank it it's its there here looking choosing comparing getting picking b
 write draft change move switch make keep tell help yes no not if what's let let's any each every some none all one
 anyway still maybe perhaps hmm um well deadline budget limit cap total options option choice nothing anything everything none nobody for with from about into onto after her his him their them she he they
 someone somebody max maximum min minimum ceiling allowance spend spending total'''.split()) | set(_WEEKDAYS) | set(_MONTHS)
-_FACT_VERB = re.compile(r"^\s*(?:['’]s(?:\s+(?!is\b|was\b)[a-z]+){0,2}\s+|[a-z]{3,}\s+(?=(?i:is|was|costs?|at|for|runs|comes|charges|seats|"
-                        r"fits|holds|sleeps|has|arrives|delivers)\b|[$£€]))?"
+_FACT_VERB = re.compile(r"^\s*(?:['’]s(?:\s+(?!is\b|was\b)[a-z]+){0,2}\s+|[a-z]{3,}\s+(?=(?i:is|are|was|costs?|at|for|runs?|comes?|charges?|seats?|"
+                        r"fits?|holds?|sleeps?|has|have|arrives?|delivers?|lasts?|weighs?|offers?|includes?|takes?|gets?|uses?)\b|[$£€]))?"
                         r"(?i:\(|:|[$£€]|is\b|was\b|are\b|costs?\b|charges?\b|quoted\b|quotes\b|asks?\b|wants\b|"
                         r"can\b|could\b|will\b|delivers?\b|arrives?\b|ships?\b|fits\b|seats\b|holds\b|sleeps\b|has\b|"
-                        r"hasn['’]t\b|have\b|haven['’]t\b|offers\b|comes\b|runs\b|goes\b|lists?\b|listed\b|at\s+[$£€]|"
+                        r"hasn['’]t\b|have\b|haven['’]t\b|offers\b|comes\b|runs\b|goes\b|lists?\b|listed\b|at\s+[$£€]|for\s+[$£€]|"
                         r"adds?\b|added\b|just\b|also\b|only\b|gets?\b|gives?\b|includes?\b|lasts?\b|feels?\b|seems?\b|"
                         r"looks?\b|sounds?\b|takes?\b|needs?\b|requires?\b|,\s*(?:about\s+|around\s+|only\s+)?[$£€]\s?\d|"
                         r"(?-i:[a-z]{3,}s)\b(?=[^.;!?]*(?:[$£€]\s?\d|\d+(?:\.\d+)?\s?(?:kg|g|lb|km|mi|miles|cm|mm|m|gb|tb|mah|w|kw|l|litres|hours|hrs|mph|kmh)\b)))")
@@ -120,6 +120,13 @@ _LASTS = re.compile(r"(?i)\b(?:lasts?|lasting|runs?\s+for|goes\s+for|battery\s+(
                     r"(\d+(?:\.\d+)?)\s*-?\s*(?:hours?|hrs?|h)\b")
 _LAST_NEED = re.compile(r"(?i)\b(?:i|we|it|has\s+to|have\s+to|must|needs?\s+to)\b[^.?!]{0,30}?\b(?:last|run|go)\s+(?:for\s+)?(?:at\s+least\s+)?(?:an?\s+|the\s+)?"
                         r"(?:whole\s+|full\s+)?(\d+(?:\.\d+)?)\s*-?\s*(?:hours?|hrs?|h)\b")
+# the user's own activity lasts that long: "my night hikes are about 7 hours", "our flights take up to 9 hours",
+# "I'm out for 10 hours", "a 12-hour shift"
+_SPAN_NEED = re.compile(r"(?i)\b(?:(?:my|our)\s+(?:[a-z]+\s+){0,2}?[a-z]+\s+(?:is|are|was|were|takes?|lasts?|runs?|goes\s+on)\s+"
+                        r"(?:for\s+)?(?:about|around|roughly|up\s+to|over|nearly|almost|usually|often)?\s*|"
+                        r"(?:i'?m|we'?re|i\s+am|we\s+are)\s+(?:out|away|on\s+the\s+go|walking|hiking|working|travelling|traveling)\s+for\s+"
+                        r"(?:about|around|up\s+to|over)?\s*|(?:i|we)\s+(?:do|work|walk|hike|ride|cycle|drive|travel)\s+(?:an?\s+)?)"
+                        r"(\d+(?:\.\d+)?)\s*-?\s*(?:hours?|hrs?|h)\b")
 _NOT_UNIT = {'am', 'pm', 'st', 'nd', 'rd', 'th', 'a', 'an', 'the', 'and', 'or', 'of', 'per', 'for', 'to', 'in', 'at', 'on',
              'hour', 'hours', 'hr', 'night', 'nights', 'day', 'days', 'week', 'weeks', 'month', 'months', 'year', 'years',
              'people', 'guests', 'seats', 'of', 'us', 'person', 'minutes', 'mins', 'percent', 'times', 'x', 'k', 'is'}
@@ -428,10 +435,10 @@ def _clauses(text):
     """Sentences, then clauses that start a new owner: a new name, "the X", or the user."""
     text = re.sub(r"\s+", ' ', text.replace('’', "'"))
     for sentence in re.split(r'(?<!\bMr\.)(?<!\bMs\.)(?<!\bDr\.)(?<!\bSt\.)(?<!\bMrs\.)(?<=[.!?])\s+(?=[A-Za-z0-9"\'(])', text):
-        pieces = re.split(r"\s*;\s*|:\s+(?=(?:the\s+)?[A-Z])|,?\s+(?:and|but|while|whereas)\s+(?=(?:the\s+)?[A-Z]|(?:i|we|my|our)\b)|,\s+or\s+(?=(?:the\s+)?[A-Z][\w'-]+)|\s+(?:or|vs\.?|versus)\s+(?=(?:the\s+)?[A-Z][\w'-]*(?:\s+[A-Z0-9][\w'-]*)?\s+(?:is\s+|at\s+|for\s+|costs?\s+)?[$£€\d])"
-                          r"|,\s+(?=(?:the\s+)?[A-Z][\w'-]*(?:\s+&\s+[A-Z][\w'-]*|\s+[A-Z0-9][\w'-]*)*\s+(?:is|was|costs?|"
-                          r"charges|quoted|at|asks|wants|can|delivers|arrives|has|fits|seats|gives|offers|includes|comes|runs|sleeps|"
-                          r"holds|opens|closes|takes|gets|starts|weighs|lasts|measures|uses|folds|needs)\b)"
+        pieces = re.split(r"\s*;\s*|:\s+(?=(?:the\s+)?[A-Z])|,?\s+(?:and|but|while|whereas)\s+(?=(?:the\s+)?[A-Z]|(?:i|we|my|our)\b)|,\s+or\s+(?=(?:the\s+)?[A-Z][\w'-]+)|\s+(?:or|vs\.?|versus)\s+(?=(?:the\s+)?[A-Z][\w'-]*(?:\s+[A-Za-z0-9][\w'-]*)?\s+(?:is\s+|at\s+|for\s+|costs?\s+)?[$£€\d])"
+                          r"|,\s+(?=(?:the\s+)?[A-Z][\w'-]*(?:\s+&\s+[A-Z][\w'-]*|\s+[A-Z0-9][\w'-]*)*(?:\s+[a-z]{3,})?\s+(?:is|are|was|were|costs?|"
+                          r"charges?|quoted|at|asks?|wants?|can|delivers?|arrives?|has|have|fits?|seats?|gives?|offers?|includes?|comes?|runs?|sleeps?|"
+                          r"holds?|opens?|closes?|takes?|gets?|starts?|weighs?|lasts?|measures?|uses?|folds?|needs?)\b)"
                           r"|,\s+(?=(?:and\s+)?(?:i|we|my|our)\b)|,\s+(?=[A-Z][\w'-]*(?:\s+[A-Z0-9][\w'-]*)*\s*:)"
                           r"|,\s+(?=[A-Z][\w'-]*(?:\s+[a-z]{3,})?\s+[$£€])|\s+or\s+(?=the\s+[a-z]+(?:\s+[a-z]+)?\s+(?:for|at|is)\s+[$£€])"
                           r"|,?\s+(?:and|but|while)\s+(?=the\s+[a-z]+(?:\s+[a-z]+)?\s+(?:is|costs?|runs|comes)\s+(?:only\s+|just\s+)?[$£€])",
@@ -749,7 +756,7 @@ def _read_user_clause(record, clause, turn, proposal):
     if _PAST_SPEND.search(clause) and not _LIMIT_NOUN.search(clause):
         return
     clause = _digits(clause)
-    lasting = _LAST_NEED.search(clause)
+    lasting = _LAST_NEED.search(clause) or _SPAN_NEED.search(clause)
     if lasting:
         _user_fact(record, 'need:hours', (Decimal(lasting[1]), ''), turn, clause, status)
     need = _NEED_QTY.search(clause)

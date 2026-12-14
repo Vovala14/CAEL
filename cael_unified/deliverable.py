@@ -102,10 +102,15 @@ def _request_core(text):
     m = re.match(rf"(?i)ask\s+({_PARTY}?)\s+(for\s+[^,.;:!?]+?|to\s+[^,.;:!?]+?|if\s+[^,.;:!?]+?)(?:\s*[,:;.!-]+\s*(.+))?$", t, re.S)
     if m and not re.match(r"(?i)(?:you|yourself|me|myself|around)\b", m[1]):
         return f"write a message to {m[1]} asking {m[2]}" + (f". {m[3]}" if m[3] else '')
-    m = re.match(r"(?i)(?P<verb>[a-z]+(?:\s+(?:down|up|out|off))?)\s+(?:an?|the|their|his|her|this|that)\s+(?:invite|invitation|offer)\s+"
-                 r"(?:to|for|from)\s+(?P<what>[^,.;!?]+)(?:\s*[,.;!?-]+\s*(?P<why>.+))?$",
-                 re.sub(r"(?i)^(?:help\s+(?:me|us)\s+(?:to\s+)?)?(?:\w+ly\s+)?", '', t), re.S)
-    answer = _answer_verb(m['verb']) if m else None
+    bare = re.sub(r"(?i)^(?:help\s+(?:me|us)\s+(?:to\s+)?)?(?:\w+ly\s+)?", '', t)
+    m = re.match(r"(?i)(?P<verb>say\s+(?:no|yes)\s+to|[a-z]+(?:\s+(?:down|up|out|off))?)\s+(?:an?|the|their|his|her|this|that)\s+(?:invite|invitation|offer)\s+"
+                 r"(?:to|for|from)\s+(?P<what>[^,.;!?]+)(?:\s*[,.;!?-]+\s*(?P<why>.+))?$", bare, re.S) or \
+        re.match(r"(?i)(?P<verb>say\s+(?:no|yes)\s+to|[a-z]+(?:\s+(?:down|up|out|off))?)\s+"
+                 r"(?P<what>(?:(?:my|our)\s+(?:[\w-]+\s+){0,2}?)?(?-i:[A-Z]?)[\w-]+['’]s\s+[^,.;!?]+)(?:\s*[,.;!?-]+\s*(?P<why>.+))?$", bare, re.S)
+    answer = None
+    if m:                                         # "say no to" / "say yes to": the answer is the word said
+        said_word = re.match(r"(?i)say\s+(no|yes)\s+to$", m['verb'])
+        answer = said_word[1].casefold() if said_word else _answer_verb(m['verb'])
     if answer:                                    # "turn down an invite to Sam's housewarming, I've got ...": the reply to it
         what, why = m['what'].strip(), (m['why'] or '').strip().rstrip('.!?')
         owner = re.match(r"(?i)((?:my|our)\s+(?:[\w-]+\s+){0,2}?)?((?-i:[A-Z])[\w-]+)['’]s\s+(.+)$", what)
@@ -149,9 +154,11 @@ def kind_of(text):
     """What the turn asks to have made: 'draft', 'plan', 'explain', 'choose', or None."""
     text = _request_core(text)
     if re.match(r"(?i)\s*(?:(?:please|can\s+you|could\s+you|help\s+me)\s+)?(?:e-?mail|text|message|dm|whatsapp|write\s+to)\s+"
-                r"(?:(?:my|our|the|a|an)\s+(?:[a-z'-]+\s+){0,2}?[a-z'-]+|(?-i:[A-Z])[\w'-]+(?:\s+(?-i:[A-Z])[\w'-]+)?)\s+"
-                r"to\s+(?:ask|book|cancel|confirm|request|say|tell|let|arrange|reschedule|change|move|check|order|complain|thank|"
-                r"invite|remind|apologi[sz]e|report|chase|query|see\s+if|find\s+out)\b", text):
+                r"(?:(?:my|our|the|a|an)\s+(?:[a-z'-]+\s+){0,2}?[a-z'-]+(?:\s+(?:in|at|on|from|of)\s+(?:my|our|the)\s+(?:[a-z'’-]+\s+){0,2}?[a-z'-]+)?|"
+                r"(?-i:[A-Z])[\w'-]+(?:\s+(?-i:[A-Z])[\w'-]+)?)\s+"
+                r"(?:to\s+(?:ask|book|cancel|confirm|request|say|tell|let|arrange|reschedule|change|move|check|order|complain|thank|"
+                r"invite|remind|apologi[sz]e|report|chase|query|see\s+if|find\s+out)|(?:asking|inviting|telling|reminding|letting|"
+                r"thanking|confirming|cancell?ing|booking|requesting|saying|warning|welcoming))\b", text):
         return 'draft'                            # "Email the restaurant to book a table for 6": the message that does it
     if re.search(r"(?i)\b(?:want|need|hope|aim|plan|going|trying|would\s+like)\s+to\s+(?:read|finish|watch|knit|bake|cook|visit|complete|"
                  r"listen\s+to|sew|draw|paint|write|learn|try)\s+(?:at\s+least\s+|about\s+)?(?:\d+|two|three|four|five|six|seven|eight|nine|ten|"
@@ -356,7 +363,7 @@ def _correction(goal, text):
     pairs = []
     for m in re.finditer(r"(?i)(?P<new>[^.;!?]{1,60}?),?\s+(?:and\s+)?not\s+(?:the\s+|a\s+|an\s+)?(?P<old>[^.,;!?]{1,40}?)\s*(?=[.,;!?]|$)", body):
         pairs.append((m['old'], m['new'], m.span()))
-    for m in re.finditer(r"(?i)(?P<new>[^.;!?]{1,60}?)\s+instead\s+of\s+(?:the\s+|a\s+)?(?P<old>[^.,;!?]{1,40}?)\s*(?=[.,;!?]|$)", body):
+    for m in re.finditer(r"(?i)(?P<new>[^.;!?]{1,60}?)\s+(?:instead\s+of|rather\s+than)\s+(?:the\s+|a\s+|on\s+|in\s+the\s+)?(?P<old>[^.,;!?]{1,40}?)\s*(?=[.,;!?]|$)", body):
         pairs.append((m['old'], m['new'], m.span()))
     for m in re.finditer(r"(?i)\bnot\s+(?P<old>[^.,;!?]{1,40}?),?\s+but\s+(?P<new>[^.,;!?]{1,40}?)\s*(?=[.,;!?]|$)", body):
         pairs.append((m['old'], m['new'], m.span()))
@@ -382,6 +389,9 @@ def _correction(goal, text):
         if not where:
             continue
         new = new.replace('\u2024', '.')
+        # "they want chocolate instead of vanilla": whose wish it is goes, the value stays
+        new = re.sub(r"(?i)^\s*(?:(?:they|we|i|she|he|you)\s+(?:(?:would|'d)\s+(?:like|prefer|rather)|want|prefer|need|asked\s+for|chose|picked|went\s+for)"
+                     r"|(?:let'?s|can\s+we|could\s+we|please)\s+(?:go\s+for|have|do|use|make\s+it))\s+(?:it\s+)?(?:to\s+be\s+)?", '', new) or new
         # "her name is Ms Shah, not Patel": the value is what the name is, not the words saying so
         new = re.sub(r"(?i)^\s*(?:(?:his|her|their|the|my|our)\s+(?:\w+'?s?\s+)?(?:name|surname|first name|last name)\s+is|(?:she|he|they)'?s?\s+(?:called|named))\s+", '', new)
         value = _typed_like(goal[where.start():where.end()], new)
@@ -553,7 +563,13 @@ def read_edit(goal, edit):
     changing = [part for part in re.split(r"(?i),?\s+and\s+(?=add\b|also\b|mention\b|say\b|tell\b)|[.;]\s+", edit)
                 if part.strip() and not re.match(r"(?i)\s*(?:and\s+)?(?:please\s+)?(?:add|also|mention|include|put\s+in|say|tell\s+them)\b", part)]
     swapped = []
-    if not ops or any(op[0] in ('fact', 'situation', 'ask', 'add') for op in ops):
+    # a weekday never replaces "this month": a replacement across time grains is a misread; drop it and read again
+    crossed = [op for op in ops if op[0] == 'replace' and _grain(str(op[1])) and _grain(str(op[2]))
+               and _grain(str(op[1])) != _grain(str(op[2]))
+               and any(_grain(v[3]) == _grain(str(op[2])) for v in _typed(goal))]   # only when the goal has one of the new grain
+    if crossed:
+        ops = [op for op in ops if op not in crossed]
+    if crossed or not ops or any(op[0] in ('fact', 'situation', 'ask', 'add') for op in ops):
         for part in changing:
             swapped += _supersedes(goal, part)
     if swapped:
@@ -576,6 +592,25 @@ def _typed(text):
         if not any(s <= m.start() < e for _, s, e, _, _ in found):
             found.append(('num', m.start(), m.end(), m[0], ''))
     return sorted(found, key=lambda v: v[1])
+
+
+_WEEKDAY = r"(?:mon|tues|wednes|thurs|fri|satur|sun)day"
+_DAYPART = r"(?:morning|afternoon|evening|night|lunchtime|midday|noon)"
+_MONTH = r"(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*"
+
+
+def _grain(value):
+    """The finer kind of a time value: a weekday, a part of the day, a month, or a span ("this month", "next week")."""
+    v = value.casefold()
+    if re.search(rf"\b{_WEEKDAY}\b", v):
+        return 'weekday'
+    if re.search(rf"\b(?:this|next|last)\s+(?:week|month|year|weekend)\b", v):
+        return 'span'
+    if re.fullmatch(rf"(?:the\s+)?{_DAYPART}", v):
+        return 'daypart'
+    if re.search(rf"\b{_MONTH}\b", v):
+        return 'month'
+    return ''
 
 
 def _near_heads(text, start, end, window=6):
@@ -617,6 +652,8 @@ def _supersedes(goal, edit):
         if val.casefold() in off:
             continue                              # the value said to be off is the old one, not the new
         olds = [v for v in g_vals if v[0] == kind and (v[3].casefold() not in in_edit or v[3].casefold() in off)]
+        if _grain(val):                           # "moved to Thursday" changes the weekday, not "this month"
+            olds = [v for v in olds if _grain(v[3]) == _grain(val)] or [v for v in olds if not _grain(v[3])]
         part = next(((v, w) for v in olds for w in off if v[3].casefold() != w and re.match(rf"(?i){re.escape(w)}\b", v[3])), None)
         if part:                                  # "Saturday's no good, ask for Sunday" with "Saturday morning": the day changes
             out.append(('replace', v[3][:len(part[1])] if (v := part[0]) else part[1], val))
@@ -649,6 +686,18 @@ def _supersedes(goal, edit):
         out.append(('replace', pick[3], val))
     if out:
         return out
+    # a new place for the same event: "the leisure centre fell through, it's at the village hall now"
+    place = re.search(r"(?i)\b(?:it'?s|it\s+is|it'?ll\s+be|we'?re|now|moved|changed|switched)\s+(?:now\s+|been\s+moved\s+|moved\s+)?(?:to\s+)?(?P<prep>at|in)\s+"
+                      r"(?P<np>(?:the|my|our|(?-i:[A-Z])[\w-]+['’]s)\s+[^,.;!?]+?)\s*(?:\bnow\b|\binstead\b|[,.;!?]|$)", edit)
+    if place and re.search(r"(?i)\b(?:now|instead|moved|changed|switched|fell\s+through|cancelled|closed|not\s+available|booked\s+up|no\s+longer)\b", edit):
+        spots = [g for g in re.finditer(r"(?i)\b(?:at|in)\s+(?P<np>(?:the|my|our|(?-i:[A-Z])[\w-]+['’]s)\s+(?:[\w'’-]+\s+){0,3}?[\w'’-]+?)"
+                                         r"(?=\s+(?:on|from|at|for|this|next|tomorrow|tonight|by|with|and|until|till|to)\b|\s*[,.;!?]|$)", goal)
+                 if g['np'].casefold() != place['np'].casefold()
+                 and not re.match(r"(?i)(?:the\s+)?(?:morning|afternoon|evening|moment|end|start|weekend|week|month)\b", g['np'])]
+        named = [g for g in spots if re.search(rf"(?i)\b{re.escape(g['np'].split()[-1])}\b", edit)]
+        pick = named[0] if named else (spots[0] if len(spots) == 1 else None)
+        if pick:
+            return [('replace', pick['np'], place['np'].strip())]
     # a word value restated for the same thing: "the cake is lemon now" / "...and it's chocolate"
     m = re.match(rf"(?i)\s*(?:the|our|my|your)?\s*([a-z]+(?:\s+[a-z]+)?)\s+{_COPULA}\s+(?:now\s+|actually\s+)?([a-z][\w'-]*(?:\s+(?!now\b|instead\b)[a-z][\w'-]*)?)(?:\s+now|\s+instead)?[\s.!]*$", edit)
     if m:
@@ -1413,12 +1462,14 @@ def _compose_message(req, ops=(), missing=None):
         birthday = re.search(r"(?i)\bbirthday\b", req['text']) and not re.search(r"(?i)\b(?:invit\w*|party|parties|celebration|do)\b", req['text']) \
             and req['purpose'] not in ('apology', 'thanks', 'invitation', 'cancel') \
             and not re.search(r"(?i)\b(?:miss(?:ed|ing)?|forgot|forgetting|sorry|apolog\w*|late for|cancel\w*)\b[^.]*\bbirthday", req['text'])
+        if birthday and _errand_for(req['text']):
+            birthday = None                        # "to order a birthday cake": an errand for the occasion, not a wish to the reader
         if birthday:
             age = re.search(r"(?i)\bturn(?:s|ing)?\s+(\d{1,3})\b|\b(\d{1,3})(?:st|nd|rd|th)\s+birthday", req['text'] + ' ' + req['content'])
             n = int(age[1] or age[2]) if age else None
             nth = f"{n}{'th' if 10 <= n % 100 <= 20 else {1: 'st', 2: 'nd', 3: 'rd'}.get(n % 10, 'th')} " if n else ''
             dear = (req['name'] or (req['role'].title() if req['role'] in ('grandma', 'grandpa', 'granny', 'mum', 'mom', 'dad', 'nan', 'nana') else ''))
-            sentences = [f"Happy {nth}birthday{', ' + dear if dear else ''}!"] + [x for x in sentences if not re.search(r"(?i)\bturning\b|birthday", x)]
+            sentences = [f"Happy {nth}birthday{', ' + dear if dear else ''}!"] + [x for x in sentences if not re.search(r"(?i)\bturn(?:s|ing)?\b|birthday", x)]
             if n and n >= 70:
                 sentences.append(f"{n} years of stories, and you still make every one of them better.")
             sentences.append("I hope today is full of the people and things you love.")
@@ -1564,9 +1615,11 @@ def message_missing(req):
     text = req['text']
     day_word = rf"(?i)\b(?:{DAY}|tomorrow|tonight|today|this (?:week|morning|afternoon)|next week|\d{{1,2}}(?:st|nd|rd|th)|until|till|for (?:the|a|two|three|\d))\b"
     if re.search(r"(?i)\b(?:sick|ill|unwell|won'?t be (?:in|at|able)|can'?t (?:come|make it) in|off work|be absent|take (?:the|a) day off)\b", text) \
-            and not re.search(day_word, text):
+            and not re.search(day_word, text) \
+            and not re.search(r"(?i)\b(?:was|were|been|had\s+been)\s+(?:\w+\s+)?(?:sick|ill|unwell|off)\b|\blast\s+(?:week|month)\b|\byesterday\b", text):
         return dict(placeholder='', question='Which day or days will you be off?')
     if re.search(r"(?i)\b(?:birthday|congratulations|get well|farewell|leaving|sympathy|retirement)\b", text) and not req['name'] \
+            and not _errand_for(text) \
             and req['role'] and not re.search(r"s$", req['role']) and req['purpose'] != 'invitation' and not re.search(r"(?i)\binvit", text):
         return dict(placeholder='', question=f"What's your {req['role'].split()[-1]}'s name?")
     if req['purpose'] != 'invitation' and not re.search(r"(?i)\binvit", req['text']):
@@ -1596,6 +1649,21 @@ OCCASIONS = [
     (r"graduat", "all that hard work paid off, and the best is still to come.", "the graduate"),
     (r"anniversary", "here's to all the years behind you and every one still ahead.", "many more years together"),
 ]
+
+
+def _errand_for(text):
+    """The occasion word names what an errand is for ("to order a birthday cake", "book a room for a retirement do"):
+    the occasion word sits before a thing (a noun the dictionary knows) after an errand verb."""
+    m = re.search(r"(?i)\b(?:to\s+)?(?:order|book|buy|get|reserve|hire|arrange|ask\s+(?:about|for)|pick\s+up|collect|deliver|make)\b[^.?!]{0,30}?"
+                  r"\b(?:birthday|retirement|anniversary|wedding|leaving)\s+([a-z]+)", text)
+    if not m or m[1].casefold() in ('message', 'wish', 'wishes', 'note', 'greeting', 'greetings'):
+        return False
+    try:
+        from . import dictionary
+        found = dictionary.senses(m[1].casefold())
+        return any(x[0] == 'noun' for x in (found[0] if found else []) or [])
+    except Exception:
+        return True
 
 
 def toast(goal, ops):

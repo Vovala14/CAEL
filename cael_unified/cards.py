@@ -463,7 +463,13 @@ def _top_alternatives(pattern):
 
 def _asserted_words(turns):
     """Stems of the content words said as true (not negated, resolved, reported or only possible)."""
-    out = set()
+    return set(_asserted_sources(turns))
+
+
+def _asserted_sources(turns):
+    """Each asserted stem with the word said that gave it: "bleeding" gives both "ble" and "bleed", one word, one piece
+    of evidence (so agreement is counted in words said, never in stems)."""
+    out = {}
     for t in turns:
         t = _said(t)                                   # matching by meaning uses the words said, not synonyms of them
         cells = _cells(t)
@@ -473,9 +479,9 @@ def _asserted_words(turns):
             if w in understand.STOP or len(w) <= 2:
                 continue
             if scope.asserted(cells, m.start(), question=q):
-                out.add(understand.stem(w))
+                out.setdefault(understand.stem(w), w)
                 for base in _lemmas(w):
-                    out.add(understand.stem(base))    # "aching" is "ache", whatever the stemmer makes of each
+                    out.setdefault(understand.stem(base), w)    # "aching" is "ache", whatever the stemmer makes of each
     return out
 
 
@@ -499,13 +505,26 @@ def _named_elsewhere(card, turns):
                for other in deck())
 
 
+@lru_cache(maxsize=4096)
+def _slot_words(card_id):
+    """Stems of the fillers in a card's long alternations ("lost my (mum|dad|...|teacher)"): a slot, not evidence."""
+    c = next(c for c in deck() if c.id == card_id)
+    out = set()
+    for group in re.findall(r"\(\?:([^()]*)\)", ' '.join(c.raw_needs or [])):
+        if group.count('|') >= 11:
+            out.update(understand.stem(w) for w in re.findall(r"[a-z]{3,}", group.lower()))
+    return frozenset(out)
+
+
 def _by_meaning(turns, u, sense_view=None):
     deck_, docs, idf, subject, signal = _meaning_index()
     if not _situation(turns):
         return None                                    # advice is for someone's situation, not a fact or a task
-    said = _asserted_words(turns)
+    source = _asserted_sources(turns)
+    said = set(source)
     if not said:
         return None
+    words = lambda stems: {source.get(w, w) for w in stems}    # independent evidence: distinct words said
     scored = []
     for c in deck_:
         shared = said & docs[c.id]
@@ -518,8 +537,8 @@ def _by_meaning(turns, u, sense_view=None):
         rare = [w for w in shared if idf.get(w, 0) >= 2.0]
         sig, prob, alts = signal[c.id]
         strong = {w for w in shared & sig if idf.get(w, 0) >= 3.0}     # rare words from the card's own signals
-        if len(rare) < 2 or len(strong) < MEANING_SIGNALS:
-            continue
+        if len(words(rare)) < 2 or len(words(strong)) < MEANING_SIGNALS:
+            continue                                   # two agreeing words said, not two stems of one word
         subj = strong & subject[c.id]
         if prob:                                       # like the card itself: its subject and what is happening to it
             if not subj or not (strong & prob) - subject[c.id]:
@@ -527,10 +546,11 @@ def _by_meaning(turns, u, sense_view=None):
             # two of the card's signals, each shown by a word of its own: "power outlet" names only the thing ("power",
             # "outlets"), and says nothing of the "keeps tripping" the card is for, even where "power" is in both lists
             hits = [strong & _words(raw) for raw in c.raw_needs if raw not in ANY]
-            if not any(hits[i] - hits[j] and hits[j] - hits[i]
+            if not any(words(hits[i]) - words(hits[j]) and words(hits[j]) - words(hits[i])
                        for i in range(len(hits)) for j in range(i + 1, len(hits))):
                 continue
-        elif not any(len(subj & a) >= 2 for a in alts):  # a one-signal card: two rare words of the same phrase
+        elif not any(len(words(subj & a)) >= 2 and words((subj & a) - _slot_words(c.id)) for a in alts):
+            # ("mum" and "teacher" are both fillers of "lost my (mum|...|teacher)": the phrase's own word must agree too)  # a one-signal card: two rare words of the same phrase
             continue
         s = sum(idf.get(w, 0) for w in shared)
         if s >= MEANING_MIN:
@@ -593,14 +613,17 @@ def _fallback(turns, u):
         if card.fallback and card.area == u.wide_area:
             # area-level advice must touch what was asked: "socks in deep drawers ... cheap" leans to money by one word,
             # but money advice says nothing about socks or drawers
-            return card if _touches(card, turns) and not one_corner(card, turns) else None
+            # with no signal of its own matched, two words said must agree with what it tells ("teacher" alone in a
+            # story about calling the teacher "mum" is not a learning problem)
+            return card if _touches(card, turns, need=2) and not one_corner(card, turns) else None
     return None
 
 
-def _touches(card, turns, beyond=None):
+def _touches(card, turns, beyond=None, need=1):
     """True when what was said shares a content word with what the card tells (its points and examples), apart from
     the words that matched its signal (`beyond`)."""
-    said = _asserted_words(turns) - PLAIN
+    source = _asserted_sources(turns)
+    said = set(source) - PLAIN
     if beyond is not None:
         said -= {understand.stem(m.group(0).lower()) for t in turns for m in beyond.finditer(_said(t))}
         said -= {understand.stem(w) for t in turns for m in beyond.finditer(_said(t))
@@ -608,7 +631,8 @@ def _touches(card, turns, beyond=None):
     told = {understand.stem(w) for p in card.points + card.yes for w in re.findall(r"[a-z][a-z'-]+", p.lower())
             if w not in understand.STOP}
     idf = _meaning_index()[2]
-    return any(idf.get(w, 0) >= 3.0 for w in said & told)   # "look" is in everything; "socks" or "deposit" says something
+    # "look" is in everything; "socks" or "deposit" says something; counted in distinct words said
+    return len({source.get(w, w) for w in said & told if idf.get(w, 0) >= 3.0}) >= need
 
 
 def _matching_turns(card, turns, sense_view):

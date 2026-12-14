@@ -148,6 +148,11 @@ OPTIONS_LISTED = r"(?i)^\s*(?:two|three|four|2|3|4)\s+[\w' -]+?:\s"
 def kind_of(text):
     """What the turn asks to have made: 'draft', 'plan', 'explain', 'choose', or None."""
     text = _request_core(text)
+    if re.match(r"(?i)\s*(?:(?:please|can\s+you|could\s+you|help\s+me)\s+)?(?:e-?mail|text|message|dm|whatsapp|write\s+to)\s+"
+                r"(?:(?:my|our|the|a|an)\s+(?:[a-z'-]+\s+){0,2}?[a-z'-]+|(?-i:[A-Z])[\w'-]+(?:\s+(?-i:[A-Z])[\w'-]+)?)\s+"
+                r"to\s+(?:ask|book|cancel|confirm|request|say|tell|let|arrange|reschedule|change|move|check|order|complain|thank|"
+                r"invite|remind|apologi[sz]e|report|chase|query|see\s+if|find\s+out)\b", text):
+        return 'draft'                            # "Email the restaurant to book a table for 6": the message that does it
     if re.search(r"(?i)\b(?:want|need|hope|aim|plan|going|trying|would\s+like)\s+to\s+(?:read|finish|watch|knit|bake|cook|visit|complete|"
                  r"listen\s+to|sew|draw|paint|write|learn|try)\s+(?:at\s+least\s+|about\s+)?(?:\d+|two|three|four|five|six|seven|eight|nine|ten|"
                  r"twelve|twenty|thirty)\s+(?:more\s+|new\s+|different\s+|classic\s+)?[a-z]+", text) and re.search(PLAN_TIME, text):
@@ -542,7 +547,117 @@ def read_edit(goal, edit):
     user's own slip ("I got that wrong") is not a fact of the task."""
     pre, rest = _limits_in(goal, edit)
     ops = pre + (_read_edit_core(goal, rest) if rest.strip(' ,.;!?') else [])
-    return [op for op in ops if not (op[0] in ('fact', 'situation', 'add') and SELF_FIX.fullmatch(str(op[1]).strip(' .!')))]
+    ops = [op for op in ops if not (op[0] in ('fact', 'situation', 'add') and SELF_FIX.fullmatch(str(op[1]).strip(' .!')))]
+    # a new value for something the request already states replaces it everywhere instead of being said as well
+    # (an explicit addition, "add that we'll make it up next Wednesday", is new content, never a correction)
+    changing = [part for part in re.split(r"(?i),?\s+and\s+(?=add\b|also\b|mention\b|say\b|tell\b)|[.;]\s+", edit)
+                if part.strip() and not re.match(r"(?i)\s*(?:and\s+)?(?:please\s+)?(?:add|also|mention|include|put\s+in|say|tell\s+them)\b", part)]
+    swapped = []
+    if not ops or any(op[0] in ('fact', 'situation', 'ask', 'add') for op in ops):
+        for part in changing:
+            swapped += _supersedes(goal, part)
+    if swapped:
+        olds = {o.casefold() for _, o, _ in swapped}
+        news = [str(n).casefold() for _, _, n in swapped]
+        # only the clause that carried the change goes; other added facts stay ("..., and add her flight number")
+        ops = [op for op in ops if not (op[0] in ('fact', 'situation', 'ask', 'add') and any(re.search(rf"\b{re.escape(n)}\b", str(op[1]).casefold())
+                                                                                     for n in news + sorted(olds)))
+               and not (op[0] == 'replace' and (str(op[1]).casefold() in olds or str(op[2]).casefold() in olds))] + swapped
+    return ops
+
+
+_COPULA = r"(?:is|are|was|'s|'re|will\s+be|has\s+(?:been\s+)?(?:changed|moved)\s+to|(?:changed|moved|switched)\s+to)"
+
+
+def _typed(text):
+    """_values plus bare numbers and names that go with a noun ("room 4", "the code is 4471")."""
+    found = list(_values(text))
+    for m in re.finditer(r"(?i)\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b(?![:.]\d)", text):
+        if not any(s <= m.start() < e for _, s, e, _, _ in found):
+            found.append(('num', m.start(), m.end(), m[0], ''))
+    return sorted(found, key=lambda v: v[1])
+
+
+def _near_heads(text, start, end, window=6):
+    words = re.findall(r"[a-z]{3,}", text[:start].casefold())[-window:] + re.findall(r"[a-z]{3,}", text[end:].casefold())[:2]
+    return {re.sub(r"s$", '', w) for w in words if w not in ('the', 'and', 'for', 'our', 'your', 'with', 'now', 'its', "it's",
+                                                              'that', 'this', 'saying', 'asking', 'changed', 'moved')}
+
+
+def _supersedes(goal, edit):
+    """("replace", old, new) for each value of the request the follow-up updates without naming the old one:
+    "the door code changed to 5582" (the request said "the code for the door is 4471"), "the cake is lemon now"
+    ("it's chocolate"), "Friday doesn't work any more, ask for Thursday", "only Thursday now" ("Thursday and Saturday").
+    Only a value of the same kind that sits by the same noun is replaced; anything else stays a new fact."""
+    edit = edit.replace('’', "'")
+    g_vals, e_vals = _typed(goal), _typed(edit)
+    in_goal = {v[3].casefold() for v in g_vals}
+    in_edit = {v[3].casefold() for v in e_vals}
+    out = []
+    # "only Thursday now": a list of values of one kind narrowed to the one named
+    only = re.search(r"(?i)\bonly\s+(?:on\s+)?(\S+(?:\s+\S+)?)", edit)
+    if only:
+        named = [v for v in e_vals if v[1] >= only.start(1) - (len(edit) - len(edit)) and v[3].casefold() in in_goal]
+        if named:
+            kind, val = named[0][0], named[0][3]
+            lst = re.search(rf"(?i)((?:[\w:]+\s*,\s*)*[\w:]+\s+(?:and|or|&)\s+[\w:]+)", goal[next(v[1] for v in g_vals if v[3].casefold() == val.casefold()) - 0:])
+            same = [v for v in g_vals if v[0] == kind]
+            if lst and len(same) >= 2:
+                span = lst[1]
+                members = [v[3] for v in same if v[3].casefold() in span.casefold()]
+                if len(members) >= 2 and val.casefold() in span.casefold():
+                    return [('replace', span, val)]
+    for kind, s, e, val, _ in e_vals:
+        if val.casefold() in in_goal:
+            continue
+        off = {v[3].casefold() for v in e_vals if re.search(
+            rf"(?i)\b{re.escape(v[3])}(?:'s|\s+is)?\s+(?:no\s+good|off|out|not\s+(?:good|possible|ok)|a\s+no)\b|"
+            rf"\b{re.escape(v[3])}\b\s+(?:\w+\s+)?(?:doesn'?t|does\s+not|won'?t|can'?t|isn'?t|is\s+no\s+(?:longer|good)|is\s+off|is\s+out|"
+            rf"no\s+longer|is\s+cancelled|got\s+cancelled)|\b(?:not|no\s+longer|instead\s+of|rather\s+than)\s+(?:on\s+|at\s+)?{re.escape(v[3])}\b", edit)}
+        if val.casefold() in off:
+            continue                              # the value said to be off is the old one, not the new
+        olds = [v for v in g_vals if v[0] == kind and (v[3].casefold() not in in_edit or v[3].casefold() in off)]
+        part = next(((v, w) for v in olds for w in off if v[3].casefold() != w and re.match(rf"(?i){re.escape(w)}\b", v[3])), None)
+        if part:                                  # "Saturday's no good, ask for Sunday" with "Saturday morning": the day changes
+            out.append(('replace', v[3][:len(part[1])] if (v := part[0]) else part[1], val))
+            continue
+        if kind == 'count' and not olds and re.search(r"(?i)\b(?:people|persons?|guests?|adults?|of\s+us)$", val):
+            kind, val = 'num', re.match(r"\S+", val)[0]          # "8 people" against "a table for 6"
+            olds = [v for v in g_vals if v[0] == kind and v[3].casefold() not in in_edit]
+        if kind == 'num' and re.match(r"(?i)\s*(?:make\s+it|change\s+it\s+to|we'?re|we\s+are|there'?(?:s|re|ll\s+be)|it'?s|now)\s+(?:now\s+)?(?:\w+\s+)?$", edit[:s]):
+            people = [v for v in olds if re.match(r"(?i)\s*(?:people|of\s+us|guests?|adults?|persons?)?\b", goal[v[2]:])
+                      and re.search(r"(?i)\b(?:for|of|party\s+of|table\s+for|group\s+of)\s+$", goal[:v[1]])]
+            if len(people) == 1:
+                out.append(('replace', people[0][3], val))    # "make it eight" for "a table for six"
+                continue
+        if not olds:
+            continue
+        # the follow-up names the old value as off ("Friday doesn't work any more"): that one
+        named = [v for v in olds if re.search(rf"(?i)\b{re.escape(v[3])}\b", edit)]
+        if named:
+            pick = named[0]
+        else:
+            heads = _near_heads(edit, s, e)
+            scored = [(len(heads & _near_heads(goal, v[1], v[2])), v) for v in olds]
+            scored = [x for x in scored if x[0] > 0] or ([] if kind == 'num' or len(olds) > 1 else [(0, olds[0])])
+            if not scored or (kind == 'num' and not re.search(rf"(?i)\b{_COPULA}\s+(?:now\s+)?{re.escape(val)}|\b[a-z]+\s+{re.escape(val)}\b", edit)):
+                continue
+            if kind not in ('num',) and not re.search(r"(?i)\b(?:now|instead|actually|changed|moved|switched|make\s+it|rather|any\s+more|anymore)\b", edit) \
+                    and not any(x[0] > 0 for x in scored):
+                continue                      # "Wednesday morning is good for an engineer to visit": a new fact, not a fix
+            pick = max(scored, key=lambda x: x[0])[1]
+        out.append(('replace', pick[3], val))
+    if out:
+        return out
+    # a word value restated for the same thing: "the cake is lemon now" / "...and it's chocolate"
+    m = re.match(rf"(?i)\s*(?:the|our|my|your)?\s*([a-z]+(?:\s+[a-z]+)?)\s+{_COPULA}\s+(?:now\s+|actually\s+)?([a-z][\w'-]*(?:\s+(?!now\b|instead\b)[a-z][\w'-]*)?)(?:\s+now|\s+instead)?[\s.!]*$", edit)
+    if m:
+        head = m[1].split()[-1].casefold()
+        new = m[2]
+        g = re.search(rf"(?i)\b{re.escape(head)}s?\b(?P<mid>[^.?!;]{{0,40}}?)\b(?:is|are|it'?s|they'?re|was)\s+(?P<old>[a-z][\w'-]*)", goal)
+        if g and g['old'].casefold() != new.casefold() and g['old'].casefold() not in ('a', 'an', 'the', 'not', 'very', 'really', 'going', 'on', 'at', 'in'):
+            return [('replace', g['old'], new)]
+    return []
 
 
 def _read_edit_core(goal, edit):
@@ -598,7 +713,8 @@ def _read_edit_core(goal, edit):
     if level:
         ops.append(('simple', True))
         used.append(level.span())
-    sign = re.search(r"(?i)\bsign(?:\s+it|\s+off)?\s+(?:from|as|with|by)\s+(.+?)\s*[.!]?\s*$", text)
+    sign = re.search(r"(?i)\bsign(?:\s+it|\s+off)?\s+(?:from|as|with|by)\s+(.+?)\s*[.!]?\s*$", text) or \
+        re.search(r"\b(?i:sign(?:ed)?(?:\s+it|\s+off)?)\s+((?:Mr|Mrs|Ms|Miss|Dr)?\.?\s*[A-Z][\w'-]+(?:\s+[A-Z][\w'-]+)?(?:,?\s+(?i:in|from|at)\s+[\w\s]+?)?)\s*[.!]?\s*$", text)
     if sign:
         ops.append(('signer', sign[1].strip()))
         used.append(sign.span())
@@ -892,7 +1008,7 @@ def apply_edits(goal, ops):
     for op in ops:
         if op[0] == 'replace':
             old, new = op[1], op[2]
-            text = re.sub(re.escape(old), new.replace('\\', r'\\'), text, count=1, flags=re.I)
+            text = _replace_value(text, old, new)
             # "a dentist appointment" -> "an eye exam": the article agrees with the new word
             text = re.sub(rf"(?i)\b(a|an)(\s+){re.escape(new)}", lambda m: ('an' if re.match(r"(?i)[aeiou]", new) and not re.match(
                 r"(?i)(?:uni|use|one|eu)", new) else 'a') + m[2] + new if m[1].islower() else m[0], text, count=1)
@@ -917,6 +1033,56 @@ def apply_edits(goal, ops):
         else:
             rest.append(op)
     return text, rest
+
+
+_PREP = r"(?:at|in|on|to|from|for|with|by|near|outside|inside)"
+_DET = r"(?:the|our|my|your|his|her|their|a|an|this|that)"
+
+
+def _replace_value(text, old, new):
+    """A superseded value replaced wherever the request says it, lined up with the words around it: "a dentist
+    appointment" + "doctor's appointment" -> "a doctor's appointment" (not "appointment appointment"); "at our flat" +
+    "the party's at Tom's house" -> "at Tom's house"."""
+    new = new.strip()
+    # "the party's at Tom's house": the clause restates its subject; the value is the place phrase after it
+    lead = re.match(rf"(?i)(?:(?:the|our|my|it|it'?s|that|this|[\w-]+)\s+){{0,2}}?(?:[\w-]+'s|is|are|was|were|will\s+be)\s+(?:now\s+|actually\s+)?(?={_PREP}\s)", new)
+    if lead and not re.match(rf"(?i){_PREP}\b", new):
+        new = new[lead.end():]
+    pattern = re.escape(old)
+    if re.match(r"\w", old):
+        pattern = r"(?<![\w'])" + pattern
+    if re.search(r"\w$", old):
+        pattern += r"(?![\w])"
+    hits = list(re.finditer(rf"(?i){pattern}", text))
+    if not hits:
+        return re.sub(re.escape(old), new.replace('\\', r'\\'), text, count=1, flags=re.I)
+    first_new = re.match(r"[\w'-]+", new)
+    last_new = re.search(r"([\w'-]+)\W*$", new)
+    out, at = [], 0
+    for h in hits:
+        start, end = h.start(), h.end()
+        before, after = text[:start], text[end:]
+        # the new value brings its own preposition/determiner: the old ones go ("at our flat" -> "at Tom's house")
+        if first_new and re.match(rf"(?i){_PREP}$", first_new[0]):
+            m = re.search(rf"(?i)\b{first_new[0]}\s+(?:{_DET}\s+)?$", before)
+            if m:
+                start = m.start()
+        elif re.match(rf"(?i)(?:{_DET}\b|(?-i:[A-Z])[\w-]*'s\b)", new):
+            m = re.search(rf"(?i)\b{_DET}\s+$", before)
+            if m:
+                start = m.start()
+        # the new value already ends with the word that follows ("dentist appointment" -> "doctor's appointment")
+        if last_new:
+            m = re.match(rf"(?i)\s+{re.escape(last_new[1])}s?\b", after)
+            if m and not re.search(rf"(?i)\b{re.escape(last_new[1])}\b", old):
+                end += m.end()
+        if start < at:
+            continue
+        out.append(text[at:start])
+        out.append(new)
+        at = end
+    out.append(text[at:])
+    return ''.join(out)
 
 
 def _remove_part(text, what):
@@ -1001,7 +1167,7 @@ def parse_message(text):
     if not m:
         # the form used as the verb: "Text my brother that ...", "Email the gym to cancel ...", "Message Sam about ..."
         m = re.match(r"(?i)\s*(?:(?:please|can you|could you|would you|pls)\s+)*(?P<mods>)(?P<form>text|e-?mail|message|dm|whatsapp)\s+"
-                     r"(?P<rest>(?:my|our|the|(?-i:(?:Mr|Mrs|Ms|Miss|Dr|Prof)\.?\s+)?(?-i:[A-Z]))\b.*)$", text, re.S)
+                     r"(?P<rest>(?:my|our|the|(?-i:(?:Mr|Mrs|Ms|Miss|Dr|Prof)\.?\s+)?(?-i:[A-Z])[\w'’-]*)\b.*)$", text, re.S)
         if not m:
             return None
         m = dict(mods='', form={'e-mail': 'email', 'whatsapp': 'message', 'dm': 'message'}.get(m['form'].casefold(), m['form']),
@@ -1023,6 +1189,10 @@ def parse_message(text):
         if name and re.fullmatch(r"(?i)(?:saying|asking|about|for|that|whose|on)", name.split()[0]):
             name = ''
         rest = rest[who.end():].strip()
+        extra = re.match(rf"(?i)((?:[a-z]+\s+){{1,2}}?)(?={CONTENT_VERB}\b|saying\b|about\b|that\b|to\s+(?:say|ask|tell|let)\b)", rest)
+        if extra and not name and role and not re.match(rf"(?i)(?:{EVENT_NOUN}|and|or|in|at|on|from|of)\b", extra[1]):
+            role = f"{role} {extra[1].strip()}".casefold()     # "the school office saying ...": the office is who it goes to
+            rest = rest[extra.end():]
         if re.match(rf"(?i){EVENT_NOUN}\b", rest) and not name:
             # "for my book club meeting": the group names the event, it is not who the message goes to
             role, name, rest = '', '', m['rest'].strip().rstrip('.?!')
@@ -1070,11 +1240,25 @@ FRAMES = [  # the content verb of the request -> the sentence the message says
 _THIRD = contextvars.ContextVar('deliverable_third', default='')
 
 
+_CALENDAR = re.compile(r"(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|January|February|March|April|May|June|July|"
+                       r"August|September|October|November|December|I|I'm|I'll|I've|I'd|Christmas|Easter)(?:['’]s)?")
+
+
+def _third_party(text):
+    """Someone other than the reader is named before a pronoun: a name, or "my son", "our neighbour"."""
+    if re.search(rf"(?i)\b(?:my|our)\s+(?:{FAMILY}|son|daughter|kids?|child|friend|partner|husband|wife|boss|colleague|neighbour|neighbor)\b", text):
+        return True
+    return any(not _CALENDAR.fullmatch(w) for w in re.findall(r"\b[A-Z][a-z]{2,}(?:['’]s)?\b", text))
+
+
 def _to_you(text):
     """The recipient becomes "you"; when the request is about someone else ("my daughter's teacher ... she'll miss
     school"), "she" stays that person and is named the first time."""
     third = _THIRD.get()
     if not third:
+        pronoun = re.search(r"(?i)\b(?:she|he|her|him|his)\b", text)
+        if pronoun and _third_party(text[:pronoun.start()]):
+            return text                           # "Aisha will miss ... because she has": she is Aisha, not the reader
         return W.to_you(text)
     return re.sub(r"(?i)\b(?:she|he)(?:(['’]ll)|(['’]s)|(['’]d))?\b",
                   lambda m: third + (' will' if m[1] else ' is' if m[2] else ' would' if m[3] else ''), text, count=1)
@@ -1187,6 +1371,11 @@ def compose_message(req, ops=(), missing=None):
 def _compose_message(req, ops=(), missing=None):
     tones = {op[1] for op in ops if op[0] == 'tone'}
     signer = next((op[1] for op in ops if op[0] == 'signer'), '')
+    signed = re.search(r"[,.;]?\s*\b(?i:signed|sign\s+it|sign\s+off)(?:\s+(?i:from|as|by))?\s+((?:Mr|Mrs|Ms|Miss|Dr)?\.?\s*[A-Z][\w'-]+(?:\s+[A-Z][\w'-]+)?"
+                       r"(?:,?\s+(?i:in|from|at)\s+[\w\s]+?)?)\s*[.!]?\s*$", req['content'])
+    if signed:                                    # "..., signed Rachel": who it is from goes under it, not in the body
+        req = dict(req, content=req['content'][:signed.start()].rstrip(' ,;'))
+        signer = signer or signed[1].strip()
     formal = bool(tones & {'formal', 'professional', 'polite'}) or req['role'].split()[-1:] in (['landlord'], ['landlady'], ['customer'], ['client'], ['professor'], ['doctor'], ['store'], ['shop'], ['company'], ['support'], ['gym'], ['bank'], ['council']) \
         or bool(re.match(r"(?:Mr|Mrs|Ms|Miss|Dr|Prof)\b", req['name'])) or req['purpose'] in ('thanks', 'apology') and req['form'] in ('email', 'e-mail', 'letter')
     if tones & {'friendly', 'friendlier', 'casual', 'informal', 'warm', 'warmer'}:
@@ -2240,7 +2429,10 @@ def finish(assistant, messages, answer, n=1, seed=None, mode='chat'):
         shaped = any(f(goal, '') for f in (L.care_routine, L.road_trip, L.spend_cut, L.menu))
     else:
         shaped = False
-    if not shaped and (KEEP if not edits and not asked_plan else HARD_KEEP).search(route):
+    asks_only = re.search(r"structured-message-tasks", route) and kind == 'draft' and \
+        all(line.strip().endswith('?') for line in str(answer.get('response', '')).splitlines() if line.strip())
+    # a message task that only asks for what the request already says ("What should the message say?") is not an answer
+    if not shaped and not asks_only and (KEEP if not edits and not asked_plan else HARD_KEEP).search(route):
         return None
     response = str(answer.get('response', ''))
     if kind == 'draft' and re.search(r"(?i)\b(?:book|confirm|reserve|order|hire|accept|cancel)\s+(?:it|them|that|this one|that one)\b|"

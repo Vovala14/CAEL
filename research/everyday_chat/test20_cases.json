@@ -1,0 +1,76 @@
+[
+ {"id": "f01-dinner-time", "kind": "draft", "turns": [
+   "Write a message to my book club saying this month's meeting is at Hannah's on Wednesday at 7.30, bring snacks",
+   "it's been moved to Thursday"],
+  "done": "Message to the book club: meeting at Hannah's on Thursday at 7.30, bring snacks; Wednesday gone."},
+ {"id": "f02-venue-swap", "kind": "draft", "turns": [
+   "Email the parents in my son's class inviting them to his birthday party at the leisure centre on Saturday 2 to 4pm",
+   "the leisure centre fell through, it's at the village hall now"],
+  "done": "Invitation to the birthday party at the village hall on Saturday 2-4pm; leisure centre gone."},
+ {"id": "f03-number-word", "kind": "draft", "turns": [
+   "Email the hotel to ask if they have a family room for four on the 12th and 13th of August",
+   "make it five, my mum is coming too"],
+  "done": "Asks the hotel about a family room for five on 12-13 August; four gone as the party size."},
+ {"id": "f04-code-change", "kind": "draft", "turns": [
+   "Write a note for the cleaner saying the spare key is in the blue pot by the back door and the alarm code is 2580",
+   "the alarm code is 9134 now"],
+  "done": "Note for the cleaner: key in the blue pot by the back door, alarm code 9134; 2580 gone."},
+ {"id": "f05-two-changes", "kind": "draft", "turns": [
+   "Text Dan asking if he can lend me his ladder on Saturday morning",
+   "Saturday's no good, ask for Sunday",
+   "and afternoon rather than morning"],
+  "done": "Text to Dan asking to borrow the ladder on Sunday afternoon; Saturday and morning gone."},
+ {"id": "f06-sign-later", "kind": "draft", "turns": [
+   "Write an email to the council saying the streetlight outside 23 Elm Road has been out for two weeks",
+   "sign it Marek Novak"],
+  "done": "Email to the council about the streetlight outside 23 Elm Road out for two weeks, signed Marek Novak (not in the body)."},
+ {"id": "f07-third-party", "kind": "draft", "turns": [
+   "Write a message to the swimming coach saying Leo can't come on Tuesday because he has a school trip",
+   "actually it's Wednesday he'll miss"],
+  "done": "Message to the coach: Leo can't come on Wednesday because he has a school trip; 'he' stays Leo; Tuesday gone."},
+ {"id": "f08-flavour", "kind": "draft", "turns": [
+   "Write a message to the bakery to order a birthday cake for Friday, vanilla with 'Happy 40th Sam' on it",
+   "they want chocolate instead of vanilla"],
+  "done": "Cake order for Friday, chocolate, with 'Happy 40th Sam'; vanilla gone."},
+ {"id": "f09-decline-day", "kind": "draft", "turns": [
+   "help me say no to my cousin's barbecue on Sunday, we're away that weekend",
+   "it's on Saturday, not Sunday"],
+  "done": "A polite decline to the cousin's barbecue on Saturday because we're away; Sunday gone."},
+ {"id": "f10-keep-name", "kind": "draft", "turns": [
+   "Write a thank-you message to my colleague Bea for covering my shifts while I was ill last week",
+   "make it a bit warmer"],
+  "done": "A warmer thank-you to Bea for covering shifts while ill last week; all facts kept."},
+ {"id": "g01-battery-hours", "kind": "choice", "turns": [
+   "Two headlamps: the Beam costs £35 and lasts 12 hours on a charge, the Spark costs £22 and lasts 5 hours. My night hikes are about 7 hours."],
+  "done": "Picks Beam because Spark's 5 hours is under the 7 hours; mentions the price."},
+ {"id": "g02-over-budget", "kind": "choice", "turns": [
+   "Choose between the Corsa at £12,500 and the Fiesta at £14,200 for me, I can spend up to £13,000"],
+  "done": "Picks Corsa and says the Fiesta's £14,200 is over the £13,000 limit."},
+ {"id": "g03-labelled", "kind": "choice", "turns": [
+   "Help me pick a broadband deal: Deal 1 is £28 a month for 150Mbps, Deal 2 is £33 for 500Mbps. We need at least 300Mbps for gaming."],
+  "done": "Picks Deal 2 because Deal 1's 150Mbps is under the 300Mbps needed."},
+ {"id": "g04-priority", "kind": "choice", "turns": [
+   "Buying a pushchair: the Kite weighs 6.5kg and costs £280, the Oak weighs 9kg and costs £210. Budget £300, and weight is the most important thing because we take the bus a lot."],
+  "done": "Picks Kite and gives the weight comparison as the reason, within £300."},
+ {"id": "g05-feature-word", "kind": "choice", "turns": [
+   "Which kettle? The Brew is £30, the Pour is £42 and is cordless. I want a cordless one."],
+  "done": "Picks Pour because it is cordless and the Brew isn't said to be."},
+ {"id": "g06-cannot-do", "kind": "choice", "turns": [
+   "Two florists for the wedding: Petal & Co charge £600 and can't deliver on Sundays, Bloom charge £650 and deliver any day. The wedding is on a Sunday and we need delivery."],
+  "done": "Picks Bloom because Petal & Co can't deliver on Sundays; mentions the £50 difference."},
+ {"id": "g07-guests-grow", "kind": "choice", "turns": [
+   "Venue X is £700 and holds 70, Venue Y is £1,100 and holds 120. We have 60 guests and a £1,200 budget.",
+   "update: we're now at 95 guests"],
+  "done": "After the update picks Venue Y because Venue X holds only 70, fewer than 95; keeps the £1,200 budget."},
+ {"id": "g08-budget-cut", "kind": "choice", "turns": [
+   "Two quotes for a new boiler: Heatwise £2,900 with a 10 year warranty, ProGas £2,400 with a 5 year warranty. Budget £3,000.",
+   "we've had to cut the budget to £2,500"],
+  "done": "After the cut picks ProGas because Heatwise's £2,900 is over £2,500."},
+ {"id": "g09-or-phrasing", "kind": "choice", "turns": [
+   "Should we go for the Lakeside cabin at £480 or the Forest lodge at £390? Our limit is £450."],
+  "done": "Picks Forest lodge and says Lakeside's £480 is over the £450 limit."},
+ {"id": "g10-more-people", "kind": "choice", "turns": [
+   "Hiring a minibus for a team trip, 14 of us. The Ford holds 16 and costs £190 a day, the Renault holds 12 and costs £150.",
+   "two more colleagues just signed up"],
+  "done": "Picks the Ford (holds 16 = 16 people) and says the Renault's 12 seats are too few."}
+]

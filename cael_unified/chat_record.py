@@ -116,6 +116,10 @@ _PEOPLE = r"(?:people|persons|adults|kids|children|guests|teens|teenagers|senior
 _NEED_QTY = re.compile(r"(?i)\b(?:i|we)\s+(?:only\s+|usually\s+|probably\s+|really\s+)?(?!(?:am|are|have|had|was|were|paid|spent)\b)[a-z]+\s+(?:about|around|roughly|"
                        r"at\s+least|over|more\s+than|up\s+to|maybe|probably|approximately|~)?\s*(\d+(?:\.\d+)?)\s*(?P<unit>[a-z]{1,6})\b"
                        r"(?:\s+(?:of\s+)?(?P<noun>[a-z]{3,}))?")
+_LASTS = re.compile(r"(?i)\b(?:lasts?|lasting|runs?\s+for|goes\s+for|battery\s+(?:life\s+)?(?:of|is)|(?:battery\s+)?life\s+of)\s+(?:about\s+|around\s+|up\s+to\s+|roughly\s+)?"
+                    r"(\d+(?:\.\d+)?)\s*-?\s*(?:hours?|hrs?|h)\b")
+_LAST_NEED = re.compile(r"(?i)\b(?:i|we|it|has\s+to|have\s+to|must|needs?\s+to)\b[^.?!]{0,30}?\b(?:last|run|go)\s+(?:for\s+)?(?:at\s+least\s+)?(?:an?\s+|the\s+)?"
+                        r"(?:whole\s+|full\s+)?(\d+(?:\.\d+)?)\s*-?\s*(?:hours?|hrs?|h)\b")
 _NOT_UNIT = {'am', 'pm', 'st', 'nd', 'rd', 'th', 'a', 'an', 'the', 'and', 'or', 'of', 'per', 'for', 'to', 'in', 'at', 'on',
              'hour', 'hours', 'hr', 'night', 'nights', 'day', 'days', 'week', 'weeks', 'month', 'months', 'year', 'years',
              'people', 'guests', 'seats', 'of', 'us', 'person', 'minutes', 'mins', 'percent', 'times', 'x', 'k', 'is'}
@@ -392,6 +396,9 @@ class Record:
             if len(heads) == 1 and len(name.split()) > 1 and name.rsplit(' ', 1)[0].casefold() == folded:
                 return name
             if folded.startswith(name.casefold() + ' ') or name.casefold().startswith(folded + ' '):
+                longer = text.strip() if len(folded) > len(name) else name
+                if re.search(r"\s(?:[A-Z]|\d{1,3}|[A-Z]\d|I{1,3}|IV|V)$", re.sub(r"^(?:the|a|an)\s+", '', longer, flags=re.I)):
+                    continue                  # "Plan A" and "Plan B" are two options, not "the plan" said twice
                 return name
         return None
 
@@ -421,10 +428,10 @@ def _clauses(text):
     """Sentences, then clauses that start a new owner: a new name, "the X", or the user."""
     text = re.sub(r"\s+", ' ', text.replace('’', "'"))
     for sentence in re.split(r'(?<!\bMr\.)(?<!\bMs\.)(?<!\bDr\.)(?<!\bSt\.)(?<!\bMrs\.)(?<=[.!?])\s+(?=[A-Za-z0-9"\'(])', text):
-        pieces = re.split(r"\s*;\s*|:\s+(?=(?:the\s+)?[A-Z])|,?\s+(?:and|but|while|whereas)\s+(?=(?:the\s+)?[A-Z]|(?:i|we|my|our)\b)|,\s+or\s+(?=(?:the\s+)?[A-Z][\w'-]+)|\s+(?:or|vs\.?|versus)\s+(?=[A-Z][\w'-]*(?:\s+[A-Z0-9][\w'-]*)?\s+(?:is\s+|at\s+|for\s+|costs?\s+)?[$£€\d])"
+        pieces = re.split(r"\s*;\s*|:\s+(?=(?:the\s+)?[A-Z])|,?\s+(?:and|but|while|whereas)\s+(?=(?:the\s+)?[A-Z]|(?:i|we|my|our)\b)|,\s+or\s+(?=(?:the\s+)?[A-Z][\w'-]+)|\s+(?:or|vs\.?|versus)\s+(?=(?:the\s+)?[A-Z][\w'-]*(?:\s+[A-Z0-9][\w'-]*)?\s+(?:is\s+|at\s+|for\s+|costs?\s+)?[$£€\d])"
                           r"|,\s+(?=(?:the\s+)?[A-Z][\w'-]*(?:\s+&\s+[A-Z][\w'-]*|\s+[A-Z0-9][\w'-]*)*\s+(?:is|was|costs?|"
                           r"charges|quoted|at|asks|wants|can|delivers|arrives|has|fits|seats|gives|offers|includes|comes|runs|sleeps|"
-                          r"holds|opens|closes|takes|gets|starts)\b)"
+                          r"holds|opens|closes|takes|gets|starts|weighs|lasts|measures|uses|folds|needs)\b)"
                           r"|,\s+(?=(?:and\s+)?(?:i|we|my|our)\b)|,\s+(?=[A-Z][\w'-]*(?:\s+[A-Z0-9][\w'-]*)*\s*:)"
                           r"|,\s+(?=[A-Z][\w'-]*(?:\s+[a-z]{3,})?\s+[$£€])|\s+or\s+(?=the\s+[a-z]+(?:\s+[a-z]+)?\s+(?:for|at|is)\s+[$£€])"
                           r"|,?\s+(?:and|but|while)\s+(?=the\s+[a-z]+(?:\s+[a-z]+)?\s+(?:is|costs?|runs|comes)\s+(?:only\s+|just\s+)?[$£€])",
@@ -483,6 +490,13 @@ def _described_in(sentence):
         if not words or any(ch.isdigit() for ch in bare):
             continue
         lead = sentence[:match.start()].rstrip()
+        if re.search(r"(?i)\b(?:booking|book|choosing|choose|picking|pick|need|needs|want|wants|looking\s+for|hiring|hire|renting|rent|"
+                     r"buying|buy|finding|find|getting|get)$", lead):
+            continue                            # "Booking a room for a christening lunch": what the user is after, not an option
+        if re.search(r"(?i)\bfor$", lead) and re.match(r"(?i)\s*(?:(?:i|we)(?:'m|'re|\s+am|\s+are)?\s+)?(?:booking|choosing|picking|planning|"
+                                                     r"hiring|renting|buying|finding|looking|getting|need|want)\b|"
+                                                     r"\s*(?:two|three|four|\d+|a\s+few|some|several)\s+[a-z]+s\b", sentence):
+            continue                            # "... a room for a christening lunch": what it is for
         determiner = bool(article or re.match(r"(?i)(?:the|an?)\s", match[0]))
         if article:
             lead = (lead + ' x').rstrip('x').rstrip()
@@ -609,7 +623,8 @@ def _names_in(clause):
 
 def _owner(record, clause):
     """The option a clause is about: the first name in it that is (or can become) an option."""
-    described = [(start, end, name) for start, end, name in _mentions(record, clause) if name in record.described]
+    described = [(start, end, name) for start, end, name in _mentions(record, clause) if name in record.described
+                 and not re.match(r"\s+(?:[A-Z]|\d{1,3}|[A-Z]\d)\b", clause[end:])]   # "Plan A": a name, not "the plan"
     if described:
         start, end, name = described[0]
         named = [(n, s) for n, s, _ in _names_in(clause) if s < start and not record.option(n)
@@ -705,6 +720,9 @@ def _read_option_clause(record, owner, clause, turn, proposal):
             _store(record, owner, f"qty:{unit}", (Decimal(found[1]), unit, noun), turn, clause, status, target)
         # every measurement the option has ("8GB of RAM and 256GB storage"), for checking what the user needs
         _store(record, owner, f"meas:{unit}:{noun}", Decimal(found[1]), turn, clause, status, target)
+    # how long it lasts ("lasts 10 hours", "a battery life of 12 hours"): a capacity, unlike "2 hours away"
+    for found in _LASTS.finditer(tail):
+        _store(record, owner, 'meas:hours:', Decimal(found[1]), turn, clause, status, target)
     after = clause[clause.casefold().find(owner.split()[0].casefold()) + len(owner.split()[0]):] if owner else clause
     after = re.sub(r"(?i)^(?:\s+[A-Za-z0-9][\w'-]*){0,2}?(?=\s+(?:is|feels|seems|looks|sounds|runs|works)\b)", '', after)
     rating = _RATING.match(after)
@@ -731,16 +749,20 @@ def _read_user_clause(record, clause, turn, proposal):
     if _PAST_SPEND.search(clause) and not _LIMIT_NOUN.search(clause):
         return
     clause = _digits(clause)
+    lasting = _LAST_NEED.search(clause)
+    if lasting:
+        _user_fact(record, 'need:hours', (Decimal(lasting[1]), ''), turn, clause, status)
     need = _NEED_QTY.search(clause)
     if need and need['unit'].casefold() not in _NOT_UNIT:
         noun = (need['noun'] or '').casefold()
         noun = '' if noun in _NOT_UNIT or noun in ('and', 'with', 'for', 'per', 'a', 'the', 'month', 'week', 'day') else noun
         _user_fact(record, f"need:{need['unit'].casefold()}", (Decimal(need[1]), noun), turn, clause, status)
     more = re.search(rf"(?i)\b(\d+)\s+more\s+(?:{_PEOPLE}|of\s+us|[a-z]+\s+(?:are|will\s+be|is)?\s*(?:coming|joining|attending))\b|"
+                     rf"\b(?:added|adds|adding|invited|invites|inviting|bringing|asked)\s+(?:another\s+)?(\d+)\s+(?:more\s+)?[a-z]+s\b|"
                      rf"\badd\s+(\d+)\s+(?:more\s+)?(?:{_PEOPLE})\b", clause)
     held = record.get('user', 'seats')
     if more and isinstance(held, int):           # "that's two more people": the head count grows by two
-        _user_fact(record, 'seats', held + int(more[1] or more[2]), turn, clause, status)
+        _user_fact(record, 'seats', held + int(more[1] or more[2] or more[3]), turn, clause, status)
         return
     parts = re.findall(rf"(?i)\b(\d+)\s+(?:{_PEOPLE})\b", clause)
     if len(parts) >= 2 and re.search(rf"(?i)\b\d+\s+{_PEOPLE}\s*(?:,|and|\+|plus|with)\s*(?:\d+\s+{_PEOPLE}\b|(?:my|our)\b)", clause) \
@@ -766,6 +788,7 @@ def _read_user_clause(record, clause, turn, proposal):
         count = re.search(r"(?i)\b(\d+)\s+(?:guests|people|persons|attendees|adults|visitors|passengers|diners|delegates)\b", clause)
         # ...and once a head count is on the record, a later bare one ("it's grown to 12 people") replaces it
         if count and not summed and (_USER.search(clause) or re.search(r"(?i)\b(?:coming|attending|expected|invited|joining|booked)\b", clause)
+                      or re.match(r"(?i)\s*(?:booking|planning|organi[sz]ing|hosting|throwing|choosing|picking|finding)\b", clause)
                       or record.facts.get(('user', 'seats')) is not None) \
                 and not _SEATS.search(clause) and not _mentions(record, clause):
             _user_fact(record, 'seats', int(count[1]), turn, clause, status)
@@ -850,15 +873,36 @@ def _read_preferences(record, clause, turn):
                                           or re.search(r"(?i)\b(?:\w+\s+)?floor\b[^.;!?]*\b(?:no|without)\s+(?:a\s+)?(?:lift|elevator)\b", clause))):
         # the user's own place has stairs or no lift: whatever they choose gets carried, so the lighter one is better
         record.preferences.append(dict(quantity='weight', unit='kg', direction='min', turn=turn))
+    # "weight matters most", "battery life is the priority": the user names the measurement that decides
+    said = re.search(r"\b(weight|battery(?:\s+life)?|storage|capacity|speed|power|noise|loudness|size)\s+(?:is\s+what\s+)?(?:matters|counts|"
+                     r"is\s+(?:the\s+)?(?:most\s+important|priority|key|main\s+thing))\b|\b(?:i|we)\s+care\s+(?:most\s+)?about\s+(weight|battery(?:\s+life)?|"
+                     r"storage|capacity|speed|power|noise)\b", lowered)
+    if said:
+        record.named_priority = True
+        what = (said[1] or said[2]).split()[0]
+        unit, direction = {'weight': ('kg', 'min'), 'battery': ('hours', 'max'), 'storage': ('*', 'max'), 'capacity': ('*', 'max'),
+                           'speed': ('*', 'max'), 'power': ('*', 'max'), 'noise': ('db', 'min'), 'loudness': ('db', 'min'),
+                           'size': ('*', 'max')}[what]
+        if what == 'weight':
+            record.preferences.append(dict(quantity='weight', unit='kg', direction='min', turn=turn))
+        elif what == 'battery':
+            record.preferences.append(dict(quantity='battery life', unit='hours', direction='max', turn=turn))
+        else:
+            record.preferences.append(dict(quantity='capacity' if unit == '*' else what, unit=unit, direction=direction, turn=turn))
     if re.search(r"\b(?:battery|away\s+from\s+(?:a\s+)?(?:plug|socket|charger)|unplugged|without\s+charging)\b", lowered):
         record.preferences.append(dict(quantity='battery life', unit='hours', direction='max', turn=turn))
     if re.search(r"\b(?:every\s+day|daily|all\s+the\s+time|a\s+lot|heavy|heavily|lots\s+of|loads\s+of|tons\s+of|plenty\s+of|frozen|tough|big\s+batches|for\s+work|"
                  r"professional(?:ly)?|serious(?:ly)?|several\s+times\s+a\s+(?:day|week))\b", lowered) \
-            and re.search(r"\b(?:i|we)\s+(?:use|make|do|run|cook|blend|need|want|play|edit|game|work|shoot|take)\b|\b(?:i'?m|we'?re)\s+(?:a|an)\b", lowered):
+            and re.search(r"\b(?:i|we)\s+(?:use|make|do|run|cook|blend|need|want|play|edit|game|work|shoot|take)\b|\b(?:i'?m|we'?re)\s+(?:a|an)\b", lowered) \
+            and not getattr(record, 'named_priority', False):       # a measurement the user named outranks one inferred from use
         record.preferences.append(dict(quantity='capacity', unit='*', direction='max', turn=turn))   # resolved to the unit they differ on
     if about_option:
         return                                    # "the Orsa ... has a bigger basket": what an option has, not what the user wants
-    for found in re.finditer(r"\b(?:more|most|bigger|biggest|larger|largest|longer|longest|higher|highest)\s+([a-z]{3,})\b", lowered):
+    for found in re.finditer(r"(?<!\d\s)(?<!\d)\b(?:more|most|bigger|biggest|larger|largest|longer|longest|higher|highest)\s+([a-z]{3,})\b", lowered):
+        if re.search(r"\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|a\s+few|few|several|some|any|no)\s+$", lowered[:found.start()]):
+            continue                              # "5 more friends": a count, not a wish for more of something
+        if _only_adjective(found[1]):
+            continue                              # "the most important thing": a judgement, not something to have more of
         if found[1] not in ('than', 'expensive', 'money', 'cash', 'of', 'to', 'people', 'seats'):
             record.preferences.append(dict(quantity=found[1], direction='max', turn=turn))
     for found in re.finditer(r"\b(?:less|fewer|smaller|lower|shorter|least|fewest)\s+([a-z]{3,})\b", lowered):
@@ -1012,7 +1056,9 @@ def build(messages):
             owner, start = _owner(record, clause)
             if not owner and last_owner and re.search(r"(?i)\b(?:its|it|they|their|them|this\s+one|that\s+one)\b", clause) \
                     and not re.search(r"(?i)\b(?:must|need|needs|has\s+to|have\s+to|should|required|requirement)\b", clause) \
-                    and not re.search(r"(?i)\b(?:my|our)\s+(?:budget|limit|cap|max)", clause) and not amounts(clause):
+                    and not re.search(r"(?i)\b(?:my|our)\s+(?:budget|limit|cap|max)", clause) and not amounts(clause) \
+                    and not (re.search(r"(?i)\b\d+\s+(?:guests|people|persons|attendees|adults|of\s+us)\b", clause) and not _SEATS.search(clause)):
+                # "it's now 80 guests": a head count is the user's, not more about the last option
                 owner, start = last_owner, 0
                 clause = f"{owner} {clause}"
             if not owner and last_owner and not _USER.search(clause) and not _LIMIT_NOUN.search(clause) \
@@ -1070,15 +1116,23 @@ def build(messages):
             and sum(1 for n in record.options if record.option_facts(n)) >= 2 \
             and (any(record.get('user', f) is not None for f in ('budget', 'deadline', 'seats', 'use_at', 'access'))
                  or any(p.get('quantity') for p in record.preferences)) \
-            and re.search(r"(?i)\b(?:i|we)(?:'m|'re|\s+am|\s+are)?\s+(?:need|want|looking\s+for|after|shopping\s+for|getting|booking|hiring)\s+"
-                          r"(?:a|an|some|one|new|to\s+(?:find|get|book|hire|buy|rent))\b", ' '.join(users)):
+            and (re.search(r"(?i)\b(?:i|we)(?:'m|'re|\s+am|\s+are)?\s+(?:need|want|looking\s+for|after|shopping\s+for|getting|booking|hiring)\s+"
+                           r"(?:a|an|some|one|new|to\s+(?:find|get|book|hire|buy|rent))\b", ' '.join(users))
+                 or re.match(r"(?i)\s*(?:booking|choosing|picking|hiring|renting|buying|finding|getting)\s+(?:a|an|the|our|my|some)\b", users[0] if users else '')
+                 or sum(1 for f in ('budget', 'deadline', 'seats', 'use_at', 'access') if record.get('user', f) is not None) >= 2):
+            # two limits of the user's own ("50 guests and £900"), or "Booking a room for ...": the choice is the task
         # options with facts, a limit, and a need the user states ("I need a passport photo service"): choosing is the
         # task even with no "which?"; bare facts ("Marlin costs $51. Pike costs $53. Budget $45.") are not a request
         first = next((t for t, text in enumerate(users) if any(re.search(rf"\b{re.escape(n)}\b", text) for n in record.options)), 0)
         record.deliverables.append(('decide', first))
     for turn, text in enumerate(users):
         _gone(record, text, turn)
+    comparable = lambda n: any(f == 'price' or f.startswith(('meas:', 'qty:')) or f == 'seats' for f in record.option_facts(n))
+    if sum(1 for n in record.options if comparable(n)) >= 2:
+        # "The wedding is on a Sunday" beside two priced florists: the occasion, described, is not a third option
+        record.options = [n for n in record.options if comparable(n) or n not in record.described]
     _trip_need(record, users)
+    _feature_need(record, users)
     _apply_needs(record)
     _use_time_in_context(record)
     if record.gone and len([n for n in record.options if n not in record.gone]) >= 1:
@@ -1127,6 +1181,79 @@ def _trip_need(record, users):
         _user_fact(record, f"need:{unit}", (need, ''), latest, why, 'stated')
         record.read_clauses = getattr(record, 'read_clauses', set()) | {why}
         record.trip = dict(unit=unit, leg=amount, need=need, refill=bool(refill and refill[0]), told=bool(refill))
+
+
+_FEAT_STOP = set("""it them one ones option options thing things something some any a an the to be have has get got do does did
+really just also very more most less too so and or but for of with on in at my our your its their this that these those
+able need needs want wants must""".split())
+_FEAT_NEG = re.compile(r"(?i)\b(?:can'?t|cannot|can\s+not|doesn'?t|does\s+not|don'?t|isn'?t|is\s+not|aren'?t|won'?t|no|not|without|lacks?)\s+"
+                       r"(?:(?:do|offer|have|cater|make|provide|serve|include|support|be|any|a|an)\s+){0,2}$")
+
+
+def _only_adjective(word):
+    """The dictionary knows the word only as an adjective ("important", "likely"): it names no amount."""
+    try:
+        from . import dictionary
+        found = dictionary.senses(word)
+        kinds = {sense[0] for sense in (found[0] if found else []) or []}
+    except Exception:
+        return False
+    return bool(kinds) and kinds <= {'adjective', 'adjective satellite', 'adverb'}
+
+
+def _feature_stems(text):
+    return {w[:6] for w in re.findall(r"[a-z]{4,}", text.casefold()) if w not in _FEAT_STOP}
+
+
+def _feature_need(record, users):
+    """A thing the user needs or wants that options have or lack in words ("We need vegan options" with "Fennel can't do
+    vegan, Basil does vegan"; "I want it dimmable" with "the Brite lamp is dimmable"): an option that lacks it, or is not
+    said to have it when another is, drops out, and the need counts as read."""
+    if len(record.options) < 2:
+        return
+    wants = []
+    for text in users:
+        for part in re.split(r"(?<=[.!?])\s+|[,;]\s*|\s+but\s+", text.replace('’', "'")):
+            m = re.search(r"(?i)\b(?:i|we)\s+(?:really\s+|also\s+|definitely\s+)?(?:need|want|must\s+have|have\s+to\s+have|require|'d\s+like)\s+(?:it\s+(?:to\s+be\s+)?|them\s+|one\s+(?:that'?s\s+|that\s+is\s+)?|something\s+)?(.+)$", part)
+            if m and not _option_fact(m[1]) and not re.search(r"\d", m[1]):
+                stems = _feature_stems(m[1]) - {stem for n in record.options for stem in _feature_stems(n)}
+                if stems:
+                    wants.append((part.strip(' .?!'), stems))
+    if not wants:
+        return
+    # an option with nothing comparable said about it ("the wedding is on a Sunday") is what the others are for, not one of them
+    has = {name: {} for name in record.options
+           if any(f == 'price' or f.startswith(('meas:', 'qty:')) or f == 'seats' for f in record.option_facts(name))}
+    for text in users:
+        for sentence in re.split(r"(?<=[.!?])\s+", text.replace('’', "'")):
+            if re.search(r"(?i)\b(?:i|we)\s+(?:need|want|must|require|'d\s+like)\b", sentence):
+                continue                              # the user's own wish is not something an option has
+            marks = sorted((start, end, name) for start, end, name in _mentions(record, sentence) if name in has)
+            for w in re.finditer(r"[a-z]{4,}", sentence.casefold()):
+                owner = next((name for start, end, name in reversed(marks) if end <= w.start()), None)
+                if owner is None or w[0] in _FEAT_STOP:
+                    continue                          # each word belongs to the option named last before it
+                since = max(end for start, end, name in marks if end <= w.start())
+                has[owner][w[0][:6]] = not _FEAT_NEG.search(sentence[since:w.start()])
+    for part, stems in wants:
+        for stem in stems:
+            said = {name: feats[stem] for name, feats in has.items() if stem in feats}
+            if not any(said.values()):
+                continue
+            word = next((w for w in re.findall(r"[a-z]{4,}", part.casefold()) if w[:6] == stem), stem)
+            for name in list(record.options):
+                if name in record.gone or name not in has:
+                    continue
+                if said.get(name) is False:
+                    record.gone[name] = f"can't do {word}, which you need"
+                elif name not in said:
+                    record.gone[name] = f"isn't said to be {word}" if re.search(r"(?:able|ible|ful|ous|ive|al|ic|less)$", word) \
+                        else f"isn't said to offer {word}"
+                else:
+                    continue
+                record.log.append((len(users) - 1, 'ruled out', f"{name} {record.gone[name]}"))
+            record.read_clauses = tuple(getattr(record, 'read_clauses', ())) + (part,)
+            break
 
 
 def _apply_needs(record):
@@ -1496,6 +1623,9 @@ def decision_reply(record, ask=''):
         # a later turn changed a fact: the new answer gives its reason whatever the turn's wording
         body = _articles(record, choice_text(picked, rationale, ask if record.turns == 1 else '', grounded=True))
         rejected = [c for c in comparisons if c.startswith('I ruled out')]
+        if rationale and ' because ' not in body and (rejected or len(request.options) > 1):
+            # the solver's reason is part of the answer: "I'd choose Kestrel." alone hides why Volta lost
+            body = body.rstrip('.') + f" because {_articles(record, rationale)}."
         if rejected and body.endswith(f"because {_articles(record, rationale)}."):
             body += ' ' + _articles(record, ' '.join(c.rstrip('.') + '.' for c in rejected[:2]))
         return (f"{lead}, {_soften(body)}" if lead else body), picked

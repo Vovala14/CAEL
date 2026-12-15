@@ -9,7 +9,7 @@ from decimal import Decimal
 from fractions import Fraction
 import re
 
-from . import chat_record, compose_text, message_tasks
+from . import chat_record, compose_text, message_tasks, measured_choice
 from .dictionary import IRREGULAR_PLURAL
 from .quantity_graph import singular
 
@@ -34,6 +34,7 @@ class Contract:
     missing: str = ""
     external: bool = False
     view: str = ""
+    frame: measured_choice.Frame | None = None
 
 
 _SUMMARY = re.compile(
@@ -491,6 +492,10 @@ def read(messages, reading):
     if re.search(r"https?://|\b(?:online|according to|look up|search|browse|verify online)\b", last, re.I):
         return Contract("explain", "external evidence", external=True)
     if not reading.hard_constraints.get("format"):
+        if not (reading.choice_frame and reading.choice_frame.reported_choice):
+            frame = measured_choice.read(messages)
+            if frame:
+                return Contract("decide", "measured comparison", frame=frame, view=frame.view)
         update = _continuation(messages, users)
         if update:
             return update
@@ -557,6 +562,8 @@ def _calculation(c):
 
 
 def _answer(c):
+    if c.frame:
+        return measured_choice.render(c.frame)
     if c.missing:
         return c.missing
     if c.action == "summarize":

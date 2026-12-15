@@ -628,7 +628,8 @@ class Assistant:
                     contract = request.local_contract
                     direct = local
                     request.action, request.deliverable = contract.action, contract.deliverable
-                    request.options = [o.name for o in contract.offers if o.name]
+                    options = contract.frame.options if contract.frame else contract.offers
+                    request.options = [o.name for o in options if o.name]
                     if contract.decision:
                         request.decision = contract.decision
                 elif math:

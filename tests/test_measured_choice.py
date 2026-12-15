@@ -8,6 +8,89 @@ TIME = "Willow takes 90 minutes and Fir takes 2 hours. Which is quicker?"
 COUNT = "Jin banks 18 zargs. Elle banks 24 zargs. Who has more?"
 
 
+@pytest.mark.parametrize(
+    "turns,need,avoid",
+    [
+        (
+            [
+                "The limit is 30 minutes. Arbor takes 33 min and Gate takes 38 min. Which works?"
+            ],
+            ("Neither", "30 minutes", "33 min", "38 min"),
+            "seats",
+        ),
+        (
+            ["With 950 ml in Tide and 1 litre in Wave, which holds less?"],
+            ("choose Tide", "950 vs 1000 ml"),
+            "1,950",
+        ),
+        (
+            [
+                "With 950 ml in Tide and 1 litre in Wave, which holds less?",
+                "Actually, 750 ml in Wave.",
+                "Why?",
+            ],
+            ("Wave", "750 ml", "950 ml"),
+            "1 litre",
+        ),
+        (
+            [
+                "The minimum is 3 kg. Finch weighs 2 kg; Leo weighs 3000 g. Which qualifies?"
+            ],
+            ("choose Leo", "3000 g", "3 kg"),
+            "choose Finch",
+        ),
+        (
+            [
+                "20 minutes for Plum, 34 minutes for Rye. My cap is 25 minutes. Which fits?",
+                "My cap is now 19 minutes.",
+            ],
+            ("Neither", "19 minutes"),
+            "25 minutes",
+        ),
+        (
+            ["Which is lighter? 2 kg for Lime versus 2100 g for Coal."],
+            ("choose Lime", "2000 vs 2100 g"),
+            "mg",
+        ),
+        (
+            ["6 sparks for Vega and 8 sparks for Dusk. Which has more?"],
+            ("choose Dusk", "8 sparks", "6 sparks"),
+            "choose Vega",
+        ),
+        (
+            [
+                "Sky takes 22 minutes. Deep takes 31 minutes. 25 minutes is my limit. Which works?"
+            ],
+            ("choose Sky", "25 minutes", "31 minutes"),
+            "choose Deep",
+        ),
+        (
+            [
+                "The maximum is 1 hour. 45 minutes for Wind, 1 hour for Sun. Which is longer?"
+            ],
+            ("choose Sun", "45 minutes", "1 hour"),
+            "choose Wind",
+        ),
+    ],
+)
+def test_role_binding(chat, turns, need, avoid):
+    text = converse(chat, turns)[-1]["response"]
+    assert all(s in text for s in need) and avoid not in text, text
+
+
+@pytest.mark.parametrize(
+    "prompt",
+    [
+        "2 kg from Lime versus 3 kg to Coal. Which is heavier?",
+        "With 5 sparks for Lime and 2 sparks for Coal.",
+        "The limit is 4 kg. Maybe 5 kg for Lime and 3 kg for Coal. Which fits?",
+        "The limit is 4 kg. 5 kg for Lime and 3 minutes for Coal. Which fits?",
+    ],
+)
+def test_unbound(chat, prompt):
+    assert converse(chat, [prompt])[-1]["route"] != "chat/local-decide"
+
+
 def test_preview_is_not_a_confirmed_edit(chat):
     replies = converse(
         chat,

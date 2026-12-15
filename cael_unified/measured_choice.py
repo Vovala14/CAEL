@@ -78,6 +78,108 @@ _ASK = re.compile(
 )
 
 
+_BREAK = re.compile(r"[,;.!?\n]|\b(?:and|but|whereas|while|versus|vs|or)\b", re.I)
+_LIMIT_ROLE = {
+    "limit": "<=",
+    "cap": "<=",
+    "ceiling": "<=",
+    "maximum": "<=",
+    "max": "<=",
+    "floor": ">=",
+    "minimum": ">=",
+    "min": ">=",
+}
+_LIMIT_NOUN = (
+    r"(?:(?:my|the|our|a|new|hard|strict|time|weight|size|volume|length|capacity)\s+)*("
+    + "|".join(_LIMIT_ROLE)
+    + r")"
+)
+_LEFT_LIMIT = re.compile(
+    _LIMIT_NOUN + r"(?:\s+(?:is|of|now|at|stands|set|must|be|to))*", re.I
+)
+_RIGHT_LIMIT = re.compile(r"(?:(?:is|as|at|now|remains)\s+)*" + _LIMIT_NOUN, re.I)
+_RIGHT_ENTITY = re.compile(
+    r"(in|for|on|from|at|by|with|inside|to)\s+(?:the\s+)?([a-z][\w-]*)", re.I
+)
+_INTRO = re.compile(
+    r"(?:(?:with|given|actually|now|correction|compare|choose|between|pick|there are|there is)\b\s*)*",
+    re.I,
+)
+
+
+def _role(left, right):
+    """Return entity, relation and operator. A quantity gets just one role."""
+    intro = _INTRO.fullmatch(left)
+    before = _LEFT_LIMIT.fullmatch(left)
+    after = _RIGHT_LIMIT.fullmatch(right)
+    target = _RIGHT_ENTITY.fullmatch(right)
+    if before or after:
+        if (before and (after or target)) or (after and not intro):
+            return
+        return "", "", _LIMIT_ROLE[(before or after)[1].lower()]
+    op = next(
+        (v for k, v in _BOUND.items() if re.search(r"\b" + k + r"$", left, re.I)), ""
+    )
+    if op:
+        if target or re.search(
+            r"\b(?:is|takes|weighs|holds)\s+(?:under|over|below|above)$", left, re.I
+        ):
+            return
+        return "", "", op
+    if target:
+        if not intro or target[2].lower() in {
+            "me",
+            "you",
+            "it",
+            "us",
+            "them",
+            "each",
+            "all",
+            "both",
+        }:
+            return
+        return target[2], "@" + target[1].lower(), ""
+    if intro:
+        return
+    stem = re.sub(
+        r"^(?:(?:the|actually|correction|now|choose|compare|pick|between)\s+)+",
+        "",
+        left,
+        flags=re.I,
+    )
+    match = re.fullmatch(r"([A-Za-z][\w-]*)(?:\s+([A-Za-z ]{1,40}))?", stem)
+    if not match or match[1].lower() in {
+        "i",
+        "we",
+        "you",
+        "it",
+        "if",
+        "my",
+        "there",
+        "which",
+        "what",
+        "who",
+        "a",
+        "an",
+        "in",
+        "on",
+        "for",
+        "from",
+        "to",
+        "with",
+        "at",
+        "by",
+        "our",
+    }:
+        return
+    relation = " ".join(
+        w
+        for w in (match[2] or "").lower().split()
+        if w not in {"now", "actually", "is", "at", "in", "can"}
+    )
+    return match[1], relation, ""
+
+
 def _facts(text, turn):
     matches = list(_NUMBER.finditer(text))
     if (
@@ -88,14 +190,15 @@ def _facts(text, turn):
         return ()
     out = []
     end = 0
-    for m in matches:
+    for index, m in enumerate(matches):
         gap = text[end : m.start()]
-        # Scope at clause boundaries, not at the sentence's first noun.
-        stem = re.split(
-            r"[,:;.!?\n]|\b(?:and|but|whereas|while|versus|vs|or)\b", gap, flags=re.I
-        )[-1].strip()
-        if not stem:
-            stem = gap.rstrip(" :").split(",")[-1].strip()
+        stop = matches[index + 1].start() if index + 1 < len(matches) else len(text)
+        left = _BREAK.split(gap)[-1].strip(" :\t").rsplit(":", 1)[-1].strip()
+        right = _BREAK.split(text[m.end() : stop], maxsplit=1)[0].strip(" :\t")
+        role = _role(left, right)
+        if not role:
+            return ()
+        name, relation, op = role
         unit = m[2].lower()
         if unit not in _UNITS and len(unit) > 2 and not unit.endswith("ss"):
             unit = unit.removesuffix("s")
@@ -116,41 +219,6 @@ def _facts(text, turn):
         ):
             return ()
         dim, factor = _UNITS.get(unit, ("count:" + unit, 1))
-        op = next(
-            (v for k, v in _BOUND.items() if re.search(r"\b" + k + r"$", stem, re.I)),
-            "",
-        )
-        if op:
-            name = relation = ""
-        else:
-            stem = re.sub(
-                r"^(?:(?:the|actually|correction|now|choose|compare|pick|between)\s+)+",
-                "",
-                stem,
-                flags=re.I,
-            )
-            match = re.fullmatch(r"([A-Za-z][\w-]*)(?:\s+([A-Za-z ]{1,40}))?", stem)
-            if not match or match[1].lower() in {
-                "i",
-                "we",
-                "you",
-                "it",
-                "if",
-                "my",
-                "there",
-                "which",
-                "what",
-                "who",
-                "a",
-                "an",
-            }:
-                return ()
-            name = match[1]
-            relation = " ".join(
-                w
-                for w in (match[2] or "").lower().split()
-                if w not in {"now", "actually", "is", "at", "in", "can"}
-            )
         out.append(
             Fact(
                 name, relation, dim, Decimal(m[1]) * factor, m[0], (turn, *m.span()), op
@@ -338,6 +406,21 @@ def read(messages):
         return _step(text, len(messages) - 1, state)
 
 
+def _common_scale(a, b):
+    """Display comparable numbers in the finer of the two supplied units."""
+    scales = []
+    for f in (a, b):
+        unit = _NUMBER.fullmatch(f.text)[2].lower()
+        scale = _UNITS.get(unit) or _UNITS.get(unit.removesuffix("s"))
+        if not scale or scale[0] != f.dimension:
+            return ""
+        scales.append((scale[1], unit))
+    if scales[0][0] == scales[1][0]:
+        return ""
+    factor, unit = min(scales)
+    return f" ({(a.value / factor).normalize():f} vs {(b.value / factor).normalize():f} {unit})"
+
+
 def render(frame):
     def violation(f):
         for limit in frame.limits:
@@ -395,15 +478,6 @@ def render(frame):
     if len(frame.options) == 2:
         other = next(f for f in feasible if f != chosen)
         comparison = f"{chosen.text} versus {other.text} for {other.name}"
-        if chosen.text.split()[-1] != other.text.split()[-1] and chosen.dimension in {
-            "time",
-            "mass",
-            "length",
-            "volume",
-        }:
-            base = {"time": "seconds", "mass": "mg", "length": "mm", "volume": "ml"}[
-                chosen.dimension
-            ]
-            comparison += f" ({chosen.value:f} vs {other.value:f} {base})"
+        comparison += _common_scale(chosen, other)
         return f"{lead}, {comparison}."
     return lead + " than the other qualifying options. " + evidence

@@ -108,6 +108,11 @@ def _plural(unit):
     return unit + ("es" if unit.endswith(("s", "x", "z", "ch", "sh")) else "s")
 
 
+def _matches_unit(noun, unit):
+    """The stated billing unit disambiguates plurals with multiple possible stems."""
+    return noun.casefold() in (unit, _plural(unit)) or _noun(noun) == unit
+
+
 _VENDOR = r"(?P<name>[A-Z][\w'-]*(?:\s+[A-Z][\w'-]*)?)\b"
 _PRICE_FIRST = re.compile(
     _MONEY + r"\s*(?:(?:per\s+(\w+)|each|flat|total)\s+)?(?:at|from|with|through)\s+" + _VENDOR
@@ -185,7 +190,7 @@ def _total(text):
     if len(quantities) != 1 or len(re.findall(r"\d+", rest)) != 1 or re.search(r"[-−]\s*\d", rest):
         return
     count, unit = quantities[0]
-    if rate[2] and _noun(unit) != _noun(rate[2]):
+    if rate[2] and not _matches_unit(unit, _noun(rate[2])):
         return
     return Contract(
         "calculate", "total", count=int(count), unit=unit, offers=(Offer("", Decimal(rate[1]), rate=unit),)
@@ -230,7 +235,7 @@ def _comparison(messages, users):
         units = {_noun(rate) for rate in rates if rate not in ("each", "flat")}
         if not (
             re.search(r"\b(?:actually|instead|change|make|correction|now|only)\b", users[-1], re.I)
-            and any(_noun(noun) in units for _, noun in _AMOUNT.findall(users[-1]))
+            and any(_matches_unit(noun, u) for _, noun in _AMOUNT.findall(users[-1]) for u in units)
         ):
             return
     sizes = []
@@ -251,9 +256,13 @@ def _comparison(messages, users):
         count = None
         for text in users[start:]:
             counts = {
-                (int(number), _noun(noun))
+                (int(number), unit or _noun(noun))
                 for number, noun in _AMOUNT.findall(text)
-                if (_noun(noun) == unit if unit else _noun(noun) != noun.lower() or noun.lower() in _FORMS)
+                if (
+                    _matches_unit(noun, unit)
+                    if unit
+                    else _noun(noun) != noun.lower() or noun.lower() in _FORMS
+                )
             }
             if len(counts) > 1:
                 return Contract(
@@ -352,8 +361,8 @@ def _resume_quantity(messages, users):
         count, unit = int(bare[1]), previous.unit
     else:
         number, noun = amounts[0]
-        count, unit = int(number), _noun(noun)
-        if previous.unit and previous.unit != unit:
+        count, unit = int(number), previous.unit or _noun(noun)
+        if previous.unit and not _matches_unit(noun, previous.unit):
             return previous
     return replace(previous, count=count, unit=unit, missing="")
 

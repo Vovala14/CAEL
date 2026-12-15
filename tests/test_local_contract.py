@@ -234,6 +234,8 @@ def test_flat_price_before_number(chat):
         ("shelf", "shelves"),
         ("class", "classes"),
         ("sheep", "sheep"),
+        ("bus", "buses"),
+        ("status", "statuses"),
     ],
 )
 def test_billing_unit_forms(chat, unit, plural):

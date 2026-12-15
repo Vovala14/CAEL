@@ -796,6 +796,8 @@ def active_hazards(turns, electrical=None):
 
     live = {}
     electrical = electrical or ElectricalSmoke()
+    # "smoke-free", "gas free": the noun before "free" is what is absent, not something happening
+    turns = [re.sub(r"(?i)\b[a-z]+(?:-|\s+)free\b(?!\s+(?:of|from|to)\b)", ' ', t) for t in turns]
     urgent = [c for c in deck() if c.urgent and c.id != 'home.gas-smoke-safety']
     last_kind = None
     for turn in turns:

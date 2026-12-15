@@ -1,0 +1,162 @@
+{
+ "a01-seats-word": {
+  "045": false,
+  "p26": false,
+  "p27": false
+ },
+ "a02-day-off": {
+  "045": false,
+  "p26": true,
+  "p27": true
+ },
+ "a03-hour-out": {
+  "045": false,
+  "p26": false,
+  "p27": true
+ },
+ "a04-quantity-up": {
+  "045": false,
+  "p26": false,
+  "p27": true
+ },
+ "a05-quantity-down": {
+  "045": false,
+  "p26": false,
+  "p27": true
+ },
+ "a06-time-later": {
+  "045": false,
+  "p26": true,
+  "p27": true
+ },
+ "a07-date-swap": {
+  "045": false,
+  "p26": true,
+  "p27": true
+ },
+ "a08-two-edits": {
+  "045": false,
+  "p26": true,
+  "p27": true
+ },
+ "b01-venue-moved": {
+  "045": false,
+  "p26": false,
+  "p27": true
+ },
+ "b02-venue-closed": {
+  "045": false,
+  "p26": false,
+  "p27": false
+ },
+ "b03-venue-change": {
+  "045": false,
+  "p26": true,
+  "p27": true
+ },
+ "b04-start-point": {
+  "045": false,
+  "p26": false,
+  "p27": false
+ },
+ "b05-party-home": {
+  "045": false,
+  "p26": true,
+  "p27": true
+ },
+ "b06-meeting-room": {
+  "045": false,
+  "p26": false,
+  "p27": false
+ },
+ "c01-heads-up": {
+  "045": false,
+  "p26": false,
+  "p27": false
+ },
+ "c02-heads-down": {
+  "045": false,
+  "p26": false,
+  "p27": false
+ },
+ "c03-budget-cut": {
+  "045": false,
+  "p26": true,
+  "p27": true
+ },
+ "c04-new-need": {
+  "045": false,
+  "p26": false,
+  "p27": false
+ },
+ "c05-lightest": {
+  "045": false,
+  "p26": true,
+  "p27": true
+ },
+ "c06-feature": {
+  "045": false,
+  "p26": true,
+  "p27": true
+ },
+ "d01-mortgage": {
+  "045": true,
+  "p26": true,
+  "p27": true
+ },
+ "d02-daughter-grad": {
+  "045": false,
+  "p26": true,
+  "p27": true
+ },
+ "d03-marathon": {
+  "045": false,
+  "p26": true,
+  "p27": true
+ },
+ "d04-twins": {
+  "045": false,
+  "p26": false,
+  "p27": false
+ },
+ "d05-quit-smoking": {
+  "045": false,
+  "p26": false,
+  "p27": false
+ },
+ "d06-loan-cleared": {
+  "045": false,
+  "p26": false,
+  "p27": false
+ },
+ "f01-electrician": {
+  "045": false,
+  "p26": false,
+  "p27": true
+ },
+ "f02-wrong-letter": {
+  "045": false,
+  "p26": true,
+  "p27": true
+ },
+ "f03-partner-forgot": {
+  "045": false,
+  "p26": false,
+  "p27": false
+ },
+ "f04-cat-yowling": {
+  "045": false,
+  "p26": false,
+  "p27": false
+ },
+ "f05-unknown-firm": {
+  "045": false,
+  "p26": true,
+  "p27": true
+ },
+ "f06-misspelt-mould": {
+  "045": false,
+  "p26": false,
+  "p27": false
+ }
+}

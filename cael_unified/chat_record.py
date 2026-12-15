@@ -14,6 +14,7 @@ are copied from failing rows.
 from __future__ import annotations
 
 import contextvars
+import functools
 import re
 from dataclasses import dataclass, field
 from decimal import Decimal
@@ -98,7 +99,7 @@ _GROUP = re.compile(r"(?i)\b(?:(?:a\s+)?(?:group|party|team|family|crew)\s+of\s+
                     r"^\s*(?:an?\s+)?[A-Za-z][a-z]+(?:\s+[a-z]+)?\s+for\s+(\d+)\b(?!\s*(?:[$£€%:.]\d|dollars|pounds|euros|hours?|days?|nights?|"
                     r"minutes?|weeks?|months?|years?|am|pm|o['’]clock|percent|st|nd|rd|th)\b))")
 # a bare number of people doing what guests do: "only 55 can make it now", "62 have signed up", "40 of us are coming"
-_HEADS = re.compile(r"(?i)\b(\d+)\s+(?:of\s+(?:us|them)\s+)?(?:(?:can|could|will|'ll)\s+(?:now\s+)?(?:make\s+it|come|attend|be\s+there)|"
+_HEADS = re.compile(r"(?i)\b(\d+)\s+(?:of\s+(?:us|them)\s+|(?!(?:are|have|has|can|could|will|now|more|of|were|had)\b)(?P<who>[a-z]+)\s+)?(?:(?:can|could|will|'ll)\s+(?:now\s+)?(?:make\s+it|come|attend|be\s+there)|"
                     r"(?:are|have|'ve|'re)?\s*(?:now\s+)?(?:coming|attending|going|signed\s+up|booked|confirmed|replied|said\s+yes|"
                     r"registered|want\s+to\s+come|joining))\b")
 _RATING = re.compile(r"(?i)^\s*(?:is|feels|seems|looks|sounds|runs|works)\s+(?:(?:much|far|way|a\s+lot|a\s+bit|slightly|definitely|"
@@ -506,9 +507,12 @@ def _described_in(sentence):
             continue                            # "Booking a room for a christening lunch": what the user is after, not an option
         if re.search(r"(?i)\bfor$", lead) and re.match(r"(?i)\s*(?:(?:i|we)(?:'m|'re|\s+am|\s+are)?\s+)?(?:booking|choosing|picking|planning|"
                                                      r"hiring|renting|buying|finding|looking|getting|need|want)\b|"
-                                                     r"\s*(?:two|three|four|\d+|a\s+few|some|several)\s+[a-z]+s\b", sentence):
+                                                     r"\s*(?:two|three|four|\d+|a\s+few|some|several)\s+[a-z]+s\b", sentence) \
+                or re.fullmatch(r"(?i)\s*(?:(?:a|an|the)\s+)?[a-z]+(?:\s+[a-z]+)?\s+for", lead):
             continue                            # "... a room for a christening lunch": what it is for
         determiner = bool(article or re.match(r"(?i)(?:the|an?)\s", match[0]))
+        if not determiner and re.search(r"(?i)\s(?:for|suitable\s+for)\s+(?:a|an|the|my|our|his|her|their|\d+)\b", ' ' + bare):
+            continue                            # "Room for a christening, 70 guests": what is needed, said by its purpose
         if article:
             lead = (lead + ' x').rstrip('x').rstrip()
         if not determiner and not (lead == '' or lead[-1:] in '.;:?!' or re.search(r"\bor$", lead)):
@@ -598,6 +602,45 @@ def _alias_seed(name):
     return seed
 
 
+@functools.lru_cache(maxsize=2048)
+def _people_word(word):
+    """A plural noun the dictionary files under person ("pupils", "kids", "players", "volunteers")."""
+    word = word.casefold()
+    if word in ('guests', 'people', 'persons', 'attendees', 'adults', 'visitors', 'passengers', 'diners', 'delegates', 'children'):
+        return True
+    try:
+        from . import unseen_compose
+        single = next((b for b in __import__('cael_unified.dictionary', fromlist=['bases']).bases(word)[1:]), word.rstrip('s'))
+        return unseen_compose._is_person(single)
+    except Exception:
+        return False
+
+
+@functools.lru_cache(maxsize=2048)
+def _place_or_thing(word):
+    """The dictionary files the noun under a place, building, vehicle or made thing ("hall", "van", "barn"), not an
+    attribute of one ("rate", "price", "offer")."""
+    try:
+        from . import unseen_compose
+        senses = unseen_compose._noun_senses(word.lower())[:2]
+        return any(unseen_compose._reaches(sense, {'artifact', 'structure', 'building', 'area', 'facility', 'room',
+                                                    'vehicle', 'establishment', 'place', 'location', 'region', 'land',
+                                                    'conveyance', 'construction'}, depth=5)
+                   for sense in senses)
+    except Exception:
+        return False
+
+
+def _noun_first(word):
+    """The word's first dictionary sense is a noun ("hall", "barn"), not a verb or an adjective."""
+    from . import dictionary
+    try:
+        senses = dictionary.senses(word)[0] or []
+    except Exception:
+        return False
+    return bool(senses) and senses[0][0] == 'noun'
+
+
 def _names_in(clause):
     """Option-like names in a clause: capitalised, not a sentence opener, and either mid-clause or followed by a fact."""
     found = []
@@ -612,9 +655,13 @@ def _names_in(clause):
             words.pop(0)
         while len(words) > 1 and _bare(words[-1]) in _NOT_NAME and len(words[-1]) > 1:
             words.pop()
+        owned = None
         if words and re.search(r"['’]s$", words[-1]):
             rest = clause[match.end():]
-            if not re.match(r"\s+(?:is|was|has|offers|costs|charges|can|will|serves|takes)\b", rest):
+            owned = re.match(r"\s+([a-z]{3,})\b", rest)
+            if owned and _FACT_VERB.match(rest[owned.end():]) and _noun_first(owned[1]) and _place_or_thing(owned[1]):
+                words.append(owned[1])            # "St Anne's hall holds 100": the hall is the option, St Anne's says whose
+            elif not re.match(r"\s+(?:is|was|has|offers|costs|charges|can|will|serves|takes)\b", rest):
                 words[-1] = re.sub(r"['’]s$", '', words[-1])
         if not words or not words[0][:1].isupper():
             continue
@@ -803,20 +850,23 @@ def _read_user_clause(record, clause, turn, proposal):
         _user_fact(record, 'seats', value, turn, clause, status)
     else:
         # "We expect 70 guests", "70 people are coming": a head count the user gives is the size to fit
-        count = re.search(r"(?i)\b(\d+)\s+(?:guests|people|persons|attendees|adults|visitors|passengers|diners|delegates)\b", clause)
+        count = re.search(r"(?i)\b(\d+)\s+(?:guests|people|persons|attendees|adults|visitors|passengers|diners|delegates)\b", clause) \
+            or next((m for m in re.finditer(r"(?i)\b(\d+)\s+([a-z]+s)\b", clause) if _people_word(m[2])), None)
         # ...and once a head count is on the record, a later bare one ("it's grown to 12 people") replaces it
         if count and not summed and (_USER.search(clause) or re.search(r"(?i)\b(?:coming|attending|expected|invited|joining|booked)\b", clause)
                       or re.match(r"(?i)\s*(?:booking|planning|organi[sz]ing|hosting|throwing|choosing|picking|finding|hiring|renting)\b", clause)
                       # "..., about 40 people": a head count standing on its own in the user's sentence
-                      or re.fullmatch(r"(?i)\s*(?:(?:about|around|roughly|approximately|approx\.?|some|maybe|up\s+to|nearly|almost)\s+)?\d+\s+"
-                                      r"(?:guests|people|persons|attendees|adults|visitors|passengers|diners|delegates)\s*[.!]?\s*", clause)
+                      or re.search(r"(?i)(?:^|[,:;(]|\s-)\s*(?:(?:about|around|roughly|approximately|approx\.?|some|maybe|up\s+to|nearly|almost)\s+)?\d+\s+"
+                                   r"[a-z]+\s*\)?\s*[.!]?\s*$", clause) and _people_word(count[2] if count.lastindex and count.lastindex >= 2 else 'people')
                       or record.facts.get(('user', 'seats')) is not None) \
                 and not _SEATS.search(clause) and not _mentions(record, clause):
             _user_fact(record, 'seats', int(count[1]), turn, clause, status)
-        elif record.facts.get(('user', 'seats')) is not None and not _SEATS.search(clause) and not _mentions(record, clause):
+        elif not summed and record.facts.get(('user', 'seats')) is not None and not _SEATS.search(clause) and not _mentions(record, clause):
             # "only 55 can make it now", "62 have signed up": once a head count is on the record, a bare number of
             # people doing what guests do (coming, making it, signing up) is the new head count
             bare = _HEADS.search(clause)
+            if bare and bare['who'] and not _people_word(bare['who']):
+                bare = None                       # "13 lanes are booked": a count of things, not of people
             if bare:
                 _user_fact(record, 'seats', int(bare[1]), turn, clause, status)
     earliest = _EARLIEST.search(clause)
@@ -880,6 +930,7 @@ def _user_fact(record, name, value, turn, clause, status):
         record.log.append((turn, 'proposal', f"user.{name} = {value!r} (not confirmed)"))
     else:
         record.put('user', name, value, turn, clause)
+        record.user_fact_texts = tuple(getattr(record, 'user_fact_texts', ())) + (clause,)   # read, even if later replaced
 
 
 _LOW_COST = re.compile(
@@ -990,6 +1041,10 @@ def _field_of(value):
     if _DATE.match(value.strip()) or re.match(r"(?i)(?:next|this)\s+(?:week|monday|tuesday|wednesday|thursday|friday|saturday|sunday)",
                                               value.strip()):
         return 'date'
+    if re.match(r"(?i)^(?:\d+|a\s+couple|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|"
+                r"(?:thir|four|fif|six|seven|eigh|nine)teen|(?:twen|thir|for|fif|six|seven|eigh|nine)ty)(?:\s+[a-z]+){0,2}$", value.strip()) \
+            and not re.match(r"^\d+$", value.strip()):
+        return 'count'                         # "three lanes", "ten of us": how many, not where
     return 'room'
 
 
@@ -1027,6 +1082,8 @@ def _read_event(record, text, turn, draft_turn):
             record.put('event', 'time', time[0], turn, text)
             return
         edit = dict(field=_field_of(value), value=value)
+        if edit['field'] == 'count':
+            return                             # a new count is the draft's own edit (deliverable.read_edit)
     if edit and record.wants('draft') and edit['field'].casefold() in ('day', 'date', 'time'):
         date, clock = _DATE.search(edit['value']), _TIME.search(edit['value'])
         if date and clock and not _PROPOSAL.search(text):
@@ -1072,6 +1129,7 @@ def _read_event(record, text, turn, draft_turn):
 
 _CHOOSING = re.compile(r"(?i)\b(?:i'?m|we'?re|i\s+am|we\s+are)\s+(?:choosing|picking|deciding|comparing|trying\s+to\s+(?:choose|pick|decide))\b|"
                        r"(?:^|[.!?]\s+)(?:choosing|picking|deciding\s+(?:on|between)|comparing)\s+(?:a|an|the|between|our|my)\b|"
+                       r"^\s*(?:booking|renting|hiring|buying|getting|ordering)\s+(?:a|an|the|our|my|some)\b(?=[^.?!]*[.!?]\s+[^.?!]*[£$€]\s?\d[^.?!]*[£$€]\s?\d)|"
                        r"\b(?:stuck|torn|undecided|dithering|going\s+back\s+and\s+forth)\s+(?:between|on)\b|"
                        r"\bhelp\s+(?:me|us)\s+(?:choose|pick|decide)\b|\b(?:can'?t|cannot)\s+decide\b|"
                        # "I got two quotes for moving", "two gyms near me:": options counted out are options to choose from
@@ -1326,7 +1384,11 @@ def _feature_need(record, users):
     wants = []
     for said_at, text in enumerate(users):
         for part in re.split(r"(?<=[.!?])\s+|[,;]\s*|\s+but\s+", text.replace('’', "'")):
-            m = re.search(r"(?i)\b(?:i|we)\s+(?:really\s+|also\s+|definitely\s+)?(?:need|want|must\s+have|have\s+to\s+have|require|'d\s+like)\s+(?:it\s+(?:to\s+be\s+)?|them\s+|one\s+(?:that'?s\s+|that\s+is\s+)?|something\s+)?(.+)$", part)
+            m = re.search(r"(?i)\b(?:i|we)\s+(?:really\s+|also\s+|definitely\s+)?(?:need|want|must\s+have|have\s+to\s+have|require|'d\s+like|"
+                          r"'ll\s+need|will\s+need|'ll\s+want)\s+(?:it\s+(?:to\s+be\s+)?|them\s+|one\s+(?:that'?s\s+|that\s+is\s+)?|something\s+|"
+                          r"somewhere\s+(?:that\s+|which\s+)?)?(.+)$", part) \
+                or re.search(r"(?i)\b(?:it|this|that|they|the\s+[a-z]+)\s+(?:really\s+|definitely\s+)?(?:has|have|needs?|must|'ll\s+need|will\s+need)\s+"
+                             r"(?:to\s+)?(?:be\s+|take\s+|allow\s+|accept\s+|have\s+|include\s+|offer\s+|come\s+with\s+)(.+)$", part)
             if m:
                 stems = _feature_stems(m[1]) - {stem for n in record.options for stem in _feature_stems(n)}
                 if _option_fact(m[1]) or re.search(r"\d", m[1]):
@@ -1346,7 +1408,7 @@ def _feature_need(record, users):
     # an option with nothing comparable said about it ("the wedding is on a Sunday") is what the others are for, not one of them
     has = {name: {} for name in record.options
            if any(f == 'price' or f.startswith(('meas:', 'qty:')) or f == 'seats' for f in record.option_facts(name))}
-    words = {}
+    words, phrases = {}, {}
     for text in users:
         for sentence in re.split(r"(?<=[.!?])\s+", text.replace('’', "'")):
             if re.search(r"(?i)\b(?:i|we)\s+(?:need|want|must|require|'d\s+like)\b", sentence):
@@ -1359,32 +1421,65 @@ def _feature_need(record, users):
                 since = max(end for start, end, name in marks if end <= w.start())
                 has[owner][w[0][:6]] = not _FEAT_NEG.search(sentence[since:w.start()])
                 words.setdefault(w[0][:6], w[0])
+                verb = re.search(r"(?i)\b(has|have|offers?|allows?|takes?|accepts?|includes?|comes\s+with|welcomes?)\s+((?:[a-z-]+\s+){0,2})$",
+                                 sentence[since:w.start()])
+                if verb:
+                    base = {'has': 'have', 'comes with': 'come with'}.get(verb[1].casefold(), re.sub(r"(?i)s$", '', verb[1]).casefold())
+                    phrases.setdefault(w[0][:6], f"{base} {verb[2]}{w[0]}")
     for part, stems, said_at in wants:
-        for stem in stems:
+        for stem in sorted(stems, key=lambda st: (-len(phrases.get(st, '')), st)):   # "night vision" whole, not "night"
             said = {name: feats[stem] for name, feats in has.items() if stem in feats}
             word = next((w for w in re.findall(r"[a-z]{4,}", part.casefold()) if w[:6] == stem), stem)
             if not any(said.values()):
                 # "I want to swim" with "has a pool": the dictionary joins the activity and the thing ("swimming pool")
-                linked = [f for f, full in words.items() if _feature_link(word, full)]
+                linked = [f for f, full in words.items() if _feature_link(word, full)] \
+                    or [f for f, full in words.items() if _kind_link(word, full)]
                 if len(linked) != 1:
                     continue
                 said = {name: feats[linked[0]] for name, feats in has.items() if linked[0] in feats}
                 if not any(said.values()):
                     continue
-                word = 'a ' + words[linked[0]]            # "isn't said to have a pool"
+                stem = linked[0]
+                word = words[stem] if words[stem].endswith('s') else 'a ' + words[stem]   # "isn't said to have a pool"
+            if stem in phrases:
+                word = None                               # "isn't said to allow dogs": the option's own verb
             for name in list(record.options):
                 if name in record.gone or name not in has:
                     continue
                 if said.get(name) is False:
-                    record.gone[name] = f"can't do {word}, which you need"
+                    record.gone[name] = f"can't do {word or words[stem]}, which you need"
                 elif name not in said:
-                    record.gone[name] = f"isn't said to be {word}" if re.search(r"(?:able|ible|ful|ous|ive|al|ic|less)$", word) \
+                    record.gone[name] = f"isn't said to {phrases[stem]}" if word is None \
+                        else f"isn't said to be {word}" if re.search(r"(?:able|ible|ful|ous|ive|al|ic|less)$", word) \
                         else f"isn't said to have {word}" if word.startswith('a ') else f"isn't said to offer {word}"
                 else:
                     continue
                 record.log.append((said_at, 'ruled out', f"{name} {record.gone[name]}"))
             record.read_clauses = tuple(getattr(record, 'read_clauses', ())) + (part,)
             break
+
+
+def _kind_link(want, feature):
+    """The dictionary says the option's thing is a kind of what the user wants: "pets" and "dogs" (a dog is a domestic
+    animal; a pet is a domesticated animal), "parking" and "park"."""
+    try:
+        from . import dictionary
+        wants = [b for b in dictionary.bases(want)] or [want]
+        feats = [b for b in dictionary.bases(feature)] or [feature]
+        if any(f in wants for f in feats[1:]) or any(w in feats for w in wants[1:]):
+            return True                               # one is the other's inflection
+        gloss = ' '.join(s[1] for s in (dictionary.senses(wants[-1])[0] or []) if s[0] == 'noun')[:200].casefold()
+        gstems = {w[:6] for w in re.findall(r"[a-z]{4,}", gloss)}
+        for sense in [x for x in (dictionary.senses(feats[-1])[0] or []) if x[0] == 'noun'][:1]:
+            for hyp in (sense[5] or []):
+                if hyp.casefold() == wants[-1]:
+                    return True
+                parts = [w[:6] for w in re.findall(r"[a-z]{4,}", hyp.casefold())]
+                if len(parts) >= 2 and all(p in gstems for p in parts):
+                    return True                       # "domestic animal" in the meaning of "pet"
+    except Exception:
+        return False
+    return False
 
 
 def _feature_link(want, feature):
@@ -1857,7 +1952,7 @@ def _soften(text):
 def _unread_need(record):
     """A sentence where the user states a need ("I can only go Saturday") that put no fact on the record: the options
     may differ on it, so price alone must not decide."""
-    texts = [f.text for f in record.facts.values() if f is not None and f.owner == 'user']
+    texts = [f.text for f in record.facts.values() if f is not None and f.owner == 'user'] + list(getattr(record, 'user_fact_texts', ()))
     value = re.compile(r"(?i)[$£€]\s?\d|\d|\b(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|today|tomorrow|weekend)\b")
     for sentence in getattr(record, 'user_sentences', []):
         for part in re.split(r"[,;]\s*|\s+(?:and|but|so)\s+", sentence):

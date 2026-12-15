@@ -166,6 +166,11 @@ def kind_of(text):
                  r"(?:(?:my|our|the|a|an)\s+(?:[a-z'-]+\s+){0,2}?[a-z'-]+|(?-i:[A-Z])[\w'-]+(?:\s+(?-i:[A-Z])[\w'-]+)?)\s+to\s+([a-z]+)\b", text)
     if m and _base_verb(m[1]) and m[1].casefold() not in ('be', 'do', 'have', 'get', 'go', 'see'):
         return 'draft'                            # "Email the pub to reserve a table": any action the message is sent to do
+    m = re.match(rf"(?i)\s*(?:(?:please|can\s+you|could\s+you|help\s+me)\s+)?(?:e-?mail|text|message|dm|whatsapp|write\s+to)\s+"
+                 rf"(?:(?:my|our|the|a|an)\s+(?:[a-z'-]+\s+){{0,2}}?[a-z'-]+|(?-i:[A-Z])[\w'-]+(?:\s+(?-i:[A-Z])[\w'-]+)?)\s+"
+                 rf"([a-z]{{3,}}ing)\s+(?:my|our|the|a|an|some|this|that|{NUM})\b", text)
+    if m and any(_base_verb(b) for b in _verb_bases(m[1])):
+        return 'draft'                            # "Email the cake shop ordering 24 cupcakes": the message does that action
     if re.search(r"(?i)\b(?:want|need|hope|aim|plan|going|trying|would\s+like)\s+to\s+(?:read|finish|watch|knit|bake|cook|visit|complete|"
                  r"listen\s+to|sew|draw|paint|write|learn|try)\s+(?:at\s+least\s+|about\s+)?(?:\d+|two|three|four|five|six|seven|eight|nine|ten|"
                  r"twelve|twenty|thirty)\s+(?:more\s+|new\s+|different\s+|classic\s+)?[a-z]+", text) and re.search(PLAN_TIME, text):
@@ -626,7 +631,7 @@ _COPULA = r"(?:is|are|was|'s|'re|will\s+be|has\s+(?:been\s+)?(?:changed|moved)\s
 # words that put a new number in place of the task's count: "can we do 16 instead", "bump that up to thirty", "say 4"
 NEW_NUMBER = (r"(?i)(?:\b(?:can|could)\s+(?:we|you|i)\s+(?:do|have|get|go\s+for|make\s+(?:it|that))|\blet'?s\s+(?:do|say|go\s+for|make\s+(?:it|that))|"
               r"\b(?:bump|put|push|take|bring|turn|knock|move)\s+(?:it|that|this|them)\s+(?:up|down|back)\s+to|\b(?:up|increase|raise|reduce|lower|drop|cut)\s+(?:it|that|this|them)\s+to|"
-              r"\b(?:go|went)\s+(?:up|down)\s+to|\bmake\s+(?:it|that|this|them)|[,;]\s*(?:say|do|try|how\s+about|what\s+about))\s+(?:\w+\s+)?$")
+              r"\b(?:go|went)\s+(?:up|down)\s+to|\bmake\s+(?:it|that|this|them)|\b(?:change|changed|switch|switched|alter|update|amend|up)\s+(?:it|that|this|them|the\s+(?:order|number|booking|count))\s+to|[,;]\s*(?:say|do|try|how\s+about|what\s+about))\s+(?:\w+\s+)?$")
 
 
 def _typed(text):
@@ -750,27 +755,38 @@ def _supersedes(goal, edit):
            r"September|October|November|December|Christmas|Easter|Then|Now|Instead)\b)(?-i:[A-Z])[\w'’-]+(?:\s+(?-i:[A-Z])[\w'’-]+)*)")
     stop = r"\s*(?:\bnow\b|\binstead\b|\bthat\s+(?:day|night|week)\b|\b(?:because|as|since|so|if|for)\b|[,.;!?]|$)"
     place = re.search(r"(?i)\b(?:it'?s|it\s+is|it'?ll\s+be|we'?re|we\s+are|they'?re|now|moved|changed|switched|(?:will|'ll|is|are)\s+be(?:ing)?|"
-                      r"(?:meeting|starting|finishing|going|held|happening|taking\s+place|being\s+held|meet|start))\s+(?:now\s+|been\s+moved\s+|moved\s+|"
+                      r"(?:meeting|starting|finishing|going|held|happening|taking\s+place|being\s+held|meet|start|leaving|leave|departing|depart|"
+                      r"setting\s+off|set\s+off|setting\s+out|heading\s+off|meeting\s+up|meet\s+up))\s+(?:now\s+|been\s+moved\s+|moved\s+|"
                       r"(?:meeting|starting|finishing|going|held|happening|taking\s+place|being\s+held|meet|start)\s+)?(?:to\s+|from\s+)?(?P<prep>at|in|from)\s+"
                       + np_ + stop, edit)
     moving = re.search(r"(?i)\b(?:moved|moving|move|changed|change|switched|switch|relocated|swapped|go|going|head(?:ing)?)\s+(?:it\s+|things\s+|"
                        r"(?:the\s+)?(?:venue|place|location|meeting\s+point|meet(?:ing)?\s+point|spot|start)\s+)?(?:over\s+|back\s+)?to\s+" + np_ + stop, edit)
     said_move = re.search(r"(?i)\b(?:now|instead|moved|move|changed|change|switched|switch|relocated|fell\s+through|cancelled|closed|shut|"
                           r"not\s+available|booked\s+up|fully\s+booked|no\s+longer)\b", edit)
-    place = place or moving
+    # "we'll use the Old Bakery instead", "we've booked the Crown now": any verb, the place it now acts on, and "instead"
+    acted = re.search(r"(?i)\b(?!(?:send|address|write|email|text|message)\b)[a-z]+\s+(?:it\s+|them\s+)?(?:(?P<prep>at|in|from|to)\s+)?"
+                      r"(?P<np>(?:the|my|our|(?-i:[A-Z])[\w-]+['’]s)\s+[^,.;!?]+?)\s+(?:instead|now)\b", edit)
+    place = place or moving or acted
     if place and said_move:
-        spots = [g for g in re.finditer(r"\b(?i:at|in|from)\s+(?P<np>(?i:the|my|our|(?-i:[A-Z])[\w-]+['’]s)\s+"
+        spots = [g for g in re.finditer(r"\b(?P<gprep>(?i:at|in|from|outside|inside|by|near|behind|opposite|on))\s+(?P<np>(?i:the|my|our|(?-i:[A-Z])[\w-]+['’]s)\s+"
+                                         r"(?-i:[A-Z])[\w'’-]+\s+(?:and|&)\s+(?-i:[A-Z])[\w'’-]+|(?i:the|my|our|(?-i:[A-Z])[\w-]+['’]s)\s+"
                                          r"(?:(?!(?i:on|at|from|for|by|with|and|until|till|to)\b)[\w'’-]+\s+){0,3}?(?!(?i:on|at|from|for|by|with|and|until|till|to)\b)[\w'’-]+?|"
                                          r"(?-i:[A-Z])[\w-]+['’]s|(?-i:[A-Z])[\w'’-]+(?:\s+(?-i:[A-Z])[\w'’-]+)*)"
                                          r"(?=\s+(?i:on|from|at|for|this|next|tomorrow|tonight|by|with|and|until|till|to)\b|\s*[,.;!?]|$)", goal)
                  if g['np'].casefold() != place['np'].casefold()
                  and not re.match(r"(?i)(?:the\s+)?(?:morning|afternoon|evening|moment|end|start|weekend|week|month)\b", g['np'])
+                 and not re.match(r"(?i)(?:the\s+)?\d", g['np'])           # "on the 20th": a date, not a place
                  and not re.fullmatch(r"(?i)(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|january|february|march|april|may|june|july|"
                                       r"august|september|october|november|december)s?", g['np'])]
         named = [g for g in spots if re.search(rf"(?i)\b{re.escape(g['np'].split()[-1])}", edit)]
         pick = named[0] if named else (spots[0] if len(spots) == 1 else None)
         if pick:
-            return [('replace', pick['np'], place['np'].strip())]
+            new = place['np'].strip()
+            if pick['gprep'].casefold() not in ('at', 'in', 'from'):
+                # "outside the cinema" -> "at the cafe next door": the old preposition belonged to the old place
+                prep = (place.groupdict().get('prep') or 'at').casefold()
+                return [('replace', f"{pick['gprep']} {pick['np']}", f"{'at' if prep == 'to' else prep} {new}")]
+            return [('replace', pick['np'], new)]
     # a word value restated for the same thing: "the cake is lemon now" / "...and it's chocolate"
     m = re.match(rf"(?i)\s*(?:the|our|my|your)?\s*([a-z]+(?:\s+[a-z]+)?)\s+{_COPULA}\s+(?:now\s+|actually\s+)?([a-z][\w'-]*(?:\s+(?!now\b|instead\b)[a-z][\w'-]*)?)(?:\s+now|\s+instead)?[\s.!]*$", edit)
     if m:
@@ -803,6 +819,9 @@ def _read_edit_core(goal, edit):
         for m in re.finditer(rf"(?i)\b(?:(?:send|address|write|make|change|switch|direct|redo)\s+(?:it|this|that|the\s+(?:message|email|note|text))?\s*(?:to|for)|"
                              rf"it'?s\s+(?:actually\s+|really\s+)?(?:for|to|going\s+to)|(?:to|for))\s+{np_}(?P<instead>\s+instead)?\b", text):
             lead = m[0].split()[0].casefold()
+            if lead in ('to', 'for') and re.search(r"(?i)\b(?:go|going|went|head|heading|move|moved|moving|switch|switched|change|changed|"
+                                                    r"relocate|relocated|walk|drive|travel|come|coming)\s+(?:\w+\s+)?$", text[:m.start()]):
+                continue                        # "let's go to the Bell instead": where to go, not who it is for
             if lead in ('to', 'for') and not m['instead']:
                 continue
             who = m['np'].strip()
@@ -1252,7 +1271,7 @@ def _recipient(rest):
     teacher", "to my neighbour Mrs. Lopez"), or the object of the content verb ("inviting the neighbours to ...",
     "asking my friend Ben if he can ..."). Returns name, role and the rest with the person replaced by a pronoun."""
     m = re.match(rf"(?i)\s*(?:to|for)\s+(?P<np>(?:my|our|the|his|her|their|an?|(?-i:(?:Mr|Mrs|Ms|Miss|Dr|Prof)\.?\s+[A-Z])|(?-i:[A-Z]))"
-                 rf"(?:(?!\s+{STOP_WORDS}\b)(?!\s+(?-i:[a-z]+ing)\s+(?:my|our|the|a|an|this|that|your|some|\d))[^,.;:!?])*?)(?=\s*(?:[,.;:!?]|$)|\s+{STOP_WORDS}\b|\s+(?-i:[a-z]+ing)\s+(?:my|our|the|a|an|this|that|your|some|\d))", rest)
+                 rf"(?:(?!\s+{STOP_WORDS}\b)(?!\s+(?-i:[a-z]+ing)\s+(?:my|our|the|a|an|this|that|your|some|{NUM})\b)[^,.;:!?])*?)(?=\s*(?:[,.;:!?]|$)|\s+{STOP_WORDS}\b|\s+(?-i:[a-z]+ing)\s+(?:my|our|the|a|an|this|that|your|some|{NUM})\b)", rest)
     if m:
         if re.search(r"['’]s\s+(?!(?:card|note|gift|present)\b)\w+", m['np']) or re.search(
                 r"(?i)\b(?:party|wedding|dinner|lunch|celebration|housewarming|barbecue|bbq|event|meeting|picnic|shower|reunion|"
@@ -1275,6 +1294,9 @@ def _recipient(rest):
 
 def _person_parts(np_):
     words = np_.strip().split()
+    described = re.match(r"(?i)\s*the\s+((?-i:[A-Z])[a-z]+)\s+((?-i:[a-z])[a-z]+(?:\s+(?-i:[a-z])[a-z]+)?)\s*$", np_)
+    if described:
+        return '', f"{described[1]} {described[2]}"     # "the Italian place": who it is, described, not a name
     caps = re.findall(r"(?:(?:Mr|Mrs|Ms|Miss|Dr|Prof|Professor)\.?\s+)?[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?", np_)
     name = caps[-1] if caps else ''
     lower = [w for w in words if w.islower() and w not in ('my', 'our', 'the', 'his', 'her', 'their', 'a', 'an', 'all', 'local', 'new', 'old')]
@@ -1305,6 +1327,9 @@ def parse_message(text):
     who = re.match(rf"(?i)\s*(?:to|for)\s+(?:my\s+|our\s+|the\s+|a\s+|an\s+)?(?:\w+['’]s\s+(?=(?:{PERSON_ROLE})\b))?"
                    rf"(?:(?P<role>{PERSON_ROLE})\b(?!['’]s),?\s*)?"
                    r"(?P<name>(?-i:(?:(?:Mr|Mrs|Ms|Miss|Dr|Prof|Professor)\.?\s+)?[A-Z][a-z]+\b(?:\s+(?!(?:Is|Was)\b)[A-Z][a-z]+\b)?)(?!['’]s))?,?", rest)
+    if who and who['name'] and not who['role'] and re.match(r"(?i)\s*(?:to|for)\s+the\s", rest) \
+            and re.match(rf"\s*(?!(?:{STOP_WORDS}|to)\b)[a-z]{{3,}}\b", rest[who.end():]):
+        who = None                                # "the Italian place", "the French teacher": a describing word, not a name
     if who and (who['role'] or who['name']):
         role = (who['role'] or '').casefold()
         name = who['name'] or ''
@@ -1440,7 +1465,7 @@ def _first_sentences(req):
     about = re.match(r"(?i)about\s+(.+)$", content)
     if about:
         return [_sentence("I'm writing about " + _to_you(about[1]))]
-    gerund = re.match(r"(?i)(?:that\s+)?(?:i'?m\s+|i\s+am\s+|we'?re\s+)?([a-z]{3,}ing)\s+((?:my|our|the|a|an|this|that|your|some|\d+)\b.+)$", content)
+    gerund = re.match(r"(?i)(?:that\s+)?(?:i'?m\s+|i\s+am\s+|we'?re\s+)?([a-z]{3,}ing)\s+((?:my|our|the|a|an|this|that|your|some|\d+|" + NUM + r")\b.+)$", content)
     if gerund and req['purpose'] not in ('thanks', 'apology'):
         from . import grammar as G
         base = G.base_verb(gerund[1].casefold())

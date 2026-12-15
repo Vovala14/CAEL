@@ -11,6 +11,7 @@ and answered from what holds for the whole class, with the user's own word put b
 shape and the class or problem are both read; otherwise None and the caller keeps what it had.
 """
 from functools import lru_cache
+import functools
 import re
 
 from . import dictionary
@@ -359,7 +360,8 @@ PROBLEMS = [
     ('lost', r"\b(?:lost|misplaced|can'?t\s+find|cannot\s+find)\b"),
     ('missed', r"\b(?:missed|overslept|slept\s+through|was\s+late\s+for|forgot\s+(?:about\s+)?(?:my|the|our))\b"),
     ('wrong', r"\bnot\s+(?:mine|ours|for\s+(?:me|us))\b|\b(?:someone|somebody)\s+else'?s\b|\bwrong\s+(?:address|house|flat|door|person|name)\b|"
-              r"\b(?:isn'?t|wasn'?t|aren'?t)\s+(?:mine|ours|addressed\s+to\s+(?:me|us)|for\s+(?:me|us))\b|\bnext\s+door'?s\b"),
+              r"\b(?:isn'?t|wasn'?t|aren'?t)\s+(?:mine|ours|addressed\s+to\s+(?:me|us)|for\s+(?:me|us))\b|"
+              r"\bnext\s+door'?s\s+(?:post|mail|parcels?|letters?|packages?|deliver(?:y|ies))\b"),
     ('noise', r"\b(?:grinding|rattl(?:e|es|ing)|squeak(?:s|ing|y)?|bang(?:s|ing)|clunk(?:s|ing)?|buzz(?:es|ing)?|whin(?:e|es|ing)|"
               r"bark(?:s|ing)?|howl(?:s|ing)?|yap(?:s|ping)?|"
               r"(?:horrible|weird|strange|loud|funny)\s+(?:noise|sound))\b"),
@@ -377,8 +379,33 @@ def frame_of(text):
     return None
 
 
+_SOUND_GLOSS = re.compile(r"(?i)^\s*(?:(?:make|utter|emit|produce|give)\s+(?:a\s+|an\s+)?(?:[\w-]+,?\s+){0,3}?(?:noise|sounds?|cry|cries|calls?)\b|"
+                          r"cry\s+(?:loudly|out)|(?:howl|wail|shriek|scream|squawk|squeal)\b)")
+
+
+@functools.lru_cache(maxsize=4096)
+def _sound_verb(word, senses=2):
+    """The dictionary says the verb is making a sound: "crow" (utter shrill sounds), "screech", "yowl" (cry loudly)."""
+    bases = [b for b in dictionary.bases(word)[1:] if b != word] or [word]
+    for lemma in bases[:2]:
+        for sense in [x for x in (dictionary.senses(lemma)[0] or []) if x[0] == 'verb'][:senses]:
+            if _SOUND_GLOSS.search(sense[1]):
+                return True
+    return False
+
+
 def problems_of(text):
-    return [k for k, rx in PROBLEMS if rx.search(text)]
+    found = [k for k, rx in PROBLEMS if rx.search(text)]
+    if 'noise' not in found:
+        # "the cat yowls all night", "the parrot screeches": a verb whose meaning is making a sound, said of something
+        for m in re.finditer(r"(?i)\b(?:my|our|the|his|her|their|next\s+doors?'?s?|neighbou?rs?'?s?)\s+(?:[a-z]+\s+)?([a-z]+)\s+"
+                             r"(?:keeps?\s+|always\s+|constantly\s+|won'?t\s+stop\s+)?([a-z]{3,}(?:s|es|ing))\b", text):
+            # an animal's verb is read a little deeper: "crow" makes a sound in its third sense
+            animal = any(_reaches(sense, {'animal', 'bird', 'mammal', 'fowl'}) for sense in _noun_senses(m[1].lower())[:1])
+            if _sound_verb(m[2].lower(), 3 if animal else 2):
+                found.append('noise')
+                break
+    return found
 
 
 _NUMBERS = set('one two three four five six seven eight nine ten eleven twelve twenty thirty hundred first second third half'.split())
@@ -733,8 +760,34 @@ BIRTH = re.compile(r"(?i)\b(?:had|has\s+had|have\s+had|'ve\s+had|gave\s+birth\s+
 SUCCESS_GLOSS = re.compile(r"(?i)\b(?:success\w*|succeed\w*|achiev\w*|accomplish\w*|attain\w*|upon\s+completion|finish\s+a\s+task|"
                            r"come\s+out\s+better|be\s+the\s+winner|by\s+one's\s+efforts|with\s+effort|meet\s+requirements|prove\s+capable|"
                            r"paying\s+off|discharge\s+a\s+debt|debts?)\b")
-_SUBJECT_VERB = re.compile(r"(?i)(?:\b(?P<who>i|we|my\s+[a-z]+|our\s+[a-z]+|he|she|they)\s+|^\s*(?=(?:just|finally|at\s+last)\s))(?:(?:'ve|have|has|had|just|finally|now|also|actually|"
+_SUBJECT_VERB = re.compile(r"(?i)(?:\b(?P<who>i|we|my\s+[a-z]+|our\s+[a-z]+|he|she|they)\s+|^\s*(?=(?:just|finally|at\s+last)\s)|^\s*(?P<bare>(?=[a-z]+(?:ed|id|ot|ught|ade)\b)))(?:(?:'ve|have|has|had|just|finally|now|also|actually|"
                            r"only|really|officially|at\s+last)\s+)*(?P<v>[a-z]+)(?:\s+(?P<p>off|through|up|out|in))?\b")
+
+
+_TIME_COUNT = r"(?:\d+|a|an|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|a\s+hundred)"
+# "six months sober as of today", "a year debt-free": a stretch of time spent in a state, marked as reached today
+MILESTONE = re.compile(rf"(?i)^\s*(?:(?:it'?s|it\s+has|it'?s\s+been|that'?s|i'?m|i\s+am|we'?re)\s+(?:been\s+|now\s+|officially\s+)*)?{_TIME_COUNT}\s+"
+                       r"(?:days?|weeks?|months?|years?)\s+(?:of\s+being\s+|now\s+)?(?P<state>(?:[a-z]+(?:-|\s+)){0,3}?[a-z]+)\s*"
+                       r"(?:today|now|as\s+of\s+today|this\s+week|this\s+month|tomorrow)\b")
+
+
+def _absence_state(phrase):
+    """A state that is the lack of something: "smoke free", "sober", "without a drink", "clean"."""
+    if re.search(r"(?i)\bfree\b|\bwithout\b|\bno\s+more\b|\boff\s+(?:the\s+)?(?:booze|drink|cigarettes|alcohol)\b", phrase):
+        return True
+    word = phrase.split()[-1].lower()
+    for sense in [x for x in (dictionary.senses(word)[0] or []) if x[0] in ('adj', 'adjective', 'a', 's')][:2]:
+        if re.match(r"(?i)\s*(?:not\b|free\s+(?:from|of)\b|without\b|abstaining\b)", sense[1]):
+            return True
+    return False
+
+
+def _born_word(word):
+    """A noun the dictionary defines as offspring or the newly born ("triplets", "twins")."""
+    for sense in [x for x in (dictionary.senses(word.lower())[0] or []) if x[0] == 'noun'][:2]:
+        if re.search(r"(?i)\b(?:offspring|born|newborn|infant)\b", sense[1]):
+            return True
+    return False
 
 
 def achieved(text):
@@ -744,6 +797,14 @@ def achieved(text):
         return None
     if BIRTH.search(text):
         return 'birth'
+    had = re.search(r"(?i)\b(?:had|has\s+had|have\s+had|'ve\s+had|welcomed)\s+(?:(?:a|her|his|their|our|the|my|healthy|beautiful|baby|little)\s+)*([a-z]+)\b", text)
+    if had and _born_word(had[1]):
+        return 'birth'
+    mile = MILESTONE.search(text)
+    if mile and _absence_state(mile['state']):
+        from . import lexicon
+        if lexicon.kind(text) != 'trouble':
+            return 'self'
     old = ACHIEVED.search(text)
     finally_ = re.search(r"(?i)\b(?:finally|at\s+last|after\s+(?:\w+\s+){0,2}(?:years?|months?|attempts?|tries|goes))\b", text)
     for m in _SUBJECT_VERB.finditer(text):
@@ -764,6 +825,8 @@ def achieved(text):
         from . import lexicon
         if lexicon.kind(text[m.start('v'):m.end()]) == 'trouble':
             continue                              # "finally broke down": something gone wrong, however long it took
+        if m['bare'] is not None and not finally_:
+            continue                              # a sentence opening on its verb is news only when it says it took a while
         who = (m['who'] or 'i').lower()
         if who not in ('i', 'we') and not _is_person(who.split()[-1]) and who not in ('he', 'she', 'they'):
             continue                              # "my boiler finally ...": a thing, not someone the news is about
@@ -813,6 +876,12 @@ STAPLE = re.compile(r"(?i)\b(rice|pasta|noodles|bread|toast|potatoes?|couscous|w
 
 def _you(np):
     return re.sub(r"(?i)\b(?:my|our)\b", 'your', np)
+
+
+def _is_kin(word):
+    """Family, a partner or a friend: some sense of the word reaches a relative, a lover or a friend."""
+    return any(_reaches(sense, {'relative', 'kinsman', 'kinswoman', 'sibling', 'lover', 'spouse', 'friend', 'family', 'mate'})
+               for sense in _noun_senses(word.lower())[:3])
 
 
 def _reaches(sense, words, depth=6):
@@ -875,7 +944,9 @@ def _statement(text, low, feels, found, probs):
                                           "help with, like what to say or what needs doing first?")
     how = achieved(text)
     if how and lexicon.kind(text) != 'trouble' and not kinds & {'sad', 'anger', 'fear', 'shame', 'tired'} \
-            and re.search(r"(?i)\b(?:i|i'?ve|i'?m|we|we'?ve|my|our)\b", text) and not re.search(r"(?i)\b(?:not|didn'?t|never|failed)\b", text):
+            and (re.search(r"(?i)\b(?:i|i'?ve|i'?m|we|we'?ve|my|our)\b", text) or MILESTONE.search(text)
+                 or re.match(r"(?i)\s*(?:just|finally|at\s+last|[a-z]+(?:ed|id|ot|ught|ade))\b", text)) \
+            and not re.search(r"(?i)\b(?:not|didn'?t|never|failed)\b", text):
         return dict(kind='good', response=good_news_reply(text, how))
     if re.search(r"(?i)\b(?:someone|somebody|some\s+\w+|people|thieves|vandals)\s+(?:has\s+|have\s+|just\s+)?"
                  r"(?:keyed|scratched|smashed|broke\s+into|stole|nicked|nabbed|pinched|vandalised|damaged|dented|slashed|graffitied)\b", text):
@@ -1048,10 +1119,10 @@ def compose(text):
     bought = re.search(r"(?i)\b(?:bought|ordered|purchased|receipt|refund|return(?:ed|ing)?|warranty|guarantee|"
                        r"brand\s+new|faulty)\b", text)
     # someone else's doing ("my friend forgot my birthday", "the plumber never turned up"): not the speaker's slip
-    other = re.search(r"(?i)\b(?:my|our|the|his|her|their)\s+(?P<who>[a-z]+)\s+(?:\w+\s+)?(?:forgot|missed|ignored|cancelled|"
+    other = re.search(r"(?i)\b(?:my|our|the|his|her|their)\s+(?:[a-z]+\s+)?(?P<who>[a-z]+)\s+(?:\w+\s+)?(?:forgot|missed|ignored|cancelled|"
                       r"didn'?t\s+(?:even\s+)?(?:come|turn\s+up|show|remember|call|ring|text)|never\s+(?:came|turned\s+up|showed)|"
                       r"let\s+(?:me|us)\s+down|stood\s+(?:me|us)\s+up)\b", text)
-    if other and _is_person(other['who']) and (class_of(other['who']) or ('',))[0] != 'carer':
+    if other and _is_person(other['who']) and ((class_of(other['who']) or ('',))[0] != 'carer' or _is_kin(other['who'])):
         who = other['who'].lower()
         return dict(kind='person:letdown', response=_bulleted(f"That's disappointing, and it's fair to feel hurt, especially "
                                                               f"when it's not the first time.", [

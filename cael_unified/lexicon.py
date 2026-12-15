@@ -14,6 +14,7 @@ matchers know; `rewrite(text)` the message with each rare or unknown word read t
 a reply can say what it assumed. Capitalised words (names) are left alone here (see names()).
 """
 from functools import lru_cache
+import functools
 import re
 
 from . import dictionary, understand
@@ -407,6 +408,35 @@ def _kinds():
 NEGATED = re.compile(r"(?i)\b(?:not|never|no|isn'?t|wasn'?t|aren'?t|don'?t|didn'?t|doesn'?t|hardly|barely)\s+(?:\w+\s+)?$")
 
 
+_REMOVAL_GLOSS = re.compile(r"(?i)\b(?:eliminat\w*|get\s+rid\s+of|paying\s+off|pay\s+off|discharge\s+a\s+debt|overcom\w*|"
+                            r"get\s+over|recover\w*|defeat\w*|free\s+from|rid\s+of)\b")
+
+
+@functools.lru_cache(maxsize=4096)
+def _removes(verb, particle=''):
+    """The dictionary says this verb (or verb + particle) ends or gets rid of something: "pay off", "clear", "beat"."""
+    for lemma in ([b for b in dictionary.bases(verb)[1:]] or [verb])[:2]:
+        names = [f"{lemma} {particle}"] if particle else []
+        for name in names + [lemma]:
+            for sense in [x for x in (dictionary.senses(name)[0] or []) if x[0] == 'verb'][:3]:
+                if _REMOVAL_GLOSS.search(sense[1]):
+                    return True
+    return False
+
+
+def _removed(text, start):
+    """A trouble word that is what a removing verb just before it acted on ("paid off the loan", "beat the cancer")."""
+    before = re.findall(r"[a-z']+", text[max(0, start - 40):start].lower())[-5:]
+    for i, w in enumerate(before):
+        nxt = before[i + 1] if i + 1 < len(before) else ''
+        if re.fullmatch(r"[a-z]+(?:ed|id|ot|eat|ame|ought)", w) and _removes(w, nxt if nxt in ('off', 'up', 'out', 'over') else ''):
+            rest = before[i + 1:]
+            if all(x in ('off', 'up', 'out', 'over', 'the', 'my', 'our', 'a', 'an', 'that', 'this', 'his', 'her', 'their')
+                   or dictionary.senses(x)[0] for x in rest):
+                return True
+    return False
+
+
 def kind(text):
     """'good' (something good happened), 'trouble' (something is going wrong) or None, from the dictionary-derived word
     kinds (word_kinds.json) and the sentence's shape: a negated word counts the other way, a rare word by its reading."""
@@ -424,6 +454,8 @@ def kind(text):
             k = 'trouble' if k == 'good' else k       # "self-conscious", "self-doubt": the compound, not the word alone
         if NEGATED.search(text[:m.start()]):
             k = 'trouble' if k == 'good' else 'good'
+        elif k == 'trouble' and _removed(text, m.start()):
+            k = 'good'                                # "paid off the car loan": the trouble is what was ended
         score[k] += 1
     if score['good'] > score['trouble']:
         return 'good'

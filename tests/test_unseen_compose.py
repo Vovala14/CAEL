@@ -53,7 +53,7 @@ def test_good_news_and_not_a_failure():
 
 
 def test_passed_away_is_a_loss_not_good_news():
-    assert U.compose('our old rabbit passed away this morning')['kind'] == 'died'
+    assert U.compose('our old rabbit passed away this morning')['kind'].startswith('died')
 
 
 def test_nothing_read_gives_none():
@@ -89,3 +89,15 @@ def test_pass24_readings():
     assert U.compose('ants keep coming into the kitchen')['response'].startswith('- Clean up')
     assert U.compose('Harriet never texts back but is always online')['kind'] == 'person:ignored'
     assert U.compose("gutted, I didn't get the job after the final interview")['kind'] == 'setback'
+
+
+def test_pass25_shapes():
+    # feelings are said of oneself, not of things or verbs
+    assert U.compose('the fridge smells awful even after I cleared it out')['kind'] == 'device:smell'
+    assert U.compose('sliced my thumb on the mandoline, it keeps bleeding through the plaster') is None
+    assert U.compose('fed up that my partner never does the washing up')['kind'] == 'anger:pattern'
+    assert U.compose('the garden gate creaks really loudly')['kind'] == 'fitting:noise'
+    assert U.compose('I think I left my keys on the bus')['kind'] == 'lost:left'
+    assert U.compose('should I be worried that my dog keeps scratching his ears?')['kind'] == 'animal:change'
+    assert U.compose("my sister's hamster died and she's devastated")['kind'] == 'died:other'
+    assert 'grate' in U.compose('starving, only got pasta and a bit of cheese')['response']

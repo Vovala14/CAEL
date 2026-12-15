@@ -52,6 +52,8 @@ CLASS_SEEDS = {
     'medicine': {'drug', 'medicine', 'medication', 'analgesic', 'painkiller', 'pill', 'tablet', 'antibiotic',
                  'antihistamine', 'anti-inflammatory', 'nonsteroidal anti-inflammatory', 'remedy', 'vitamin',
                  'supplement'},
+    'fitting': {'door', 'gate', 'hinge', 'window', 'drawer', 'latch', 'lock', 'handle', 'doorknob', 'sash', 'casement',
+                'shutter', 'catch'},
     'plant': {'plant', 'flora', 'vascular plant', 'flower', 'shrub', 'herb', 'seedling', 'bulb', 'houseplant', 'vine',
               'tree'},
     'body': {'body part', 'external body part', 'organ', 'tooth', 'limb', 'joint', 'back', 'leg', 'arm', 'neck',
@@ -233,7 +235,7 @@ def class_of(word):
 # feelings, by the WordNet words a feeling word's senses give (its synonyms, "similar to" adjectives and gloss)
 FEELING_SEEDS = {
     'anger': {'angry', 'anger', 'furious', 'mad', 'annoyed', 'irritated', 'enraged', 'rage', 'indignant', 'cross',
-              'resentful', 'resentment', 'bitter',
+              'resentful', 'resentment', 'bitter', 'distaste', 'disgusted',
               'resentful', 'fume', 'infuriated', 'exasperated'},
     'fear': {'afraid', 'fear', 'frightened', 'scared', 'anxious', 'anxiety', 'nervous', 'terrified', 'worried',
              'panic', 'dread', 'apprehensive', 'fearful', 'troubled', 'uneasy', 'tense'},
@@ -270,6 +272,10 @@ def feeling_of(word):
         return _FEEL[base]
     for s in found[:3]:
         if s[0] not in ('adjective', 'verb', 'noun'):
+            continue
+        if s[0] == 'noun' and not re.search(r"\b(?:feeling|emotion|state|mood|condition|sensation)\b", s[1].lower() + ' ' + ' '.join(s[5]).lower()):
+            continue                                  # a thing ("thumb"), not a feeling
+        if s[0] == 'verb' and not re.match(r"(?i)(?:be|feel|become|get|experience|cause\s+to\s+feel)\b", s[1]):
             continue
         words = [x.lower() for x in list(s[3]) + list(s[6])] + re.findall(r"[a-z]+", s[1].lower())[:6]
         for x in words:
@@ -314,7 +320,7 @@ FRAMES = [
              r"\bhow\s+long\s+can\s+(?:i|you|we)\s+(?:keep|leave|store)\b"),
     ('normal', r"\bis\s+it\s+(?:normal|weird|odd|strange|bad|wrong|unusual|childish|silly)\s+(?:that|to|if|for)\b|\bam\s+i\s+(?:weird|odd|strange)\b"),
     ('necessary', r"\b(?:is\s+it\s+(?:really\s+)?(?:necessary|worth\s+it|needed|essential)|do\s+(?:i|we)\s+(?:really\s+)?(?:need|have)\s+to)\b"),
-    ('worry', r"\bshould\s+(?:i|we)\s+be\s+(?:worried|concerned)\b|\bis\s+(?:it|this|that)\s+(?:serious|something\s+to\s+worry)\b"),
+    ('worry', r"\bshould\s+(?:i|we)\s+be\s+(?:worried|concerned)\b|\bis\s+(?:it|this|that)\s+a\s+(?:worry|concern)\b|\bis\s+(?:it|this|that)\s+(?:serious|something\s+to\s+worry)\b"),
     ('entitled', r"\b(?:what\s+are\s+(?:we|i)\s+entitled\s+to|what\s+(?:are\s+)?(?:my|our)\s+rights|can\s+(?:i|we)\s+claim)\b"),
     ('raise', r"\bhow\s+(?:do|can|should)\s+(?:i|we)\s+(?:bring\s+it\s+up|raise\s+it|mention\s+it|tell\s+(?:him|her|them)|say\s+something)\b"),
     ('fix', r"\bhow\s+(?:do|can|should)\s+(?:i|we)\s+(?:fix|sort|get\s+rid\s+of|clean|remove|repair|unblock|stop\s+the\s+smell)\b|"
@@ -329,7 +335,7 @@ PROBLEMS = [
     ('smell', r"\bsmell(?:s|y|ing)?\b|\bstinks?\b|\bstinking\b|\bpong(?:s|y)?\b|\breeks?\b|\bmusty\b|\bwhiff\b|\bodou?r\b"),
     ('rust', r"\brust(?:y|ed|ing)?\b|\bstiff\b|\bseized\b|\bblunt\b"),
     ('wobble', r"\bwobbl(?:e|es|y|ing)\b|\bcreak(?:s|ing|y)?\b|\blean(?:s|ing)\s+to\b|\brock(?:s|ing)\s+(?:about|around)\b|\bloose\b|\bunsteady\b|\bsways?\b"),
-    ('wind', r"\bblow(?:ing|s|n)?\s+(?:over|away|down)\b|\b(?:wind|windy|gusts?|gale)\b|\btake\s+off\s+in\b"),
+    ('wind', r"\bblow(?:ing|s|n)?\s+(?:over|away|down)\b|\btoppl(?:e|es|ed|ing)\b|\b(?:fall|falls|falling|tip|tips|tipping)\s+over\b|\bbreeze\b|\b(?:wind|windy|gusts?|gale)\b|\btake\s+off\s+in\b"),
     ('unwell', r"\b(?:won'?t|doesn'?t|not)\s+(?:eat|eating|drink)\b|\bstopped\s+(?:eating|chirping|singing|moving|playing)\b|"
                r"\bsleeping\s+all\s+day\b|\bfluffed\s+up\b|\blethargic\b|\bhiding\s+all\b|\b(?:off|gone\s+off)\s+(?:its|his|her|their)\s+food\b"),
     ('pest', r"\b(?:steal(?:ing|s)?|nick(?:ing|s)?|eat(?:ing|s)?\s+(?:all\s+)?(?:the|my|our)|dig(?:ging|s)?\s+up|(?:getting|coming)\s+(?:in|into)|wreck(?:ing|s)?|ruin(?:ing|s)?|destroy(?:ing|s)?|raid(?:ing|s)?|pinch(?:ing|es)?)\b"),
@@ -344,6 +350,9 @@ PROBLEMS = [
     ('delivery', r"\b(?:says?|marked|shows?)\s+(?:as\s+)?delivered\b|\bnever\s+(?:arrived|came|turned\s+up|sent|delivered)\b|\bparcel\s+(?:is\s+)?missing\b"),
     ('deposit', r"\bdeposit\b[^.?!]*\b(?:back|returned|return|kept|keeping|withheld|refund)|\b(?:returned|return|kept|keeping|withheld|back)\b[^.?!]*\bdeposit\b"),
     ('moved', r"\b(?:rebooked|moved|cancell?ed|delayed|bumped)\b.*\b(?:flight|train|ferry|coach)\b|\b(?:flight|train|ferry|coach)\b.*\b(?:cancell?ed|delayed|moved|rebooked)\b"),
+    ('stick', r"\bstick(?:s|ing|y)?\b|\bjamm(?:ed|ing)\b|\bwon'?t\s+(?:open|close|shut|slide)\b"),
+    ('left', r"\b(?:left|dropped|forgot)\s+(?:my|our|the|a|his|her)\s+(?:[\w-]+\s+){0,2}?(?:on|in|at)\s+(?:the|a)\s+"
+             r"(?:bus|train|tube|taxi|cab|plane|flight|coach|tram|uber|restaurant|pub|cafe|shop|cinema|station|airport|gym|office)\b"),
     ('lost', r"\b(?:lost|misplaced|can'?t\s+find|cannot\s+find)\b"),
     ('missed', r"\b(?:missed|overslept|slept\s+through|was\s+late\s+for|forgot\s+(?:about\s+)?(?:my|the|our))\b"),
     ('noise', r"\b(?:grinding|rattl(?:e|es|ing)|squeak(?:s|ing|y)?|bang(?:s|ing)|clunk(?:s|ing)?|buzz(?:es|ing)?|whin(?:e|es|ing)|"
@@ -411,9 +420,20 @@ def feelings_of(text):
             continue
         if low == 'sorry' and not re.search(r"(?i)\b(?:feel|feeling|felt|am|i'm|so|really|very|truly)\s+$", text[:m.start()]):
             continue                                  # "Sorry, it was 6 mugs": an apology, not guilt
+        before = text[:m.start()]
+        if re.search(r"(?i)\b(?:smells?|smelled|smelt|looks?|looked|tastes?|tasted|sounds?|sounded|is|was|are|were|it'?s|"
+                     r"that'?s|weather|day|film|food|meal)\s+(?:\w+\s+)?$", before) \
+                and not re.search(r"(?i)\b(?:i|i'?m|i\s+am|i\s+was|i\s+feel|feeling|felt)\s+(?:\w+\s+){0,2}$", before):
+            continue                                  # "smells awful", "the day was miserable": said of a thing
+        if low.endswith('ing') and before.strip() and not re.search(r"(?i)\b(?:i'?m|am|was|feel|feeling|felt|so|really|absolutely)\s+$", before):
+            continue                                  # "it keeps bleeding": a verb, not a feeling
         f = feeling_of(low)
         if f:
             out.append((m[0], f))
+    for m in re.finditer(r"(?i)\b([a-z]+)\s+(up|off|out|down)\b", text):
+        f = feeling_of(m[0].lower())
+        if f and not any(w.lower() == m[1].lower() for w, _ in out):
+            out.append((m[0], f))                     # "fed up", "worn out", "pissed off"
     return out
 
 
@@ -602,6 +622,22 @@ ADVICE[('device', 'broken')] = [
     "Check the simple causes first: power or fuel, a filter, anything caught, blocked or loose, and any error light.",
     "Look up the model's troubleshooting page or manual; most common faults have a simple fix listed.",
     "If it's still under warranty, or the fix means opening it up, call the maker or an engineer rather than forcing it."]
+ADVICE[('device', 'smell')] = [
+    "Clean the parts that trap dirt and water: the filter, the door seal or gasket, the drawer or tray, and any drain hole.",
+    "Run it empty on its hottest setting with a cleaner made for it, or a cup of white vinegar or bicarbonate of soda.",
+    "Wipe it dry and leave the door or lid open between uses so it can air.",
+    "If the smell is burning or electrical rather than musty, stop using it and get it checked."]
+ADVICE[('fitting', 'noise')] = [
+    "Squeaks and creaks are nearly always the hinges: a drop of oil or a squirt of silicone spray on each, then open "
+    "and close it a few times; lift a rising hinge pin to get oil down it.",
+    "Tighten every hinge and latch screw; if one just spins, pack the hole with matchsticks and glue, or use a longer screw.",
+    "A rattle is usually a gap: adjust the latch or keep, or add self-adhesive draught strip where it meets the frame.",
+    "If the frame itself has moved or the hinges are worn through, replace the hinges; they're cheap."]
+ADVICE[('fitting', 'stick')] = [
+    "Look for the shiny or worn spot where it rubs, and check the screws first: loose hinges or runners cause most sticking.",
+    "For drawers and sliding parts, clean the runners and rub them with candle wax or a little silicone spray.",
+    "If it swells in damp weather, wait for a dry spell, then sand or plane the rubbing edge a little and seal it with paint.",
+    "Don't force it; a bent runner or hinge is harder to fix than a loose screw."]
 ADVICE[('device', 'noise')] = [
     "Switch it off and unplug it; a new noise usually means something caught, loose or worn.",
     "Check for something stuck where the noise comes from: a filter, a trap, a fan, or something under or behind it.",
@@ -673,6 +709,21 @@ def _you(np):
     return re.sub(r"(?i)\b(?:my|our)\b", 'your', np)
 
 
+def _reaches(sense, words, depth=6):
+    """True if the sense's hypernym chain reaches one of the words."""
+    cur = sense
+    for _ in range(depth):
+        if any(h.lower() in words for h in cur[5]):
+            return True
+        if not cur[5]:
+            return False
+        nxt = _noun_senses(cur[5][0].lower())[:1]
+        if not nxt:
+            return False
+        cur = nxt[0]
+    return False
+
+
 def _foods(text):
     """The things said that can be eaten, by any of their readings ("a tin of tuna": the fish, as food)."""
     out = []
@@ -696,8 +747,23 @@ def _statement(text, low, feels, found, probs):
     from . import lexicon
     if DIED.search(text):
         animal = next((w for w, c, _, _ in found if c == 'animal'), None)
-        if animal:
+        if animal and re.search(r"(?i)\b(?:kids?|children|child|son|daughter|toddler|little\s+one)\b", text):
             return dict(kind='died', response=_bulleted('', _points(('animal', 'died'), animal)))
+        if animal and re.search(r"(?i)\b(?:my|our)\s+(?:\w+\s+)?(?:mum|dad|mother|father|sister|brother|friend|partner|wife|"
+                                r"husband|nan|gran|grandad|grandma|neighbour|flatmate)'?s?\b|\b(?:he|she|they)\s+(?:is|are|'s|'re)\b", text):
+            return dict(kind='died:other', response=_bulleted("I'm so sorry; losing a pet is a real grief, and it can hit as hard "
+                                                              "as losing a person.", [
+                "Be there and let them talk about the animal: the stories, the habits, the daft things it did.",
+                "Don't rush to 'it was only a pet' or 'you could get another'; just say you're sorry and that it was loved.",
+                "Practical help is kind too: a meal, a card, help with the burial or the vet's arrangements.",
+                "Check in again in a week or two, when everyone else has stopped asking."]))
+        if animal:
+            return dict(kind='died:own', response=_bulleted("I'm so sorry. Losing a pet is losing family, and it's normal for "
+                                                            "it to hurt this much.", [
+                "Let yourself grieve; crying, missing the routines and the empty spaces are all part of it.",
+                "Talk about them with people who knew them, or keep a photo, their collar, or a few words about them somewhere.",
+                "There's no right time to get another pet; it's fine to wait, and fine not to.",
+                "If it stays this heavy for weeks, pet bereavement support lines are there to talk to."]))
         return dict(kind='died', response="I'm so sorry. Losing someone is one of the hardest things there is, and "
                                           "there's no right way to feel. Is there anyone with you, or anything I can "
                                           "help with, like what to say or what needs doing first?")
@@ -734,7 +800,9 @@ def _statement(text, low, feels, found, probs):
             "If there was an assessment or interview, ask for feedback: it's usually given, and it turns this into practice.",
             "Getting this far means you were nearly there; the next try starts from a stronger place.",
             "Do one small, nice thing for yourself today."]))
-    if 'anger' in kinds and 'guilt' not in kinds and not OFFENCE.search(text):
+    if 'anger' in kinds and 'guilt' not in kinds and not OFFENCE.search(text) \
+            and (lexicon.troubled(text) or re.search(r"(?i)\ball\s+the\b|\balways\b|\bevery\b", text)) \
+            and re.search(r"(?i)\b(?:he|she|they|my\s+\w+|our\s+\w+|the\s+\w+s)\b|\b(?:feel|feeling|felt|i'?m|getting)\b", text):
         return dict(kind='anger:pattern', response=_bulleted("That's a fair thing to feel, and worth sorting before it builds up.", [
             "Pick a calm moment, not the middle of a row, and talk about the pattern rather than one incident.",
             "Be specific: what you do, what you'd like them to do, and how you'd both know it's fair.",
@@ -772,7 +840,13 @@ def _statement(text, low, feels, found, probs):
         others = [f for f in foods if not base or f.lower() != base[1].lower()]
         if base and others:
             other = others[0]
-            if re.match(r"(?i)eggs?$", other):
+            dairy = any(_reaches(sense, ('dairy product', 'cheese')) for sense in _noun_senses(other.lower().rstrip('s'))[:2])
+            if dairy:
+                how = (f"Cook the {base[1]}, then stir or grate the {other} through it while it's hot (or bake it on "
+                       f"top until it bubbles); a pinch of pepper and anything green you have makes it a proper meal.")
+            elif re.match(r"(?i)(?:beans?|baked\s+beans)$", other) and re.match(r"(?i)(?:bread|toast)$", base[1]):
+                how = f"Heat the {other} and pile them on toast; a bit of cheese or a fried egg on top if you have one."
+            elif re.match(r"(?i)eggs?$", other):
                 how = f"Scramble or fry the {other} and have them with the {base[1]}; with bread, eggy bread is another quick one."
             else:
                 how = (f"Fry an onion or some garlic if you have any, stir in a spoon of whatever spice you've got (curry "
@@ -804,6 +878,11 @@ def _statement(text, low, feels, found, probs):
              "Check you're getting any discounts or support you're entitled to.",
              "Free debt advice charities can help you plan it, at no cost."]))
     return None
+
+
+def problems_span(text, key):
+    m = dict(PROBLEMS)[key].search(text)
+    return m.start() if m else 0
 
 
 def compose(text):
@@ -844,7 +923,8 @@ def compose(text):
             key = (c, p)
             if c is None:
                 continue
-            if key in ADVICE and not (p == 'pest' and c != 'animal') and not (p in ('broken', 'noise', 'leak') and bought):
+            if key in ADVICE and not (p == 'pest' and c != 'animal') and not (p in ('broken', 'noise', 'leak') and bought) \
+                    and not (frame == 'worry' and c == 'animal'):
                 if frame == 'safe' and c == 'food' and p not in ('mould', 'film'):
                     continue
                 x = first(c)
@@ -951,6 +1031,14 @@ def compose(text):
             return dict(kind='device:necessary', response=_bulleted('', _points(('device', 'necessary'), x.lower())))
     if frame == 'worry' and 'pain' in probs and 'body' in classes_found:
         return dict(kind='body:worry', response=_bulleted('', _points(('body', 'worry'), first('body'))))
+    if frame == 'worry' and first('animal') and 'body' not in classes_found:
+        pet = first('animal')
+        return dict(kind='animal:change', response=_bulleted("Changes like that are worth a vet's look; animals hide illness "
+                                                             "well, so a change is often the only sign:", [
+            f"Book your {pet.lower()} in with the vet in the next few days, and note when it started and anything else "
+            "different (eating, drinking, weight, energy, toilet).",
+            "Go the same day if it's off food, very quiet, in pain, being sick, or struggling to breathe or pee.",
+            "Meanwhile keep things calm, and make sure there's fresh water."]))
     if frame == 'worry' and 'body' in classes_found:
         x = first('body').lower()
         pet = first('animal')
@@ -972,6 +1060,20 @@ def compose(text):
                                             "it than you'd think. Habits like this are usually a way of settling or "
                                             "comforting yourself, and they're only worth changing if they get in the "
                                             "way of something you need to do, or start to bother you.")
+    fit = first('fitting')
+    if fit:
+        for p in probs:
+            q = {'wobble': 'noise', 'noise': 'noise', 'wind': 'noise', 'stick': 'stick'}.get(p)
+            if q:
+                return dict(kind=f'fitting:{q}', response=_bulleted('', _points(('fitting', q), fit.lower())))
+    if 'left' in probs:
+        where = re.search(r"(?i)\b(?:on|in|at)\s+(?:the|a)\s+(\w+)\b", text[problems_span(text, 'left'):])
+        return dict(kind='lost:left', response=_bulleted("That's horrible, but things left like that often turn up.", [
+            f"Contact the {where[1].lower() if where else 'place'}'s operator or lost property as soon as you can, with "
+            "when and where, and a description; many have an online form.",
+            "For a phone, use its find-my-device service, and ring it; for cards, freeze or cancel them in your banking app.",
+            "Retrace the journey if you can, and ask staff at both ends.",
+            "If it held keys with your address, or ID, think about changing the locks or reporting it."]))
     for p in ('leak', 'noise', 'broken'):
         if p in probs and not bought:                 # a fault in something just bought is a matter for the seller
             x = first('device', 'tool')

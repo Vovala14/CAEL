@@ -130,11 +130,33 @@ def build(plan, minutes=None):
     return '\n'.join(lines), True
 
 
+_STEP_EDIT = re.compile(
+    r'(?i)^(?:actually[,:]?\s+)?(?:(?:change|set|adjust|reduce|increase|cut|make)\s+'
+    r'(?P<target>.+?)\s+(?:to\s+)?(?P<duration>\d+)\s*(?:minutes?|mins?)'
+    r'|(?:spend|allow|reserve|allocate)\s+(?P<amount>\d+)\s*(?:minutes?|mins?)\s+(?:on|for)\s+(?P<label>.+?))[.!]?$')
+
+
 def update(state, last, turn):
     revision = _REVISION.fullmatch(last.strip())
-    if not revision:
-        return None
-    minutes = int(revision[1])
+    if revision:
+        minutes = int(revision[1])
+        state['budget_turn'] = turn
+    else:
+        change = _STEP_EDIT.fullmatch(last.strip())
+        if not change:
+            return None
+        label = change['target'] or change['label']
+        amount = int(change['duration'] or change['amount'])
+        steps = list(state['fixed_steps'])
+        found = [i for i, (name, _) in enumerate(steps) if _matches(label, name)]
+        if len(found) != 1 or not amount:
+            return None
+        index = found[0]
+        steps[index] = (steps[index][0], amount)
+        state['fixed_steps'] = tuple(steps)
+        state.setdefault('budget_turn', state['turn'])
+        state['step_turns'] = {**state.get('step_turns', {}), index: turn}
+        minutes = state['minutes']
     plan = Plan(state['minutes'], state['fixed_steps'], state['order'], state['problem'])
     text, complete = build(plan, minutes)
     state.update(minutes=minutes, turn=turn, status={**state['status'], 'plan': 'complete' if complete else 'blocked'})

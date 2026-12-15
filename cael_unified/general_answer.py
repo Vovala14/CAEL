@@ -882,9 +882,7 @@ def urgent_check(messages, answer):
             steps.append("Tell responders the carbon monoxide alarm is sounding.")
         incident = getattr(electrical, 'incident', None)
         if 'fire' in home and not electrical.active and incident is not None and incident.source == 'cooking' and incident.flames:
-            # a pan or oven fire: smothering it is the first step, and water makes burning oil explode
-            steps.insert(0, "If it's a pan fire, turn off the heat and cover the pan with a lid or a damp tea towel; never use "
-                            "water on it. If the flames don't go out straight away, leave.")
+            steps.append("Keep away from the fire. Do not move the pan or use water.")
         if 'fire' in home and electrical.active:
             steps.append("Leave the equipment and electrical controls alone as you leave. Do not use water on it.")
         for other in hazards.keys() - home:

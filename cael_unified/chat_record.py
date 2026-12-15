@@ -800,7 +800,8 @@ def _read_user_clause(record, clause, turn, proposal):
                 and not _SEATS.search(clause) and not _mentions(record, clause):
             _user_fact(record, 'seats', int(count[1]), turn, clause, status)
     earliest = _EARLIEST.search(clause)
-    deadline = limit_day(clause) or (limit_clock(clause) if not earliest else None)
+    timing = without_hours(clause)
+    deadline = limit_day(timing) or (limit_clock(timing) if not earliest else None)
     use = earliest or (_USE_AT.search(clause) if not deadline else None)
     if use is not None and not earliest:
         # "I finish work at 5:30 and get there at 5:45": the time they arrive is when the option must be open
@@ -949,6 +950,8 @@ def _read_event(record, text, turn, draft_turn):
                     record.put('event', 'time', time[0], turn, text)
                 return
     edit = _EDIT.search(text)
+    if record.wants('draft') and _PROPOSAL.search(text) and not draft_turn:
+        return
     move = None if edit or draft_turn else _MOVE.search(text)
     if move and record.wants('draft'):
         value = re.split(r"(?i),?\s+(?:and\s+)?(?:everything|all|the\s+rest|keep)\b", move['value'])[0].strip()
@@ -959,6 +962,12 @@ def _read_event(record, text, turn, draft_turn):
             record.put('event', 'time', time[0], turn, text)
             return
         edit = dict(field=_field_of(value), value=value)
+    if edit and record.wants('draft') and edit['field'].casefold() in ('day', 'date', 'time'):
+        date, clock = _DATE.search(edit['value']), _TIME.search(edit['value'])
+        if date and clock and not _PROPOSAL.search(text):
+            record.put('event', 'date', date[0], turn, text)
+            record.put('event', 'time', clock[0], turn, text)
+            return
     if edit:
         name = {'venue': 'room', 'location': 'room', 'place': 'room', 'day': 'date'}.get(edit['field'].casefold(),
                                                                                        edit['field'].casefold())
@@ -1457,14 +1466,14 @@ def to_request(record):
         limits['cost'] = constraints['budget'].value
         limits['cost_exclusive'] = bool(constraints.get('budget_exclusive') and constraints['budget_exclusive'].value)
     described = lambda fname: any(fname in record.option_facts(name) for name in record.options)
-    if 'deadline' in constraints and described('arrival'):
+    if 'deadline' in constraints:
         limits['deadline'] = constraints['deadline'].value.casefold()
         limits['deadline_exclusive'] = bool(constraints.get('deadline_exclusive') and constraints['deadline_exclusive'].value)
-    if 'seats' in constraints and described('seats'):
+    if 'seats' in constraints:
         limits['seats'] = constraints['seats'].value
     if 'use_at' in constraints and (described('open_until') or described('open_from')):
         limits['use_at'] = constraints['use_at'].value
-    if 'access' in constraints and described('access'):
+    if 'access' in constraints:
         limits['wheelchair' if record.access_word == 'wheelchair access' else 'step_free'] = True
     roll = _month_window(record, limits.get('deadline'))
     if roll and limits.get('deadline') in roll:
@@ -1953,7 +1962,12 @@ def draft_reply(record, messages=()):
         else:
             edited = edited[:found.start()] + str(fact.value) + edited[end:]
     if changed and edited:
-        for field in ('date', 'time', 'room', 'recipient'):
+        # A second reference in the old draft may still state the superseded time or venue.
+        current = {str(value).casefold() for value in event.values()}
+        if any(fact.was is not None and str(fact.was).casefold() not in current and
+               re.search(rf'(?<!\w){re.escape(str(fact.was))}(?!\w)', edited, re.I) for fact in changed):
+            edited = ''
+        for field in ('date', 'time', 'room', 'recipient', 'title'):
             value = event.get(field)
             if value and str(value).casefold() not in edited.casefold():
                 edited = ''
@@ -2108,8 +2122,14 @@ def _reply(messages, existing=None):
             if text:
                 return dict(route='chat/record-draft', response=text, sources=[], record_trace=list(record.log),
                             record_checked=True)
-    if record.wants('draft') and any(owner == 'event' for owner, _ in record.changed) and not record.last_asks('draft'):
+    revised = any(owner == 'event' and record.facts[(owner, field)].was is not None
+                  for owner, field in record.changed if (owner, field) in record.facts)
+    if record.wants('draft') and revised and not decision_live:
         text = draft_reply(record, messages)
         if text and not delivered(record, text):
-            return dict(route='chat/record-draft', response=text, sources=[], record_trace=list(record.log))
+            evidence = {field: dict(turn=fact.turn, value=fact.value)
+                        for (owner, field), fact in record.facts.items()
+                        if owner == 'event' and field != 'kind' and str(fact.value).casefold() in text.casefold()}
+            return dict(route='chat/record-draft', response=text, sources=[], record_trace=list(record.log),
+                        event_evidence=evidence)
     return None

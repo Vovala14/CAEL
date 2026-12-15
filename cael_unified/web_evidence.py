@@ -6,6 +6,7 @@ are never independent confirmation. Read pages remain untrusted source data.
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import datetime,timezone
+from datetime import date
 import json,os,re,time
 from urllib.parse import urlparse,urldefrag
 from . import web_fetch
@@ -36,7 +37,11 @@ def relation_present(question,sentence,ws):
                 re.search(r'(?i)\bimplementation was (?:started|begun)\b.{0,60}\bby\s+[A-Z]',sentence))
 def public_query(text):
     text=re.sub(r'(?i)^\s*(?:please\s+)?(?:(?:can|could|would) you\s+)?(?:search(?: the web| online)? for|look up|find out|check online(?: whether)?|google)\s+','',text).strip()
-    return text if text and len(text)<=320 and not PRIVATE.search(text) and '```' not in text else None
+    if not text or len(text) > 320 or PRIVATE.search(text) or '```' in text:
+        return None
+    if re.search(r'(?i)\b(?:confidential|private|credentials?|secret|account number|auth token)\b|[\r\n]', text):
+        return None
+    return text
 
 AUTHORITY = re.compile(r'(?i)^according to\s+([a-z0-9](?:[a-z0-9.-]*[a-z0-9])?\.[a-z]{2,})\s*,\s*')
 VERSION = re.compile(r'(?i)\b(?:v(?:ersion)?\s*)?(\d+\.\d+(?:\.\d+){0,2})\b')
@@ -65,7 +70,9 @@ class Lookup:
         dates = list(DATE.findall(question))
         # A named year qualifies non-date questions; requested release years are answer fields.
         field = ws.kind_of(question)
-        if field != 'year' and not dates:
+        if re.search(r'(?i)\b(?:release date|date of release|when (?:was|did)\b.*\brelease[d]?)\b', question):
+            field = 'release'
+        if field not in ('year', 'release') and not dates:
             dates = re.findall(r'(?i)\b(?:in|during|as of|for)\s+((?:19|20)\d{2})\b', question)
         qualifiers = tuple(dict.fromkeys([*VERSION.findall(question), *dates]))
         unit = UNIT.search(question)
@@ -85,15 +92,104 @@ class Lookup:
         return re.findall(rf'(?i)(?<![\w.])(\d[\d.,]*\s*{spelling}s?)\b', sentence)
 
     def supports(self, sentence):
-        if not all(re.search(rf'(?<![\d.]){re.escape(value)}(?!\d|\.\d)', sentence)
+        if not all(re.search(rf'(?<![\d.]){re.escape(value)}(?!\w|\.\d|[-+](?:rc|alpha|beta|pre)\d*)', sentence)
                    for value in self.qualifiers):
             return False
         return not self.unit or len(self.measurements(sentence)) == 1
 
 
-def explicit_authority(text):
+_URL = re.compile(r'https?://[^\s<>"\']+', re.I)
+_PUBLIC_ASK = re.compile(r'(?i)^(?:what|when|where|who|which|how|in what year)\b')
+_SOURCE = re.compile(r'(?i)\s+(?:according to|using|from|on)\s+([a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,})[?.!]*$')
+_LOCAL = re.compile(r'(?i)\b(?:draft|rewrite|summarize|schedule a|write (?:me |a |an )|plan (?:a|my|the)|password|secret|private|confidential|token|account number)\b')
+_DIMENSIONS = {
+    'length': r'length|long|spans?|stretches|end to end|from shore to shore',
+    'height': r'height|high|tall',
+    'width': r'width|wide',
+    'depth': r'depth|deep',
+}
+_MONTHS = 'jan feb mar apr may jun jul aug sep oct nov dec'.split()
+_FULL_DATE = re.compile(r'(?i)\b(?:\d{4}-\d{2}-\d{2}|[a-z]{3,9}\.?\s+\d{1,2},?\s+\d{4}|\d{1,2}\s+[a-z]{3,9}\.?\s+\d{4})\b')
+_UNCERTAIN = re.compile(r'(?i)\b(?:planned|scheduled|proposed|expected|upcoming|will|may be|unconfirmed|beta|pre[- ]?release|alpha|release candidate|rumou?red|if|might|could|not|never)\b')
+
+
+def explicit_lookup(text):
+    """Route only a scoped factual request. A supplied URL is read directly."""
     question = public_query(text)
-    return bool(question and AUTHORITY.match(question))
+    if not question or _LOCAL.search(question):
+        return None
+    urls = _URL.findall(question)
+    if urls:
+        if len(urls) != 1 or not re.search(r'(?i)\b(?:source|check|verify|read|using|according to|from)\b', question):
+            return None
+        bare = question.replace(urls[0], ' ')
+        ask = re.search(r'(?i)\b(?:what|when|where|who|which|how)\b.+', bare)
+        if not ask:
+            return None
+        query = re.sub(r'(?i)\s+(?:from|using|according to|on|check|source)\s*[:.,?]*$', '', ask[0]).strip()
+        return answer(query, force=True, source_urls=[urls[0].rstrip('.,;')])
+    suffix = _SOURCE.search(question)
+    if suffix:
+        question = f'According to {suffix[1]}, {question[:suffix.start()]}?'
+    match = AUTHORITY.match(question)
+    bare = question[match.end():] if match else question
+    if not _PUBLIC_ASK.match(bare) or re.search(r'(?i)\b(?:i|me|we|you|your)\b', bare):
+        return None
+    if match or question != text.strip():
+        return answer(question, force=True)
+    return None
+
+
+def date_value(text):
+    """Return one unambiguous calendar date, preserving the source's spelling."""
+    matches = _FULL_DATE.findall(text)
+    if len(matches) != 1:
+        return None
+    value = matches[0]
+    try:
+        if '-' in value:
+            date.fromisoformat(value)
+        else:
+            first, second, year = value.replace(',', '').replace('.', '').split()
+            day, month = (first, second) if first.isdigit() else (second, first)
+            date(int(year), _MONTHS.index(month[:3].casefold()) + 1, int(day))
+    except ValueError:
+        return None
+    return value
+
+
+def release_fields(lookup, readable, ws):
+    """Pair a labeled field with a scoped product/version heading on the same page."""
+    subject = set(ws.terms(lookup.entity))
+    if not subject or not lookup.qualifiers:
+        return
+    for source, body in readable:
+        lines = [line.strip() for line in body.splitlines() if line.strip()]
+        for i, line in enumerate(lines):
+            if not re.fullmatch(r'(?i)(?:release date|date of release|released on)\s*:\s*[^:]{6,32}', line):
+                continue
+            key = date_value(line)
+            if not key:
+                continue
+            context = lines[max(0, i-4):i] + lines[i+1:i+2]
+            headings = [h for h in context if len(h.split()) <= 12 and len(VERSION.findall(h)) == 1]
+            if not headings or any(not subject <= set(ws.terms(h)) or not lookup.supports(h)
+                                   or _UNCERTAIN.search(h) for h in headings):
+                continue
+            yield 20.0, line, source, key
+
+
+def measurement_relation(lookup, sentence):
+    if not lookup.unit:
+        return None
+    fields = [name for name, pattern in _DIMENSIONS.items()
+              if re.search(rf'(?i)\b(?:{pattern})\b', lookup.question)]
+    if len(fields) != 1:
+        return None
+    present = [name for name, pattern in _DIMENSIONS.items()
+               if re.search(rf'(?i)\b(?:{pattern})\b', sentence)]
+    return present == fields and not _UNCERTAIN.search(sentence)
+
 
 
 def literal_sentences(text):
@@ -157,7 +253,12 @@ def answer(text,force=False,exclude_wikipedia=False,source_urls=None):
     if exclude_wikipedia:results=[r for r in results if not excluded(r.url)]
     # Search suggestions are not evidence. Read a small diverse set of pages.
     selected=[];seen_urls=set();per_site={}
-    for r in results:
+    wanted = set(ws.terms(lookup.entity))
+    def relevance(hit):
+        title = hit.title or ''
+        return (wanted <= set(ws.terms(title)), bool(lookup.qualifiers and lookup.supports(title)),
+                len(set(ws.terms(question)) & set(ws.terms(title))))
+    for r in sorted(results, key=relevance, reverse=True):
         url=urldefrag(r.url)[0];site=publisher(url)
         if not site or url in seen_urls or per_site.get(site,0)>=2:continue
         if not url.startswith(('https://','http://')) or not lookup.allows(url):continue
@@ -185,21 +286,38 @@ def answer(text,force=False,exclude_wikipedia=False,source_urls=None):
             readable.append((source,page['text']))
     scored=ws.best_sentences(question,readable,web_index=True,sentence_reader=literal_sentences)
     subject=set(ws.terms(lookup.entity));kind=lookup.field;candidates=[]
-    for score,sentence,r,key in scored:
+    labels = list(release_fields(lookup, readable, ws)) if kind == 'release' else []
+    for index, (score, sentence, r, key) in enumerate([*labels, *scored]):
         # Keep original complete wording, including negation and parenthetical
         # qualifications. Old sentence normalization is not quoted as a source.
         original=next((body for source,body in readable if source is r),'')
         if sentence not in original:continue
         # A matching page title never licenses a sidebar sentence about another
         # entity. The quote itself must name the question's complete subject.
-        if subject and not subject<=set(ws.terms(sentence)):continue
-        if not lookup.supports(sentence) or not relation_present(question,sentence,ws) or INSTRUCTION.search(sentence):continue
-        if score<1.6:continue
-        if lookup.unit and kind == 'number':
-            key = lookup.measurements(sentence)[0]
+        labeled = index < len(labels)
+        if INSTRUCTION.search(sentence) or score < 1.6:
+            continue
+        if not labeled:
+            if subject and not subject <= set(ws.terms(sentence)):
+                continue
+            if not lookup.supports(sentence):
+                continue
+            measurement = measurement_relation(lookup, sentence)
+            if kind == 'release':
+                if _UNCERTAIN.search(sentence) or not re.search(r'(?i)\breleased\b|\brelease date\b', sentence):
+                    continue
+                if len(VERSION.findall(sentence)) > 1 or len(re.findall(r'\b(?:19|20)\d\d\b', sentence)) != 1:
+                    continue
+                key = date_value(sentence) or ws.key_answer(sentence, 'year', ws.terms(question), question)
+                if not key or ('date' in question.lower() and not date_value(sentence)):
+                    continue
+            elif measurement is False or (measurement is None and not relation_present(question, sentence, ws)):
+                continue
+            if lookup.unit and (kind == 'number' or measurement):
+                key = lookup.measurements(sentence)[0]
         if kind in ('year','number','name','place') and not key:continue
         shown=excerpt(sentence,question,key,ws)
-        if not shown or not lookup.supports(shown):continue
+        if not shown or (not labeled and not lookup.supports(shown)):continue
         # A numeric extractor can mistake a requested version or as-of year for the answer.
         if key is not None and str(key) in lookup.qualifiers:
             continue
@@ -207,14 +325,17 @@ def answer(text,force=False,exclude_wikipedia=False,source_urls=None):
         candidates.append({'score':score,'sentence':shown,'result':r,'key':key,'text_id':norm,'publisher':publisher(r.url),
                            'negative':bool(re.search(r"(?i)\b(?:not|never|incorrect|false|no longer)\b|n.t\b",sentence))})
     if not candidates:
-        hints=[r for r in selected if r.snippet][:2]
-        links=' '.join(ws.link(r) for r in hints)
-        message='I found pages, but could not read a passage that answers the question reliably.'
-        if hints:message+=' These search results may help, but their snippets are not verification: '+links
+        message='I found pages, but could not verify the requested fact in the source text.'
         return result(message,'insufficient',question,providers,records)
-    best=candidates[0];cut=best['score']*.65;close=[c for c in candidates if c['score']>=cut]
+    best=candidates[0];cut=best['score']*.65
+    close = candidates if kind == 'release' or lookup.unit else [c for c in candidates if c['score'] >= cut]
     # Other-key answers or a negation cannot become confirmation of the top hit.
     keys={str(c['key']).casefold() for c in close if c['key'] and not c['negative']}
+    if kind == 'release':
+        # A year alone neither contradicts nor independently confirms a precise date in that year.
+        for key in list(keys):
+            if key.isdecimal() and any(other != key and key in other for other in keys):
+                keys.discard(key)
     conflict=best['negative'] or (best['key'] is not None and any(c['negative'] and c['key']==best['key'] for c in close)) or len(keys)>1
     if conflict:
         examples=[];seen=set()

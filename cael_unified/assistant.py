@@ -412,6 +412,10 @@ class Assistant:
         if isinstance(answer, dict) and (answer.get('hazards') or answer.get('electrical_status') or
                                          answer.get('route', '').startswith('chat/web-evidence-')):
             return answer
+        # Final writers may rephrase an open response, but cannot overwrite checked evidence or a validated plan.
+        if isinstance(answer, dict) and (answer.get('route') in ('chat/followup-evidence', 'chat/followup-working')
+                                         or (answer.get('compound_state') or {}).get('kind') == 'plan'):
+            return answer
         if (_agents and mode in ('auto', 'chat') and isinstance(answer, dict) and os.environ.get('CAEL_READER', '1') != '0'
                 and os.environ.get('CAEL_DELIVERABLE', '1') != '0'):
             # one deliverable (a message, a plan, an explanation) and the user's edits to it, finished as a whole,
@@ -644,15 +648,14 @@ class Assistant:
                         request.deliverable = 'decision' if request.action == 'decide' else 'corrected message'
                 if not direct and not listening and _agents:
                     from . import web_evidence
-                    if web_evidence.explicit_authority(last):
-                        direct = web_evidence.answer(last, force=True)
-                        if direct:
-                            request.action, request.deliverable = 'explain', 'sourced answer'
+                    direct = web_evidence.explicit_lookup(last)
+                    if direct:
+                        request.action, request.deliverable = 'explain', 'sourced answer'
                 if direct:
                     request.tasks = (message_tasks.Task(request.action, request.object, (request.deliverable,)),)
             explanation = None
-            wants_evidence = not urgent and mode_route == 'chat' and accepted_results.PROVENANCE.fullmatch(last)
-            if not urgent and not direct and len(messages)>1 and (wants_evidence or
+            wants_evidence = not urgent and mode_route == 'chat' and accepted_results.requests_record(last)
+            if not urgent and (not direct or wants_evidence) and len(messages)>1 and (wants_evidence or
                     accepted_results.followups.WORKING_Q.fullmatch(last.strip()) or request.action=='explain' or
                     any(t.action == 'draft' for t in request.tasks) or
                     any(f['correction'] for f in request.sourced_facts if f['turn']==len(messages)-1)):
@@ -661,6 +664,8 @@ class Assistant:
                 records, previous = accepted_results.history(messages, saved)
                 if not wants_evidence:
                     explanation = accepted_results.explain(messages, records, previous)
+            if wants_evidence and not accepted_results.PROVENANCE.fullmatch(last):
+                wants_evidence = accepted_results.matches_record(last, previous)
             if wants_evidence:
                 request.action, request.deliverable = 'explain', 'answer evidence'
                 request.tasks = (message_tasks.Task('explain', 'current answer', ('answer evidence',)),)

@@ -10,6 +10,29 @@ STEP = re.compile(r'(?:\d\s*[×÷+*/−-]\s*\d|\d\s*=\s*[-+]?\d)')
 PROVENANCE = re.compile(r"(?i)^\s*(?:how do you know(?: (?:that|this))?|what(?:'s| is) your source|what (?:is|are) (?:the|your) sources?)[?.!]*\s*$")
 
 
+_EXPLAIN_ACTIVE = re.compile(
+    r"(?i)^\s*(?:explain|show me|walk me through)\s+(?:the|your|that|this)\s+"
+    r"(?P<subject>calculation|result|math|choice|decision|recommendation|plan|schedule|answer|reasoning)[?.!]*\s*$")
+
+
+def requests_record(text):
+    return bool(PROVENANCE.fullmatch(text) or _EXPLAIN_ACTIVE.fullmatch(text))
+
+
+def matches_record(text, active):
+    match = _EXPLAIN_ACTIVE.fullmatch(text)
+    if not active or not match:
+        return False
+    subject = match['subject'].casefold()
+    if subject in ('answer', 'reasoning', 'result'):
+        return True
+    if subject in ('plan', 'schedule'):
+        return active.get('compound_state', {}).get('kind') == 'plan'
+    if subject in ('choice', 'decision', 'recommendation'):
+        return active['kind'] == 'choice'
+    return active['kind'] == 'calculation'
+
+
 def _seal(data):
     data['id'] = hashlib.sha256(json.dumps(data, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:24]
     return data
@@ -83,6 +106,16 @@ def capture(messages, answer, previous=None):
             if previous and previous['kind'] == 'draft' and previous['evidence']['recipient'] == facts['recipient']:
                 supersedes = previous['id']
             return _seal(dict(base, kind='draft', result=draft, evidence=facts, supersedes=supersedes))
+    # Keep the accepted selection and its stated grounds together, without the private ranking log.
+    route = answer.get('route', '')
+    choice = (answer.get('completed_tasks') or {}).get('decide')
+    if route == 'chat/record-decision' and answer.get('record_checked'):
+        choice = answer['response']
+    if choice and re.search(r"(?i)\bbecause\b|\b(?:neither|no option)\b", choice) and '?' not in choice:
+        return _seal(dict(base, kind='choice', result=choice, supersedes=None))
+    if route == 'chat/record-draft' and answer.get('event_evidence'):
+        return _seal(dict(base, kind='event', result=answer['response'],
+                          evidence=answer['event_evidence'], supersedes=None))
     arithmetic = record(messages, answer, previous if previous and previous['kind'] == 'calculation' else None)
     if arithmetic:
         return arithmetic
@@ -137,6 +170,15 @@ def provenance(messages, active):
     if active['kind'] == 'calculation':
         return _evidence_reply(active, f"I used the stated values to calculate **{active['result']}**.\n\nWorking: " +
                                '\n'.join(active['derivation']))
+    if active['kind'] == 'choice':
+        return _evidence_reply(active, 'I used your stated requirements and option details. ' + active['result'])
+    if active['kind'] == 'event':
+        facts = active['evidence']
+        grouped = {}
+        for name, fact in facts.items():
+            grouped.setdefault(fact['turn'] + 1, []).append(f"{name} ({fact['value']})")
+        return _evidence_reply(active, ' '.join(
+            f"You supplied the {', '.join(values)} in message {turn}." for turn, values in sorted(grouped.items())))
     if active['kind'] == 'draft':
         facts = active['evidence']
         turn = facts['message']['turn']
@@ -156,9 +198,16 @@ def provenance(messages, active):
     if active['kind'] == 'compound':
         state = active['compound_state']
         if state['kind'] == 'plan':
-            count = sum(msg['role'] == 'user' for msg in messages[:state['turn']+1])
+            budget_turn = state.get('budget_turn', state['turn'])
+            count = sum(msg['role'] == 'user' for msg in messages[:budget_turn+1])
             total = state['minutes']
-            return _evidence_reply(active, f'You set a {total}-minute budget in message {count}. The plan’s steps add up to {total} minutes.')
+            basis = f'You set a {total}-minute budget in message {count}. '
+            if state.get('status', {}).get('plan') == 'blocked':
+                return _evidence_reply(active, basis + active['result'])
+            amounts = re.findall(r'(?m)^\d+\. (\d+) minutes:', active['result'])
+            if amounts and sum(map(int, amounts)) == total:
+                return _evidence_reply(active, basis + ' + '.join(amounts) + f' = {total} minutes.')
+            return _evidence_reply(active, basis + active['result'])
         if state['kind'] == 'invite':
             return _evidence_reply(active, f"The invite uses the current details in this chat for the {state['event']} {state['when']}.")
         return dict(route='chat/evidence-missing',

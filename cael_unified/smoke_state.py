@@ -300,9 +300,9 @@ def equipment_reply(electrical, text):
     parts = {'electrical': note}
     from .turn_clauses import clauses
     from .compound_tasks import arithmetic, calculation_expression
-    from . import message_tasks, request_reading
+    from . import helper_chat, message_tasks, request_reading
     for segment in clauses(text):
-        expression = calculation_expression(segment.text)
+        expression = calculation_expression(segment.text) or helper_chat.complete_followup(segment.text)
         if expression is not None:
             parts['calculate'] = arithmetic(expression)[1]
         if _DEVICE.search(segment.text) or re.search(

@@ -140,6 +140,15 @@ def assess(r, answer, card=None):
         if not re.fullmatch(r'[-+]?\d+(?:[./]\d+)?' if fmt=='number' else r'[A-Z]',text):
             return ['requested scalar format']
         return []
+    if r.deliverable == 'sourced answer' and route.startswith('chat/web-evidence-'):
+        # Missing or conflicting evidence is an eligible answer to an explicit check.
+        state = answer.get('evidence', {}).get('state')
+        if state in ('supported', 'single-source'):
+            sources = answer.get('sources') or ()
+            return [] if any(source.get('url') in text for source in sources if source.get('url')) else ['missing source link']
+        if state in ('disabled', 'unavailable', 'no_results', 'insufficient', 'conflict'):
+            return []
+        return ['missing evidence state']
     if text.startswith('Please act on this straight away:') and not answer.get('hazards'):
         return ['hazard is not active']
     if r.deliverable=='sendable text' and re.search(r"\b(?:you asked|I can't do this|tell me more)\b",text,re.I):
@@ -333,7 +342,7 @@ def choose(r, messages, candidates):
     selected = None
     if not candidates or not (candidates[0].get('hazards') or
                               candidates[0].get('route') == 'chat/compound-continuation' or
-                              candidates[0].get('route', '').startswith('chat/record-')):
+                              candidates[0].get('route', '').startswith(('chat/record-', 'chat/web-evidence-'))):
         selected = check(message_tasks.build(r, messages, draft_state))
         if not selected and r.action == 'decide':
             selected = check(supported_choice(r, messages[-1]['content']))

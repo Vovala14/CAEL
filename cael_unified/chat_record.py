@@ -927,7 +927,27 @@ def _field_of(value):
     return 'room'
 
 
+_CORRECTION_LEAD = re.compile(r"(?i)^\s*(?:actually|correction|update)\s*[,:-]\s*")
+_REVISION_REQUEST = re.compile(
+    r"(?i)\s*(?:(?:please\s+)?(?:write|draft|give|show|send|provide)\b\s+(?:me\s+)?(?:the\s+)?"
+    r"(?:updated|corrected|revised|new)\s+(?:invitation|invite|message|note|email|text))\s*[.!?]?\s*"
+)
+
+
 def _read_event(record, text, turn, draft_turn):
+    correction = _CORRECTION_LEAD.match(text)
+    if correction and record.wants('draft') and record.event():
+        update, separator, request = text[correction.end():].partition('. ')
+        update += separator.strip()
+        day, time = _DATE.search(update), _TIME.search(update)
+        if (day or time) and (not request or _REVISION_REQUEST.fullmatch(request)):
+            leftover = _TIME.sub('', _DATE.sub('', update)).strip(' .!?')
+            if leftover.casefold() in ('', 'at'):
+                if day:
+                    record.put('event', 'date', day[0], turn, text)
+                if time:
+                    record.put('event', 'time', time[0], turn, text)
+                return
     edit = _EDIT.search(text)
     move = None if edit or draft_turn else _MOVE.search(text)
     if move and record.wants('draft'):

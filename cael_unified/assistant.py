@@ -666,6 +666,8 @@ class Assistant:
                     request.tasks = (message_tasks.Task(request.action, request.object, (request.deliverable,)),)
             explanation = None
             wants_evidence = not urgent and mode_route == 'chat' and accepted_results.requests_record(last)
+            if direct and direct.get('contract_checked') and request.local_contract.view == 'reason':
+                wants_evidence = False
             if not urgent and (not direct or wants_evidence) and len(messages)>1 and (wants_evidence or
                     accepted_results.followups.WORKING_Q.fullmatch(last.strip()) or request.action=='explain' or
                     any(t.action == 'draft' for t in request.tasks) or

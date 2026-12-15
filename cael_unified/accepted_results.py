@@ -82,6 +82,8 @@ def record(messages, answer, previous=None):
 
 def capture(messages, answer, previous=None):
     from . import message_tasks
+    if answer.get('hypothetical'):
+        return None
     base = dict(turn=len(messages)-1, sources=answer.get('sources') or [], confidence_label=answer['confidence_label'])
     if answer.get('compound_state'):
         state = dict(answer['compound_state'])

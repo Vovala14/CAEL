@@ -33,6 +33,7 @@ class Contract:
     decision: message_tasks.DecisionRequest | None = None
     missing: str = ""
     external: bool = False
+    view: str = ""
 
 
 _SUMMARY = re.compile(
@@ -367,6 +368,116 @@ def _resume_quantity(messages, users):
     return replace(previous, count=count, unit=unit, missing="")
 
 
+_DELTA = re.compile(
+    r"(?i)\b(?:how much (?:cheaper|less|more)|how much .*sav(?:e|ing)|(?:price|cost) difference|what.*difference in (?:price|cost))\b"
+)
+_EDIT = re.compile(r"(?i)\b(?:actually|correction|make (?:that|it)|change|instead|now|update|revised|only)\b")
+
+
+def _revision(state, text):
+    """Return a new contract, leaving the last confirmed inputs intact for previews."""
+    text = text.strip()
+    if len(text) > 160 or re.search(
+        r'["“”%]|https?://|\b(?:maybe|might|not|plus|tax|fee|discount|add|times|convert|draft|write|plan|online|search|explain why)\b',
+        text,
+        re.I,
+    ):
+        return
+    if _DELTA.search(text) and not re.search(r"\d", text) and not state.missing and len(state.offers) == 2:
+        return replace(state, view="difference")
+    if (
+        re.fullmatch(
+            r"(?i)(?:why|why that one|explain (?:your|the) (?:recommendation|decision|choice)|how did you get that|how do you know(?: that)?)[.!?]*",
+            text,
+        )
+        and not state.missing
+    ):
+        return replace(state, view="reason")
+    preview = re.match(r"(?i)^(?:what if|suppose|assuming)\b", text)
+    view = "preview" if preview else ""
+    if not preview and re.search(r"(?i)\bif\b|\?", text):
+        return
+    if len(re.findall(r"\d+(?:\.\d+)?", text)) != 1:
+        return
+    if "$" in text:
+        money = re.search(_MONEY, text)
+        if not money:
+            return
+        value = Decimal(money[1])
+        owners = [o for o in state.offers if re.search(r"\b" + re.escape(o.name) + r"\b", text, re.I)]
+        if not owners:
+            edits = chat_record.build([dict(role="user", content=text)])
+            if edits.get("user", "budget") == value:
+                bounds = dict(
+                    state.decision.limits,
+                    cost=value,
+                    cost_exclusive=bool(edits.get("user", "budget_exclusive")),
+                )
+                return replace(state, decision=replace(state.decision, limits=bounds), view=view)
+        elif len(owners) == 1 and re.search(
+            r"\b(?:costs?|charges?|price|now|instead|correction)\b", text, re.I
+        ):
+            owner = owners[0]
+            rate = _RATE.search(text)
+            if rate and (not owner.rate or rate[2] and not _matches_unit(rate[2], state.unit)):
+                return
+            if owner.rate and re.search(r"(?i)\b(?:flat|total)\b", text):
+                return
+            return replace(
+                state,
+                offers=tuple(replace(o, price=value) if o is owner else o for o in state.offers),
+                view=view,
+            )
+        return
+    if not (preview or _EDIT.search(text) or state.missing):
+        return
+    amount = _AMOUNT.search(text)
+    if amount:
+        if state.unit and not _matches_unit(amount[2], state.unit):
+            return
+        count = int(amount[1])
+    else:
+        bare = re.fullmatch(
+            r"(?i)(?:(?:actually|correction|make (?:that|it)|change (?:it|that) to|what if|suppose)[,:]?\s+)*([1-9]\d{0,5})[.!?]?",
+            text,
+        )
+        if not bare:
+            return
+        count = int(bare[1])
+    return replace(
+        state, count=count, unit=state.unit or (_noun(amount[2]) if amount else ""), missing="", view=view
+    )
+
+
+def _continuation(messages, users):
+    # Replay only a short contiguous chain of checked replies. This also works
+    # after an Assistant restart and keeps independent conversations isolated.
+    if len(users) < 2 or len(messages) < 3 or messages[-2]["role"] != "assistant":
+        return
+    recent = users[-8:]
+    if sum(t.count("$") for t in recent) < 2 or any(len(t) > 6000 for t in recent):
+        return
+    for offset in range(1, len(recent)):
+        index = len(messages) - 1 - 2 * offset
+        if index < 0 or messages[index]["role"] != "user" or messages[index + 1]["role"] != "assistant":
+            break
+        if "$" not in messages[index]["content"]:
+            continue
+        state = _comparison(messages[: index + 1], users[:-offset])
+        if not state or state.deliverable != "total" or not state.decision or not state.offers:
+            continue
+        if _answer(state) != messages[index + 1]["content"]:
+            continue
+        for i in range(index + 2, len(messages) - 1, 2):
+            update = _revision(state, messages[i]["content"])
+            if not update or _answer(update) != messages[i + 1]["content"]:
+                break
+            if not update.view:
+                state = update
+        else:
+            return _revision(state, users[-1])
+
+
 def read(messages, reading):
     users = [m["content"].strip() for m in messages if m["role"] == "user"]
     if not users or len(users[-1]) > 6000:
@@ -379,6 +490,10 @@ def read(messages, reading):
         return summary
     if re.search(r"https?://|\b(?:online|according to|look up|search|browse|verify online)\b", last, re.I):
         return Contract("explain", "external evidence", external=True)
+    if not reading.hard_constraints.get("format"):
+        update = _continuation(messages, users)
+        if update:
+            return update
     if (
         reading.choice_frame
         and reading.choice_frame.reported_choice
@@ -492,6 +607,15 @@ def _answer(c):
             )
         else:
             lead = " and ".join(winners) + f" tie on {c.deliverable}."
+    if c.view == "difference":
+        low, high = sorted(totals, key=lambda o: o.cost)
+        lead = (
+            f"{low.name} costs {_money(high.cost - low.cost)} less than {high.name}."
+            if low.cost != high.cost
+            else "The totals are equal."
+        )
+    elif c.view == "preview":
+        lead = "In that scenario, " + lead
     return " ".join([lead, *lines])
 
 
@@ -507,6 +631,8 @@ def checked(c, draft=None):
     answer = dict(route="chat/local-" + c.action, response=expected, sources=[], contract_checked=True)
     if c.action == "decide":
         answer.update(record_checked=True, completed_tasks={"decide": expected})
+        if c.view == "preview":
+            answer["hypothetical"] = True
     elif c.action == "calculate":
         expression, value = _calculation(c)
         answer["compound_calculation"] = dict(expression=expression, value=_money(value), working=expected)

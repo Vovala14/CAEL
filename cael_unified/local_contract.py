@@ -10,6 +10,8 @@ from fractions import Fraction
 import re
 
 from . import chat_record, compose_text, message_tasks
+from .dictionary import IRREGULAR_PLURAL
+from .quantity_graph import singular
 
 
 @dataclass(frozen=True)
@@ -85,13 +87,25 @@ def _summary(text):
             return Contract("summarize", form, source=parts, count=count)
 
 
+_FORMS = {
+    form: base
+    for base, forms in IRREGULAR_PLURAL.items()
+    if base == base.strip()
+    for form in (base, *forms.split(" / "))
+}
+
+
 def _noun(word):
     word = word.casefold()
-    if word in ("people", "persons"):
-        return "person"
-    if word.endswith("ies"):
-        return word[:-3] + "y"
-    return word.removesuffix("s")
+    return _FORMS.get(word, singular(word))
+
+
+def _plural(unit):
+    if unit in IRREGULAR_PLURAL:
+        return IRREGULAR_PLURAL[unit].split(" / ")[0]
+    if re.search(r"[^aeiou]y$", unit):
+        return unit[:-1] + "ies"
+    return unit + ("es" if unit.endswith(("s", "x", "z", "ch", "sh")) else "s")
 
 
 _VENDOR = r"(?P<name>[A-Z][\w'-]*(?:\s+[A-Z][\w'-]*)?)\b"
@@ -202,8 +216,10 @@ def _comparison(messages, users):
     prices = [record.option_facts(o.name)["price"] for o in request.options]
     start = min(ask_turn, *(p.turn for p in prices))
     context = " ".join(users[start:])
+    # Only a flat fee belonging to a priced offer is a base price.
+    extras = _FLAT_FIRST.sub(" ", context)
     if any("$" not in p.text for p in prices) or re.search(
-        r"[£€%]|\b(?:discount|fees?|tax|shipping|plus)\b", context, re.I
+        r"[£€%]|\b(?:discount|fees?|tax|shipping|plus)\b", extras, re.I
     ):
         return
     # A per-unit ask describes the desired metric. A rate adjacent to
@@ -237,7 +253,7 @@ def _comparison(messages, users):
             counts = {
                 (int(number), _noun(noun))
                 for number, noun in _AMOUNT.findall(text)
-                if (_noun(noun) == unit if unit else noun.lower().endswith("s") or noun.lower() == "people")
+                if (_noun(noun) == unit if unit else _noun(noun) != noun.lower() or noun.lower() in _FORMS)
             }
             if len(counts) > 1:
                 return Contract(
@@ -254,21 +270,19 @@ def _comparison(messages, users):
                 unit=unit or "unit",
                 decision=request,
             )
-        if not count:
-            plural = "people" if unit == "person" else unit + "s" if unit else "units"
-            return Contract("decide", "total", missing=f"How many {plural} is the total for?")
-        if unit in ("person", "guest", "attendee", "adult", "passenger") and not any(
+        if unit in ("person", "guest", "attendee", "adult", "passenger", "child", "visitor") and not any(
             o.seats is not None for o in request.options
         ):
             limits.pop("seats", None)
         offers = tuple(
-            Offer(o.name, o.cost, rate=unit if rate != "flat" else "")
+            Offer(o.name, o.cost, rate=(unit or "each") if rate != "flat" else "")
             for o, rate in zip(request.options, rates)
         )
         return Contract(
             "decide",
             "total",
-            count=count,
+            count=count or 0,
+            missing="" if count else f"How many {_plural(unit or 'unit')} should I use for the comparison?",
             unit=unit,
             offers=offers,
             decision=replace(request, limits=limits, preference="cost"),
@@ -306,6 +320,44 @@ def _comparison(messages, users):
         )
 
 
+def _resume_quantity(messages, users):
+    """Bind an answer to the pending quantity slot without rediscovering option names."""
+    if len(messages) < 3 or messages[-2]["role"] != "assistant" or len(users) < 2:
+        return
+    last = users[-1]
+    if (
+        len(last) > 120
+        or not re.search(r"\d", last)
+        or re.search(
+            r"[?$%=+*/]|\b(?:not|if|maybe|might|instead of|more|less|than|times|add|subtract|budget|limit|calculate|convert|explain|plan)\b",
+            last,
+            re.I,
+        )
+    ):
+        return
+    amounts = _AMOUNT.findall(last)
+    bare = re.fullmatch(r"([1-9]\d{0,5})[.!]?", last)
+    if not (bare or len(amounts) == 1 and len(re.findall(r"\d+", last)) == 1):
+        return
+    previous = _comparison(messages[:-2], users[:-1])
+    if not (
+        previous
+        and previous.decision
+        and previous.missing
+        and previous.offers
+        and messages[-2]["content"] == previous.missing
+    ):
+        return
+    if bare:
+        count, unit = int(bare[1]), previous.unit
+    else:
+        number, noun = amounts[0]
+        count, unit = int(number), _noun(noun)
+        if previous.unit and previous.unit != unit:
+            return previous
+    return replace(previous, count=count, unit=unit, missing="")
+
+
 def read(messages, reading):
     users = [m["content"].strip() for m in messages if m["role"] == "user"]
     if not users or len(users[-1]) > 6000:
@@ -323,11 +375,13 @@ def read(messages, reading):
         and reading.choice_frame.reported_choice
         or re.search(
             r'["“”%]|\b(?:maybe|if|suppose|hypothetically|draft|write|summari[sz]e|'
-            r"tax|fees?|discount|plus|shipping|refund|split|change back|left over)\b",
+            r"tax|discount|plus|shipping|refund|split|change back|left over)\b",
             last,
             re.I,
         )
     ):
+        return
+    if re.search(r"\bfees?\b", _FLAT_FIRST.sub(" ", last), re.I):
         return
     if reading.hard_constraints.get("format") or re.search(
         r"\b(?:and|then|also)\s+(?:send|tell|list|plan|make|give|calculate)\b", last, re.I
@@ -352,7 +406,7 @@ def read(messages, reading):
     if sum(t.count("$") for t in users[-4:]) >= 2 and (
         _ASK.search(last) or chat_record.cost_comparison(last) or len(users) > 1 and re.search(r"\d", last)
     ):
-        return _comparison(messages, users)
+        return _resume_quantity(messages, users) or _comparison(messages, users)
 
 
 def _money(number):

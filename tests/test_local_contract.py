@@ -222,3 +222,49 @@ def test_duration_revision_remains_a_comparison(chat):
 def test_flat_price_before_number(chat):
     reply = converse(chat, ["Who is cheaper? Atlas charges $4 per visitor. Elm charges a flat $36."])[0]
     assert "how many visitors" in reply["response"].lower() and "choose" not in reply["response"]
+
+
+@pytest.mark.parametrize(
+    "unit,plural",
+    [
+        ("child", "children"),
+        ("mouse", "mice"),
+        ("foot", "feet"),
+        ("box", "boxes"),
+        ("shelf", "shelves"),
+        ("class", "classes"),
+        ("sheep", "sheep"),
+    ],
+)
+def test_billing_unit_forms(chat, unit, plural):
+    start = f"Beacon charges $5 per {unit}. Gable is $43 total. Which costs less?"
+    ask, result = converse(chat, [start, f"We need 7 {plural}."])
+    assert f"how many {plural}" in ask["response"].lower()
+    assert all(term in result["response"] for term in ("choose Beacon", "$35", "$43"))
+    flip = converse(chat, [start + f" We need 9 {plural}."])[0]
+    assert all(term in flip["response"] for term in ("choose Gable", "$45", "$43"))
+
+
+@pytest.mark.parametrize(
+    "detail,expected,total",
+    [
+        ("We need 4 sessions.", "Pear", "$48"),
+        ("6", "Quartz", "$72"),
+        ("We'll be booking 6 sessions in total.", "Quartz", "$72"),
+    ],
+)
+def test_pending_rate_keeps_offers(chat, detail, expected, total):
+    ask, result = converse(
+        chat, ["Pear charges $12 per session. Quartz charges a flat fee of $65. Which costs less?", detail]
+    )
+    assert "how many sessions" in ask["response"].lower()
+    assert all(term in result["response"] for term in ("choose " + expected, total, "$65"))
+    assert set(result["completion"]["request"]["options"]) == {"Pear", "Quartz"}
+
+
+def test_unrelated_math_and_add_on_fee(chat):
+    start = "Pear charges $12 per session. Quartz charges a flat fee of $65. Which costs less?"
+    reply = converse(chat, [start, "What is 6 times 5?"])[-1]
+    assert "30" in reply["response"] and "choose" not in reply["response"]
+    messages = [dict(role="user", content=start + " A service fee of $15 applies to Pear.")]
+    assert not local_contract.checked(local_contract.read(messages, request_reading.read(messages)))

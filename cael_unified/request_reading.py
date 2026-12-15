@@ -67,6 +67,7 @@ LIMIT_HEAD = re.compile(r"(?i)\b(?:without|with no|no|not|n't|never|instead of|r
 
 @dataclass
 class Reading:
+    local_contract: object = None
     decision: object = None
     decision_facts: dict = field(default_factory=dict)
     draft_record: object = None

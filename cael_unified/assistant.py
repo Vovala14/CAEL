@@ -409,7 +409,7 @@ class Assistant:
 
     def respond(self, messages, n=2, seed=None, mode='auto', _agents=True, _improve=None):
         answer = self._respond_outer(messages, n=n, seed=seed, mode=mode, _agents=_agents, _improve=_improve)
-        if isinstance(answer, dict) and (answer.get('hazards') or answer.get('electrical_status') or
+        if isinstance(answer, dict) and (answer.get('hazards') or answer.get('electrical_status') or answer.get('contract_checked') or
                                          answer.get('route', '').startswith('chat/web-evidence-')):
             return answer
         # Final writers may rephrase an open response, but cannot overwrite checked evidence or a validated plan.
@@ -588,6 +588,9 @@ class Assistant:
             urgent = general_answer.urgent_check(messages, dict(route='chat/pending',response=''))
             previous = None
             last = messages[-1]['content']
+            if not urgent and mode in ('auto','chat'):
+                from . import local_contract
+                request.local_contract = local_contract.read(messages, request)
             mode_route = route_request(last, mode) if not urgent else 'chat'
             direct = None
             if mode_route != 'chat':
@@ -612,12 +615,20 @@ class Assistant:
                         pending['supersedes_result'] = record['id']
                 if pending:
                     listening = False
+                local = local_contract.checked(request.local_contract) if request.local_contract else None
                 if listening and not emotional_chat.wants_advice(last):
                     request.action, request.deliverable = 'listen', 'listening response'
                     direct = dict(route='chat/listening-held', response=stated_limits.listening(messages), sources=[])
                 elif pending:
                     request.action, request.deliverable = 'draft', 'continued deliverables'
                     direct = pending
+                elif local:
+                    contract = request.local_contract
+                    direct = local
+                    request.action, request.deliverable = contract.action, contract.deliverable
+                    request.options = [o.name for o in contract.offers if o.name]
+                    if contract.decision:
+                        request.decision = contract.decision
                 elif math:
                     request.action, request.object, request.deliverable = 'calculate', math, 'numeric result'
                     independent = [message for message in messages if message['role'] == 'system']
@@ -705,7 +716,7 @@ class Assistant:
                 selected = dict(selected, answer_record=result)
                 if result['kind'] == 'calculation':
                     selected['solver_result'] = result
-            if (mode_route == 'chat' and request.deliverable != 'listening response' and show_work.state(messages) and not selected.get('hazards') and not explanation and not wants_evidence
+            if (mode_route == 'chat' and not selected.get('contract_checked') and request.deliverable != 'listening response' and show_work.state(messages) and not selected.get('hazards') and not explanation and not wants_evidence
                     and not selected.get('route','').startswith('chat/show-work-') and not request.hard_constraints.get('format')):
                 presented = show_work.attach(selected)
                 if presented != selected:

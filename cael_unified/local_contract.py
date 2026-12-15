@@ -1,0 +1,375 @@
+"""Ground local work in the supplied material before looking for topics.
+
+A rate, the amount charged at checkout and the metric requested for ranking
+are distinct. Keep the existing option solver's feasibility checks on totals.
+"""
+
+from dataclasses import dataclass, replace
+from decimal import Decimal
+from fractions import Fraction
+import re
+
+from . import chat_record, compose_text, message_tasks
+
+
+@dataclass(frozen=True)
+class Offer:
+    name: str
+    price: Decimal
+    size: int = 1
+    rate: str = ""
+
+
+@dataclass(frozen=True)
+class Contract:
+    action: str
+    deliverable: str
+    source: tuple = ()
+    count: int = 1
+    unit: str = ""
+    offers: tuple[Offer, ...] = ()
+    decision: message_tasks.DecisionRequest | None = None
+    missing: str = ""
+    external: bool = False
+
+
+_SUMMARY = re.compile(
+    r"(?i)(?:(?:please|could you|can you)\s+)?"
+    r"(?:(?:summari[sz]e|sum up|condense)(?:\s+(?:this|that|it|the following|these notes))?"
+    r"(?:\s+(?:in|into|as)\s+)?|(?:give me |write )?(?:a )?)"
+    r"(?P<count>one|a single|two|three|[123])[- ](?P<shape>bullets?|sentences?|lines?)"
+    r"(?: points?)?(?: summary)?"
+)
+_NUMBER = {"one": 1, "a single": 1, "two": 2, "three": 3}
+_MONEY = r"\$(\d{1,8}(?:\.\d{1,2})?)(?!\d|[.,]\d)"
+_RATE = re.compile(_MONEY + r"\s*(?:each\b|(?:per\s+|/\s*)([a-z]+)\b)", re.I)
+_AMOUNT = re.compile(r"(?<![$.\d])\b([1-9]\d{0,5})\s+([a-z]+)\b", re.I)
+_LABEL = re.compile(
+    r"(?:^|[;:,?]\s*|\bor\s+)([a-z][\w-]*(?:\s+[a-z][\w-]*)?)"
+    r"\s*(?:at|for|costs?|:|=)\s*" + _MONEY,
+    re.I,
+)
+_BOUND = re.compile(r"\b(?:budget|limit|cap|under|maximum|spend|at most|up to)\b", re.I)
+_ASK = re.compile(r"\b(?:which|choose|cheaper|cheapest|less expensive|costs? less|pick|recommend)\b", re.I)
+
+
+def _summary(text):
+    for shape in _SUMMARY.finditer(text):
+        before = text[: shape.start()].strip()
+        after = text[shape.end() :].strip(" \t")
+        if not re.search(r"(?i)summari[sz]e|sum up|condense|summary", shape[0]):
+            continue
+        if not before and after.startswith((":", "-", "\n")):
+            body = after[1:].strip()
+        elif before.endswith((".", "!", "?", '"')) and not after.strip(".!?"):
+            body = before
+        else:
+            continue
+        count = _NUMBER.get(shape["count"].lower()) or int(shape["count"])
+        form = shape["shape"].lower().rstrip("s")
+        parts = tuple(compose_text.sentences(" ".join(body.split())))
+        if parts and len(parts) <= 64:
+            if count > len(parts):
+                clauses = tuple(s for sentence in parts for s in re.split(r";\s+", sentence) if s)
+                if len(clauses) >= count and form != "sentence":
+                    parts = clauses
+                else:
+                    return Contract(
+                        "summarize",
+                        form,
+                        source=parts,
+                        count=count,
+                        missing=f"I can extract only {len(parts)} distinct source statements. "
+                        + " ".join(parts),
+                    )
+            return Contract("summarize", form, source=parts, count=count)
+
+
+def _noun(word):
+    word = word.casefold()
+    if word in ("people", "persons"):
+        return "person"
+    if word.endswith("ies"):
+        return word[:-3] + "y"
+    return word.removesuffix("s")
+
+
+def _labels(record, text, turn):
+    """Only supply unbound labels from a parallel, explicit list of prices."""
+    if len(record.options) >= 2 or not record.wants("decide"):
+        return
+    matches = list(_LABEL.finditer(text))
+    if len(matches) < 2 or not re.search(r"\bor\b|[;,]", text, re.I):
+        return
+    names = [match[1].strip() for match in matches]
+    if len(set(map(str.lower, names))) != len(names) or any(
+        _BOUND.search(n) or _ASK.search(n) for n in names
+    ):
+        return
+    if not set(map(str.lower, record.options)) <= set(map(str.lower, names)):
+        return
+    for match, name in zip(matches, names):
+        if name.lower() not in (n.lower() for n in record.options):
+            record.add_option(name)
+            record.put(name, "price", Decimal(match[2]), turn, match[0])
+            rate = _RATE.match(text, match.start(2) - 1)
+            if rate:
+                record.put(name, "billing", rate[2] or "each", turn, rate[0])
+
+
+def _total(text):
+    rates = list(_RATE.finditer(text))
+    if (
+        len(rates) != 1
+        or text.count("$") != 1
+        or not re.search(
+            r"\b(?:how much|what (?:is|will|would|does|do)|calculate|find the total)\b", text, re.I
+        )
+    ):
+        return
+    rate = rates[0]
+    rest = text[: rate.start()] + " " + text[rate.end() :]
+    quantities = _AMOUNT.findall(rest)
+    if len(quantities) != 1 or len(re.findall(r"\d+", rest)) != 1 or re.search(r"[-−]\s*\d", rest):
+        return
+    count, unit = quantities[0]
+    if rate[2] and _noun(unit) != _noun(rate[2]):
+        return
+    return Contract(
+        "calculate", "total", count=int(count), unit=unit, offers=(Offer("", Decimal(rate[1]), rate=unit),)
+    )
+
+
+def _comparison(messages, users):
+    record = chat_record.build(messages)
+    if not record.wants("decide") or record.last_asks("draft") or record.proposals:
+        return
+    supplied_count = re.fullmatch(r"(?:actually[,\s]+)?\d+\s+[a-z]+[.!]?", users[-1], re.I)
+    if not record.last_asks("decide") and not record.changed and not supplied_count:
+        return
+    ask_turn = max(t for action, t in record.deliverables if action == "decide")
+    _labels(record, users[ask_turn], ask_turn)
+    if len(record.options) < 2:
+        return
+    request = chat_record.to_request(record)
+    if any(o.cost is None for o in request.options):
+        return
+    prices = [record.option_facts(o.name)["price"] for o in request.options]
+    context = " ".join(users[min(ask_turn, *(p.turn for p in prices)) :])
+    if any("$" not in p.text for p in prices) or re.search(
+        r"[£€%]|\b(?:discount|fees?|tax|shipping|plus)\b", context, re.I
+    ):
+        return
+    # A per-unit ask describes the desired metric. A rate adjacent to
+    # an option's own price describes how that option bills the buyer.
+    rates = [record.get(o.name, "billing", "flat") for o in request.options]
+    sizes = []
+    for option in request.options:
+        sizes.append(
+            [
+                (int(f.value[0]), _noun(f.value[1]))
+                for key, f in record.option_facts(option.name).items()
+                if key.startswith("qty:") and f.value[0] > 0 and f.value[0] == int(f.value[0])
+            ]
+        )
+    limits = dict(request.limits)
+    if any(rate != "flat" for rate in rates):
+        units = {_noun(rate) for rate in rates if rate not in ("each", "flat")}
+        if len(units) > 1:
+            return Contract("decide", "total", missing="Which common unit should I use for the two rates?")
+        unit = next(iter(units), "")
+        count = None
+        for text in users[ask_turn:]:
+            counts = {
+                (int(number), _noun(noun))
+                for number, noun in _AMOUNT.findall(text)
+                if (_noun(noun) == unit if unit else noun.lower().endswith("s") or noun.lower() == "people")
+            }
+            if len(counts) > 1:
+                return Contract(
+                    "decide", "total", missing="Which quantity should I use to calculate the total?"
+                )
+            if counts:
+                count, unit = counts.pop()
+        if not count and all(rate != "flat" for rate in rates) and "cost" not in limits:
+            # Identical billing bases allow a comparison without a purchase quantity.
+            return Contract(
+                "decide",
+                "unit price",
+                offers=tuple(Offer(o.name, o.cost) for o in request.options),
+                unit=unit or "unit",
+                decision=request,
+            )
+        if not count:
+            plural = "people" if unit == "person" else unit + "s" if unit else "units"
+            return Contract("decide", "total", missing=f"How many {plural} is the total for?")
+        if unit in ("person", "guest", "attendee", "adult", "passenger") and not any(
+            o.seats is not None for o in request.options
+        ):
+            limits.pop("seats", None)
+        offers = tuple(
+            Offer(o.name, o.cost, rate=unit if rate != "flat" else "")
+            for o, rate in zip(request.options, rates)
+        )
+        return Contract(
+            "decide",
+            "total",
+            count=count,
+            unit=unit,
+            offers=offers,
+            decision=replace(request, limits=limits, preference="cost"),
+        )
+    per = re.search(r"\bper\s+([a-z]+)\b|\bunit price\b", context, re.I)
+    if per and any(sizes):
+        if any(len(values) != 1 for values in sizes) or len({v[0][1] for v in sizes}) != 1:
+            return Contract(
+                "decide", "unit price", missing="What quantity does each offer include in the same unit?"
+            )
+        unit = sizes[0][0][1]
+        if per[1] and _noun(per[1]) not in ("unit", unit):
+            return
+        offers = tuple(Offer(o.name, o.cost, size=v[0][0]) for o, v in zip(request.options, sizes))
+        return Contract("decide", "unit price", offers=offers, unit=unit, decision=request)
+    if (
+        limits.get("seats")
+        and any(o.seats is not None for o in request.options)
+        and re.search(r"\b\d+ seats?\b", context, re.I)
+    ) or len(_LABEL.findall(context)) >= 2:
+        if not limits and not request.preference:
+            return
+        return Contract(
+            "decide",
+            "eligible option",
+            decision=request,
+            offers=tuple(Offer(o.name, o.cost) for o in request.options),
+        )
+
+
+def read(messages, reading):
+    users = [m["content"].strip() for m in messages if m["role"] == "user"]
+    if not users or len(users[-1]) > 6000:
+        return
+    last = users[-1]
+    if re.search(r"\b(?:just listen|no advice)\b", last, re.I):
+        return
+    summary = _summary(last)
+    if summary:
+        return summary
+    if re.search(r"https?://|\b(?:online|according to|look up|search|browse|verify online)\b", last, re.I):
+        return Contract("explain", "external evidence", external=True)
+    if (
+        reading.choice_frame
+        and reading.choice_frame.reported_choice
+        or re.search(
+            r'["“”%]|\b(?:maybe|if|suppose|hypothetically|draft|write|summari[sz]e|'
+            r"tax|fees?|discount|plus|shipping|refund|split|change back|left over)\b",
+            last,
+            re.I,
+        )
+    ):
+        return
+    if reading.hard_constraints.get("format") or re.search(
+        r"\b(?:and|then|also)\s+(?:send|tell|list|plan|make|give|calculate)\b", last, re.I
+    ):
+        return
+    if (
+        "$" in last
+        and not _ASK.search(last)
+        and not re.search(r"\b(?:budget|limit|enough|remaining|can I afford)\b", last, re.I)
+    ):
+        total = _total(last)
+        if total:
+            return total
+    if sum(t.count("$") for t in users[-4:]) >= 2 and (
+        _ASK.search(last) or len(users) > 1 and re.search(r"\d", last)
+    ):
+        return _comparison(messages, users)
+
+
+def _money(number):
+    return f"${number:.2f}" if number != int(number) else f"${int(number)}"
+
+
+def _extract(c):
+    # Select verbatim source sentences. Never fill an output slot with a topic card.
+    def score(i):
+        sentence = c.source[i]
+        concrete = bool(re.search(r"\d|\b(?:mon|tues|wednes|thurs|fri|satur|sun)day\b", sentence, re.I))
+        action = compose_text.content(sentence)
+        return (concrete, i in (0, len(c.source) - 1), len(set(action)), -i)
+
+    indices = sorted(sorted(range(len(c.source)), key=score, reverse=True)[: c.count])
+    return tuple(c.source[i] for i in indices)
+
+
+def _answer(c):
+    if c.missing:
+        return c.missing
+    if c.action == "summarize":
+        parts = _extract(c)
+        if c.deliverable == "bullet":
+            return "\n".join("- " + s for s in parts)
+        return ("\n" if c.deliverable == "line" else " ").join(parts)
+    if c.action == "calculate":
+        price = c.offers[0].price
+        return f"{c.count} × {_money(price)} = {_money(c.count * price)} total."
+    totals = tuple(
+        replace(o, cost=f.price * c.count if f.rate else f.price)
+        for o, f in zip(c.decision.options, c.offers)
+    )
+    task = replace(c.decision, options=totals)
+    if c.deliverable == "eligible option":
+        solved = message_tasks.solve_decision(task)
+        if not solved:
+            return
+        picked, reason, other = solved
+        lead = f"I'd choose {picked} because " if picked else ""
+        return lead + ". ".join([reason.rstrip("."), *other]) + "."
+    lines, feasible = [], {}
+    for o, offer in zip(totals, c.offers):
+        reasons, missing, violations, _ = message_tasks._compare_option(o, task.limits, "cost")
+        if missing and not violations:
+            return f"What is the {missing[0]} for {o.name}?"
+        if not violations:
+            feasible[o.name] = Fraction(o.cost) / offer.size
+        if c.deliverable == "unit price":
+            value = o.cost / offer.size
+            op = "=" if Fraction(o.cost) / offer.size == Fraction(round(value, 2)) else "≈"
+            calc = f"{_money(o.cost)} ÷ {offer.size} {op} {_money(value)} per {c.unit}"
+        elif offer.rate:
+            calc = f"{c.count} × {_money(offer.price)} = {_money(o.cost)} total"
+        else:
+            calc = f"{_money(o.cost)} total"
+        grounds = " and ".join(violations or reasons)
+        lines.append(f"{o.name}: {calc}" + (f" ({grounds})" if grounds else "") + ".")
+    if not feasible:
+        lead = "Neither option qualifies." if len(totals) == 2 else "No option qualifies."
+    else:
+        best = min(feasible.values())
+        winners = [n for n, v in feasible.items() if v == best]
+        if len(winners) == 1:
+            lead = f"I'd choose {winners[0]} because " + (
+                "only it qualifies." if len(feasible) == 1 else f"it has the lowest {c.deliverable}."
+            )
+        else:
+            lead = " and ".join(winners) + f" tie on {c.deliverable}."
+    return " ".join([lead, *lines])
+
+
+def checked(c, draft=None):
+    """Use an exact, bounded reconstruction to exclude stale text and extra claims."""
+    if not c or c.external:
+        return
+    expected = _answer(c)
+    if not expected:
+        return
+    if draft and draft.get("response") == expected:
+        return draft
+    answer = dict(route="chat/local-" + c.action, response=expected, sources=[], contract_checked=True)
+    if c.action == "decide":
+        answer.update(record_checked=True, completed_tasks={"decide": expected})
+    elif c.action == "calculate":
+        answer["compound_calculation"] = dict(
+            expression=expected.split(" = ")[0], value=_money(c.count * c.offers[0].price), working=expected
+        )
+    return answer

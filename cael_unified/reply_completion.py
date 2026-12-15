@@ -314,6 +314,12 @@ def choose(r, messages, candidates):
 
     if r.tasks and r.tasks[0].outputs == ('listening response',):
         r = replace(r, action='listen', deliverable='listening response')
+    if candidates and candidates[0].get('contract_checked') and r.local_contract:
+        from . import local_contract
+        answer = local_contract.checked(r.local_contract, candidates[0])
+        if answer:
+            return answer, [dict(route=answer['route'], response=answer['response'], eligible=True,
+                                 selected=True, reasons=['grounded local contract'])]
     if candidates and candidates[0].get('electrical_status'):
         answer = candidates[0]
         return answer, [dict(route=answer['route'], response=answer['response'], eligible=True,
@@ -332,7 +338,12 @@ def choose(r, messages, candidates):
             misses = message_tasks.verify(r, messages, candidate, draft_state)
         else:
             misses = assess(r,candidate,card)
-            if not misses and not candidate.get('hazards') and r.hard_constraints.get('choice') and not candidate.get('record_checked'):
+            # An explanation must preserve the accepted result. It is not a new bid for the choice.
+            if (not misses and r.deliverable == 'answer evidence' and key[0] == 'chat/followup-evidence'
+                    and (candidate.get('answer_record') or {}).get('kind') == 'choice'):
+                if candidate['answer_record']['result'] not in key[1]:
+                    misses = ['explanation dropped the accepted choice']
+            elif not misses and not candidate.get('hazards') and r.hard_constraints.get('choice') and not candidate.get('record_checked'):
                 misses = ['choice has not been checked against the stated hard limits']
             if not misses and not candidate.get('hazards') and draft_state and r.deliverable != 'continued deliverables':
                 if draft_state.blocker or (draft_state.recipient and not message_tasks.schedule_matches(draft_state, key[1])):

@@ -694,6 +694,10 @@ def _read_option_clause(record, owner, clause, turn, proposal):
         return                                         # a cost part without "on top" is not the option's price
     if cost is not None:
         _store(record, owner, 'price', cost, turn, clause, status, target)
+        # A later price edit alone does not change the billing basis.
+        basis = re.search(r'(?i)\$[\d,.]+\s*(?:(?:per\s+|/\s*)([a-z]+)\b|(each)\b|(?:in\s+)?(?:total|flat)\b)', tail)
+        if basis:
+            _store(record, owner, 'billing', (basis[1] or basis[2] or 'flat').lower(), turn, clause, status, target)
     elif _NEGATION.search(tail) and _PRICE_NOUN.search(tail):
         _store(record, owner, 'price', None, turn, clause, 'unknown', target)
         record.facts[(owner.casefold(), 'price')].text = _PRICE_NOUN.search(tail)[0].casefold().rstrip('s')
@@ -785,7 +789,10 @@ def _read_user_clause(record, clause, turn, proposal):
                         # "we need a coach that seats 40": the size of what they need
                         r"\b(?:need|needs|want|wants|require|requires|looking\s+for)\s+(?:an?\s+|the\s+)?(?:[\w']+\s+){1,5}?"
                         r"(?:that|which|to)\s+(?:can\s+)?(?:seats?|fits?|holds?|takes?|sleeps?|carr(?:y|ies))\s+(?:up\s+to\s+)?(\d+)\b", clause)
-    if minimum:
+    explicit_count = re.search(r"(?i)\b(?:need|require|must have|minimum of)\s+(\d+)\s+seats?\b", clause)
+    if explicit_count:
+        _user_fact(record, 'seats', int(explicit_count[1]), turn, clause, status)
+    elif minimum:
         _user_fact(record, 'seats', int(minimum[1] or minimum[2] or minimum[3]), turn, clause, status)
     elif group:
         value = int(next(g for g in group.groups() if g))

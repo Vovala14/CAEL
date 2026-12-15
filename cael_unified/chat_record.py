@@ -1666,6 +1666,21 @@ def decision_reply(record, ask=''):
             body += ' ' + _articles(record, ' '.join(c.rstrip('.') + '.' for c in rejected[:2]))
         body += _articles(record, choice_contrast(comparisons, ask))
         return (f"{lead}, {_soften(body)}" if lead else body), picked
+    # An unknown capacity cannot make a rejected option eligible. When this is
+    # the sole remaining check for a single option, make the pick conditional.
+    if request.limits.get('seats') and rationale.startswith("I need these details"):
+        from .message_tasks import _compare_option
+        remaining = []
+        for option in request.options:
+            reasons, missing, violations, _ = _compare_option(option, request.limits, request.preference)
+            if not violations:
+                remaining.append((option.name, reasons, missing))
+        if len(remaining) == 1:
+            name, reasons, missing = remaining[0]
+            if missing == ['capacity'] and reasons:
+                seats = request.limits['seats']
+                body = f"I'd choose {name} only if it seats at least {seats}, because " + ' and '.join(reasons)
+                return _articles(record, body + f'. Can {name} accommodate {seats} people?'), name
     question = _missing_question(record, rationale)
     if question:
         return question, None

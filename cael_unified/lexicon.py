@@ -316,8 +316,10 @@ def names(text):
         if not words or words[0].lower() in NOT_NAMES:
             continue
         name = ' '.join(words)
-        if len(words) == 1 and (rank(name.lower()) < 20000 or m.start() > 0 and _common_word(name.lower()) and rank(name.lower()) < 40000):
-            continue                                  # "Should", "Thanks": an ordinary word at the start
+        proper = bool(dictionary.senses(name.lower())[0]) and not any(
+            x == x.lower() for sense in dictionary.senses(name.lower())[0] for x in sense[3])
+        if len(words) == 1 and not proper and (rank(name.lower()) < 20000 or m.start() > 0 and _common_word(name.lower()) and rank(name.lower()) < 40000):
+            continue                                  # "Should", "Thanks": an ordinary word at the start ("Dominic" is only a name)
         head = words[-1].lower()
         if len(words) > 1 and _common_word(head):
             out.append((name, head))                  # the name says what it is: "... Lodge", "... Court"
@@ -417,6 +419,8 @@ def kind(text):
             k = table.get(got[0]) if got else None
         if k is None:
             continue
+        if re.search(r"(?i)\bself[\s-]$", text[:m.start()]):
+            k = 'trouble' if k == 'good' else k       # "self-conscious", "self-doubt": the compound, not the word alone
         if NEGATED.search(text[:m.start()]):
             k = 'trouble' if k == 'good' else 'good'
         score[k] += 1

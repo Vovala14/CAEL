@@ -58,3 +58,21 @@ def test_passed_away_is_a_loss_not_good_news():
 
 def test_nothing_read_gives_none():
     assert U.compose('what is the capital of France?') is None
+
+
+def test_context_picks_the_reading():
+    # a problem said of a word picks the reading it needs: slugs eating plants are creatures, a mole that changed is skin
+    assert U.compose('slugs are eating all my lettuces')['kind'] == 'animal:pest'
+    assert 'netting' in U.compose('slugs are eating all my lettuces')['response']
+    assert U.compose("should I be worried about a mole that's got darker?")['kind'] == 'body:change'
+
+
+def test_feeders_vs_plants():
+    assert 'feeders' in U.compose('foxes keep getting into the bins')['response']
+    assert 'feeders' in U.compose('pigeons keep eating all the food on my bird table')['response']
+
+
+def test_tired_and_money_shapes():
+    assert U.compose('knackered after a twelve hour shift')['kind'] == 'tired:load'
+    assert U.compose('I am so tired of people asking me that') is None
+    assert U.compose('keep ending up in my overdraft before payday')['kind'] == 'money:short'

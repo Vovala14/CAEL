@@ -492,7 +492,7 @@ class Assistant:
         if not last:
             return None
         reply = str(answer.get('response', ''))
-        weak = lexicon.weak_for(answer, last)
+        weak = lexicon.weak_for(answer, last) or bool(re.match(r"(?i)i can'?t access live", reply))
         task_route = bool(re.search(r"draft|plan|choice|decid|record|math|sum|calc|arith|unit|convert|code|define|dictionar|"
                                     r"spell|translat|time|date|weather|chess|astro|structured-message|deliverable|follow-up|"
                                     r"name$|memory|recall|profile", route))
@@ -511,6 +511,10 @@ class Assistant:
             return None                               # a packing list is not an itinerary; other tasks keep their layer
         if not weak and lexicon.content_overlap(reply, last) >= max(3, lexicon.content_overlap(got['response'], last)):
             return None                               # the first reply took the message on as fully
+        problem = got['kind'].split(':')[-1]
+        said_it = dict(unseen_compose.PROBLEMS).get(problem)
+        if not weak and said_it is not None and said_it.search(reply) and lexicon.content_overlap(reply, last) >= 2:
+            return None                               # the first reply already answers the problem the message names
         trace = dict(answer.get('completion') or {})
         trace.update(visible=got['response'], candidates=list(trace.get('candidates') or []) + [got['response']], composed=got['kind'])
         return dict(route='chat/unseen-compose', response=got['response'], sources=[], replaced_route=route,
@@ -529,8 +533,12 @@ class Assistant:
         # "ask them to ...", "can you ...") don't count towards it
         told = ' '.join(c for c in re.split(r"(?<=[.!?])\s+|\s+[-–—]\s+|,\s+", said)
                         if not re.match(r"(?i)\s*(?:(?:i|we)\s+)?(?:need|want|have)\s+to\b|\s*(?:can|could|would|will)\s+you\b|\s*(?:please|ask|tell|send|help)\b", c))
+        from . import unseen_compose
         if told and lexicon.kind(told) == 'good' and not said.rstrip().endswith('?') \
-                and re.search(r"(?i)\b(?:i|we|i've|we've|i'm|we're|my|our)\b", told):
+                and re.search(r"(?i)\b(?:i|we|i've|we've|i'm|we're|my|our)\b", told) \
+                and (unseen_compose.ACHIEVED.search(told) or {'happy', 'surprise'} & {f for _, f in unseen_compose.feelings_of(told)}):
+            # good news is something that happened ("passed", "got the job") or is said with joy, not one good
+            # word in passing ("about my teeth when I smile")
             return dict(route='chat/unseen-good-news', response="That's great news, congratulations! You must be really pleased.",
                         sources=[])
         try:

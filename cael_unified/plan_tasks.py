@@ -9,6 +9,7 @@ _TOTAL = re.compile(
     r'\b(?:build|make|give|write|create|set up)\b[^.!?]{0,28}?\b(\d+)[ -]minute\s+(?:plan|schedule|agenda)\b'
     r'|\b(?:plan|schedule|agenda)\b[^.!?]{0,32}?\b(?:for|in|within)\s+(\d+)\s+minutes?\b'
     r'|\b(?:I|we)\s+have\s+(\d+)\s+minutes?\s+(?:total|in all)\b'
+    r'|\b(?:plan|schedule)\s+(\d+)\s+minutes?(?=\s*:)'
     r'|\blay out\b[^.!?]{0,32}?\b(?:for|in|within)\s+(\d+)\s+minutes?\b', re.I)
 _FIXED = re.compile(r'\b(?:spend|use|allow|allocate|set aside|reserve)\s+(\d+)\s+minutes?\s+(?:for|on|to)?\s*(.+)', re.I)
 _REST = re.compile(r'\b(?:use|spend|save|reserve|leave|keep)\s+(?:the\s+)?(?:rest|remaining(?: time)?)\s+(?:for|on|to)\s+(.+)', re.I)
@@ -64,6 +65,9 @@ def read(text):
     segments = []
     for piece in clauses(text):
         clause = piece.text.rstrip('.!?')
+        header = _TOTAL.search(clause)
+        if header and clause[header.end():].lstrip().startswith(':'):
+            clause = clause[header.end():].lstrip()[1:].strip()
         items = re.split(r',\s*and\s+|,\s*|\s+and\s+', clause, flags=re.I)
         if len(items) > 1 and all(_EFFORT.fullmatch(item) or _DURATION.fullmatch(item) for item in items):
             segments.extend(items)

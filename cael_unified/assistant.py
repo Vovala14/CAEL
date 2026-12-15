@@ -409,6 +409,9 @@ class Assistant:
 
     def respond(self, messages, n=2, seed=None, mode='auto', _agents=True, _improve=None):
         answer = self._respond_outer(messages, n=n, seed=seed, mode=mode, _agents=_agents, _improve=_improve)
+        if isinstance(answer, dict) and (answer.get('hazards') or answer.get('electrical_status') or
+                                         answer.get('route', '').startswith('chat/web-evidence-')):
+            return answer
         if (_agents and mode in ('auto', 'chat') and isinstance(answer, dict) and os.environ.get('CAEL_READER', '1') != '0'
                 and os.environ.get('CAEL_DELIVERABLE', '1') != '0'):
             # one deliverable (a message, a plan, an explanation) and the user's edits to it, finished as a whole,
@@ -545,7 +548,7 @@ class Assistant:
             card = cards.find(turns[-2:] if len(turns) > 1 else turns)
         except Exception:
             card = None
-        if card is None or getattr(card, 'generic', False) or getattr(card, 'fallback', False) or len(card.points) < 2:
+        if card is None or card.urgent or getattr(card, 'generic', False) or getattr(card, 'fallback', False) or len(card.points) < 2:
             return None
         # two independent words of the message must agree with what the card is for; one shared word ("bleeding" in
         # "my knuckle keeps bleeding" against bleeding gums) is a coincidence, not a match
@@ -639,6 +642,12 @@ class Assistant:
                     if direct:
                         request.action = 'decide' if direct['route'] == 'chat/record-decision' else 'draft'
                         request.deliverable = 'decision' if request.action == 'decide' else 'corrected message'
+                if not direct and not listening and _agents:
+                    from . import web_evidence
+                    if web_evidence.explicit_authority(last):
+                        direct = web_evidence.answer(last, force=True)
+                        if direct:
+                            request.action, request.deliverable = 'explain', 'sourced answer'
                 if direct:
                     request.tasks = (message_tasks.Task(request.action, request.object, (request.deliverable,)),)
             explanation = None
@@ -1415,6 +1424,10 @@ class Assistant:
 
     def _answer(self, messages, n=2, seed=None, mode='auto'):
         from .text_repair import repair_messages
+        from . import request_reading
+        current = request_reading.turn_reading.get()
+        tasks = current[1].tasks if current and current[0] == request_reading.reading_key(messages) else ()
+        local_task = any(task.action in ('draft', 'edit', 'decide', 'plan', 'listen', 'recall', 'calculate') for task in tasks)
         changes=[]
         if (mode in ('auto','chat','prompt','story') and isinstance(messages,list) and messages
                 and all(isinstance(m,dict) and m.get('role') in ('user','assistant','system')
@@ -1435,8 +1448,8 @@ class Assistant:
         answer=self._respond(messages,n=n,seed=seed,mode=mode)
         # Last resort for factual questions CAEL could not answer: search the web, read the pages and quote the most
         # relevant sentence with its source (web_search.py). Off with CAEL_WEB_SEARCH=0.
-        if (mode in ('auto','chat') and isinstance(answer,dict) and os.environ.get('CAEL_WEB_SEARCH','1')!='0'
-                and isinstance(messages,list) and messages):
+        if (not local_task and mode in ('auto','chat') and isinstance(answer,dict)
+                and os.environ.get('CAEL_WEB_SEARCH','1')!='0' and isinstance(messages,list) and messages):
             from . import web_search
             # The question as understood: a follow-up written out in full ("When was he born?" after "Who wrote
             # Hamlet?" -> "When was William Shakespeare born?") or the spelling-corrected text (0.3.8 Q&A fix).

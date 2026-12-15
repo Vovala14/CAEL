@@ -576,6 +576,14 @@ def choice_text(picked, rationale, ask, lead="I'd choose", grounded=False):
     return f"{lead} {picked}{explanation}."
 
 
+def choice_contrast(alternatives, ask):
+    if not ASK_REASON.search(ask):
+        return ''
+    contrast = next((item.removeprefix('Compared with ') for item in alternatives
+                     if item.startswith('Compared with ')), '')
+    return f' The comparison was with {contrast.rstrip(".")}.' if contrast else ''
+
+
 # A comparative over a quality ("more data", "better battery", "comfier") states what the user
 # wants more of; bounds ("no more than", "less than $40") and price words are not qualities.
 _QUALITY = re.compile(r"(?i)(?<!no )\b(?:more|fewer|less|better|most)\s+(?!than\b|expensive\b|costly\b|money\b|cash\b|of\b|to\b)([a-z]{3,})"
@@ -678,6 +686,8 @@ def _choice_outcome(reading, request, ask, dependent, questions):
         return None, None
     selected, reason, alternatives = outcome
     visible = choice_reply(selected, reason, ask, dependent, questions)
+    if selected:
+        visible += choice_contrast(alternatives, ask)
     if frame and not selected and frame.currency and reason.startswith('I need these details'):
         mismatched = [option.name for option in request.options if option.cost is None
                       and frame.currencies.get(option.name.casefold())

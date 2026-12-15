@@ -1583,7 +1583,7 @@ def _changed_note(record):
 
 def decision_reply(record, ask=''):
     """The visible answer to the decision, or None when the record does not hold a decision."""
-    from .message_tasks import choice_text
+    from .message_tasks import choice_contrast, choice_text
 
     alternatives = record.get('user', 'budget_options')
     if alternatives:
@@ -1635,6 +1635,7 @@ def decision_reply(record, ask=''):
             body = body.rstrip('.') + f" because {_articles(record, rationale)}."
         if rejected and body.endswith(f"because {_articles(record, rationale)}."):
             body += ' ' + _articles(record, ' '.join(c.rstrip('.') + '.' for c in rejected[:2]))
+        body += _articles(record, choice_contrast(comparisons, ask))
         return (f"{lead}, {_soften(body)}" if lead else body), picked
     question = _missing_question(record, rationale)
     if question:
@@ -1917,7 +1918,8 @@ def draft_reply(record, messages=()):
         if fact.was is None or not edited:
             edited = ''
             break
-        found = re.search(re.escape(str(fact.was)), edited, re.I)
+        pattern = rf"(?<!\w){re.escape(str(fact.was))}(?!\w)"
+        found = re.search(pattern, edited, re.I)
         if not found:
             edited = ''
             break
@@ -1926,7 +1928,16 @@ def draft_reply(record, messages=()):
         after = re.match(part, edited[end:], re.I)
         if after and re.search(part.replace('\\s+', '\\b'), ' ' + str(fact.value), re.I):
             end += after.end()             # "Tuesday morning" -> "Thursday afternoon": the old part of the day goes too
-        edited = edited[:found.start()] + str(fact.value) + edited[end:]
+        if fact.field == 'recipient':
+            edited = re.sub(pattern, lambda _: str(fact.value), edited, flags=re.I)
+        else:
+            edited = edited[:found.start()] + str(fact.value) + edited[end:]
+    if changed and edited:
+        for field in ('date', 'time', 'room', 'recipient'):
+            value = event.get(field)
+            if value and str(value).casefold() not in edited.casefold():
+                edited = ''
+                break
     text = edited or _template(record)
     kind = event.get('kind') or 'invite'
     framed = any(re.match(r"(?i)^(?:here['’]s|here is)", m.get('content', '')) for m in list(messages)[-2:-1])

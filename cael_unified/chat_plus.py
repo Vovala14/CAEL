@@ -835,6 +835,9 @@ def writing_request(text):
     tail = re.sub(r"(?i)^(?:to|for) (?:my |our |the )?(?:" + RELATION + r")(?:,? (?-i:[A-Z][a-z]+))?\b\s*", '', tail)
     tail = re.sub(r"(?i)^(?:him|her|them|my \w+|our \w+|(?-i:[A-Z][a-z]+))\s+(?=on|for|to|about|that|because|if|know)", '', tail)
     tail = re.sub(r"(?i)^(?:to|for) (?:him|her|them)\s*", '', tail)
+    if kind == 'invite' and to and name:
+        # The addressee belongs in the greeting; the following purpose belongs in the body.
+        tail = re.sub(rf"(?i)^(?:to|for)\s+{re.escape(to[1])}\s+(?:for|to)\s+(?=\S)", '', tail)
     # "... to my landlord asking him to fix the heating": the purpose may also sit before the recipient
     reason = second_person(tail.strip())
     reason = re.sub(r'(?i)^(?:on|for|about|that|because|to|if)\s+', lambda mm: mm.group(0) if kind in ('request', 'tell', 'invite', 'remind') else '', reason).strip()

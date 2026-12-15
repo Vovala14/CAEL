@@ -870,10 +870,8 @@ def urgent_check(messages, answer):
             # the smoke stopped: no emergency, but the thing that smoked has a fault (VM QA pass 12: a charger that smoked
             # once got the evacuation steps)
             return dict(route='chat/electrical-status', sources=[], electrical_status='stopped', response=(
-                "Since the smoke has stopped, this isn't an emergency, but don't use it again. Unplug it (or switch it off at "
-                "the wall) and let it cool somewhere it can't touch anything that burns. Something that has smoked has a "
-                "fault, so replace it or have a qualified repairer check it before any further use. If smoke or a "
-                "burning smell comes back, leave the room, keep the door shut and call the fire service."))
+                "Keep the equipment out of use and have a qualified repairer inspect it before anyone uses it again. "
+                "If smoke or a burning smell comes back, get outside and call emergency services from a safe location."))
         return kept
     home = set(hazards) & {'gas', 'co', 'fire'}
     if home:
@@ -883,14 +881,12 @@ def urgent_check(messages, answer):
         if 'co' in home:
             steps.append("Tell responders the carbon monoxide alarm is sounding.")
         incident = getattr(electrical, 'incident', None)
-        if 'fire' in home and incident is not None and incident.source == 'cooking' and incident.flames:
+        if 'fire' in home and not electrical.active and incident is not None and incident.source == 'cooking' and incident.flames:
             # a pan or oven fire: smothering it is the first step, and water makes burning oil explode
             steps.insert(0, "If it's a pan fire, turn off the heat and cover the pan with a lid or a damp tea towel; never use "
                             "water on it. If the flames don't go out straight away, leave.")
         if 'fire' in home and electrical.active:
-            # smoke from something carrying current: cutting the power is the one step that stops it
-            steps.insert(0, "If there are no flames and you can reach it on your way out, switch the power off at the fuse box or "
-                            "breaker (or unplug it at the wall); never use water on it.")
+            steps.append("Leave the equipment and electrical controls alone as you leave. Do not use water on it.")
         for other in hazards.keys() - home:
             card = next(c for c in _cards.deck() if c.id == other)
             steps.append(card.points[0])

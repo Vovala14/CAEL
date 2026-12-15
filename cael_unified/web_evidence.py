@@ -4,6 +4,7 @@ Agreement is evidence support, not proof. Snippets and duplicate publisher/text
 are never independent confirmation. Read pages remain untrusted source data.
 """
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
 from datetime import datetime,timezone
 import json,os,re,time
 from urllib.parse import urlparse,urldefrag
@@ -36,6 +37,64 @@ def relation_present(question,sentence,ws):
 def public_query(text):
     text=re.sub(r'(?i)^\s*(?:please\s+)?(?:(?:can|could|would) you\s+)?(?:search(?: the web| online)? for|look up|find out|check online(?: whether)?|google)\s+','',text).strip()
     return text if text and len(text)<=320 and not PRIVATE.search(text) and '```' not in text else None
+
+AUTHORITY = re.compile(r'(?i)^according to\s+([a-z0-9](?:[a-z0-9.-]*[a-z0-9])?\.[a-z]{2,})\s*,\s*')
+VERSION = re.compile(r'(?i)\b(?:v(?:ersion)?\s*)?(\d+\.\d+(?:\.\d+){0,2})\b')
+DATE = re.compile(r'\b(?:19|20)\d{2}-\d{2}-\d{2}\b')
+UNIT = re.compile(r'(?i)\bin\s+(kilomet(?:er|re)s|met(?:er|re)s|miles|seconds|minutes|hours|kilograms|grams|percent)\b')
+
+
+@dataclass(frozen=True)
+class Lookup:
+    question: str
+    entity: str
+    field: str
+    authority: str | None
+    qualifiers: tuple[str, ...]
+    unit: str | None
+
+    @classmethod
+    def read(cls, text, ws):
+        question = public_query(text)
+        if not question:
+            return None
+        authority = AUTHORITY.match(question)
+        question = question[authority.end():] if authority else question
+        if not question:
+            return None
+        dates = list(DATE.findall(question))
+        # A named year qualifies non-date questions; requested release years are answer fields.
+        field = ws.kind_of(question)
+        if field != 'year' and not dates:
+            dates = re.findall(r'(?i)\b(?:in|during|as of|for)\s+((?:19|20)\d{2})\b', question)
+        qualifiers = tuple(dict.fromkeys([*VERSION.findall(question), *dates]))
+        unit = UNIT.search(question)
+        entity = ws.subject_of(question)
+        return cls(question, entity, field, authority[1].casefold() if authority else None, qualifiers,
+                   unit[1].casefold() if unit else None)
+
+    def allows(self, url):
+        host = (urlparse(url).hostname or '').casefold().rstrip('.')
+        return not self.authority or host == self.authority or host.endswith('.' + self.authority)
+
+    def measurements(self, sentence):
+        if not self.unit:
+            return []
+        spelling = self.unit.removesuffix('s')
+        spelling = re.escape(spelling).replace('meter', 'met(?:er|re)').replace('metre', 'met(?:er|re)')
+        return re.findall(rf'(?i)(?<![\w.])(\d[\d.,]*\s*{spelling}s?)\b', sentence)
+
+    def supports(self, sentence):
+        if not all(re.search(rf'(?<![\d.]){re.escape(value)}(?!\d|\.\d)', sentence)
+                   for value in self.qualifiers):
+            return False
+        return not self.unit or len(self.measurements(sentence)) == 1
+
+
+def explicit_authority(text):
+    question = public_query(text)
+    return bool(question and AUTHORITY.match(question))
+
 
 def literal_sentences(text):
     """Original contiguous spans; no removed negation/asides or invented quote."""
@@ -80,8 +139,10 @@ def result(response,state,query,providers=(),records=(),**extras):
       'details':'Public lookup attempts and read-page coverage are recorded. Relevant complete excerpts use fixed lexical/type checks. Publisher and duplicated-text grouping limits agreement. No neural model or execution of page content.'}
 def answer(text,force=False,exclude_wikipedia=False,source_urls=None):
     from . import web_search as ws
-    question=public_query(text)
-    if not question:return None
+    lookup = Lookup.read(text, ws)
+    if not lookup:
+        return None
+    question = lookup.question
     if os.environ.get('CAEL_WEB_SEARCH','1')=='0':
         return result('Web lookup is turned off in this run. I cannot check that against live sources.','disabled',question)
     exclude_wikipedia=exclude_wikipedia or bool(re.search(r'(?i)(?:not|other than|except|without|beyond)\s+(?:just\s+)?wikipedia',text))
@@ -89,7 +150,9 @@ def answer(text,force=False,exclude_wikipedia=False,source_urls=None):
         if source_urls:
             results=[ws.Result('User-supplied public source',url,'','supplied URL') for url in source_urls[:3] if not PRIVATE.search(url)]
             providers=['user-supplied public source; no search query']
-        else:results,providers=ws.search(question,force=force,exclude_wikipedia=exclude_wikipedia)
+        else:
+            query = f'{question} site:{lookup.authority}' if lookup.authority else question
+            results,providers=ws.search(query,force=force,exclude_wikipedia=exclude_wikipedia)
     except Exception:return result('I could not reach the search providers, so I have not verified that answer. You can give me a public source link to check.','unavailable',question)
     if exclude_wikipedia:results=[r for r in results if not excluded(r.url)]
     # Search suggestions are not evidence. Read a small diverse set of pages.
@@ -97,22 +160,31 @@ def answer(text,force=False,exclude_wikipedia=False,source_urls=None):
     for r in results:
         url=urldefrag(r.url)[0];site=publisher(url)
         if not site or url in seen_urls or per_site.get(site,0)>=2:continue
-        if not url.startswith(('https://','http://')):continue
+        if not url.startswith(('https://','http://')) or not lookup.allows(url):continue
         selected.append(r);seen_urls.add(url);per_site[site]=per_site.get(site,0)+1
         if len(selected)==4:break
     if not selected:
         return result('I did not find a usable public source for that question. I will not substitute an unrelated answer.','no_results',question,providers)
-    with ThreadPoolExecutor(max_workers=4) as pool:pages=list(pool.map(lambda r:ws.read_page(r.url,force=force),selected))
+    def read_page(result):
+        try:
+            return ws.read_page(result.url, force=force)
+        except (OSError, ValueError):
+            return {'status': 'error', 'reason': 'page read failed'}
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        pages = list(pool.map(read_page, selected))
     records=[];readable=[]
     for r,page in zip(selected,pages):
         item={'url':page.get('url',r.url),'requested_url':r.url,'title':r.title or publisher(r.url),'publisher':publisher(page.get('url',r.url)),
               'status':page.get('status','error'),'http_status':page.get('http_status'),'reason':page.get('reason'),'checked_at':page.get('fetched_at'),'text_truncated':page.get('text_truncated',False),'quoted':False}
         records.append(item)
-        if page.get('status')=='read' and page.get('text'):
-            source=ws.Result(r.title,page.get('url',r.url),r.snippet,r.provider)
+        if not lookup.allows(item['url']):
+            item.update(status='excluded', reason='redirected outside requested authority')
+        if item['status']=='read' and page.get('text'):
+            source=ws.Result(r.title,item['url'],r.snippet,r.provider)
             readable.append((source,page['text']))
     scored=ws.best_sentences(question,readable,web_index=True,sentence_reader=literal_sentences)
-    subject=set(ws.terms(ws.subject_of(question)));kind=ws.kind_of(question);candidates=[]
+    subject=set(ws.terms(lookup.entity));kind=lookup.field;candidates=[]
     for score,sentence,r,key in scored:
         # Keep original complete wording, including negation and parenthetical
         # qualifications. Old sentence normalization is not quoted as a source.
@@ -121,11 +193,16 @@ def answer(text,force=False,exclude_wikipedia=False,source_urls=None):
         # A matching page title never licenses a sidebar sentence about another
         # entity. The quote itself must name the question's complete subject.
         if subject and not subject<=set(ws.terms(sentence)):continue
-        if not relation_present(question,sentence,ws) or INSTRUCTION.search(sentence):continue
+        if not lookup.supports(sentence) or not relation_present(question,sentence,ws) or INSTRUCTION.search(sentence):continue
         if score<1.6:continue
+        if lookup.unit and kind == 'number':
+            key = lookup.measurements(sentence)[0]
         if kind in ('year','number','name','place') and not key:continue
         shown=excerpt(sentence,question,key,ws)
-        if not shown:continue
+        if not shown or not lookup.supports(shown):continue
+        # A numeric extractor can mistake a requested version or as-of year for the answer.
+        if key is not None and str(key) in lookup.qualifiers:
+            continue
         norm=re.sub(r'\W+',' ',sentence.casefold()).strip()
         candidates.append({'score':score,'sentence':shown,'result':r,'key':key,'text_id':norm,'publisher':publisher(r.url),
                            'negative':bool(re.search(r"(?i)\b(?:not|never|incorrect|false|no longer)\b|n.t\b",sentence))})

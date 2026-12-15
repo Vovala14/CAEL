@@ -101,3 +101,12 @@ def test_pass25_shapes():
     assert U.compose('should I be worried that my dog keeps scratching his ears?')['kind'] == 'animal:change'
     assert U.compose("my sister's hamster died and she's devastated")['kind'] == 'died:other'
     assert 'grate' in U.compose('starving, only got pasta and a bit of cheese')['response']
+
+
+def test_pass26_shapes():
+    # money short only when the speaker is short; someone else taking or borrowing is its own problem
+    assert U.compose('Streamly keeps taking payments after I cancelled')['kind'] == 'company:charged'
+    assert U.compose('my cousin keeps borrowing money and never pays me back')['kind'] == 'person:owes'
+    assert U.compose('someone scratched my car door in the car park')['kind'] == 'crime'
+    assert U.compose('my mentor at work is retiring at Christmas and I will miss her')['kind'] == 'leaving'
+    assert 'omelette' in U.compose('starving, all I have is eggs and a tomato')['response']

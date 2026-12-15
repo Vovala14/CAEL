@@ -346,6 +346,7 @@ PROBLEMS = [
     ('ignored', r"\bnever\s+(?:replies|texts?\s+back|answers|calls?\s+back|gets?\s+back|messages\s+back)\b|"
                 r"\bignor(?:es|ing)\s+(?:me|my)\b|\bleft\s+(?:me\s+)?on\s+read\b|\bghost(?:ed|ing)\b"),
     ('cancels', r"\bcancel(?:s|l?ing)\s+(?:our|my|the)?\s*(?:plans?|at\s+the\s+last)|\blast[\s-]minute\b"),
+    ('taking', r"\bkeeps?\s+taking\s+(?:money|payments?)\b|\btook\s+(?:a\s+)?payments?\b|\bstill\s+(?:charging|taking)\b"),
     ('charged', r"\b(?:charged|billed|took\s+(?:money|payment)|taken\s+(?:money|payment)|still\s+(?:took|taking|charging))\b"),
     ('delivery', r"\b(?:says?|marked|shows?)\s+(?:as\s+)?delivered\b|\bnever\s+(?:arrived|came|turned\s+up|sent|delivered)\b|\bparcel\s+(?:is\s+)?missing\b"),
     ('deposit', r"\bdeposit\b[^.?!]*\b(?:back|returned|return|kept|keeping|withheld|refund)|\b(?:returned|return|kept|keeping|withheld|back)\b[^.?!]*\bdeposit\b"),
@@ -691,11 +692,13 @@ OFFENCE = re.compile(r"(?i)\b(?:my|our|the|his|her)\s+(?:[a-z]+\s+)?[a-z]+\s+(?:
 SLIP = re.compile(r"(?i)\b(?:i\s+)?(?:trip(?:ped|ping)|fell|falling|called|calling|said|saying|spilt|spilled|"
                   r"spilling|forgot|forgetting|walked|walking|tripped|dropped|dropping|waved|waving|snorted|burped|slipped)\b[^.?!]*\b(?:in\s+front\s+of|"
                   r"on\s+stage|the\s+whole|everyone|at\s+(?:the|my|our|her|his)\s+\w+)")
-AHEAD = re.compile(r"(?i)\b(?:about|before|for)\s+(?P<np>(?:my|our|the|his|her|their)\s+(?:[a-z]+\s+){0,2}?[a-z]+)\s+"
+AHEAD = re.compile(r"(?i)\b(?:about|before|for)\s+(?P<np>(?:my|our|the|his|her|their)\s+(?:[a-z']+\s+){0,5}?[a-z]+)\s+"
                    r"(?:tomorrow|tonight|today|next\s+\w+|this\s+\w+|on\s+\w+day|in\s+\w+\s+(?:days?|weeks?))\b|"
                    r"\babout\s+(?P<act>(?:going|getting|starting|moving|going\s+back)\b[^.?!,]{3,60})")
-DIED = re.compile(r"(?i)\b(?:died|passed\s+away|was\s+put\s+down|had\s+to\s+be\s+put\s+down|we\s+lost)\b")
-LEAVING = re.compile(r"(?i)\b(?:is|are|'s|'re)\s+(?:moving|emigrating|relocating)\s+(?:abroad|away|to|overseas|next)\b")
+DIED = re.compile(r"(?i)\b(?:died|passed\s+away|was\s+put\s+down|had\s+to\s+be\s+put\s+down|we\s+lost|"
+                  r"(?:was|got)\s+(?:run\s+over|hit\s+by\s+a\s+(?:car|van|lorry|bus)|killed))\b")
+LEAVING = re.compile(r"(?i)\b(?:is|are|'s|'re)\s+(?:moving|emigrating|relocating)\s+(?:abroad|away|to|overseas|next)\b|"
+                     r"\b(?:is|are|'s|'re)\s+(?:retiring|leaving\s+(?:work|the\s+company|the\s+job|for)|going\s+travelling)\b")
 ACHIEVED = re.compile(r"(?i)\b(?:won(?!['’]t)|passed(?!\s+away|\s+out)|promoted|got\s+(?:the\s+job|the\s+place|a\s+place|in|into|engaged)|"
                       r"been\s+accepted|got\s+accepted|engaged|been\s+offered|got\s+offered|made\s+it\s+(?:into|onto|to)|qualified|graduated|"
                       r"aced|nailed|(?:ran|did|finished|completed|swam|cycled|climbed|walked|baked|built|sold)\s+(?:my|our|a|the)\s+(?:very\s+)?first)\b")
@@ -771,6 +774,13 @@ def _statement(text, low, feels, found, probs):
             and re.search(r"(?i)\b(?:i|i'?ve|i'?m|we|we'?ve|my|our)\b", text) and not re.search(r"(?i)\b(?:not|didn'?t|never|failed)\b", text):
         return dict(kind='good', response="That's brilliant news, congratulations! You must be really pleased. "
                                           "How are you going to celebrate?")
+    if re.search(r"(?i)\b(?:someone|somebody|some\s+\w+|people|thieves|vandals)\s+(?:has\s+|have\s+|just\s+)?"
+                 r"(?:keyed|scratched|smashed|broke\s+into|stole|nicked|nabbed|pinched|vandalised|damaged|dented|slashed|graffitied)\b", text):
+        return dict(kind='crime', response=_bulleted("That's horrible, and it's natural to feel angry and a bit shaken.", [
+            "Take photos of the damage or where it was, with the time and place, before anything is moved or fixed.",
+            "Report it to the police (online for non-emergencies) and get a crime reference number; insurers ask for it.",
+            "Ask the car park, shop or station about CCTV straight away; footage is often kept only for days.",
+            "Tell your insurer, and check whether claiming affects your no-claims or excess before you decide."]))
     if OFFENCE.search(text) and (kinds & {'anger'} or not kinds) and not re.search(r"(?i)^\s*(?:i|we)\s+\w+ed\b", text):
         return dict(kind='anger', response=_bulleted(
             "That would make anyone cross, especially when it keeps happening or wasn't asked.",
@@ -790,7 +800,7 @@ def _statement(text, low, feels, found, probs):
              "It's normal to feel flat for a while after they've gone."]))
     ahead = AHEAD.search(text)
     if ahead and (kinds & {'fear'} or not kinds and lexicon.kind(text) != 'good' and
-                  re.match(r"(?i)\s*(?:i'?m\s+|i\s+am\s+|feeling\s+|so\s+|really\s+|absolutely\s+)*[a-z]+\s+(?:about|before)\b", text)):
+                  re.match(r"(?i)\s*(?:i'?m\s+|i\s+am\s+|feeling\s+|so\s+|really\s+|absolutely\s+)*[a-z]+(?:\s+[a-z]+){0,2}\s+(?:about|before)\b", text)):
         x = _you(ahead['np']) if ahead['np'] else _you(ahead['act']).strip()
         return dict(kind='ahead', response=_bulleted('', _points(('event', 'ahead'), x)))
     if re.search(r"(?i)\b(?:didn'?t|did\s+not|failed\s+to)\s+(?:get|pass|make|win)\b|\b(?:got\s+)?(?:rejected|turned\s+down|knocked\s+back)\b|"
@@ -808,6 +818,13 @@ def _statement(text, low, feels, found, probs):
             "Be specific: what you do, what you'd like them to do, and how you'd both know it's fair.",
             "Write it down together if it helps (a simple list or rota), and agree to look at it again in a few weeks.",
             "Say what you appreciate as well; it makes the ask easier to hear."]))
+    if re.search(r"(?i)\b(?:keeps?\s+)?borrow(?:s|ing|ed)?\b[^.?!]*\b(?:never|doesn'?t|don'?t|won'?t|hasn'?t)\s+(?:\w+\s+)?(?:pay|paid|give)|"
+                 r"\b(?:owes?|owed)\s+(?:me|us)\b", text):
+        return dict(kind='person:owes', response=_bulleted("That's awkward, and it's fair to want it sorted.", [
+            "Ask plainly, once, with the amount: 'Can you pay me back the £50 by Friday?'; vague hints are easy to ignore.",
+            "Suggest a way that's easy for them: smaller amounts on payday, or a bank transfer now.",
+            "From now on, it's fine to say no, or to lend only what you could afford never to see again.",
+            "If it's a lot of money and keeps happening, decide how much the friendship can carry, and say so kindly."]))
     if 'guilt' in kinds:
         return dict(kind='guilt', response=_bulleted("Everyone snaps sometimes; feeling bad about it means you care.", [
             "What matters is the repair: say sorry simply, and say what you'll do differently, without blaming them.",
@@ -836,10 +853,14 @@ def _statement(text, low, feels, found, probs):
              "Don't drive if you're nodding off; walk or stay local."]))
     if 'hungry' in kinds:
         foods = _foods(text)
-        base = STAPLE.search(text)
+        base = STAPLE.search(text) or re.search(r"(?i)\b(eggs)\b", text)
         others = [f for f in foods if not base or f.lower() != base[1].lower()]
         if base and others:
             other = others[0]
+            if base[1].lower() == 'eggs':
+                how = (f"Beat the eggs with a pinch of salt and make an omelette or a scramble with the {other} chopped "
+                       f"in; toast or bread on the side if you have it.")
+                return dict(kind='hungry', response=f"That's a meal: {how}")
             dairy = any(_reaches(sense, ('dairy product', 'cheese')) for sense in _noun_senses(other.lower().rstrip('s'))[:2])
             if dairy:
                 how = (f"Cook the {base[1]}, then stir or grate the {other} through it while it's hot (or bake it on "
@@ -861,7 +882,8 @@ def _statement(text, low, feels, found, probs):
              "Ask for or accept help with one specific thing: a meal, a lift, someone else taking a turn.",
              "Protect your sleep and eat properly, even simply; both go first when you're stretched.",
              "If it's been like this for weeks, talk to someone (your manager, family, or your GP) about what could change."]))
-    if MONEY.search(text) and not BILL.search(text) and lexicon.troubled(text):
+    if MONEY.search(text) and not BILL.search(text) and (lexicon.troubled(text) or re.search(r"(?i)\b(?:skint|broke|overdrawn|till\s+payday|until\s+payday)\b", text)) \
+            and not re.search(r"(?i)\b(?:borrow\w*|lend\w*|owes?|pays?\s+(?:me|us)\s+back|tak(?:es|ing)\s+(?:my\s+)?(?:money|payments?))\b", text):
         return dict(kind='money:short', response=_bulleted(
             "That's a really common squeeze, and it can be broken.", [
                 "Look at the last two months of your statement and mark what's fixed, what's essential, and what's extra; "
@@ -988,7 +1010,7 @@ def compose(text):
             "If it still happens, it's fair to go ahead without them."]))
     if named and not any(c in ('company', 'carer') for c in classes_found):
         name, role = named[0]
-        firm = [p for p in probs if p in ('charged', 'delivery', 'deposit', 'moved')]
+        firm = [{'taking': 'charged'}.get(p, p) for p in probs if p in ('charged', 'taking', 'delivery', 'deposit', 'moved')]
         if firm and role != 'person':
             return dict(kind=f'company:{firm[0]}', response=_bulleted(f"I don't know {name} itself, so I've taken it to "
                                                                        f"be a company from what you said.",

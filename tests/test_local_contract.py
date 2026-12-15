@@ -194,3 +194,31 @@ def test_comparison_then_explicit_sum(chat):
 def test_comparison_scope(text):
     messages = [dict(role="user", content="Aspen charges $6 per guest. Maple is $40 flat. " + text)]
     assert local_contract.checked(local_contract.read(messages, request_reading.read(messages))) is None
+
+
+def test_vendor_after_amount(chat):
+    reply = converse(
+        chat,
+        [
+            "For 3 hours I can pay $19 per hour at Reef or $61 flat at Elm. Which will leave more in my pocket?"
+        ],
+    )[0]
+    assert all(word in reply["response"] for word in ("choose Reef", "$57", "$61"))
+    assert "budget of $19" not in reply["response"]
+
+
+def test_duration_revision_remains_a_comparison(chat):
+    replies = converse(
+        chat,
+        [
+            "For 6 weeks, Lark costs $14 per week. Grove costs $78 flat. Find the least expensive option.",
+            "Actually it will only be 4 weeks.",
+        ],
+    )
+    assert "choose Grove" in replies[0]["response"]
+    assert all(word in replies[1]["response"] for word in ("choose Lark", "$56", "$78"))
+
+
+def test_flat_price_before_number(chat):
+    reply = converse(chat, ["Who is cheaper? Atlas charges $4 per visitor. Elm charges a flat $36."])[0]
+    assert "how many visitors" in reply["response"].lower() and "choose" not in reply["response"]

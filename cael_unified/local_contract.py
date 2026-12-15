@@ -94,6 +94,44 @@ def _noun(word):
     return word.removesuffix("s")
 
 
+_VENDOR = r"(?P<name>[A-Z][\w'-]*(?:\s+[A-Z][\w'-]*)?)\b"
+_PRICE_FIRST = re.compile(
+    _MONEY + r"\s*(?:(?:per\s+(\w+)|each|flat|total)\s+)?(?:at|from|with|through)\s+" + _VENDOR
+)
+_FLAT_FIRST = re.compile(
+    _VENDOR + r"\s+(?:charges|offers|costs|is)\s+(?:a\s+)?flat(?:\s+(?:fee|rate)(?:\s+of)?)?\s+" + _MONEY
+)
+
+
+def _bind_prices(record, text, turn):
+    if len(record.options) >= 2 or not record.wants("decide"):
+        return
+    # A price attached to a vendor is option evidence even when the speaker
+    # precedes the amount. Clear only a budget inferred from that very amount.
+    for pattern in (_PRICE_FIRST, _FLAT_FIRST):
+        for match in pattern.finditer(text):
+            name = match["name"]
+            amount = Decimal(match[1] if pattern is _PRICE_FIRST else match[2])
+            if record.get(name, "price") is not None:
+                continue
+            record.add_option(name)
+            record.put(name, "price", amount, turn, match[0])
+            rate = _RATE.match(match[0])
+            record.put(name, "billing", (rate[2] or "each") if rate else "flat", turn, match[0])
+            cap = record.constraints().get("budget")
+            if (
+                cap
+                and cap.turn == turn
+                and cap.value == amount
+                and match[0] in cap.text
+                and not _BOUND.search(cap.text)
+                and not re.search(r"\b(?:over|maximum|ceiling|only)\b", cap.text, re.I)
+            ):
+                record.facts.pop(("user", "budget"), None)
+                record.facts.pop(("user", "budget_exclusive"), None)
+    _labels(record, text, turn)
+
+
 def _labels(record, text, turn):
     """Only supply unbound labels from a parallel, explicit list of prices."""
     if len(record.options) >= 2 or not record.wants("decide"):
@@ -152,10 +190,10 @@ def _comparison(messages, users):
     if not record.wants("decide") or record.last_asks("draft") or record.proposals:
         return
     supplied_count = re.fullmatch(r"(?:actually[,\s]+)?\d+\s+[a-z]+[.!]?", users[-1], re.I)
-    if not record.last_asks("decide") and not record.changed and not supplied_count:
-        return
     ask_turn = max(t for action, t in record.deliverables if action == "decide")
-    _labels(record, users[ask_turn], ask_turn)
+    initial = len(record.options)
+    _bind_prices(record, users[ask_turn], ask_turn)
+    recovered = len(record.options) > initial
     if len(record.options) < 2:
         return
     request = chat_record.to_request(record)
@@ -171,6 +209,14 @@ def _comparison(messages, users):
     # A per-unit ask describes the desired metric. A rate adjacent to
     # an option's own price describes how that option bills the buyer.
     rates = [record.get(o.name, "billing", "flat") for o in request.options]
+    if not record.last_asks("decide") and not record.changed and not supplied_count:
+        # A quantity revision can leave every option attribute untouched.
+        units = {_noun(rate) for rate in rates if rate not in ("each", "flat")}
+        if not (
+            re.search(r"\b(?:actually|instead|change|make|correction|now|only)\b", users[-1], re.I)
+            and any(_noun(noun) in units for _, noun in _AMOUNT.findall(users[-1]))
+        ):
+            return
     sizes = []
     for option in request.options:
         sizes.append(
@@ -249,7 +295,7 @@ def _comparison(messages, users):
         limits.get("seats")
         and any(o.seats is not None for o in request.options)
         and re.search(r"\b\d+ seats?\b", context, re.I)
-    ) or len(_LABEL.findall(context)) >= 2:
+    ) or recovered:
         if not limits and not request.preference:
             return
         return Contract(

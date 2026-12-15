@@ -29,8 +29,10 @@ from . import writer_agent as W
 _ACTIVE = contextvars.ContextVar('deliverable_active', default=False)
 
 NUM_WORDS = {'one': 1, 'two': 2, 'three': 3, 'four': 4, 'five': 5, 'six': 6, 'seven': 7, 'eight': 8, 'nine': 9, 'ten': 10,
-             'eleven': 11, 'twelve': 12, 'fourteen': 14, 'twenty': 20, 'thirty': 30}
-NUM = r"(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fourteen|twenty|thirty)"
+             'eleven': 11, 'twelve': 12, 'thirteen': 13, 'fourteen': 14, 'fifteen': 15, 'sixteen': 16, 'seventeen': 17,
+             'eighteen': 18, 'nineteen': 19, 'twenty': 20, 'thirty': 30, 'forty': 40, 'fifty': 50, 'sixty': 60, 'seventy': 70,
+             'eighty': 80, 'ninety': 90}
+NUM = r"(?:\d+|" + '|'.join(sorted(NUM_WORDS, key=len, reverse=True)) + ")"
 DAY = r"(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)"
 PART = r"(?:morning|afternoon|evening|night)"
 FORM = (r"(?:message|text|note|e-?mail|letter|complaint|invitation|invite|post|card|reply|memo|announcement|toast|speech|update|apology(?!\s+(?:message|text|note|e-?mail|letter|card))|"
@@ -160,6 +162,10 @@ def kind_of(text):
                 r"invite|remind|apologi[sz]e|report|chase|query|see\s+if|find\s+out)|(?:asking|inviting|telling|reminding|letting|"
                 r"thanking|confirming|cancell?ing|booking|requesting|saying|warning|welcoming))\b", text):
         return 'draft'                            # "Email the restaurant to book a table for 6": the message that does it
+    m = re.match(r"(?i)\s*(?:(?:please|can\s+you|could\s+you|help\s+me)\s+)?(?:e-?mail|text|message|dm|whatsapp|write\s+to)\s+"
+                 r"(?:(?:my|our|the|a|an)\s+(?:[a-z'-]+\s+){0,2}?[a-z'-]+|(?-i:[A-Z])[\w'-]+(?:\s+(?-i:[A-Z])[\w'-]+)?)\s+to\s+([a-z]+)\b", text)
+    if m and _base_verb(m[1]) and m[1].casefold() not in ('be', 'do', 'have', 'get', 'go', 'see'):
+        return 'draft'                            # "Email the pub to reserve a table": any action the message is sent to do
     if re.search(r"(?i)\b(?:want|need|hope|aim|plan|going|trying|would\s+like)\s+to\s+(?:read|finish|watch|knit|bake|cook|visit|complete|"
                  r"listen\s+to|sew|draw|paint|write|learn|try)\s+(?:at\s+least\s+|about\s+)?(?:\d+|two|three|four|five|six|seven|eight|nine|ten|"
                  r"twelve|twenty|thirty)\s+(?:more\s+|new\s+|different\s+|classic\s+)?[a-z]+", text) and re.search(PLAN_TIME, text):
@@ -226,6 +232,15 @@ def _base_verb(word):
     except Exception:
         return False
     return bool(found) and word.casefold() in {w.casefold() for s in found[:4] for w in s[3]}
+
+
+def _verb_bases(word):
+    """Base forms the dictionary gives for an -ing word ("ordering" -> order, "booking" -> book)."""
+    from . import dictionary
+    try:
+        return [b for b in dictionary.bases(word.casefold()) if b != word.casefold()]
+    except Exception:
+        return []
 
 
 def _shape_kind(text):
@@ -566,6 +581,11 @@ def _limits_in(goal, edit):
     return ops, rest
 
 
+# a value said to be off: "Tuesday's out", "2 is no good", "Monday doesn't work any more", "can't do Friday"
+OFF_SHAPE = re.compile(r"(?i)(?:'s|\bis|\bare)\s+(?:out|off|no\s+good|not\s+good|a\s+no|no\s+longer|closed|shut|cancelled|full|fully\s+booked|booked\s+up)\b|"
+                       r"\b(?:doesn'?t|does\s+not|won'?t|will\s+not|no\s+longer)\s+(?:work|suit)|\b(?:can'?t|cannot)\s+(?:do|make)\b")
+
+
 def read_edit(goal, edit):
     """The typed edits in one follow-up turn: limits on when and how first, then everything else; a remark about the
     user's own slip ("I got that wrong") is not a fact of the task."""
@@ -576,33 +596,43 @@ def read_edit(goal, edit):
     # (an explicit addition, "add that we'll make it up next Wednesday", is new content, never a correction)
     changing = [part for part in re.split(r"(?i),?\s+and\s+(?=add\b|also\b|mention\b|say\b|tell\b)|[.;]\s+", edit)
                 if part.strip() and not re.match(r"(?i)\s*(?:and\s+)?(?:please\s+)?(?:add|also|mention|include|put\s+in|say|tell\s+them)\b", part)]
-    swapped = []
+    swapped, carried = [], []
     # a weekday never replaces "this month": a replacement across time grains is a misread; drop it and read again
     crossed = [op for op in ops if op[0] == 'replace' and _grain(str(op[1])) and _grain(str(op[2]))
                and _grain(str(op[1])) != _grain(str(op[2]))
                and any(_grain(v[3]) == _grain(str(op[2])) for v in _typed(goal))]   # only when the goal has one of the new grain
     if crossed:
         ops = [op for op in ops if op not in crossed]
-    if crossed or not ops or any(op[0] in ('fact', 'situation', 'ask', 'add') for op in ops):
+    if crossed or not ops or any(op[0] in ('fact', 'situation', 'ask', 'add') for op in ops) or OFF_SHAPE.search(edit):
         for part in changing:
-            swapped += _supersedes(goal, part)
+            found = _supersedes(goal, part)
+            swapped += found
+            if found:
+                carried.append(part.casefold())
     if swapped:
         olds = {o.casefold() for _, o, _ in swapped}
         news = [str(n).casefold() for _, _, n in swapped]
         # only the clause that carried the change goes; other added facts stay ("..., and add her flight number")
-        ops = [op for op in ops if not (op[0] in ('fact', 'situation', 'ask', 'add') and any(re.search(rf"\b{re.escape(n)}\b", str(op[1]).casefold())
-                                                                                     for n in news + sorted(olds)))
-               and not (op[0] == 'replace' and (str(op[1]).casefold() in olds or str(op[2]).casefold() in olds))] + swapped
+        # (a clause that only carried the change, "bump that up to thirty", "2 is no good for me, say 4", goes as well)
+        ops = [op for op in ops if not (op[0] in ('fact', 'situation', 'ask', 'add') and (any(re.search(rf"\b{re.escape(n)}\b", str(op[1]).casefold())
+                                                                                      for n in news + sorted(olds))
+                                                                                  or any(str(op[1]).casefold().strip(' .,!') in c for c in carried)))
+               and not (op[0] == 'replace' and (str(op[1]).casefold() in olds or str(op[2]).casefold() in olds
+                                                or str(op[2]).casefold() in news))] + swapped
     return ops
 
 
 _COPULA = r"(?:is|are|was|'s|'re|will\s+be|has\s+(?:been\s+)?(?:changed|moved)\s+to|(?:changed|moved|switched)\s+to)"
+# words that put a new number in place of the task's count: "can we do 16 instead", "bump that up to thirty", "say 4"
+NEW_NUMBER = (r"(?i)(?:\b(?:can|could)\s+(?:we|you|i)\s+(?:do|have|get|go\s+for|make\s+(?:it|that))|\blet'?s\s+(?:do|say|go\s+for|make\s+(?:it|that))|"
+              r"\b(?:bump|put|push|take|bring|turn|knock|move)\s+(?:it|that|this|them)\s+(?:up|down|back)\s+to|\b(?:up|increase|raise|reduce|lower|drop|cut)\s+(?:it|that|this|them)\s+to|"
+              r"\b(?:go|went)\s+(?:up|down)\s+to|\bmake\s+(?:it|that|this|them)|[,;]\s*(?:say|do|try|how\s+about|what\s+about))\s+(?:\w+\s+)?$")
 
 
 def _typed(text):
     """_values plus bare numbers and names that go with a noun ("room 4", "the code is 4471")."""
     found = list(_values(text))
-    for m in re.finditer(r"(?i)\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b(?![:.]\d)", text):
+    for m in re.finditer(rf"(?i)\b{NUM}\b(?![:.]\d)", text):
         if not any(s <= m.start() < e for _, s, e, _, _ in found):
             found.append(('num', m.start(), m.end(), m[0], ''))
     return sorted(found, key=lambda v: v[1])
@@ -666,6 +696,12 @@ def _supersedes(goal, edit):
             rf"(?:can'?t|cannot|couldn'?t)\s+(?:\w+\s+)?(?:on|at))\s+(?:on\s+|at\s+)?{re.escape(v[3])}\b", edit)}
         if val.casefold() in off:
             continue                              # the value said to be off is the old one, not the new
+        # "2 is no good for me, say 4" with "at 2pm": the hour said to be off is the task's clock time; the new one keeps am/pm
+        clocks = [v for v in g_vals if v[0] == 'clock' and any(re.match(rf"(?i){re.escape(w)}(?=\s*(?:am|pm|a\.m\.|p\.m\.)|$)", v[3]) for w in off)]
+        if kind == 'num' and len(clocks) == 1 and _int(val) and _int(val) <= 12:
+            ampm = re.search(r"(?i)\s*(?:am|pm|a\.m\.|p\.m\.)$", clocks[0][3])
+            out.append(('replace', clocks[0][3], f"{_int(val)}{ampm[0] if ampm else ''}"))
+            continue
         olds = [v for v in g_vals if v[0] == kind and (v[3].casefold() not in in_edit or v[3].casefold() in off)]
         if _grain(val):                           # "moved to Thursday" changes the weekday, not "this month"
             olds = [v for v in olds if _grain(v[3]) == _grain(val)] or [v for v in olds if not _grain(v[3])]
@@ -676,11 +712,17 @@ def _supersedes(goal, edit):
         if kind == 'count' and not olds and re.search(r"(?i)\b(?:people|persons?|guests?|adults?|of\s+us)$", val):
             kind, val = 'num', re.match(r"\S+", val)[0]          # "8 people" against "a table for 6"
             olds = [v for v in g_vals if v[0] == kind and v[3].casefold() not in in_edit]
-        if kind == 'num' and re.match(r"(?i)\s*(?:make\s+it|change\s+it\s+to|we'?re|we\s+are|there'?(?:s|re|ll\s+be)|it'?s|now)\s+(?:now\s+)?(?:\w+\s+)?$", edit[:s]):
+        if kind == 'num' and (re.match(r"(?i)\s*(?:make\s+it|change\s+it\s+to|we'?re|we\s+are|there'?(?:s|re|ll\s+be)|it'?s|now)\s+(?:now\s+)?(?:\w+\s+)?$", edit[:s])
+                              or re.search(NEW_NUMBER, edit[:s])):
             people = [v for v in olds if re.match(r"(?i)\s*(?:people|of\s+us|guests?|adults?|persons?)?\b", goal[v[2]:])
                       and re.search(r"(?i)\b(?:for|of|party\s+of|table\s+for|group\s+of)\s+$", goal[:v[1]])]
+            if len(people) != 1 and re.search(NEW_NUMBER, edit[:s]) and len(olds) == 1:
+                people = olds                     # "bump that up to thirty" for "20 cupcakes": the task's one count
             if len(people) == 1:
-                out.append(('replace', people[0][3], val))    # "make it eight" for "a table for six"
+                new = val
+                if people[0][3].isdigit() and not val.isdigit() and _int(val):
+                    new = str(_int(val))          # the task wrote "20": the new count is written the same way
+                out.append(('replace', people[0][3], new))    # "make it eight" for "a table for six"
                 continue
         if not olds:
             continue
@@ -701,17 +743,31 @@ def _supersedes(goal, edit):
         out.append(('replace', pick[3], val))
     if out:
         return out
-    # a new place for the same event: "the leisure centre fell through, it's at the village hall now"
+    # a new place for the same event: "the leisure centre fell through, it's at the village hall now", "it's moved to the
+    # Red Lion", "X is closed so we'll go to the Thai place", "change the venue to the community hall"
+    np_ = (r"(?P<np>(?:the|my|our|(?-i:[A-Z])[\w-]+['’]s)\s+[^,.;!?]+?|(?-i:[A-Z])[\w-]+['’]s|"
+           r"(?!(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|January|February|March|April|May|June|July|August|"
+           r"September|October|November|December|Christmas|Easter|Then|Now|Instead)\b)(?-i:[A-Z])[\w'’-]+(?:\s+(?-i:[A-Z])[\w'’-]+)*)")
+    stop = r"\s*(?:\bnow\b|\binstead\b|\bthat\s+(?:day|night|week)\b|\b(?:because|as|since|so|if|for)\b|[,.;!?]|$)"
     place = re.search(r"(?i)\b(?:it'?s|it\s+is|it'?ll\s+be|we'?re|we\s+are|they'?re|now|moved|changed|switched|(?:will|'ll|is|are)\s+be(?:ing)?|"
                       r"(?:meeting|starting|finishing|going|held|happening|taking\s+place|being\s+held|meet|start))\s+(?:now\s+|been\s+moved\s+|moved\s+|"
                       r"(?:meeting|starting|finishing|going|held|happening|taking\s+place|being\s+held|meet|start)\s+)?(?:to\s+|from\s+)?(?P<prep>at|in|from)\s+"
-                      r"(?P<np>(?:the|my|our|(?-i:[A-Z])[\w-]+['’]s)\s+[^,.;!?]+?)\s*(?:\bnow\b|\binstead\b|[,.;!?]|$)", edit)
-    if place and re.search(r"(?i)\b(?:now|instead|moved|changed|switched|fell\s+through|cancelled|closed|not\s+available|booked\s+up|no\s+longer)\b", edit):
-        spots = [g for g in re.finditer(r"(?i)\b(?:at|in|from)\s+(?P<np>(?:the|my|our|(?-i:[A-Z])[\w-]+['’]s)\s+(?:[\w'’-]+\s+){0,3}?[\w'’-]+?)"
-                                         r"(?=\s+(?:on|from|at|for|this|next|tomorrow|tonight|by|with|and|until|till|to)\b|\s*[,.;!?]|$)", goal)
+                      + np_ + stop, edit)
+    moving = re.search(r"(?i)\b(?:moved|moving|move|changed|change|switched|switch|relocated|swapped|go|going|head(?:ing)?)\s+(?:it\s+|things\s+|"
+                       r"(?:the\s+)?(?:venue|place|location|meeting\s+point|meet(?:ing)?\s+point|spot|start)\s+)?(?:over\s+|back\s+)?to\s+" + np_ + stop, edit)
+    said_move = re.search(r"(?i)\b(?:now|instead|moved|move|changed|change|switched|switch|relocated|fell\s+through|cancelled|closed|shut|"
+                          r"not\s+available|booked\s+up|fully\s+booked|no\s+longer)\b", edit)
+    place = place or moving
+    if place and said_move:
+        spots = [g for g in re.finditer(r"\b(?i:at|in|from)\s+(?P<np>(?i:the|my|our|(?-i:[A-Z])[\w-]+['’]s)\s+"
+                                         r"(?:(?!(?i:on|at|from|for|by|with|and|until|till|to)\b)[\w'’-]+\s+){0,3}?(?!(?i:on|at|from|for|by|with|and|until|till|to)\b)[\w'’-]+?|"
+                                         r"(?-i:[A-Z])[\w-]+['’]s|(?-i:[A-Z])[\w'’-]+(?:\s+(?-i:[A-Z])[\w'’-]+)*)"
+                                         r"(?=\s+(?i:on|from|at|for|this|next|tomorrow|tonight|by|with|and|until|till|to)\b|\s*[,.;!?]|$)", goal)
                  if g['np'].casefold() != place['np'].casefold()
-                 and not re.match(r"(?i)(?:the\s+)?(?:morning|afternoon|evening|moment|end|start|weekend|week|month)\b", g['np'])]
-        named = [g for g in spots if re.search(rf"(?i)\b{re.escape(g['np'].split()[-1])}\b", edit)]
+                 and not re.match(r"(?i)(?:the\s+)?(?:morning|afternoon|evening|moment|end|start|weekend|week|month)\b", g['np'])
+                 and not re.fullmatch(r"(?i)(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|january|february|march|april|may|june|july|"
+                                      r"august|september|october|november|december)s?", g['np'])]
+        named = [g for g in spots if re.search(rf"(?i)\b{re.escape(g['np'].split()[-1])}", edit)]
         pick = named[0] if named else (spots[0] if len(spots) == 1 else None)
         if pick:
             return [('replace', pick['np'], place['np'].strip())]
@@ -1196,7 +1252,7 @@ def _recipient(rest):
     teacher", "to my neighbour Mrs. Lopez"), or the object of the content verb ("inviting the neighbours to ...",
     "asking my friend Ben if he can ..."). Returns name, role and the rest with the person replaced by a pronoun."""
     m = re.match(rf"(?i)\s*(?:to|for)\s+(?P<np>(?:my|our|the|his|her|their|an?|(?-i:(?:Mr|Mrs|Ms|Miss|Dr|Prof)\.?\s+[A-Z])|(?-i:[A-Z]))"
-                 rf"(?:(?!\s+{STOP_WORDS}\b)[^,.;:!?])*?)(?=\s*(?:[,.;:!?]|$)|\s+{STOP_WORDS}\b)", rest)
+                 rf"(?:(?!\s+{STOP_WORDS}\b)(?!\s+(?-i:[a-z]+ing)\s+(?:my|our|the|a|an|this|that|your|some|\d))[^,.;:!?])*?)(?=\s*(?:[,.;:!?]|$)|\s+{STOP_WORDS}\b|\s+(?-i:[a-z]+ing)\s+(?:my|our|the|a|an|this|that|your|some|\d))", rest)
     if m:
         if re.search(r"['’]s\s+(?!(?:card|note|gift|present)\b)\w+", m['np']) or re.search(
                 r"(?i)\b(?:party|wedding|dinner|lunch|celebration|housewarming|barbecue|bbq|event|meeting|picnic|shower|reunion|"
@@ -1384,7 +1440,7 @@ def _first_sentences(req):
     about = re.match(r"(?i)about\s+(.+)$", content)
     if about:
         return [_sentence("I'm writing about " + _to_you(about[1]))]
-    gerund = re.match(r"(?i)(?:that\s+)?(?:i'?m\s+|i\s+am\s+|we'?re\s+)?([a-z]{3,}ing)\s+((?:my|our|the|a|an|this|that|your)\b.+)$", content)
+    gerund = re.match(r"(?i)(?:that\s+)?(?:i'?m\s+|i\s+am\s+|we'?re\s+)?([a-z]{3,}ing)\s+((?:my|our|the|a|an|this|that|your|some|\d+)\b.+)$", content)
     if gerund and req['purpose'] not in ('thanks', 'apology'):
         from . import grammar as G
         base = G.base_verb(gerund[1].casefold())

@@ -97,6 +97,10 @@ _GROUP = re.compile(r"(?i)\b(?:(?:a\s+)?(?:group|party|team|family|crew)\s+of\s+
                     r"(?!\s*(?:[$£€%:.]\d|dollars|pounds|euros|hours?|days?|nights?|minutes?|weeks?|months?|years?|am|pm|o['’]clock|percent))|"
                     r"^\s*(?:an?\s+)?[A-Za-z][a-z]+(?:\s+[a-z]+)?\s+for\s+(\d+)\b(?!\s*(?:[$£€%:.]\d|dollars|pounds|euros|hours?|days?|nights?|"
                     r"minutes?|weeks?|months?|years?|am|pm|o['’]clock|percent|st|nd|rd|th)\b))")
+# a bare number of people doing what guests do: "only 55 can make it now", "62 have signed up", "40 of us are coming"
+_HEADS = re.compile(r"(?i)\b(\d+)\s+(?:of\s+(?:us|them)\s+)?(?:(?:can|could|will|'ll)\s+(?:now\s+)?(?:make\s+it|come|attend|be\s+there)|"
+                    r"(?:are|have|'ve|'re)?\s*(?:now\s+)?(?:coming|attending|going|signed\s+up|booked|confirmed|replied|said\s+yes|"
+                    r"registered|want\s+to\s+come|joining))\b")
 _RATING = re.compile(r"(?i)^\s*(?:is|feels|seems|looks|sounds|runs|works)\s+(?:(?:much|far|way|a\s+lot|a\s+bit|slightly|definitely|"
                      r"noticeably|clearly|so\s+much)\s+)?(?P<q>more\s+[a-z]{3,}|[a-z]{3,}er|better|nicer)\b")
 _QTY = re.compile(r"(?i)(?<![$£€\d.,])(\d+(?:\.\d+)?)(?:\s*|-)(?P<unit>[a-z]{1,12})\b(?:\s+(?:of\s+)?(?P<noun>[a-z]{3,}))?")
@@ -802,10 +806,19 @@ def _read_user_clause(record, clause, turn, proposal):
         count = re.search(r"(?i)\b(\d+)\s+(?:guests|people|persons|attendees|adults|visitors|passengers|diners|delegates)\b", clause)
         # ...and once a head count is on the record, a later bare one ("it's grown to 12 people") replaces it
         if count and not summed and (_USER.search(clause) or re.search(r"(?i)\b(?:coming|attending|expected|invited|joining|booked)\b", clause)
-                      or re.match(r"(?i)\s*(?:booking|planning|organi[sz]ing|hosting|throwing|choosing|picking|finding)\b", clause)
+                      or re.match(r"(?i)\s*(?:booking|planning|organi[sz]ing|hosting|throwing|choosing|picking|finding|hiring|renting)\b", clause)
+                      # "..., about 40 people": a head count standing on its own in the user's sentence
+                      or re.fullmatch(r"(?i)\s*(?:(?:about|around|roughly|approximately|approx\.?|some|maybe|up\s+to|nearly|almost)\s+)?\d+\s+"
+                                      r"(?:guests|people|persons|attendees|adults|visitors|passengers|diners|delegates)\s*[.!]?\s*", clause)
                       or record.facts.get(('user', 'seats')) is not None) \
                 and not _SEATS.search(clause) and not _mentions(record, clause):
             _user_fact(record, 'seats', int(count[1]), turn, clause, status)
+        elif record.facts.get(('user', 'seats')) is not None and not _SEATS.search(clause) and not _mentions(record, clause):
+            # "only 55 can make it now", "62 have signed up": once a head count is on the record, a bare number of
+            # people doing what guests do (coming, making it, signing up) is the new head count
+            bare = _HEADS.search(clause)
+            if bare:
+                _user_fact(record, 'seats', int(bare[1]), turn, clause, status)
     earliest = _EARLIEST.search(clause)
     timing = without_hours(clause)
     deadline = limit_day(timing) or (limit_clock(timing) if not earliest else None)
@@ -923,7 +936,11 @@ def _read_preferences(record, clause, turn):
         record.preferences.append(dict(field='arrival', direction='min', turn=turn))
     # what the user does with it says which measurement matters: carrying it all day wants the lighter one; using it
     # away from a plug all day wants the longer battery
-    if re.search(r"\b(?:carry|carrying|carried|lug|lugging|portable|lightweight|light\s+one|lighter|heavy|too\s+heavy|on\s+my\s+back|"
+    # "quiet matters most", "the quietest one", "not too noisy": less noise is better
+    if re.search(r"\b(?:quiet|quieter|quietest|quietness|silent|silence|less\s+noisy|least\s+noisy|not\s+(?:too\s+|very\s+)?(?:loud|noisy)|low\s+noise)\b", lowered):
+        record.named_priority = True
+        record.preferences.append(dict(quantity='noise', unit='db', direction='min', turn=turn))
+    if re.search(r"\b(?:carry|carrying|carried|lug|lugging|portable|lightweight|light\s+one|lighter|lightest|heavy|too\s+heavy|on\s+my\s+back|"
                  r"travel\s+with|take\s+it\s+everywhere)\b", lowered) and not re.search(r"\bweighs?\s+\d", lowered) \
             or (_USER.search(clause) and (_STAIRS.search(clause) or access_of(clause) is False
                                           or re.search(r"(?i)\b(?:\w+\s+)?floor\b[^.;!?]*\b(?:no|without)\s+(?:a\s+)?(?:lift|elevator)\b", clause))):
@@ -1141,7 +1158,8 @@ def build(messages):
             if not owner and last_owner and re.search(r"(?i)\b(?:its|it|they|their|them|this\s+one|that\s+one)\b", clause) \
                     and not re.search(r"(?i)\b(?:must|need|needs|has\s+to|have\s+to|should|required|requirement)\b", clause) \
                     and not re.search(r"(?i)\b(?:my|our)\s+(?:budget|limit|cap|max)", clause) and not amounts(clause) \
-                    and not (re.search(r"(?i)\b\d+\s+(?:guests|people|persons|attendees|adults|of\s+us)\b", clause) and not _SEATS.search(clause)):
+                    and not (re.search(r"(?i)\b\d+\s+(?:guests|people|persons|attendees|adults|of\s+us)\b", clause) and not _SEATS.search(clause)) \
+                    and not _HEADS.search(clause):
                 # "it's now 80 guests": a head count is the user's, not more about the last option
                 owner, start = last_owner, 0
                 clause = f"{owner} {clause}"
@@ -1203,7 +1221,10 @@ def build(messages):
             and (re.search(r"(?i)\b(?:i|we)(?:'m|'re|\s+am|\s+are)?\s+(?:need|want|looking\s+for|after|shopping\s+for|getting|booking|hiring)\s+"
                            r"(?:a|an|some|one|new|to\s+(?:find|get|book|hire|buy|rent))\b", ' '.join(users))
                  or re.match(r"(?i)\s*(?:booking|choosing|picking|hiring|renting|buying|finding|getting)\s+(?:a|an|the|our|my|some)\b", users[0] if users else '')
-                 or sum(1 for f in ('budget', 'deadline', 'seats', 'use_at', 'access') if record.get('user', f) is not None) >= 2):
+                 or sum(1 for f in ('budget', 'deadline', 'seats', 'use_at', 'access') if record.get('user', f) is not None) >= 2
+                 # a limit changed in a later turn ("the budget is £900 now"): restating it only matters for the choice
+                 or any(owner == 'user' and field in ('budget', 'deadline', 'seats', 'use_at', 'access') and record.facts[(owner, field)].was is not None
+                        for owner, field in record.changed)):
             # two limits of the user's own ("50 guests and £900"), or "Booking a room for ...": the choice is the task
         # options with facts, a limit, and a need the user states ("I need a passport photo service"): choosing is the
         # task even with no "which?"; bare facts ("Marlin costs $51. Pike costs $53. Budget $45.") are not a request
@@ -1275,14 +1296,21 @@ _FEAT_NEG = re.compile(r"(?i)\b(?:can'?t|cannot|can\s+not|doesn'?t|does\s+not|do
 
 
 def _only_adjective(word):
-    """The dictionary knows the word only as an adjective ("important", "likely"): it names no amount."""
+    """The dictionary knows the word only as an adjective ("important", "likely"), or does not know it as a noun at all
+    ("most because"): it names no amount."""
     try:
         from . import dictionary
         found = dictionary.senses(word)
         kinds = {sense[0] for sense in (found[0] if found else []) or []}
     except Exception:
         return False
-    return bool(kinds) and kinds <= {'adjective', 'adjective satellite', 'adverb'}
+    if not kinds:
+        return word in _FUNCTION_WORDS
+    return 'noun' not in kinds
+
+
+_FUNCTION_WORDS = {'because', 'since', 'though', 'although', 'when', 'while', 'than', 'then', 'about', 'with', 'from', 'into',
+                   'that', 'this', 'these', 'those', 'what', 'which', 'there', 'here', 'for', 'and', 'but'}
 
 
 def _feature_stems(text):
@@ -1296,18 +1324,29 @@ def _feature_need(record, users):
     if len(record.options) < 2:
         return
     wants = []
-    for text in users:
+    for said_at, text in enumerate(users):
         for part in re.split(r"(?<=[.!?])\s+|[,;]\s*|\s+but\s+", text.replace('’', "'")):
             m = re.search(r"(?i)\b(?:i|we)\s+(?:really\s+|also\s+|definitely\s+)?(?:need|want|must\s+have|have\s+to\s+have|require|'d\s+like)\s+(?:it\s+(?:to\s+be\s+)?|them\s+|one\s+(?:that'?s\s+|that\s+is\s+)?|something\s+)?(.+)$", part)
-            if m and not _option_fact(m[1]) and not re.search(r"\d", m[1]):
+            if m:
                 stems = _feature_stems(m[1]) - {stem for n in record.options for stem in _feature_stems(n)}
+                if _option_fact(m[1]) or re.search(r"\d", m[1]):
+                    # "a cordless one for the stairs": the access, date or amount words are read elsewhere; the rest is a feature
+                    toks = re.findall(r"[a-z]+(?:-[a-z]+)+|[a-z]+", m[1].casefold())
+                    held = set()
+                    for i, c in enumerate(toks):
+                        if _option_fact(c) or access_of(c) is not None:
+                            # "step-free": both parts; "wheelchair access": the word naming the access too
+                            held |= {p[:6] for p in c.split('-')} | ({toks[i - 1][:6]} if i and len(toks[i - 1]) >= 4 else set())
+                    stems = {stem for stem in stems for w in re.findall(r"[a-z]{4,}", m[1].casefold())
+                             if w[:6] == stem and stem not in held and not _option_fact(w) and not re.search(r"\d", w)}
                 if stems:
-                    wants.append((part.strip(' .?!'), stems))
+                    wants.append((part.strip(' .?!'), stems, said_at))
     if not wants:
         return
     # an option with nothing comparable said about it ("the wedding is on a Sunday") is what the others are for, not one of them
     has = {name: {} for name in record.options
            if any(f == 'price' or f.startswith(('meas:', 'qty:')) or f == 'seats' for f in record.option_facts(name))}
+    words = {}
     for text in users:
         for sentence in re.split(r"(?<=[.!?])\s+", text.replace('’', "'")):
             if re.search(r"(?i)\b(?:i|we)\s+(?:need|want|must|require|'d\s+like)\b", sentence):
@@ -1319,12 +1358,20 @@ def _feature_need(record, users):
                     continue                          # each word belongs to the option named last before it
                 since = max(end for start, end, name in marks if end <= w.start())
                 has[owner][w[0][:6]] = not _FEAT_NEG.search(sentence[since:w.start()])
-    for part, stems in wants:
+                words.setdefault(w[0][:6], w[0])
+    for part, stems, said_at in wants:
         for stem in stems:
             said = {name: feats[stem] for name, feats in has.items() if stem in feats}
-            if not any(said.values()):
-                continue
             word = next((w for w in re.findall(r"[a-z]{4,}", part.casefold()) if w[:6] == stem), stem)
+            if not any(said.values()):
+                # "I want to swim" with "has a pool": the dictionary joins the activity and the thing ("swimming pool")
+                linked = [f for f, full in words.items() if _feature_link(word, full)]
+                if len(linked) != 1:
+                    continue
+                said = {name: feats[linked[0]] for name, feats in has.items() if linked[0] in feats}
+                if not any(said.values()):
+                    continue
+                word = 'a ' + words[linked[0]]            # "isn't said to have a pool"
             for name in list(record.options):
                 if name in record.gone or name not in has:
                     continue
@@ -1332,12 +1379,25 @@ def _feature_need(record, users):
                     record.gone[name] = f"can't do {word}, which you need"
                 elif name not in said:
                     record.gone[name] = f"isn't said to be {word}" if re.search(r"(?:able|ible|ful|ous|ive|al|ic|less)$", word) \
-                        else f"isn't said to offer {word}"
+                        else f"isn't said to have {word}" if word.startswith('a ') else f"isn't said to offer {word}"
                 else:
                     continue
-                record.log.append((len(users) - 1, 'ruled out', f"{name} {record.gone[name]}"))
+                record.log.append((said_at, 'ruled out', f"{name} {record.gone[name]}"))
             record.read_clauses = tuple(getattr(record, 'read_clauses', ())) + (part,)
             break
+
+
+def _feature_link(want, feature):
+    """The dictionary names the thing by the activity: "swim" and "pool" make "swimming pool", "park" and "space" make
+    "parking space"."""
+    if len(want) < 3 or want == feature:
+        return False
+    forms = {want, want + 'ing', want + want[-1] + 'ing', want[:-1] + 'ing' if want.endswith('e') else want + 'ing'}
+    try:
+        from . import dictionary
+        return any((found := dictionary.senses(f"{form} {feature}")) and found[0] for form in forms)
+    except Exception:
+        return False
 
 
 def _apply_needs(record):
@@ -1603,7 +1663,8 @@ def _quantity_scores(record, pref):
         pref['quantity'] = UNIT_WORD.get(unit, unit)
         return tuple((name, float(v), f"{v:g}{_unit_shown(unit)}") for name, v in per[unit].items())
     if pref.get('unit'):
-        units = {'kg': {'kg': 1, 'g': .001, 'lb': .4536, 'lbs': .4536}, 'hours': {'hours': 1, 'hour': 1, 'hrs': 1, 'h': 1}}.get(pref['unit'], {pref['unit']: 1})
+        units = {'kg': {'kg': 1, 'g': .001, 'lb': .4536, 'lbs': .4536}, 'hours': {'hours': 1, 'hour': 1, 'hrs': 1, 'h': 1},
+                 'db': {'db': 1, 'dba': 1, 'decibels': 1, 'decibel': 1}}.get(pref['unit'], {pref['unit']: 1})
         found = {}
         for name in record.options:
             for fname, fact in record.option_facts(name).items():
@@ -1613,7 +1674,7 @@ def _quantity_scores(record, pref):
         if len(found) != len(record.options):
             return ()
         sign = 1 if pref['direction'] == 'max' else -1
-        return tuple((name, sign * float(base), f"{shown:g}{unit}") for name, (base, shown, unit) in found.items())
+        return tuple((name, sign * float(base), f"{shown:g}{unit if len(unit) <= 3 else ' ' + unit}") for name, (base, shown, unit) in found.items())
     found = {}
     for name in record.options:
         for fname, fact in record.option_facts(name).items():
@@ -2141,7 +2202,9 @@ def _reply(messages, existing=None):
     changed_decision = record.turns > 1 and any(owner != 'event' for owner, _ in record.changed)
     shared_note = record.turns > 1 and any(turn == record.turns - 1 and stage == 'ignored' for turn, stage, _ in record.log)
     new_preference = record.turns > 1 and any(p.get('turn') == record.turns - 1 for p in record.preferences)
-    changed_decision = changed_decision or shared_note or new_preference     # how they use it is a new reason to pick
+    # an option ruled out by what this turn says ("I want to swim as well" with only one having a pool)
+    newly_gone = record.turns > 1 and any(turn == record.turns - 1 and stage == 'ruled out' for turn, stage, _ in record.log)
+    changed_decision = changed_decision or shared_note or new_preference or newly_gone     # how they use it is a new reason to pick
     decision_live = (len(priced) >= 2 or (record.gone and len(priced) >= 1)) and record.wants('decide') \
         and (record.last_asks('decide') or changed_decision)
     if decision_live and record.turns > 1 and ('user', 'deadline') in record.changed:

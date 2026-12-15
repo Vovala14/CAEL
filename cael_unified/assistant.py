@@ -586,11 +586,16 @@ class Assistant:
             return None
         if task_route and not weak and not (got['kind'].endswith(':bring') and re.search(r"plan", route)):
             return None                               # a packing list is not an itinerary; other tasks keep their layer
-        if not weak and lexicon.content_overlap(reply, last) >= max(3, lexicon.content_overlap(got['response'], last)):
+        named = unseen_compose.things(last)
+        thing = named[0][0].lower() if named and ':' in got['kind'] and got['kind'].split(':')[0] == named[0][1] else ''
+        # the composed reply was chosen for the class of that thing; a first reply that never names it is about something else
+        misses_thing = bool(thing) and len(thing) >= 4 and not re.search(rf"(?i)\b{re.escape(thing[:max(4, len(thing) - 2)])}", reply)
+        if not weak and not misses_thing and lexicon.content_overlap(reply, last) >= max(3, lexicon.content_overlap(got['response'], last)):
             return None                               # the first reply took the message on as fully
+        # (a reply about something else the message only touches, "towels and washing" for a musty wardrobe, does not)
         problem = got['kind'].split(':')[-1]
         said_it = dict(unseen_compose.PROBLEMS).get(problem)
-        if not weak and said_it is not None and said_it.search(reply) and lexicon.content_overlap(reply, last) >= 2:
+        if not weak and not misses_thing and said_it is not None and said_it.search(reply) and lexicon.content_overlap(reply, last) >= 2:
             return None                               # the first reply already answers the problem the message names
         trace = dict(answer.get('completion') or {})
         trace.update(visible=got['response'], candidates=list(trace.get('candidates') or []) + [got['response']], composed=got['kind'])
@@ -613,10 +618,10 @@ class Assistant:
         from . import unseen_compose
         if told and lexicon.kind(told) == 'good' and not said.rstrip().endswith('?') \
                 and re.search(r"(?i)\b(?:i|we|i've|we've|i'm|we're|my|our)\b", told) \
-                and (unseen_compose.ACHIEVED.search(told) or {'happy', 'surprise'} & {f for _, f in unseen_compose.feelings_of(told)}):
+                and (unseen_compose.achieved(told) or {'happy', 'surprise'} & {f for _, f in unseen_compose.feelings_of(told)}):
             # good news is something that happened ("passed", "got the job") or is said with joy, not one good
             # word in passing ("about my teeth when I smile")
-            return dict(route='chat/unseen-good-news', response="That's great news, congratulations! You must be really pleased.",
+            return dict(route='chat/unseen-good-news', response=unseen_compose.good_news_reply(told, unseen_compose.achieved(told) or unseen_compose.whose_news(told)),
                         sources=[])
         try:
             card = cards.find(turns[-2:] if len(turns) > 1 else turns)

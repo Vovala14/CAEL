@@ -56,6 +56,7 @@ CLASS_SEEDS = {
                 'shutter', 'catch'},
     'plant': {'plant', 'flora', 'vascular plant', 'flower', 'shrub', 'herb', 'seedling', 'bulb', 'houseplant', 'vine',
               'tree'},
+    'post': {'package', 'parcel', 'mail', 'envelope', 'packet', 'bundle', 'consignment'},
     'body': {'body part', 'external body part', 'organ', 'tooth', 'limb', 'joint', 'back', 'leg', 'arm', 'neck',
              'head', 'skin', 'muscle', 'nerve'},
 }
@@ -348,7 +349,8 @@ PROBLEMS = [
     ('cancels', r"\bcancel(?:s|l?ing)\s+(?:our|my|the)?\s*(?:plans?|at\s+the\s+last)|\blast[\s-]minute\b"),
     ('taking', r"\bkeeps?\s+taking\s+(?:money|payments?)\b|\btook\s+(?:a\s+)?payments?\b|\bstill\s+(?:charging|taking)\b"),
     ('charged', r"\b(?:charged|billed|took\s+(?:money|payment)|taken\s+(?:money|payment)|still\s+(?:took|taking|charging))\b"),
-    ('delivery', r"\b(?:says?|marked|shows?)\s+(?:as\s+)?delivered\b|\bnever\s+(?:arrived|came|turned\s+up|sent|delivered)\b|\bparcel\s+(?:is\s+)?missing\b"),
+    ('delivery', r"\b(?:says?|marked|shows?)\s+(?:as\s+)?delivered\b|\bnever\s+(?:arrived|came|turned\s+up|showed(?:\s+up)?|sent|delivered)\b|"
+                 r"\b(?:didn'?t|did\s+not)\s+(?:turn\s+up|show(?:\s+up)?|come|arrive)\b|\bno[\s-]show\b|\bparcel\s+(?:is\s+)?missing\b"),
     ('deposit', r"\bdeposit\b[^.?!]*\b(?:back|returned|return|kept|keeping|withheld|refund)|\b(?:returned|return|kept|keeping|withheld|back)\b[^.?!]*\bdeposit\b"),
     ('moved', r"\b(?:rebooked|moved|cancell?ed|delayed|bumped)\b.*\b(?:flight|train|ferry|coach)\b|\b(?:flight|train|ferry|coach)\b.*\b(?:cancell?ed|delayed|moved|rebooked)\b"),
     ('stick', r"\bstick(?:s|ing|y)?\b|\bjamm(?:ed|ing)\b|\bwon'?t\s+(?:open|close|shut|slide)\b"),
@@ -356,7 +358,10 @@ PROBLEMS = [
              r"(?:bus|train|tube|taxi|cab|plane|flight|coach|tram|uber|restaurant|pub|cafe|shop|cinema|station|airport|gym|office)\b"),
     ('lost', r"\b(?:lost|misplaced|can'?t\s+find|cannot\s+find)\b"),
     ('missed', r"\b(?:missed|overslept|slept\s+through|was\s+late\s+for|forgot\s+(?:about\s+)?(?:my|the|our))\b"),
+    ('wrong', r"\bnot\s+(?:mine|ours|for\s+(?:me|us))\b|\b(?:someone|somebody)\s+else'?s\b|\bwrong\s+(?:address|house|flat|door|person|name)\b|"
+              r"\b(?:isn'?t|wasn'?t|aren'?t)\s+(?:mine|ours|addressed\s+to\s+(?:me|us)|for\s+(?:me|us))\b|\bnext\s+door'?s\b"),
     ('noise', r"\b(?:grinding|rattl(?:e|es|ing)|squeak(?:s|ing|y)?|bang(?:s|ing)|clunk(?:s|ing)?|buzz(?:es|ing)?|whin(?:e|es|ing)|"
+              r"bark(?:s|ing)?|howl(?:s|ing)?|yap(?:s|ping)?|"
               r"(?:horrible|weird|strange|loud|funny)\s+(?:noise|sound))\b"),
     ('leak', r"\b(?:leak(?:s|ing|y)?|drip(?:s|ping)?|keeps?\s+running|won'?t\s+stop\s+running)\b"),
     ('pain', r"\b(?:pain|ache|aches|aching|hurts?|sore|shooting|throbbing|twinge|numb)\b"),
@@ -608,6 +613,25 @@ ADVICE[('person', 'cancels')] = [
     "Listen: there may be something going on (money, health, work, anxiety) that makes plans hard to keep.",
     "Try plans that are easy to keep: shorter, closer to them, or ones that don't matter if they're late.",
     "If it carries on, it's fair to stop doing the organising and let them suggest the next one."]
+ADVICE[('carer', 'delivery')] = [
+    "Message them in writing today (text or email, so there's a record): say they didn't come or call, and ask them to "
+    "confirm a new time or cancel.",
+    "Don't pay anything more up front; if you paid a deposit and they won't rebook, ask for it back in writing.",
+    "Line up someone else meanwhile: get a second quote or ask neighbours who they use, especially if it's urgent.",
+    "If they went through a booking site or trade scheme, report the no-show there; a fair, factual review helps others."]
+ADVICE[('post', 'wrong')] = [
+    "Check the name and address on the {x}: if it's for a neighbour or a nearby number, just drop it round.",
+    "If not, contact the courier or Royal Mail (the label or tracking number tells you which) and ask them to collect it; "
+    "you can also write 'not known at this address' on it and put it back in the post if it came by post.",
+    "Don't open it, and don't keep or sell it: it still belongs to the sender or the person it's for.",
+    "If you're being sent goods you never ordered in your own name, tell the seller and your bank, as it can be a scam."]
+ADVICE[('animal', 'noise')] = [
+    "Raise it calmly and early, face to face or in a friendly note: if it happens while they're out, they may honestly "
+    "not know.",
+    "Stick to facts, not blame: when it happens and for how long ('most weekdays from about 9 until lunchtime').",
+    "Suggest a way forward rather than a complaint: a dog walker or sitter, a trainer for separation anxiety, or "
+    "leaving a radio on.",
+    "Keep a simple log of dates and times; if nothing changes after a few weeks, your council's noise team can step in."]
 ADVICE[('animal', 'damage')] = [
     "It isn't naughtiness: scratching, chewing and digging are needs, so give the {x} somewhere it's allowed to do it.",
     "Put that right next to the thing it's damaging (a sturdy, tall scratching post or a chew toy), and reward it "
@@ -702,6 +726,85 @@ LEAVING = re.compile(r"(?i)\b(?:is|are|'s|'re)\s+(?:moving|emigrating|relocating
 ACHIEVED = re.compile(r"(?i)\b(?:won(?!['’]t)|passed(?!\s+away|\s+out)|promoted|got\s+(?:the\s+job|the\s+place|a\s+place|in|into|engaged)|"
                       r"been\s+accepted|got\s+accepted|engaged|been\s+offered|got\s+offered|made\s+it\s+(?:into|onto|to)|qualified|graduated|"
                       r"aced|nailed|(?:ran|did|finished|completed|swam|cycled|climbed|walked|baked|built|sold)\s+(?:my|our|a|the)\s+(?:very\s+)?first)\b")
+BIRTH = re.compile(r"(?i)\b(?:had|has\s+had|have\s+had|'ve\s+had|gave\s+birth\s+to|welcomed)\s+(?:a|her|his|their|our|the|my)\s+(?:(?:baby|little|new|beautiful|healthy|first|second|third)\s+)*"
+                   r"(?:baby|boy|girl|son|daughter|twins?)\b|\b(?:was|were)\s+born\b|\bgave\s+birth\b")
+# what the dictionary says a verb does when it names a success: "be successful; achieve a goal", "receive an academic
+# degree upon completion", "finish a task completely", "eliminate by paying off (debts)", "come out better in a competition"
+SUCCESS_GLOSS = re.compile(r"(?i)\b(?:success\w*|succeed\w*|achiev\w*|accomplish\w*|attain\w*|upon\s+completion|finish\s+a\s+task|"
+                           r"come\s+out\s+better|be\s+the\s+winner|by\s+one's\s+efforts|with\s+effort|meet\s+requirements|prove\s+capable|"
+                           r"paying\s+off|discharge\s+a\s+debt|debts?)\b")
+_SUBJECT_VERB = re.compile(r"(?i)(?:\b(?P<who>i|we|my\s+[a-z]+|our\s+[a-z]+|he|she|they)\s+|^\s*(?=(?:just|finally|at\s+last)\s))(?:(?:'ve|have|has|had|just|finally|now|also|actually|"
+                           r"only|really|officially|at\s+last)\s+)*(?P<v>[a-z]+)(?:\s+(?P<p>off|through|up|out|in))?\b")
+
+
+def achieved(text):
+    """'birth', 'self' or 'other' when the message tells of a success or a birth (the speaker's, or someone close to
+    them: "my son just got his offer"), from the verb's dictionary sense and the sentence shape; None otherwise."""
+    if re.search(r"(?i)\b(?:not|didn'?t|never|failed|couldn'?t|haven'?t|hasn'?t|won'?t|wasn'?t)\b", text):
+        return None
+    if BIRTH.search(text):
+        return 'birth'
+    old = ACHIEVED.search(text)
+    finally_ = re.search(r"(?i)\b(?:finally|at\s+last|after\s+(?:\w+\s+){0,2}(?:years?|months?|attempts?|tries|goes))\b", text)
+    for m in _SUBJECT_VERB.finditer(text):
+        verb = m['v'].lower()
+        if verb in ('am', 'is', 'are', 'was', 'were', 'be', 'been', 'got', 'get', 'go', 'went', 'feel', 'felt', 'think', 'want', 'need'):
+            if not (old and old.start() >= m.start('v')):
+                continue
+        bases = [b for b in dictionary.bases(verb)[1:] if b != verb] or ([verb] if re.search(r"ed$", verb) else [])
+        past = bool(bases) or bool(re.search(r"(?i)\b(?:'ve|have|has|had)\s+(?:\w+\s+)?$", text[m.start():m.start('v')]))
+        if not past:
+            continue
+        lemmas = bases or [verb]
+        glosses = []
+        for lemma in lemmas[:2]:
+            if m['p']:
+                glosses += [g[1] for g in (dictionary.senses(f"{lemma} {m['p']}")[0] or []) if g[0] == 'verb'][:3]
+            glosses += [g[1] for g in (dictionary.senses(lemma)[0] or []) if g[0] == 'verb'][:2]
+        from . import lexicon
+        if lexicon.kind(text[m.start('v'):m.end()]) == 'trouble':
+            continue                              # "finally broke down": something gone wrong, however long it took
+        who = (m['who'] or 'i').lower()
+        if who not in ('i', 'we') and not _is_person(who.split()[-1]) and who not in ('he', 'she', 'they'):
+            continue                              # "my boiler finally ...": a thing, not someone the news is about
+        if any(SUCCESS_GLOSS.search(g) for g in glosses) or finally_ or (old and old.start() >= m.start('v')):
+            return 'self' if who in ('i', 'we') else 'other'
+    if old and re.search(r"(?i)\b(?:i|i'?ve|i'?m|we|we'?ve)\b", text):
+        return 'self'
+    return 'other' if old and re.search(r"(?i)\b(?:my|our)\s+[a-z]+", text) else None
+
+
+def whose_news(text):
+    """'other' when the sentence is about someone close ("my son just got his offer"), else 'self'."""
+    m = re.match(r"(?i)\s*(?:(?:guess\s+what|so|well|omg|wow)[,!.]?\s+)?(?:my|our)\s+([a-z]+)\b", text)
+    return 'other' if m and _is_person(m[1]) else 'self'
+
+
+def good_news_reply(text, how):
+    """Congratulations that fit who it happened to."""
+    who = re.search(r"(?i)\b(?:my|our)\s+((?:little\s+|big\s+|older\s+|younger\s+|eldest\s+|youngest\s+)?[a-z]+)\b", text)
+    person = who[1].lower() if who and _is_person(who[1].split()[-1]) else None
+    if how == 'birth':
+        if person:
+            return (f"Congratulations, that's lovely news! A new baby in the family. Please pass on congratulations to your {person}; "
+                    f"how are they both doing?")
+        return "Congratulations, that's wonderful news! Welcome to the little one. How are you all doing?"
+    if how == 'other' and person:
+        return f"That's brilliant news, congratulations to your {person}! You must be really proud of them."
+    return "That's brilliant news, congratulations! You must be really pleased. How are you going to celebrate?"
+
+
+def _is_person(word):
+    try:
+        for sense in [x for x in (dictionary.senses(word.lower())[0] or []) if x[0] == 'noun'][:1]:
+            if sense[0] == 'noun' and _reaches(sense, {'person', 'relative', 'kin', 'family', 'friend', 'kinsman', 'kinswoman',
+                                                         'child', 'offspring', 'spouse', 'partner', 'sibling', 'parent'}):
+                return True
+    except Exception:
+        return False
+    return False
+
+
 CARE = re.compile(r"(?i)\b(?:kids|children|child|baby|toddler|nephew|niece|grandchildren|look(?:ing)?\s+after|all\s+weekend|have\s+to)\b")
 MONEY = re.compile(r"(?i)\b(?:cash|money|skint|broke|afford|overdrawn|payday|pennies|funds)\b")
 BILL = re.compile(r"(?i)\b(?:due|bill|tax|rent|insurance|mortgage|payment|fine|invoice)\b")
@@ -770,10 +873,10 @@ def _statement(text, low, feels, found, probs):
         return dict(kind='died', response="I'm so sorry. Losing someone is one of the hardest things there is, and "
                                           "there's no right way to feel. Is there anyone with you, or anything I can "
                                           "help with, like what to say or what needs doing first?")
-    if ACHIEVED.search(text) and lexicon.kind(text) != 'trouble' and not kinds & {'sad', 'anger', 'fear', 'shame', 'tired'} \
+    how = achieved(text)
+    if how and lexicon.kind(text) != 'trouble' and not kinds & {'sad', 'anger', 'fear', 'shame', 'tired'} \
             and re.search(r"(?i)\b(?:i|i'?ve|i'?m|we|we'?ve|my|our)\b", text) and not re.search(r"(?i)\b(?:not|didn'?t|never|failed)\b", text):
-        return dict(kind='good', response="That's brilliant news, congratulations! You must be really pleased. "
-                                          "How are you going to celebrate?")
+        return dict(kind='good', response=good_news_reply(text, how))
     if re.search(r"(?i)\b(?:someone|somebody|some\s+\w+|people|thieves|vandals)\s+(?:has\s+|have\s+|just\s+)?"
                  r"(?:keyed|scratched|smashed|broke\s+into|stole|nicked|nabbed|pinched|vandalised|damaged|dented|slashed|graffitied)\b", text):
         return dict(kind='crime', response=_bulleted("That's horrible, and it's natural to feel angry and a bit shaken.", [
@@ -913,7 +1016,12 @@ def compose(text):
     from . import lexicon
     if not text or len(text) > 400:
         return None
-    text = _fix_spelling(text.replace('’', "'"))
+    from . import spelling
+    try:
+        text = spelling.correct(text.replace('’', "'"))[0]      # the shared corrector first ("plumer" -> "plumber")
+    except Exception:
+        text = text.replace('’', "'")
+    text = _fix_spelling(text)
     low = text.lower()
     frame = frame_of(text)
     probs = problems_of(text)
@@ -939,6 +1047,19 @@ def compose(text):
 
     bought = re.search(r"(?i)\b(?:bought|ordered|purchased|receipt|refund|return(?:ed|ing)?|warranty|guarantee|"
                        r"brand\s+new|faulty)\b", text)
+    # someone else's doing ("my friend forgot my birthday", "the plumber never turned up"): not the speaker's slip
+    other = re.search(r"(?i)\b(?:my|our|the|his|her|their)\s+(?P<who>[a-z]+)\s+(?:\w+\s+)?(?:forgot|missed|ignored|cancelled|"
+                      r"didn'?t\s+(?:even\s+)?(?:come|turn\s+up|show|remember|call|ring|text)|never\s+(?:came|turned\s+up|showed)|"
+                      r"let\s+(?:me|us)\s+down|stood\s+(?:me|us)\s+up)\b", text)
+    if other and _is_person(other['who']) and (class_of(other['who']) or ('',))[0] != 'carer':
+        who = other['who'].lower()
+        return dict(kind='person:letdown', response=_bulleted(f"That's disappointing, and it's fair to feel hurt, especially "
+                                                              f"when it's not the first time.", [
+            f"Forgetting is usually about how busy or disorganised someone is, not how much they care, but it still stings.",
+            f"Tell your {who} lightly and honestly rather than going quiet: 'I was a bit gutted you forgot; it mattered to me.'",
+            "Give them the chance to make it up; most people are mortified and glad to be told.",
+            "If it keeps happening and the friendship feels one-sided, it's fair to put more of your energy into people "
+            "who show up for you."]))
     # a problem said of a thing, asked about or told: the class decides what helps
     for p in probs:
         for c in [c for c in dict.fromkeys(classes_found)] + [None]:

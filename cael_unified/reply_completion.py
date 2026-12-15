@@ -336,6 +336,8 @@ def choose(r, messages, candidates):
         seen.add(key)
         if candidate.get('route') == 'chat/structured-message-tasks':
             misses = message_tasks.verify(r, messages, candidate, draft_state)
+            if not misses and draft_state and draft_state.recipient and draft_state.body:
+                candidate['draft_checked'] = True
         else:
             misses = assess(r,candidate,card)
             # An explanation must preserve the accepted result. It is not a new bid for the choice.

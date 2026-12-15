@@ -221,7 +221,7 @@ def read(messages, facts, options, primary, evidence=None, draft_record=None):
                           span=(len(messages)-1, offset + source.start(), offset + source.end())))
     if not draft and not message and draft_record and draft_record.body:
         changed = any(fact.turn == len(messages)-1 for fact in draft_record.schedule)
-        if changed or (draft_record.blocker and any(REVISION.match(part.text) for part in evidence.current)):
+        if changed or (draft_record.blocker and any(REVISION.match(part.text) or _shift(part.text) for part in evidence.current)):
             tasks.append(Task('draft', draft_record.body, ('sendable text',)))
     if tasks and not arithmetic:
         for segment in clauses(last):
@@ -311,13 +311,78 @@ def _revise_schedule(message, correction, turn):
 
 
 _NOTIFICATION = re.compile(r"^([\w'-]+)\s+(?:needs?|has)\s+to\s+(?:hear|know|be told)\s+that\s+(.+)", re.I)
+_LET_KNOW = re.compile(
+    r"^(?:(?:please|(?:can|could|would) you|help me|I (?:want|need) to)\s+)*"
+    r"let\s+(?!me\b|us\b|you\b|myself\b)([\w'-]+)\s+know\s+(?:that\s+)?(.+)$", re.I)
+
+
+def _shift(clause):
+    """Read a signed duration only when it modifies the current schedule."""
+    from .wordmath import WORD_NUMBERS
+    text = re.sub(r'(?i)^(?:(?:please|(?:can|could|would) (?:we|you)|actually)[, ]+)*', '', clause).strip(' .!?')
+    verb = re.match(r'(?i)^(move|push|bring|shift|make|delay|postpone)\s+(?:it|that|the (?:time|start|meeting|appointment|pickup))\s+', text)
+    if verb:
+        text = text[verb.end():]
+    match = re.fullmatch(r'(?:(earlier|later|back|forward)\s+)?(?:by\s+)?'
+                         r'(\d{1,3}|[a-z]+(?:[- ][a-z]+)?)\s+(?:of\s+)?(?:an?\s+)?'
+                         r'(hours?|hrs?|minutes?|mins?|days?)(?:\s+(earlier|later|back|forward))?', text, re.I)
+    if not match or (match[1] and match[4]):
+        return
+    direction = match[1] or match[4]
+    if not direction and (not verb or verb[1].lower() not in ('delay','postpone')):
+        return
+    direction, amount, unit = (direction or 'later').lower(), match[2].lower(), match[3].lower()
+    if amount in ('a','an'):
+        count = 1
+    elif amount in ('half','half an') and unit.startswith('h'):
+        count,unit = 30,'minutes'
+    elif amount.isdigit():
+        count = int(amount)
+    else:
+        words = re.split('[- ]',amount)
+        values = [WORD_NUMBERS.get(w,0) for w in words]
+        if not all(values) or len(values)==2 and not (values[0]>=20 and 1<=values[1]<=9):
+            return
+        count = sum(values)
+    if count:
+        return count * (-1 if direction in ('forward','earlier') else 1), unit[0]
+
+
+def _move_schedule(message, shift, turn):
+    from .chat_record import _minutes
+    amount, unit = shift
+    days = amount if unit=='d' else 0
+    clock = ''
+    if unit!='d':
+        times = [f.value for f in message.schedule if f.field=='time']
+        if len(times)!=1:
+            return replace(message,blocker='Which time should I move in the message?')
+        value = _clock_key(times[0])
+        if value in ('noon','midnight') or re.fullmatch(r'(?:0?[1-9]|1[012])(?::\d\d)?[ap]m',value):
+            start = _minutes(value)%1440
+        elif re.fullmatch(r'(?:00|1[3-9]|2[0-3]):\d\d',value):
+            h,m = map(int,value.split(':'))
+            start = 60*h+m
+        else:
+            return replace(message,blocker='What is the starting time, including am or pm?')
+        days, minute = divmod(start + amount*(60 if unit=='h' else 1),1440)
+        clock = clock_words(minute)
+    day = ''
+    if days:
+        names = [f.value.lower() for f in message.schedule if f.field=='day']
+        weekdays = 'Monday Tuesday Wednesday Thursday Friday Saturday Sunday'.split()
+        if len(names)!=1 or names[0].title() not in weekdays or abs(days)>=7:
+            return replace(message,blocker='Which day should I put in the updated message?')
+        index = weekdays.index(names[0].title())
+        day = weekdays[(index+days)%7]
+    return _revise_schedule(message, ' '.join(filter(None,(day,clock))),turn)
 
 
 def message_relation(clause):
     if re.match(r'(?i)^\s*(?:if|suppose|maybe|what if)\b', clause):
         return None
     from .turn_clauses import mask_quotes
-    match = MESSAGE.search(clause) or INDIRECT_MESSAGE.search(clause) or _NOTIFICATION.search(clause)
+    match = _LET_KNOW.match(clause) or MESSAGE.search(clause) or INDIRECT_MESSAGE.search(clause) or _NOTIFICATION.search(clause)
     if match and mask_quotes(clause)[match.start():match.end(1)].strip():
         return match
     return None
@@ -335,6 +400,15 @@ def read_message(messages, segments=None):
                              for item in re.finditer(pattern, body, re.I))
             message = Message(match[1], body, turn=turn, schedule=schedule, source_body=body)
             continue
+        if message.body:
+            shift = _shift(clause)
+            if shift:
+                message = _move_schedule(message,shift,turn)
+                continue
+            swap = re.fullmatch(rf"(?i)(?:scratch|replace|forget)\s+({DAY})\s*(?:,|with)\s*({DAY})(?: works better| instead)?[.!]?", clause)
+            if swap:
+                message = _revise_schedule(message,f"{swap[2]} instead of {swap[1]}",turn)
+                continue
         fix = REVISION.match(clause)
         replacement = re.split(r'\s+(?:instead of|rather than)\s+', clause, maxsplit=1, flags=re.I)
         explicit_pair = len(replacement) == 2 and _schedule_fields(replacement[0])
@@ -347,7 +421,7 @@ def read_message(messages, segments=None):
         correction = correction.strip().rstrip('!?')
         if not re.search(r"(?i)[ap]\.m\.$", correction):
             correction = correction.rstrip('.')
-        message = _revise_schedule(message, correction, turn)
+        message = _revise_schedule(message, re.sub(r'(?i)\s+instead$', '', correction), turn)
     return message
 
 
@@ -763,7 +837,7 @@ def build(reading, messages, message=None):
         if message.blocker:
             parts.append(('draft', message.blocker))
         elif message.recipient and message.body:
-            body = message.body[0].lower() + message.body[1:]
+            body = message.body if re.match(r"^I\b", message.body) else message.body[0].lower() + message.body[1:]
             ending = '' if body.endswith('.') else '.'
             label = 'Draft with placeholders\n' if calculation and 'calculate' in draft.depends_on and value is None else ''
             parts.append(('draft', f"{label}Hi {message.recipient}, {body}{ending}"))

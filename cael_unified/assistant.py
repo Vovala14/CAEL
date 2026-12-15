@@ -410,6 +410,8 @@ class Assistant:
     def respond(self, messages, n=2, seed=None, mode='auto', _agents=True, _improve=None):
         answer = self._respond_outer(messages, n=n, seed=seed, mode=mode, _agents=_agents, _improve=_improve)
         if isinstance(answer, dict) and (answer.get('hazards') or answer.get('electrical_status') or answer.get('contract_checked') or
+                                         (answer.get('route') == 'chat/structured-message-tasks' and
+                                          set(answer.get('completed_tasks', {})) == {'draft'} and answer.get('draft_checked')) or
                                          answer.get('route', '').startswith('chat/web-evidence-')):
             return answer
         # Final writers may rephrase an open response, but cannot overwrite checked evidence or a validated plan.
@@ -647,6 +649,15 @@ class Assistant:
                             direct = astro_skill.orbit_reply(last)
                             if direct:
                                 request.action, request.deliverable = 'calculate', 'orbit fit'
+                if not direct and not listening and len(request.tasks)==1 and request.tasks[0].action=='draft':
+                    message = request.draft_record
+                    if message and message.recipient and message.body and (
+                            message.turn == len(messages)-1 or message.blocker or
+                            any(f.turn == len(messages)-1 for f in message.schedule)):
+                        proposed = message_tasks.build(request, messages, message)
+                        if proposed and not message_tasks.verify(request, messages, proposed, message):
+                            request.action, request.deliverable = 'draft', 'sendable text'
+                            direct = proposed
                 if not direct and not listening and (len({task.action for task in request.tasks}) <= 1 or
                                                      {task.action for task in request.tasks} <= {'decide', 'draft'}) \
                         and request.hard_constraints.get('format') != 'letter' \

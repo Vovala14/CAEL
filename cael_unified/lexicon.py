@@ -318,7 +318,8 @@ def names(text):
         name = ' '.join(words)
         proper = bool(dictionary.senses(name.lower())[0]) and not any(
             x == x.lower() for sense in dictionary.senses(name.lower())[0] for x in sense[3])
-        if len(words) == 1 and not proper and (rank(name.lower()) < 20000 or m.start() > 0 and _common_word(name.lower()) and rank(name.lower()) < 40000):
+        plain = _common_word(name.lower()) or rank(name.lower()) < 1500   # an ordinary word, or a function word
+        if len(words) == 1 and not proper and (rank(name.lower()) < 20000 and plain or m.start() > 0 and _common_word(name.lower()) and rank(name.lower()) < 40000):
             continue                                  # "Should", "Thanks": an ordinary word at the start ("Dominic" is only a name)
         head = words[-1].lower()
         if len(words) > 1 and _common_word(head):

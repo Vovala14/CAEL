@@ -76,3 +76,16 @@ def test_tired_and_money_shapes():
     assert U.compose('knackered after a twelve hour shift')['kind'] == 'tired:load'
     assert U.compose('I am so tired of people asking me that') is None
     assert U.compose('keep ending up in my overdraft before payday')['kind'] == 'money:short'
+
+
+def test_pass24_readings():
+    # an apology is not guilt; "broke" is money; a bought thing's fault is the seller's
+    assert U.compose('Sorry, it was 6 mugs, not 4.') is None
+    assert U.compose('broke until Friday and the car insurance payment is due')['kind'] == 'money'
+    assert U.compose('the kettle I bought last week has stopped working') is None
+    # a worry about a pet goes to a vet; a word's second sense is tried only on a gloss tie
+    assert U.compose("should I be worried about a lump on my cat's neck?")['kind'] == 'animal:change'
+    assert 'body' not in U.readings('oriel')
+    assert U.compose('ants keep coming into the kitchen')['response'].startswith('- Clean up')
+    assert U.compose('Harriet never texts back but is always online')['kind'] == 'person:ignored'
+    assert U.compose("gutted, I didn't get the job after the final interview")['kind'] == 'setback'

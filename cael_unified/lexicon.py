@@ -427,6 +427,20 @@ def kind(text):
     return None
 
 
+TROUBLE_SHAPE = re.compile(r"(?i)\b(?:can'?t|cannot|couldn'?t|won'?t|doesn'?t|isn'?t)\s+(?:\w+\s+)?\w+|\bkeeps?\s+(?:on\s+)?\w+ing\b|"
+                           r"\b(?:again|any\s*more|anymore)\b[\s.!]*$|\balways\s+\w+(?:s|ing)\b|\bevery\s+(?:night|day|morning|evening|time|week)\b|"
+                           r"\btoo\s+(?:much|many|often|long|late)\b|\bnever\s+\w+")
+
+
+def troubled(text):
+    """A problem said by the dictionary's word kinds or by the sentence's shape: something that can't or won't happen,
+    keeps happening, happens again, every night, too much ("I keep overthinking every message", "can't sleep")."""
+    k = kind(text)
+    if k == 'good':
+        return False
+    return k == 'trouble' or bool(TROUBLE_SHAPE.search(text))
+
+
 def content_overlap(reply, text):
     """How many of the message's content words (or their dictionary forms) the reply takes up."""
     said = {understand.stem(w) for w in _content(text)} | {understand.stem(b) for w in _content(text) for b in dictionary.bases(w)[1:]}

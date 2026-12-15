@@ -390,13 +390,16 @@ def _correction(goal, text):
             continue
         new = new.replace('\u2024', '.')
         # "they want chocolate instead of vanilla": whose wish it is goes, the value stays
-        new = re.sub(r"(?i)^\s*(?:(?:they|we|i|she|he|you)\s+(?:(?:would|'d)\s+(?:like|prefer|rather)|want|prefer|need|asked\s+for|chose|picked|went\s+for)"
+        new = re.sub(r"(?i)^\s*(?:(?:they|we|i|she|he|you)(?:\s+would\s+(?:like|prefer|rather)|['’]d\s+(?:like|prefer|rather)|\s+(?:want|prefer|need|asked\s+for|chose|picked|went\s+for))"
                      r"|(?:let'?s|can\s+we|could\s+we|please)\s+(?:go\s+for|have|do|use|make\s+it))\s+(?:it\s+)?(?:to\s+be\s+)?", '', new) or new
         # "her name is Ms Shah, not Patel": the value is what the name is, not the words saying so
         new = re.sub(r"(?i)^\s*(?:(?:his|her|their|the|my|our)\s+(?:\w+'?s?\s+)?(?:name|surname|first name|last name)\s+is|(?:she|he|they)'?s?\s+(?:called|named))\s+", '', new)
         value = _typed_like(goal[where.start():where.end()], new)
         if not value or value.casefold() == where[0].casefold():
             continue
+        tail = re.search(r"\s+([a-z][\w'-]*)$", value)
+        if tail and re.match(rf"(?i)\s+{re.escape(tail[1])}\b", goal[where.end():]):
+            value = value[:tail.start()]          # "white berries rather than red" with "red berries": the noun stays
         head = re.match(r"(?i)([a-z]+)\.?\s+(?=\S)", value)
         if head and re.search(rf"(?i)\b{re.escape(head[1])}\.?\s+$", goal[:where.start()]):
             value = value[head.end():]            # "terminal 3, not 2": the goal already says "terminal"
@@ -648,7 +651,8 @@ def _supersedes(goal, edit):
         off = {v[3].casefold() for v in e_vals if re.search(
             rf"(?i)\b{re.escape(v[3])}(?:'s|\s+is)?\s+(?:no\s+good|off|out|not\s+(?:good|possible|ok)|a\s+no)\b|"
             rf"\b{re.escape(v[3])}\b\s+(?:\w+\s+)?(?:doesn'?t|does\s+not|won'?t|can'?t|isn'?t|is\s+no\s+(?:longer|good)|is\s+off|is\s+out|"
-            rf"no\s+longer|is\s+cancelled|got\s+cancelled)|\b(?:not|no\s+longer|instead\s+of|rather\s+than)\s+(?:on\s+|at\s+)?{re.escape(v[3])}\b", edit)}
+            rf"no\s+longer|is\s+cancelled|got\s+cancelled)|\b(?:not|no\s+longer|instead\s+of|rather\s+than|(?:can'?t|cannot|couldn'?t|won'?t\s+be\s+able\s+to)\s+(?:do|make|manage)|"
+            rf"(?:can'?t|cannot|couldn'?t)\s+(?:\w+\s+)?(?:on|at))\s+(?:on\s+|at\s+)?{re.escape(v[3])}\b", edit)}
         if val.casefold() in off:
             continue                              # the value said to be off is the old one, not the new
         olds = [v for v in g_vals if v[0] == kind and (v[3].casefold() not in in_edit or v[3].casefold() in off)]
@@ -687,10 +691,12 @@ def _supersedes(goal, edit):
     if out:
         return out
     # a new place for the same event: "the leisure centre fell through, it's at the village hall now"
-    place = re.search(r"(?i)\b(?:it'?s|it\s+is|it'?ll\s+be|we'?re|now|moved|changed|switched)\s+(?:now\s+|been\s+moved\s+|moved\s+)?(?:to\s+)?(?P<prep>at|in)\s+"
+    place = re.search(r"(?i)\b(?:it'?s|it\s+is|it'?ll\s+be|we'?re|we\s+are|they'?re|now|moved|changed|switched|(?:will|'ll|is|are)\s+be(?:ing)?|"
+                      r"(?:meeting|starting|finishing|going|held|happening|taking\s+place|being\s+held|meet|start))\s+(?:now\s+|been\s+moved\s+|moved\s+|"
+                      r"(?:meeting|starting|finishing|going|held|happening|taking\s+place|being\s+held|meet|start)\s+)?(?:to\s+|from\s+)?(?P<prep>at|in|from)\s+"
                       r"(?P<np>(?:the|my|our|(?-i:[A-Z])[\w-]+['’]s)\s+[^,.;!?]+?)\s*(?:\bnow\b|\binstead\b|[,.;!?]|$)", edit)
     if place and re.search(r"(?i)\b(?:now|instead|moved|changed|switched|fell\s+through|cancelled|closed|not\s+available|booked\s+up|no\s+longer)\b", edit):
-        spots = [g for g in re.finditer(r"(?i)\b(?:at|in)\s+(?P<np>(?:the|my|our|(?-i:[A-Z])[\w-]+['’]s)\s+(?:[\w'’-]+\s+){0,3}?[\w'’-]+?)"
+        spots = [g for g in re.finditer(r"(?i)\b(?:at|in|from)\s+(?P<np>(?:the|my|our|(?-i:[A-Z])[\w-]+['’]s)\s+(?:[\w'’-]+\s+){0,3}?[\w'’-]+?)"
                                          r"(?=\s+(?:on|from|at|for|this|next|tomorrow|tonight|by|with|and|until|till|to)\b|\s*[,.;!?]|$)", goal)
                  if g['np'].casefold() != place['np'].casefold()
                  and not re.match(r"(?i)(?:the\s+)?(?:morning|afternoon|evening|moment|end|start|weekend|week|month)\b", g['np'])]

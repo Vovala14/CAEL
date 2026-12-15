@@ -429,6 +429,9 @@ class Assistant:
         route = str(answer.get('route', ''))
         if re.search(r"urgent|crisis|safety|electrical|emergency|medical-urgent|chess|astro", route) or answer.get('hazards'):
             return answer
+        composed = self._compose_unseen(messages, answer, route)
+        if composed is not None:
+            return composed
         if not (general_answer.FALLBACK_ROUTES.match(route) or general_answer.WEAK.match(route) or lexicon.WEAK_ROUTE.search(route)
                 or re.match(r"chat/(?:tone-reaction|goal-\w+|structured-message-tasks|general-answer[\w-]*)$", route)):
             return answer                             # a task, a decision, a sum or a check: its own layer answered it
@@ -477,6 +480,43 @@ class Assistant:
         return dict(alt, response=text, replaced_route=route, unseen=[list(u) for u in used], completion=trace)
 
     @staticmethod
+    def _compose_unseen(messages, answer, route):
+        """An everyday message read from its shape, the class of the thing it is about and the problem said of it
+        (unseen_compose.py), when the first reply did not take the message on: a fallback or generic line, or a reply
+        that shares fewer of the message's words than the composed one. Tasks, decisions and sums keep their own
+        layer's answer."""
+        from . import chat_record, deliverable, lexicon, unseen_compose
+        if os.environ.get('CAEL_COMPOSE', '1') == '0':
+            return None
+        last = messages[-1].get('content', '') if messages and messages[-1].get('role') == 'user' else ''
+        if not last:
+            return None
+        reply = str(answer.get('response', ''))
+        weak = lexicon.weak_for(answer, last)
+        task_route = bool(re.search(r"draft|plan|choice|decid|record|math|sum|calc|arith|unit|convert|code|define|dictionar|"
+                                    r"spell|translat|time|date|weather|chess|astro|structured-message|deliverable|follow-up|"
+                                    r"name$|memory|recall|profile", route))
+        try:
+            if deliverable.goal_and_edits(messages) or deliverable.kind_of(last):
+                return None
+            record = chat_record.build(messages)
+            if len(record.options) >= 2:
+                return None
+            got = unseen_compose.compose(last)
+        except Exception:                             # a reading must never break the chat
+            return None
+        if not got:
+            return None
+        if task_route and not weak and not (got['kind'].endswith(':bring') and re.search(r"plan", route)):
+            return None                               # a packing list is not an itinerary; other tasks keep their layer
+        if not weak and lexicon.content_overlap(reply, last) >= max(3, lexicon.content_overlap(got['response'], last)):
+            return None                               # the first reply took the message on as fully
+        trace = dict(answer.get('completion') or {})
+        trace.update(visible=got['response'], candidates=list(trace.get('candidates') or []) + [got['response']], composed=got['kind'])
+        return dict(route='chat/unseen-compose', response=got['response'], sources=[], replaced_route=route,
+                    details=got['kind'], completion=trace)
+
+    @staticmethod
     def _card_fallback(messages, last):
         """A reply that took nothing of the message on, for a message an offline card fits: good news gets a plain
         congratulation; a problem or a question gets the card's first points (lexicon.kind, cards.find)."""
@@ -501,7 +541,8 @@ class Assistant:
             return None
         # two independent words of the message must agree with what the card is for; one shared word ("bleeding" in
         # "my knuckle keeps bleeding" against bleeding gums) is a coincidence, not a match
-        if not said.rstrip().endswith('?') and lexicon.kind(said) != 'trouble':
+        asked_q = '?' in said
+        if not asked_q and not lexicon.troubled(said):
             return None                               # a card answers a problem or a question, not news or a remark
         needs = list(getattr(card, 'raw_needs', []) or [])
         # a long list of fillers inside a need ("lost my (mum|dad|teacher|...)") is a slot, not evidence for the card
@@ -513,7 +554,7 @@ class Assistant:
         agree = {w for w in asked if any(c == w or c.startswith(w) or (len(w) >= 4 and w in c) for c in card_words)}
         if len(agree) < 2:
             return None
-        lead = ("Here's what usually helps:" if said.rstrip().endswith('?') else
+        lead = ("Here's what usually helps:" if asked_q else
                 "That sounds hard. Here's what usually helps:" if lexicon.kind(said) == 'trouble' else "Here's what usually helps:")
         points = '\n'.join('- ' + p for p in card.points[:4])
         return dict(route='chat/unseen-card', response=f"{lead}\n\n{points}", sources=[], details=f'card {card.id}')

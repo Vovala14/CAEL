@@ -1,0 +1,162 @@
+{
+ "a01-tables": {
+  "045": false,
+  "p27": true,
+  "p28": true
+ },
+ "a02-tickets": {
+  "045": false,
+  "p27": true,
+  "p28": true
+ },
+ "a03-pizza": {
+  "045": false,
+  "p27": false,
+  "p28": true
+ },
+ "a04-day-swap": {
+  "045": false,
+  "p27": true,
+  "p28": true
+ },
+ "a05-time-shift": {
+  "045": false,
+  "p27": true,
+  "p28": true
+ },
+ "a06-rooms": {
+  "045": false,
+  "p27": true,
+  "p28": true
+ },
+ "a07-hours": {
+  "045": false,
+  "p27": false,
+  "p28": false
+ },
+ "a08-lessons": {
+  "045": false,
+  "p27": true,
+  "p28": true
+ },
+ "b01-pub-closed": {
+  "045": false,
+  "p27": false,
+  "p28": false
+ },
+ "b02-park-to-hall": {
+  "045": false,
+  "p27": true,
+  "p28": true
+ },
+ "b03-meet-point": {
+  "045": false,
+  "p27": false,
+  "p28": true
+ },
+ "b04-depart": {
+  "045": false,
+  "p27": false,
+  "p28": false
+ },
+ "b05-venue-booked": {
+  "045": false,
+  "p27": true,
+  "p28": true
+ },
+ "b06-office": {
+  "045": false,
+  "p27": false,
+  "p28": false
+ },
+ "c01-van-heads": {
+  "045": false,
+  "p27": false,
+  "p28": true
+ },
+ "c02-hall-down": {
+  "045": false,
+  "p27": false,
+  "p28": true
+ },
+ "c03-pets-later": {
+  "045": false,
+  "p27": false,
+  "p28": true
+ },
+ "c04-budget-later": {
+  "045": false,
+  "p27": true,
+  "p28": true
+ },
+ "c05-quietest": {
+  "045": false,
+  "p27": true,
+  "p28": true
+ },
+ "c06-wifi-need": {
+  "045": false,
+  "p27": false,
+  "p28": false
+ },
+ "d01-promotion": {
+  "045": false,
+  "p27": false,
+  "p28": false
+ },
+ "d02-niece-born": {
+  "045": false,
+  "p27": true,
+  "p28": true
+ },
+ "d03-sober": {
+  "045": false,
+  "p27": false,
+  "p28": true
+ },
+ "d04-mortgage-paid": {
+  "045": false,
+  "p27": false,
+  "p28": true
+ },
+ "d05-son-licence": {
+  "045": true,
+  "p27": true,
+  "p28": true
+ },
+ "d06-quads": {
+  "045": false,
+  "p27": false,
+  "p28": true
+ },
+ "f01-joiner": {
+  "045": false,
+  "p27": false,
+  "p28": false
+ },
+ "f02-wrong-parcel": {
+  "045": false,
+  "p27": false,
+  "p28": false
+ },
+ "f03-friend-forgot": {
+  "045": false,
+  "p27": false,
+  "p28": false
+ },
+ "f04-rooster": {
+  "045": false,
+  "p27": true,
+  "p28": true
+ },
+ "f05-unknown-shop": {
+  "045": false,
+  "p27": true,
+  "p28": true
+ },
+ "f06-mouldy-grout": {
+  "045": false,
+  "p27": false,
+  "p28": false
+ }
+}

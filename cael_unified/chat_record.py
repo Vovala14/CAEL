@@ -869,14 +869,33 @@ def _user_fact(record, name, value, turn, clause, status):
         record.put('user', name, value, turn, clause)
 
 
+_LOW_COST = re.compile(
+    r"\b(?:cheap(?:er|est)|(?:lower|lowest|smaller|smallest)\s+(?:total|price|cost|bill|fee)|"
+    r"(?:less|least)\s+expensive|(?:costs?|pay|spend|charge[sd]?)\s+(?:the\s+)?(?:less|least)|"
+    r"saves?\s+(?:(?:me|us)\s+)?(?:the\s+most\s+)?money)\b", re.I)
+
+
+def cost_comparison(text):
+    """The metric and the user's request must belong to the same unquoted clause."""
+    text = re.sub(r'"[^"]*"|“[^”]*”', ' ', text)
+    for clause in re.split(r'(?<=[.?!;])\s+|\n', text):
+        if not _LOW_COST.search(clause):
+            continue
+        if re.match(r"(?i)^\s*(?:please\s+)?(?:what|where|which|who|find|identify|select|pick|choose|"
+                    r"(?:can|could|would)\s+you\s+(?:find|identify|pick|choose|tell))\b", clause) \
+                and not re.search(r"(?i)\b(?:explain|difference|how much|said|asked|means?|meaning|"
+                                  r"definition|quote|sum|add|combined|if|might|maybe)\b", clause):
+            return True
+    return False
+
+
 def _read_preferences(record, clause, turn):
     about_option = not _USER.search(clause) and (any(re.search(rf"(?i)\b{re.escape(n)}\b", clause) for n in record.options)
                                                  or bool(_names_in(clause)) or re.match(r"(?i)\s*(?:it\s+)?(?:has|have|comes\s+with|with)\b", clause))
     for name in sorted(record.options, key=len, reverse=True):
         clause = re.sub(rf"(?i)\b{re.escape(name)}\b", ' ', clause)
     lowered = clause.casefold()
-    if re.search(r"\b(?:cheapest|cheaper|lowest\s+(?:price|cost)|least\s+expensive|less\s+expensive|save\s+(?:the\s+most\s+)?money)\b",
-                 lowered):
+    if _LOW_COST.search(lowered):
         record.preferences.append(dict(field='price', direction='min', turn=turn))
     if re.search(r"\b(?:earliest|soonest|fastest|first\s+available|sooner)\b", lowered):
         record.preferences.append(dict(field='arrival', direction='min', turn=turn))

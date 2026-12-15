@@ -142,6 +142,13 @@ def _total(text):
 
 def _comparison(messages, users):
     record = chat_record.build(messages)
+    # A comparative objective is sufficient to request a ranking even when
+    # the general speech-act reader produced an explanation. Bind it only
+    # to a multi-offer record and keep its turn for later edits.
+    intent = next((i for i in reversed(range(len(users))) if chat_record.cost_comparison(users[i])), None)
+    inferred = intent is not None and not record.wants("decide")
+    if inferred:
+        record.deliverables.append(("decide", intent))
     if not record.wants("decide") or record.last_asks("draft") or record.proposals:
         return
     supplied_count = re.fullmatch(r"(?:actually[,\s]+)?\d+\s+[a-z]+[.!]?", users[-1], re.I)
@@ -155,7 +162,8 @@ def _comparison(messages, users):
     if any(o.cost is None for o in request.options):
         return
     prices = [record.option_facts(o.name)["price"] for o in request.options]
-    context = " ".join(users[min(ask_turn, *(p.turn for p in prices)) :])
+    start = min(ask_turn, *(p.turn for p in prices))
+    context = " ".join(users[start:])
     if any("$" not in p.text for p in prices) or re.search(
         r"[£€%]|\b(?:discount|fees?|tax|shipping|plus)\b", context, re.I
     ):
@@ -179,7 +187,7 @@ def _comparison(messages, users):
             return Contract("decide", "total", missing="Which common unit should I use for the two rates?")
         unit = next(iter(units), "")
         count = None
-        for text in users[ask_turn:]:
+        for text in users[start:]:
             counts = {
                 (int(number), _noun(noun))
                 for number, noun in _AMOUNT.findall(text)
@@ -230,6 +238,13 @@ def _comparison(messages, users):
             return
         offers = tuple(Offer(o.name, o.cost, size=v[0][0]) for o, v in zip(request.options, sizes))
         return Contract("decide", "unit price", offers=offers, unit=unit, decision=request)
+    if inferred and not request.unmeasured and not record.gone:
+        return Contract(
+            "decide",
+            "eligible option",
+            decision=replace(request, preference="cost"),
+            offers=tuple(Offer(o.name, o.cost) for o in request.options),
+        )
     if (
         limits.get("seats")
         and any(o.seats is not None for o in request.options)
@@ -272,6 +287,14 @@ def read(messages, reading):
         r"\b(?:and|then|also)\s+(?:send|tell|list|plan|make|give|calculate)\b", last, re.I
     ):
         return
+    if not reading.hard_constraints.get("format") and re.fullmatch(
+        r"(?:please\s+)?(?:add(?: up)?|sum)\s+" + _MONEY + r"(?:\s*(?:,|and|\+)\s*" + _MONEY + r")+[.!?]?",
+        last,
+        re.I,
+    ):
+        return Contract(
+            "calculate", "sum", offers=tuple(Offer("", Decimal(v)) for v in re.findall(_MONEY, last))
+        )
     if (
         "$" in last
         and not _ASK.search(last)
@@ -281,7 +304,7 @@ def read(messages, reading):
         if total:
             return total
     if sum(t.count("$") for t in users[-4:]) >= 2 and (
-        _ASK.search(last) or len(users) > 1 and re.search(r"\d", last)
+        _ASK.search(last) or chat_record.cost_comparison(last) or len(users) > 1 and re.search(r"\d", last)
     ):
         return _comparison(messages, users)
 
@@ -302,6 +325,13 @@ def _extract(c):
     return tuple(c.source[i] for i in indices)
 
 
+def _calculation(c):
+    if c.deliverable == "sum":
+        return " + ".join(_money(o.price) for o in c.offers), sum(o.price for o in c.offers)
+    price = c.offers[0].price
+    return f"{c.count} × {_money(price)}", c.count * price
+
+
 def _answer(c):
     if c.missing:
         return c.missing
@@ -311,8 +341,8 @@ def _answer(c):
             return "\n".join("- " + s for s in parts)
         return ("\n" if c.deliverable == "line" else " ").join(parts)
     if c.action == "calculate":
-        price = c.offers[0].price
-        return f"{c.count} × {_money(price)} = {_money(c.count * price)} total."
+        expression, value = _calculation(c)
+        return f"{expression} = {_money(value)} total."
     totals = tuple(
         replace(o, cost=f.price * c.count if f.rate else f.price)
         for o, f in zip(c.decision.options, c.offers)
@@ -369,7 +399,6 @@ def checked(c, draft=None):
     if c.action == "decide":
         answer.update(record_checked=True, completed_tasks={"decide": expected})
     elif c.action == "calculate":
-        answer["compound_calculation"] = dict(
-            expression=expected.split(" = ")[0], value=_money(c.count * c.offers[0].price), working=expected
-        )
+        expression, value = _calculation(c)
+        answer["compound_calculation"] = dict(expression=expression, value=_money(value), working=expected)
     return answer

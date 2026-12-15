@@ -151,3 +151,46 @@ def test_alarm_stays_first(chat):
     ]
     assert "outside" in reply["response"] and "emergency" in reply["response"]
     assert "choose" not in reply["response"] and "unplug" not in reply["response"]
+
+
+@pytest.mark.parametrize(
+    "ask,winner,total",
+    [
+        ("What costs less for 9 guests?", "Finch", "$63"),
+        ("What costs less for 8 guests?", "Alder", "$56"),
+        ("Find the lowest price for 9 guests.", "Finch", "$63"),
+        ("Where do we pay less for 8 guests?", "Alder", "$56"),
+    ],
+)
+def test_ranking_with_rates(chat, ask, winner, total):
+    reply = converse(chat, [ask + " Finch is $62 total, while Alder charges $7 per guest."])[0]
+    assert all(word in reply["response"] for word in ("choose " + winner, total, "$62"))
+    assert "$69" not in reply["response"]
+
+
+def test_comparison_then_explicit_sum(chat):
+    first, change, addition = converse(
+        chat,
+        [
+            "Aspen charges $6 per guest. Maple is $40 flat. What saves us money for 8 guests?",
+            "Make that 5 guests.",
+            "Add $6 and $40.",
+        ],
+    )
+    assert "choose Maple" in first["response"] and "$48" in first["response"]
+    assert "choose Aspen" in change["response"] and "$30" in change["response"]
+    assert "$46" in addition["response"] and "choose" not in addition["response"]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "She asked what costs less for 8 guests.",
+        'The note reads "What costs less for 8 guests?"',
+        "Explain why a group booking costs less.",
+        "What is the difference between the two prices?",
+    ],
+)
+def test_comparison_scope(text):
+    messages = [dict(role="user", content="Aspen charges $6 per guest. Maple is $40 flat. " + text)]
+    assert local_contract.checked(local_contract.read(messages, request_reading.read(messages))) is None

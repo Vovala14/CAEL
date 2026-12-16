@@ -210,7 +210,8 @@ def _demands(text, unit):
 
 def _comparison(messages, users, *, objective=False):
     if objective:
-        return _offers(messages, users, objective=True)
+        slots = price_relation.operands(users[-1], _MONEY, _RATE)
+        return _offers(messages, users, objective=True, slots=slots)
     relation = price_relation.infer(users[-1])
     if relation and relation.operation not in ("bundle","difference") and chat_record.cost_comparison(users[-1]):
         explicit = _offers(messages, users)
@@ -221,14 +222,18 @@ def _comparison(messages, users, *, objective=False):
         current = [dict(role="user", content=users[-1])]
         slots = price_relation.operands(users[-1], _MONEY, _RATE)
         amounts = tuple(s for s in slots if s.role=="amount")
-        data = _offers(current, users[-1:], objective=True, slots=amounts)
+        data = _offers(current, users[-1:], objective=True, slots=slots)
         if data and data.offers and len(data.offers) == (len(amounts) if slots else users[-1].count("$")):
             if relation.operation == "difference":
                 if len(data.offers)==2 and not data.missing and not data.excluded:
                     return replace(data, action="explain", relation=relation, view="difference")
                 return
             if relation.operation == "rank":
-                if not data.decision.limits and not data.excluded and not any(o.rate for o in data.offers):
+                if not data.excluded and not any(o.rate for o in data.offers):
+                    if data.decision.limits:
+                        if len(amounts)==len(slots) or not all(re.fullmatch(r"Option \d+",o.name) for o in data.offers):
+                            return _offers(messages, users)
+                        return replace(data, deliverable="eligible option", relation=relation)
                     standard = _offers(messages, users)
                     if standard:
                         return standard
@@ -256,10 +261,14 @@ def _comparison(messages, users, *, objective=False):
 
 def _attach_occurrences(record, text, turn, slots):
     """Consume each grounded amount once, preserving names where unambiguous."""
+    bounds=[s for s in slots if s.role=="bound"]
+    slots=tuple(s for s in slots if s.role=="amount")
     remaining = list(slots)
+    if len(bounds)>1 or len(slots)<2:
+        return
     if not remaining or record.gone or record.proposals:
         return
-    if re.search(r"\b(?:deadline|accessible|wheelchair|without|excluded|excluding|below|above|cheaper by)\b", text,re.I):
+    if re.search(r"\b(?:deadline|accessible|wheelchair|without|excluded|excluding|cheaper by)\b", text,re.I):
         return
     for name in record.options:
         fact=record.option_facts(name).get("price")
@@ -284,8 +293,14 @@ def _attach_occurrences(record, text, turn, slots):
     # The generic reader can infer a cap just from first-person possession.
     # Discard that inference only when the whole price list is accounted for.
     bound = record.constraints().get("budget")
-    if (bound and bound.turn == turn and len(slots)==text.count("$") and
-            any(s.value==bound.value for s in slots) and not _BOUND.search(text)):
+    if bounds:
+        limit=bounds[0]
+        snippet=text[limit.span[0]:limit.span[1]]
+        record.put("user","budget",limit.value,turn,snippet)
+        record.put("user","budget_exclusive",limit.exclusive,turn,snippet)
+    elif (bound and bound.turn == turn and len(slots)==text.count("$") and
+            any(s.value==bound.value for s in slots) and not re.search(
+                r"\b(?:budget|cap|limit|maximum|ceiling|afford|at most|up to)\b\s*(?:is|of|:)?\s*\d",text,re.I)):
         record.facts.pop(("user","budget"),None)
         record.facts.pop(("user","budget_exclusive"),None)
 
@@ -305,7 +320,7 @@ def _offers(messages, users, *, objective=False, slots=()):
     ask_turn = max(t for action, t in record.deliverables if action == "decide")
     initial = len(record.options)
     _bind_prices(record, users[ask_turn], ask_turn)
-    if len(slots)>len(record.options):
+    if slots and len(slots)>=len(record.options):
         _attach_occurrences(record,users[ask_turn],ask_turn,slots)
     recovered = len(record.options) > initial
     if len(record.options) < 2:

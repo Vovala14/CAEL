@@ -231,20 +231,37 @@ class Lessons:
         return matches[0] if len(matches) == 1 else None
 
 
+_DESIRE = re.compile(
+    r"^\s*(?:i|we)(?:(?:['’]d| would)\s+(?:like|prefer|want|rather(?: have)?)|"
+    r"\s+(?:want|prefer|need|hope for|am looking for|are looking for))\s+(?:to\s+)?(.+)$",
+    re.I,
+)
+
+
+def desired_output(clause):
+    """Return the complement of an unquoted first-person request."""
+    match = _DESIRE.fullmatch(clause.strip())
+    if match and not re.search(
+        r'\b(?:not|never|maybe|unless|if|used to)\b|["“”]', clause, re.I
+    ):
+        return match[1]
+
+
 def comparative_goal(text, metric):
     """An expressed preference for an alternative, with its own metric."""
     for clause in re.split(r"[;.!?,:\n]", text):
-        m = re.fullmatch(
-            r"\s*(?:i|we)(?:['’]d like| would like| want| prefer| need)\s+(?:the\s+)?([a-z -]+)",
-            clause,
-            re.I,
-        )
+        target = desired_output(clause)
         if (
-            m
+            target
             and re.search(
-                r"\b(?:one|option|choice|of the|of these|of those)\b", m[1], re.I
+                r"\b(?:one|option|choice|alternative|of the|of these|of those)\b",
+                target,
+                re.I,
             )
-            and metric(m[1])
+            and not re.search(
+                r"\b(?:write|compose|draft|send|explain|why|sum|add)\b", target, re.I
+            )
+            and metric(target)
         ):
             return True
     return False

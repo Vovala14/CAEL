@@ -203,6 +203,22 @@ def wordnet():
     return sqlite3.connect(f'file:{path}?mode=ro', uri=True, check_same_thread=False) if path.exists() else None
 
 
+@lru_cache(maxsize=1)
+def _lemma_key(wn):
+    """Verify once per read-only dictionary that exact lookup preserves lower(word)."""
+    mixed = wn.execute("SELECT 1 FROM lemma WHERE word != lower(word) LIMIT 1").fetchone()
+    return "lower(l.word)" if mixed else "l.word"
+
+
+def noun_parents(wn, word, limit):
+    # Preserve rank order and the caller's sense count. Cache no conversation text.
+    return wn.execute(
+        "SELECT s.hypernyms FROM lemma l JOIN synset s ON s.id=l.synset "
+        f"WHERE {_lemma_key(wn)}=? AND l.pos='noun' ORDER BY l.rank LIMIT ?",
+        (word, limit),
+    )
+
+
 @lru_cache(maxsize=50000)
 def is_noun(word):
     """True when the word is mainly a noun in WordNet (most-tagged sense), or unknown to WordNet."""

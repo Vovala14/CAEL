@@ -53,7 +53,7 @@ def recall(users):
 
 
 _MESSAGE = re.compile(
-    r"(?i:(?:please\s+)?(?:draft|write|compose|prepare)\s+(?:(?:me|us)\s+)?(?:a\s+)?"
+    r"(?i:(?:please\s+)?(?:draft|write|compose|prepare)\s+(?:(?:me|us)\s+)?(?:an?\s+)?"
     r"(?:(?:short|brief|quick)\s+)?(?:text|message|email|note)\s+(?:to|for)\s+)"
     rf"(?P<recipient>{_NAME})[ ,:]+(?P<body>[^.?!;]+)"
 )
@@ -63,7 +63,7 @@ _REQUEST = re.compile(
     re.I,
 )
 _LIST = re.compile(
-    r"(?:with|including|showing|listing|giving|stating|to list)\s+(?:(?:all|both|the|their)\s+)*(?:prices|costs|totals|quotes)",
+    r"(?:with|including|showing|listing|giving|stating|to list)\s+(?:(?:all|both|the|their)\s+)*(?:(?P<count>two|three|four|\d+)\s+)?(?:prices|costs|totals|quotes|amounts)",
     re.I,
 )
 
@@ -99,10 +99,17 @@ def offer_message(users):
             return
         body = command["body"].strip()
         # A quantity attached to the deliverable can scope the quoted prices.
-        demand = re.search(r"(?i)\s+for\s+(\d{1,6}\s+[a-z]+)$",body)
+        demand = re.search(r"(?i)\s+for\s+(\d{1,6}\s+[a-z]+)$", body)
         if demand:
             facts.append(demand[1])
-            body=body[:demand.start()]
+            body = body[: demand.start()]
+        listing = _LIST.fullmatch(body)
+        if listing and listing["count"]:
+            count = {"two": 2, "three": 3, "four": 4}.get(
+                listing["count"].lower(), listing["count"]
+            )
+            if str(count) != str(text.count("$")):
+                return
         reference = _REQUEST.fullmatch(body)
         purpose = (
             "list"

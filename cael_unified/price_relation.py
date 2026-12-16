@@ -46,6 +46,25 @@ class Operand:
     rate: str
     role: str
     span: tuple[int, int]
+    exclusive: bool = False
+
+
+def bound_role(left, right):
+    """Only a modifier governing this amount can turn it into a ceiling."""
+    lead = re.search(
+        r"\b(?P<cue>budget|cap|limit|ceiling|maximum|up to|at most|under|below|less than|"
+        r"no more than|cannot exceed|can spend|available|i have|we have)"
+        r"\s*(?:(?:of|is|:|=)\s*)?$",
+        left,
+        re.I,
+    )
+    if lead:
+        return "bound", lead["cue"].lower() in {"under", "below", "less than"}
+    if re.match(r"\s+(?:budget|cap|limit|ceiling|maximum)\b", right, re.I):
+        return "bound", False
+    if re.search(r"\b(?:above|over|at least|more than|minimum|floor)\s*$", left, re.I):
+        return "unsupported", False
+    return "amount", False
 
 
 def operands(text, money, rate):
@@ -71,20 +90,17 @@ def operands(text, money, rate):
         before = text[end : match.start()]
         after = text[match.end() :]
         basis = rate.match(text, match.start())
-        bound = re.search(
-            r"\b(?:budget|cap|limit|ceiling|maximum|up to|at most|under|can spend|available|i have|we have)\s*(?:(?:of|is|:|=)\s*)?$",
-            before,
-            re.I,
-        ) or re.match(r"\s+(?:budget|cap|limit|ceiling)\b", after, re.I)
-        if basis and bound:
+        role, exclusive = bound_role(before, after)
+        if role == "unsupported" or (basis and role == "bound"):
             return ()
         end = basis.end() if basis else match.end()
         result.append(
             Operand(
                 Decimal(match[1]),
                 (basis[2] or "each").lower() if basis else "flat",
-                "bound" if bound else "amount",
+                role,
                 (match.start(), end),
+                exclusive,
             )
         )
     return tuple(result)
@@ -109,10 +125,25 @@ def infer(text):
         for s in re.split(r"(?<!\d)\.|\.(?!\d)|[;!\n]|(?<=\?)", text)
         if s.strip()
     ]
+    desired = [
+        s
+        for s in clauses
+        if (target := comparison_patterns.desired_output(s))
+        and (
+            _DISTRIBUTE.search(target)
+            or _JOIN.search(target)
+            or re.search(
+                r"\b(?:total|tally|difference|gap|one|choice|option|alternative|side by side)\b",
+                target,
+                re.I,
+            )
+        )
+    ]
     asks = [
         s
         for s in clauses
         if _REQUEST.search(s)
+        or s in desired
         or re.match(
             r"(?i)^(?:please\s+)?(?:total|tally|rank|tell me|price out|break down)\b", s
         )
@@ -125,12 +156,25 @@ def infer(text):
         for s in asks
         if _DISTRIBUTE.search(s)
         or re.search(
+            r"\b(?:break|lay|set|write)\s+(?:it|that|these|those|them)\s+(?:down|out)\b|\bside by side\b",
+            s,
+            re.I,
+        )
+        or re.search(
             r"\beach\b(?!\s*[\d$])",
             re.sub(r"\$[\d.]+\s*each\b", "", s, flags=re.I),
             re.I,
         )
     ]
-    judgment = [s for s in asks if _JUDGMENT.search(s)]
+    judgment = [
+        s
+        for s in asks
+        if _JUDGMENT.search(s)
+        or (
+            s in desired
+            and re.search(r"\b(?:one|choice|option|alternative)\b", s, re.I)
+        )
+    ]
     objective = []
     for s in clauses:
         # Outgoing cost and retained funds have opposite utility directions.
@@ -155,6 +199,14 @@ def infer(text):
             minimize
             or retain
             or priority
+            or (
+                _COST.search(s)
+                and re.search(
+                    r"\b(?:care|focus|prioriti[sz]e|key|main|decides?|first|tight|matters?)\b",
+                    s,
+                    re.I,
+                )
+            )
             or re.search(
                 r"\b(?:frugal|economical|cheaper|cheapest|least expensive)\b", s, re.I
             )
@@ -188,7 +240,7 @@ def infer(text):
     if separate and not judgment:
         return Relation("itemize", tuple(separate))
     if (
-        (judgment or any(s in objective for s in asks))
+        (judgment or any(s in objective for s in asks if s not in desired))
         and objective
         and not re.search(
             r"\b(?:fastest|quality|quicker|arrival|earlier|better|faster|lightest|highest|largest|value|capacity)\b",

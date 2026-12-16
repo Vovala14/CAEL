@@ -46,6 +46,7 @@ class Frame:
     view: str = ""
     excluded: frozenset[str] = frozenset()
     unknown: frozenset[str] = frozenset()
+    blocker: str = ""
 
 
 _BOUND = {
@@ -316,6 +317,58 @@ def _relation(f):
     return f.relation
 
 
+_EXCEPTION = re.compile(
+    r"\b(?:excluding(?: from consideration)?|except(?: for)?|apart from|other than|leaving out)\s+(?P<targets>.+)$",
+    re.I,
+)
+# A universal negative complements the predicate, including its boundary.
+# "No ... over" allows equality, while "no ... at least" disallows it.
+_ORDER = {
+    "above": ">",
+    "over": ">",
+    "beyond": ">",
+    "exceed": ">",
+    "below": "<",
+    "under": "<",
+    "at least": ">=",
+    "at most": "<=",
+    **{
+        word + " than": ">"
+        for word in ("more", "longer", "heavier", "higher", "greater", "larger")
+    },
+    **{
+        word + " than": "<"
+        for word in ("less", "shorter", "lighter", "lower", "smaller", "fewer")
+    },
+}
+_INVERSE = {">": "<=", "<": ">=", ">=": "<", "<=": ">"}
+_CANONICAL = {">": "over", "<": "under", ">=": "min", "<=": "max"}
+_SET_RULE = re.compile(
+    r"(?P<quantifier>none of|neither of|none|neither|no|each of|every one of|all of|all|every|each)"
+    r"(?:\s+(?:the|these|those|our|my|your))?(?:\s+[a-z-]+)?\s+(?P<modal>may|can|must|should|shall|needs? to|have to|has to)"
+    r"(?:\s+(?P<negative>not))?(?:\s+(?:be|take|weigh|hold|last|go|fall|measure))?\s+"
+    r"(?P<order>" + "|".join(_ORDER) + ")",
+    re.I,
+)
+
+
+def _set_operator(prefix):
+    rule = _SET_RULE.fullmatch(prefix)
+    if not rule:
+        return
+    op = _ORDER[rule["order"].lower()]
+    negative = rule["quantifier"].lower().startswith(("no", "neither"))
+    if negative and rule["negative"]:
+        return
+    if (
+        not negative
+        and not rule["negative"]
+        and rule["modal"].lower() in {"may", "can"}
+    ):
+        return
+    return _INVERSE[op] if negative or rule["negative"] else op
+
+
 def _scope(text):
     """Separate changes to the candidate set, limits and disputed measurements.
     Blank consumed spans rather than rebuilding the source or moving offsets.
@@ -330,6 +383,20 @@ def _scope(text):
     for clause in re.finditer(r"(?:[^,;.!?\n]|(?<=\d)\.(?=\d))+", text):
         part = clause[0].strip()
         start = clause.start() + len(clause[0]) - len(clause[0].lstrip())
+        exception = _EXCEPTION.search(part)
+        if exception and not re.search(
+            r"\b(?:not|never|without|maybe|might|if|perhaps|said|asked)\b|n['’]t\b",
+            part,
+            re.I,
+        ):
+            # Resolve names only after the whole candidate set has been read.
+            # Preserve the instruction and any earlier measurement in this clause.
+            targets = re.split(r"\s+and\s+", exception["targets"], flags=re.I)
+            edits.append(("exclude_set", tuple(t.lower().strip() for t in targets)))
+            offset = start + exception.start()
+            clear(masked, offset, clause.end())
+            clear(check, offset, clause.end())
+            part = part[: exception.start()].strip()
         edit = _EDIT.fullmatch(part)
         revoked = _REVOKED.fullmatch(part)
         if edit or revoked:
@@ -345,6 +412,14 @@ def _scope(text):
         if not number:
             continue
         prefix = part[: number.start()].strip()
+        op = _set_operator(prefix)
+        if op:
+            # Width-preserving normalization keeps the original evidence offsets.
+            masked[start : start + number.start()] = _CANONICAL[op].ljust(
+                number.start()
+            )
+            clear(check, start, start + number.start())
+            continue
         if _NEG_LIMIT.fullmatch(prefix) or prefix.lower() in _BOUND:
             clear(check, start, start + number.start())
         denial = _DENY.fullmatch(prefix)
@@ -369,6 +444,10 @@ def _scope(text):
 def _step(text, turn, old=None):
     if len(text) > 2000:
         return
+    if old and old.blocker:
+        label = text.strip(" .!?").lower()
+        if label in {f.name.lower() for f in old.options}:
+            return replace(old, excluded=old.excluded | {label}, blocker="")
     text, guard, edits = _scope(text)
     if _SKIP.search(guard):
         return
@@ -435,8 +514,19 @@ def _step(text, turn, old=None):
     excluded = set(old.excluded if old else ())
     unknown = set(old.unknown if old else ())
     unknown.difference_update(f.name.lower() for f in facts if f.name)
+    blocker = old.blocker if old else ""
     for verb, key in edits:
-        if verb == "deny":
+        if verb == "exclude_set":
+            if not all(label in named for label in key):
+                blocker = (
+                    "Which of "
+                    + ", ".join(f.name for f in options)
+                    + " should I exclude?"
+                )
+            else:
+                excluded.update(key)
+                blocker = ""
+        elif verb == "deny":
             name, verb_form, raw = key
             if name not in named:
                 return
@@ -460,6 +550,7 @@ def _step(text, turn, old=None):
                 f for f in limits if f.soft or f.op[0] != _LIMIT_ROLE[key][0]
             )
         elif key in named:
+            blocker = ""
             if verb in {"include", "restore"}:
                 excluded.discard(key)
             else:
@@ -537,7 +628,13 @@ def _step(text, turn, old=None):
     if not direction and not limits and not edits and not unknown:
         return
     return Frame(
-        options, limits, direction, view, frozenset(excluded), frozenset(unknown)
+        options,
+        limits,
+        direction,
+        view,
+        frozenset(excluded),
+        frozenset(unknown),
+        blocker,
     )
 
 
@@ -580,6 +677,9 @@ def _common_scale(a, b):
 
 
 def render(frame):
+    if frame.blocker:
+        return frame.blocker
+
     def violation(f, soft=False):
         for limit in frame.limits:
             if limit.soft != soft:

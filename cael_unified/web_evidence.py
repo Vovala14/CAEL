@@ -118,6 +118,9 @@ def explicit_lookup(text):
     question = public_query(text)
     if not question or _LOCAL.search(question):
         return None
+    # An explicit lookup may supply a noun phrase rather than a WH question.
+    # Keep the authority, unit and version in the existing evidence pipeline.
+    commanded = question != text.strip()
     urls = _URL.findall(question)
     if urls:
         if len(urls) != 1 or not re.search(r'(?i)\b(?:source|check|verify|read|using|according to|from)\b', question):
@@ -133,6 +136,11 @@ def explicit_lookup(text):
         question = f'According to {suffix[1]}, {question[:suffix.start()]}?'
     match = AUTHORITY.match(question)
     bare = question[match.end():] if match else question
+    if commanded and re.fullmatch(
+        r'(?i)(?:the )?(?:release date|date of release|height|width|length|depth|year|population|creator) of [\w .()-]+[?.!]?', bare
+    ):
+        bare = 'What is the ' + re.sub(r'(?i)^the ', '', bare.rstrip('?.!')) + '?'
+        question = (question[:match.end()] if match else '') + bare
     if not _PUBLIC_ASK.match(bare) or re.search(r'(?i)\b(?:i|me|we|you|your)\b', bare):
         return None
     if match or question != text.strip():

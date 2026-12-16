@@ -35,6 +35,7 @@ class Fact:
     text: str
     source: tuple
     op: str = ""
+    soft: bool = False
 
 
 @dataclass(frozen=True)
@@ -43,9 +44,17 @@ class Frame:
     limits: tuple[Fact, ...]
     direction: int
     view: str = ""
+    excluded: frozenset[str] = frozenset()
+    unknown: frozenset[str] = frozenset()
 
 
 _BOUND = {
+    "not over": "<=",
+    "not above": "<=",
+    "not below": ">=",
+    "not under": ">=",
+    "not more than": "<=",
+    "not less than": ">=",
     "at least": ">=",
     "minimum": ">=",
     "min": ">=",
@@ -107,12 +116,29 @@ _INTRO = re.compile(
 )
 
 
+_NEG_LIMIT = re.compile(
+    r"(?:(?:I|we|it|this|that|they|you)\s+)?(?:can(?:not|['’]t)|must(?: not|n['’]t)|may not|do not|don['’]t)\s+"
+    r"(?:(?:be|go|fall|come in|weigh|take)\s+)?(over|above|beyond|exceed|more than|longer than|below|under|less than)",
+    re.I,
+)
+_SOFT = re.compile(
+    r"\b(?:prefer(?:ably|red)?|ideally|ideally want|would like|rather)\b", re.I
+)
+
+
 def _role(left, right):
     """Return entity, relation and operator. A quantity gets just one role."""
     intro = _INTRO.fullmatch(left)
     before = _LEFT_LIMIT.fullmatch(left)
     after = _RIGHT_LIMIT.fullmatch(right)
     target = _RIGHT_ENTITY.fullmatch(right)
+    negative = _NEG_LIMIT.fullmatch(left)
+    if negative and not target:
+        return (
+            "",
+            "",
+            ">=" if negative[1].lower() in {"below", "under", "less than"} else "<=",
+        )
     if before or after:
         if (before and (after or target)) or (after and not intro):
             return
@@ -193,7 +219,12 @@ def _facts(text, turn):
     for index, m in enumerate(matches):
         gap = text[end : m.start()]
         stop = matches[index + 1].start() if index + 1 < len(matches) else len(text)
-        left = _BREAK.split(gap)[-1].strip(" :\t").rsplit(":", 1)[-1].strip()
+        left = _BREAK.split(gap)[-1].strip()
+        if ":" in left:
+            prefix, _, tail = left.rpartition(":")
+            left = (
+                tail.strip() if tail.strip() or _ASK.search(prefix) else prefix.strip()
+            )
         right = _BREAK.split(text[m.end() : stop], maxsplit=1)[0].strip(" :\t")
         role = _role(left, right)
         if not role:
@@ -221,7 +252,14 @@ def _facts(text, turn):
         dim, factor = _UNITS.get(unit, ("count:" + unit, 1))
         out.append(
             Fact(
-                name, relation, dim, Decimal(m[1]) * factor, m[0], (turn, *m.span()), op
+                name,
+                relation,
+                dim,
+                Decimal(m[1]) * factor,
+                m[0],
+                (turn, *m.span()),
+                op,
+                bool(op and _SOFT.search(left)),
             )
         )
         end = m.end()
@@ -252,8 +290,87 @@ def _goal(text, dimension):
     return int(high) - int(low)
 
 
+_EDIT = re.compile(
+    r"(?:(?:please|actually|now)\s+)*(?P<verb>exclude|skip|omit|rule out|leave out|except|"
+    r"(?:don't|don’t|do not)\s+(?:choose|pick|use|consider|include)|include|restore|"
+    r"remove|drop|forget|ignore|lift|cancel|revoke)\s+(?:the |my |our )?(?P<key>[\w-]+)",
+    re.I,
+)
+_REVOKED = re.compile(
+    _LIMIT_NOUN
+    + r"\s+(?:no longer (?:applies|matters|holds)|(?:is|has been) (?:gone|removed|lifted|withdrawn)|does(?:n't| not) apply(?: anymore)?)",
+    re.I,
+)
+_DENY = re.compile(
+    r"([a-z][\w-]*)\s+(?:does not|doesn['’]t|is not|isn['’]t)\s*(weigh|take|hold|have|last)?\s*",
+    re.I,
+)
+_MEASURES = {"mass": "weighs", "time": "takes", "volume": "holds", "length": "measures"}
+
+
+def _relation(f):
+    # Parallel prepositional and bare labels can fill an implicit measurement
+    # role. Two different explicit predicates are never interchangeable.
+    if f.relation in {"", "@for", "@in", "@on", "@at", "@with"}:
+        return _MEASURES.get(f.dimension, "")
+    return f.relation
+
+
+def _scope(text):
+    """Separate changes to the candidate set, limits and disputed measurements.
+    Blank consumed spans rather than rebuilding the source or moving offsets.
+    """
+    edits = []
+    masked = list(text)
+    check = list(text)
+
+    def clear(buf, start, end):
+        buf[start:end] = " " * (end - start)
+
+    for clause in re.finditer(r"(?:[^,;.!?\n]|(?<=\d)\.(?=\d))+", text):
+        part = clause[0].strip()
+        start = clause.start() + len(clause[0]) - len(clause[0].lstrip())
+        edit = _EDIT.fullmatch(part)
+        revoked = _REVOKED.fullmatch(part)
+        if edit or revoked:
+            edits.append(
+                ("remove", revoked[1].lower())
+                if revoked
+                else (edit["verb"].lower(), edit["key"].lower())
+            )
+            clear(masked, clause.start(), clause.end())
+            clear(check, clause.start(), clause.end())
+            continue
+        number = _NUMBER.search(part)
+        if not number:
+            continue
+        prefix = part[: number.start()].strip()
+        if _NEG_LIMIT.fullmatch(prefix) or prefix.lower() in _BOUND:
+            clear(check, start, start + number.start())
+        denial = _DENY.fullmatch(prefix)
+        if denial and number.end() == len(part):
+            edits.append(("deny", (denial[1].lower(), denial[2], number[0])))
+            clear(masked, clause.start(), clause.end())
+            clear(check, clause.start(), clause.end())
+        elif prefix.lower() == "not" and number.end() == len(part):
+            # Only a trailing contrast to an asserted measurement is removable.
+            prev = list(_NUMBER.finditer(text[:start]))
+            if (
+                prev
+                and re.fullmatch(r"\s*,\s*", text[prev[-1].end() : start])
+                and prev[-1][2].lower() == number[2].lower()
+                and Decimal(prev[-1][1]) != Decimal(number[1])
+            ):
+                clear(masked, clause.start(), clause.end())
+                clear(check, clause.start(), clause.end())
+    return "".join(masked), "".join(check), edits
+
+
 def _step(text, turn, old=None):
-    if len(text) > 2000 or _SKIP.search(text):
+    if len(text) > 2000:
+        return
+    text, guard, edits = _scope(text)
+    if _SKIP.search(guard):
         return
     if re.search(
         r"\b(?:heard|thinks?|thought|says?|wants|if\s+(?!I want)|and then|both of|how many|how much|sum|difference|ratio|average|accessible|wheelchair|must also|without|unless|probably|perhaps|might|tentative|proposed|rumored|should have)\b",
@@ -277,7 +394,7 @@ def _step(text, turn, old=None):
             return
         if (
             len({f.name.lower() for f in options}) != len(options)
-            or len({f.relation for f in options}) != 1
+            or len({_relation(f) for f in options}) != 1
         ):
             return
         if re.search(r"\bif\b", text[: _NUMBER.search(text).start()], re.I):
@@ -291,7 +408,7 @@ def _step(text, turn, old=None):
             new = options[0]
             if not any(
                 f.name.lower() == new.name.lower()
-                and (not new.relation or new.relation == f.relation)
+                and (not new.relation or _relation(new) == _relation(f))
                 for f in old.options
             ):
                 return
@@ -304,12 +421,51 @@ def _step(text, turn, old=None):
         else:
             options = old.options
         limits = (
-            tuple(f for f in old.limits if not limits or f.op[0] != limits[0].op[0])
+            tuple(
+                f
+                for f in old.limits
+                if not limits or f.op[0] != limits[0].op[0] or f.soft != limits[0].soft
+            )
             + limits
         )
     dim = options[0].dimension
     if any(f.dimension != dim for f in options + limits):
         return
+    named = {f.name.lower(): f for f in options}
+    excluded = set(old.excluded if old else ())
+    unknown = set(old.unknown if old else ())
+    unknown.difference_update(f.name.lower() for f in facts if f.name)
+    for verb, key in edits:
+        if verb == "deny":
+            name, verb_form, raw = key
+            if name not in named:
+                return
+            prior = named[name]
+            denied = _facts(name + " " + raw, turn)
+            if not denied or denied[0].dimension != dim:
+                return
+            if verb_form and _relation(prior) != (
+                {"have": "has"}.get(verb_form.lower(), verb_form.lower() + "s")
+            ):
+                return
+            if denied[0].value == prior.value:
+                unknown.add(name)
+        elif (
+            key in _LIMIT_ROLE
+            and key not in named
+            and verb
+            in {"remove", "drop", "forget", "ignore", "lift", "cancel", "revoke"}
+        ):
+            limits = tuple(
+                f for f in limits if f.soft or f.op[0] != _LIMIT_ROLE[key][0]
+            )
+        elif key in named:
+            if verb in {"include", "restore"}:
+                excluded.discard(key)
+            else:
+                excluded.add(key)
+        else:
+            return
     if any(
         f.relation.split()
         and set(f.relation.split()).intersection(
@@ -353,7 +509,7 @@ def _step(text, turn, old=None):
     if direction is None:
         return
     view = ""
-    if old and not facts:
+    if old and not facts and not edits:
         if re.fullmatch(
             r"(?:why(?: that one)?|how do you know|explain(?: that| your (?:choice|recommendation))?)[?.! ]*",
             text,
@@ -378,9 +534,11 @@ def _step(text, turn, old=None):
             if not direction or any(not _goal(w, dim) for w in words - allowed):
                 return
     direction = direction or (old.direction if old else 0)
-    if not direction and not limits:
+    if not direction and not limits and not edits and not unknown:
         return
-    return Frame(options, limits, direction, view)
+    return Frame(
+        options, limits, direction, view, frozenset(excluded), frozenset(unknown)
+    )
 
 
 def read(messages):
@@ -422,21 +580,37 @@ def _common_scale(a, b):
 
 
 def render(frame):
-    def violation(f):
+    def violation(f, soft=False):
         for limit in frame.limits:
+            if limit.soft != soft:
+                continue
             a, b = f.value, limit.value
             if not {"<": a < b, "<=": a <= b, ">": a > b, ">=": a >= b}[limit.op]:
                 return limit
 
-    feasible = [f for f in frame.options if not violation(f)]
+    eligible = [f for f in frame.options if f.name.lower() not in frame.excluded]
+    unresolved = next((f for f in eligible if f.name.lower() in frame.unknown), None)
+    if unresolved:
+        return f"What is the correct {unresolved.dimension.removeprefix('count:')} for {unresolved.name}?"
+    feasible = [f for f in eligible if not violation(f)]
+    preferred = [f for f in feasible if not violation(f, True)]
     details = []
     for f in frame.options:
+        if f.name.lower() in frame.excluded:
+            details.append(f"{f.name} (excluded)")
+            continue
         limit = violation(f)
         details.append(
             f"{f.name} at {f.text}"
             + (f" (fails {limit.op} {limit.text})" if limit else "")
         )
     evidence = "You gave me " + ", ".join(details) + "."
+    if any(f.soft for f in frame.limits) and feasible:
+        if preferred:
+            feasible = preferred
+            evidence += " I prioritized options meeting your preference."
+        else:
+            evidence += " None meets your preference, so I treated it as optional."
     if not feasible:
         return (
             "Neither qualifies. " if len(details) == 2 else "None qualifies. "
@@ -461,6 +635,8 @@ def render(frame):
         other = next(f for f in frame.options if f != chosen)
         return f"The other option is {other.name} at {other.text}, compared with {chosen.text} for {chosen.name}."
     if len(feasible) == 1:
+        if frame.excluded or any(f.soft for f in frame.limits):
+            return f"I'd choose {chosen.name} as the remaining match. " + evidence
         return (
             f"I'd choose {chosen.name} because it's the only one within your limits. "
             + evidence
@@ -475,7 +651,7 @@ def render(frame):
     lead = f"I'd choose {chosen.name} because it {reason}"
     if frame.view == "reason":
         lead = f"Using your figures, {chosen.name} {reason}"
-    if len(frame.options) == 2:
+    if len(frame.options) == 2 and not any(f.soft for f in frame.limits):
         other = next(f for f in feasible if f != chosen)
         comparison = f"{chosen.text} versus {other.text} for {other.name}"
         comparison += _common_scale(chosen, other)

@@ -7,6 +7,136 @@ WEIGHT = "Pico weighs 850 g. Luna weighs 1.2 kg. Which should I carry if I want 
 TIME = "Willow takes 90 minutes and Fir takes 2 hours. Which is quicker?"
 COUNT = "Jin banks 18 zargs. Elle banks 24 zargs. Who has more?"
 
+RANK = "Birch takes 40 minutes. My cap is 35 minutes. 15 minutes for Alder and 30 minutes for Pine. Pick the longest."
+MASS = "Rae weighs 3 kg, Lou weighs 5 kg and Nik weighs 7 kg. Which is lightest?"
+
+
+@pytest.mark.parametrize(
+    "turns,need,avoid",
+    [
+        (
+            ["Choose the longest: 9 cm for Kelp, 105 mm for Iris and 12 cm for Fern."],
+            ("choose Fern", "12 cm", "105 mm", "9 cm"),
+            "choose Kelp",
+        ),
+        (
+            [
+                "I can't go beyond 4 hours. Red takes 3 hours. Tan takes 5 hours. Which works?"
+            ],
+            ("choose Red", "4 hours", "5 hours"),
+            "choose Tan",
+        ),
+        ([RANK], ("choose Pine", "35 minutes", "Birch", "Alder"), "choose Birch"),
+        ([RANK, "Remove the cap."], ("choose Birch", "40 minutes"), "35 minutes"),
+        (
+            [RANK, "Exclude Pine."],
+            ("choose Alder", "Pine (excluded)", "35 minutes"),
+            "choose Pine",
+        ),
+        (
+            [MASS, "Don't pick Rae."],
+            ("choose Lou", "Rae (excluded)", "5 kg"),
+            "choose Rae",
+        ),
+        ([MASS, "Lou doesn't weigh 5 kg."], ("Lou", "?"), "choose"),
+        (
+            [MASS, "Lou doesn't weigh 5 kg.", "Lou weighs 2 kg."],
+            ("choose Lou", "2 kg"),
+            "5 kg",
+        ),
+        (
+            [
+                "I prefer under 4 kg. Lou weighs 5 kg, Rae weighs 6 kg, Nik weighs 7 kg. Pick the lightest."
+            ],
+            ("choose Lou", "optional"),
+            "None qualifies",
+        ),
+        (
+            [MASS, "Exclude Nik.", "Actually, Lou weighs 2 kg.", "Why?"],
+            ("Lou is lighter", "2 kg", "Nik (excluded)"),
+            "5 kg",
+        ),
+        (
+            ["Rae weighs 3 kg, not 4 kg. Lou weighs 5 kg. Which is lighter?"],
+            ("choose Rae", "3 kg"),
+            "4 kg",
+        ),
+        (
+            [RANK, "The limit is now 50 minutes."],
+            ("choose Birch", "40 minutes"),
+            "35 minutes",
+        ),
+        (
+            [RANK, "Exclude Alder.", "Remove the cap.", "Exclude Birch."],
+            ("choose Pine", "Alder (excluded)", "Birch (excluded)"),
+            "35 minutes",
+        ),
+        (
+            [RANK, "Exclude Pine.", "Restore Pine."],
+            ("choose Pine", "35 minutes"),
+            "excluded",
+        ),
+    ],
+)
+def test_scoped_changes(chat, turns, need, avoid):
+    text = converse(chat, turns)[-1]["response"]
+    assert all(s in text for s in need) and avoid not in text, text
+
+
+def test_revoke_one_bound(chat):
+    ask = "My minimum is 18 minutes. " + RANK
+    turns = converse(
+        chat, [ask, "The cap no longer applies.", "Pick the shortest instead."]
+    )
+    assert "choose Pine" in turns[0]["response"]
+    assert "choose Birch" in turns[1]["response"]
+    assert (
+        "choose Pine" in turns[2]["response"] and "18 minutes" in turns[2]["response"]
+    )
+
+
+def test_search_noun_phrase(chat, monkeypatch):
+    from cael_unified import web_search
+
+    monkeypatch.setenv("CAEL_WEB_SEARCH", "1")
+    url = "https://archive.example.org/releases/892"
+    pages = {
+        url: "Lumina 8.9.2\nRelease date: March 11, 2025",
+        url + "b": "Lumina 8.9.1\nRelease date: March 10, 2025",
+    }
+    calls = []
+
+    def search(query, **kw):
+        calls.append(query)
+        return (
+            [
+                web_search.Result("Lumina", key, "", "fixture")
+                for key in reversed(pages)
+            ],
+            ["fixture"],
+        )
+
+    monkeypatch.setattr(web_search, "search", search)
+    monkeypatch.setattr(
+        web_search,
+        "read_page",
+        lambda url, **kw: dict(status="read", text=pages[url], url=url),
+    )
+    turn = (
+        "Search online for the release date of Lumina 8.9.2 using archive.example.org."
+    )
+    reply = converse(chat, [turn])[-1]
+    assert "March 11, 2025" in reply["response"] and url in reply["response"], reply[
+        "response"
+    ]
+    assert len(calls) == 1 and "site:archive.example.org" in calls[0]
+    pages.pop(url)
+    reply = converse(chat, [turn])[-1]
+    assert not reply["sources"] and reply["evidence"]["state"] == "insufficient"
+    calls.clear()
+    converse(chat, [RANK])
+    assert not calls
+
 
 @pytest.mark.parametrize(
     "turns,need,avoid",

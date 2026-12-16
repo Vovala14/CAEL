@@ -98,6 +98,11 @@ def offer_message(users):
         if request:
             return
         body = command["body"].strip()
+        # A quantity attached to the deliverable can scope the quoted prices.
+        demand = re.search(r"(?i)\s+for\s+(\d{1,6}\s+[a-z]+)$",body)
+        if demand:
+            facts.append(demand[1])
+            body=body[:demand.start()]
         reference = _REQUEST.fullmatch(body)
         purpose = (
             "list"

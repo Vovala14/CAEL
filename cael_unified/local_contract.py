@@ -9,7 +9,7 @@ from decimal import Decimal
 from fractions import Fraction
 import re
 
-from . import chat_record, compose_text, message_tasks, measured_choice
+from . import chat_record, compose_text, message_tasks, measured_choice, price_relation
 from .dictionary import IRREGULAR_PLURAL
 from .quantity_graph import singular
 
@@ -37,6 +37,8 @@ class Contract:
     frame: measured_choice.Frame | None = None
     excluded: frozenset[str] = frozenset()
     recipient: str = ""
+    relation: price_relation.Relation | None = None
+    quantities: tuple[tuple[str, int], ...] = ()
 
 
 _SUMMARY = re.compile(
@@ -201,7 +203,41 @@ def _total(text):
     )
 
 
+def _demands(text, unit):
+    normalized = price_relation.quantities(text, unit, _plural(unit))
+    return {int(n) for n, noun in _AMOUNT.findall(normalized) if _matches_unit(noun, unit)}
+
+
 def _comparison(messages, users, *, objective=False):
+    if objective:
+        return _offers(messages, users, objective=True)
+    relation = price_relation.infer(users[-1])
+    if relation and relation.operation != "bundle" and chat_record.cost_comparison(users[-1]):
+        return _offers(messages, users)
+    if relation:
+        # Only use current, fully accounted-for offers for an inferred relation.
+        current = [dict(role="user", content=users[-1])]
+        data = _offers(current, users[-1:], objective=True)
+        if data and data.offers and len(data.offers) == users[-1].count("$"):
+            if relation.operation == "rank":
+                if not data.decision.limits and not data.excluded and not any(o.rate for o in data.offers):
+                    return _offers(messages, users) or replace(data, deliverable="eligible option", relation=relation)
+                if any(o.rate for o in data.offers):
+                    return replace(data, relation=relation)
+            elif relation.operation == "criterion":
+                if (any(o.rate for o in data.offers) and not data.decision.limits
+                        and not data.decision.unmeasured and not data.excluded):
+                    return replace(data, action="clarify", relation=relation)
+            elif not data.decision.limits and not data.excluded and data.deliverable == "total":
+                if relation.operation == "uncertain":
+                    return replace(data, action="clarify", relation=relation)
+                if relation.operation == "bundle":
+                    return replace(data, action="calculate", relation=relation)
+                return replace(data, action="explain", relation=relation)
+    return _offers(messages, users)
+
+
+def _offers(messages, users, *, objective=False):
     record = chat_record.build(messages)
     # A comparative objective is sufficient to request a ranking even when
     # the general speech-act reader produced an explanation. Bind it only
@@ -267,10 +303,26 @@ def _comparison(messages, users, *, objective=False):
     if any(rate != "flat" for rate in rates):
         units = {_noun(rate) for rate in rates if rate not in ("each", "flat")}
         if len(units) > 1:
-            return Contract("decide", "total", missing="Which common unit should I use for the two rates?")
+            # Bind independently by dimension. Never carry a shared scalar across
+            # unlike units, or assume an unlabelled "each" means one of them.
+            if "each" in rates:
+                return Contract("decide", "total", missing="What unit does the price marked ‘each’ cover?")
+            bindings = {}
+            for unit in sorted(units):
+                values = set()
+                for source in users[start:]:
+                    values = _demands(source, unit) or values
+                if len(values) != 1:
+                    return Contract("decide", "total", missing=f"How many {_plural(unit)} should I use?")
+                bindings[unit] = next(iter(values))
+            offers = tuple(Offer(o.name, o.cost, rate=_noun(r) if r != "flat" else "")
+                           for o,r in zip(request.options, rates))
+            return Contract("decide", "total", offers=offers, quantities=tuple(bindings.items()),
+                            decision=replace(request, preference="cost"), excluded=excluded)
         unit = next(iter(units), "")
         count = None
         for text in users[start:]:
+            text = price_relation.quantities(text, unit, _plural(unit))
             counts = {
                 (int(number), unit or _noun(noun))
                 for number, noun in _AMOUNT.findall(text)
@@ -286,7 +338,7 @@ def _comparison(messages, users, *, objective=False):
                 )
             if counts:
                 count, unit = counts.pop()
-        if not count and all(rate != "flat" for rate in rates) and "cost" not in limits:
+        if not count and not objective and all(rate != "flat" for rate in rates) and "cost" not in limits:
             # Identical billing bases allow a comparison without a purchase quantity.
             return Contract(
                 "decide",
@@ -401,7 +453,18 @@ _EDIT = re.compile(r"(?i)\b(?:actually|correction|make (?:that|it)|change|instea
 
 def _revision(state, text):
     """Return a new contract, leaving the last confirmed inputs intact for previews."""
+    if state.quantities:
+        for unit, _ in state.quantities:
+            text = price_relation.quantities(text, unit, _plural(unit))
+    elif state.unit:
+        text = price_relation.quantities(text, state.unit, _plural(state.unit))
     text = text.strip()
+    if state.action == "clarify":
+        relation = price_relation.resolve(text)
+        if relation:
+            return replace(state, action={"rank":"decide","bundle":"calculate","itemize":"explain"}[relation.operation],
+                           relation=relation)
+        return
     if len(text) > 160 or re.search(
         r'["“”%]|https?://|\b(?:maybe|might|not|plus|tax|fee|discount|add|times|convert|draft|write|plan|online|search|explain why)\b',
         text,
@@ -444,7 +507,7 @@ def _revision(state, text):
         ):
             owner = owners[0]
             rate = _RATE.search(text)
-            if rate and (not owner.rate or rate[2] and not _matches_unit(rate[2], state.unit)):
+            if rate and (not owner.rate or rate[2] and not _matches_unit(rate[2], owner.rate)):
                 return
             if owner.rate and re.search(r"(?i)\b(?:flat|total)\b", text):
                 return
@@ -456,6 +519,11 @@ def _revision(state, text):
         return
     if not (preview or _EDIT.search(text) or state.missing):
         return
+    if state.quantities:
+        edits = [(u,n) for u,_ in state.quantities for n in _demands(text,u)]
+        if len(edits) != 1:
+            return
+        return replace(state, quantities=tuple((dict(state.quantities) | dict(edits)).items()), view=view)
     amount = _AMOUNT.search(text)
     if amount:
         if state.unit and not _matches_unit(amount[2], state.unit):
@@ -568,7 +636,8 @@ def read(messages, reading):
         if total:
             return total
     if sum(t.count("$") for t in users[-4:]) >= 2 and (
-        _ASK.search(last) or chat_record.cost_comparison(last) or len(users) > 1 and re.search(r"\d", last)
+        _ASK.search(last) or chat_record.cost_comparison(last) or price_relation.infer(last)
+        or len(users) > 1 and re.search(r"\d", last)
     ):
         return _resume_quantity(messages, users) or _comparison(messages, users)
 
@@ -590,13 +659,30 @@ def _extract(c):
 
 
 def _calculation(c):
+    if c.relation and c.relation.operation == "bundle":
+        terms = [f"({_quantity(c,o)} × {_money(o.price)})" if o.rate else _money(o.price) for o in c.offers]
+        return " + ".join(terms), sum(_extended(c,o) for o in c.offers)
     if c.deliverable == "sum":
         return " + ".join(_money(o.price) for o in c.offers), sum(o.price for o in c.offers)
     price = c.offers[0].price
     return f"{c.count} × {_money(price)}", c.count * price
 
 
+def _quantity(c, offer):
+    return dict(c.quantities)[offer.rate] if c.quantities else c.count
+
+
+def _extended(c, offer):
+    return offer.price * _quantity(c, offer) if offer.rate else offer.price
+
+
 def _answer(c):
+    if c.action == "clarify":
+        if c.relation.operation == "criterion":
+            return "Should I choose by lowest total cost or is another requirement more important?"
+        return "Are you comparing the offers or paying for them together?"
+    if c.missing and c.relation and c.unit and c.count == 0:
+        return f"How many {_plural(c.unit)} should I use?"
     if c.deliverable == "quotation":
         who, words = c.source
         return f'{who} said, “{words}”'
@@ -613,12 +699,15 @@ def _answer(c):
         expression, value = _calculation(c)
         return f"{expression} = {_money(value)} total."
     totals = tuple(
-        replace(o, cost=f.price * c.count if f.rate else f.price)
+        replace(o, cost=_extended(c, f))
         for o, f in zip(c.decision.options, c.offers)
     )
     task = replace(c.decision, options=totals)
+    if c.relation and c.relation.operation == "itemize":
+        return "\n".join(f"{o.name}: " + (f"{_quantity(c,f)} × {_money(f.price)} = " if f.rate else "")
+                         + f"{_money(o.cost)} total." for o,f in zip(totals,c.offers))
     if c.action == "draft" and c.view == "list":
-        amounts = [f"{o.name}: {_money(o.cost)}" + (f" for {c.count} {_plural(c.unit)}" if f.rate else " total")
+        amounts = [f"{o.name}: {_money(o.cost)}" + (f" for {_quantity(c,f)} {_plural(f.rate)}" if f.rate else " total")
                    for o,f in zip(totals,c.offers)]
         return f"Hi {c.recipient}, here are the prices:\n" + "\n".join(amounts)
     if c.deliverable == "eligible option":
@@ -643,7 +732,7 @@ def _answer(c):
             op = "=" if Fraction(o.cost) / offer.size == Fraction(round(value, 2)) else "≈"
             calc = f"{_money(o.cost)} ÷ {offer.size} {op} {_money(value)} per {c.unit}"
         elif offer.rate:
-            calc = f"{c.count} × {_money(offer.price)} = {_money(o.cost)} total"
+            calc = f"{_quantity(c,offer)} × {_money(offer.price)} = {_money(o.cost)} total"
         else:
             calc = f"{_money(o.cost)} total"
         grounds = " and ".join(violations or reasons)
@@ -691,7 +780,7 @@ def checked(c, draft=None):
         answer.update(record_checked=True, completed_tasks={"decide": expected})
         if c.view == "preview":
             answer["hypothetical"] = True
-    elif c.action == "calculate":
+    elif c.action == "calculate" and not c.missing:
         expression, value = _calculation(c)
         answer["compound_calculation"] = dict(expression=expression, value=_money(value), working=expected)
     return answer

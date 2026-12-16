@@ -213,6 +213,10 @@ def _comparison(messages, users, *, objective=False):
         slots = price_relation.operands(users[-1], _MONEY, _RATE)
         return _offers(messages, users, objective=True, slots=slots)
     relation = price_relation.infer(users[-1])
+    # A recognized comparative calculation has a specific operation already.
+    # Leave it to the existing arithmetic path instead of asking for a goal.
+    if relation and relation.operation == "uncertain" and _DELTA.search(users[-1]):
+        return
     if relation and relation.operation not in ("bundle","difference","other_priority") and chat_record.cost_comparison(users[-1]):
         explicit = _offers(messages, users)
         if explicit:

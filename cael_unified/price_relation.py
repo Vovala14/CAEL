@@ -1,6 +1,7 @@
 """Infer the relationship of already grounded prices independently of their values."""
 
 from dataclasses import dataclass
+from decimal import Decimal
 import re
 
 from . import comparison_patterns
@@ -26,7 +27,7 @@ _DISTRIBUTE = re.compile(
     re.I,
 )
 _JUDGMENT = re.compile(
-    r"\b(?:which|who|choose|pick|select|advise|recommend|suggest|go with|go for|opt for|would you|should (?:i|we)|recommendations?|votes?|picks?|suggestions?|advice|verdict|preference|thoughts?)\b",
+    r"\b(?:which|who|choose|pick|select|advise|recommend|suggest|go with|go for|opt for|would you|should (?:i|we)|recommendations?|votes?|picks?|suggestions?|advice|verdict|preference|thoughts?|your (?:choice|call|take|decision))\b",
     re.I,
 )
 _COST = re.compile(
@@ -39,14 +40,64 @@ _MIN = re.compile(
 )
 
 
+@dataclass(frozen=True)
+class Operand:
+    value: Decimal
+    rate: str
+    role: str
+    span: tuple[int, int]
+
+
+def operands(text, money, rate):
+    """Identify occurrences, including repeated prices, before assigning names.
+
+    Only recover simple price sets. Keep bounds separate, decline arithmetic
+    when a change of sign, currency, time or multiplier is unaccounted for.
+    """
+    if re.search(
+        r"[-−]\s*\$|[£€¥%+]|[$]\d+,\d|\b(?:owe|owed|debt|income|received|earned|balance|"
+        r"credit|rebate|coupon|discount|refund|returned|except|exclude|without|previous|now|was|"
+        r"previously|tip|deposit|cashback|replaced|correction|originally|instead|remaining)\b",
+        text,
+        re.I,
+    ):
+        return ()
+    matches = list(re.finditer(money, text))
+    if not 2 <= len(matches) <= 16 or len(matches) != text.count("$"):
+        return ()
+    result = []
+    end = 0
+    for match in matches:
+        before = text[end : match.start()]
+        after = text[match.end() :]
+        basis = rate.match(text, match.start())
+        bound = re.search(
+            r"\b(?:budget|cap|limit|ceiling|maximum|up to|at most|under|can spend|available|i have|we have)\s*(?:(?:of|is|:|=)\s*)?$",
+            before,
+            re.I,
+        ) or re.match(r"\s+(?:budget|cap|limit|ceiling)\b", after, re.I)
+        if basis and bound:
+            return ()
+        end = basis.end() if basis else match.end()
+        result.append(
+            Operand(
+                Decimal(match[1]),
+                (basis[2] or "each").lower() if basis else "flat",
+                "bound" if bound else "amount",
+                (match.start(), end),
+            )
+        )
+    return tuple(result)
+
+
 def infer(text):
     """Require a scoped ask. Statements, embedded requests and other metrics stay outside."""
     if (
         len(text) > 3000
         or text.count("$") < 2
         or re.search(
-            r'["“”%€£]|\b(?:if|might|maybe|suppose|said|says?|asked|heard|wrote|draft|email|text|compose|write|tell|'
-            r"never|not|ignore|instead|why|explain|difference|summari[sz]e|subtract|convert|change|profit|remaining|"
+            r'["“”%€£]|\b(?:if|might|maybe|suppose|said|says?|asked|heard|wrote|draft|email|text|compose|write|'
+            r"never|not|ignore|instead|why|explain|summari[sz]e|subtract|convert|change|profit|remaining|"
             r"cheaper by|more expensive|refund|shipping|tax|discount|plus|split|twice|times)\b|n[’\x27]t\b",
             text,
             re.I,
@@ -58,16 +109,34 @@ def infer(text):
         for s in re.split(r"(?<!\d)\.|\.(?!\d)|[;!\n]|(?<=\?)", text)
         if s.strip()
     ]
-    asks = [s for s in clauses if _REQUEST.search(s)]
+    asks = [
+        s
+        for s in clauses
+        if _REQUEST.search(s)
+        or re.match(
+            r"(?i)^(?:please\s+)?(?:total|tally|rank|tell me|price out|break down)\b", s
+        )
+    ]
     if not asks:
         return
     join = [s for s in clauses if _JOIN.search(s)]
-    separate = [s for s in asks if _DISTRIBUTE.search(s)]
+    separate = [
+        s
+        for s in asks
+        if _DISTRIBUTE.search(s)
+        or re.search(
+            r"\beach\b(?!\s*[\d$])",
+            re.sub(r"\$[\d.]+\s*each\b", "", s, flags=re.I),
+            re.I,
+        )
+    ]
     judgment = [s for s in asks if _JUDGMENT.search(s)]
     objective = []
     for s in clauses:
         # Outgoing cost and retained funds have opposite utility directions.
-        minimize = _MIN.search(s) and (_COST.search(s) or _JUDGMENT.search(s))
+        minimize = (_MIN.search(s) or re.search(r"\b(?:less|least)\b", s, re.I)) and (
+            _COST.search(s) or _JUDGMENT.search(s)
+        )
         retain = (
             re.search(r"\b(?:keep|save|leave|left|retain|remain|savings)\w*\b", s, re.I)
             and re.search(r"\b(?:more|most|maximum|maximi[sz]e)\b", s, re.I)
@@ -77,19 +146,49 @@ def infer(text):
                 re.I,
             )
         )
-        if minimize or retain:
+        priority = _COST.search(s) and re.search(
+            r"\b(?:matters?|priority|prioriti[sz]e|concern|criterion|deciding|counts?|important|only)\b",
+            s,
+            re.I,
+        )
+        if (
+            minimize
+            or retain
+            or priority
+            or re.search(
+                r"\b(?:frugal|economical|cheaper|cheapest|least expensive)\b", s, re.I
+            )
+        ):
             objective.append(s)
     alternative = bool(
         re.search(r"\b(?:either|versus|vs|alternatives?|or)\b", text, re.I)
     )
+    if any(re.search(r"\b(?:difference|gap)\b", s, re.I) for s in asks):
+        return Relation("difference", tuple(asks))
+    if not join and not alternative and not judgment and not separate:
+        # A requested aggregate is distinct from a flat-price annotation.
+        join = [
+            s
+            for s in asks
+            if re.search(
+                r"\b(?:tally|total|spent|spend)\b",
+                re.sub(r"\$[\d.]+\s+(?:in\s+)?total\b", "", s, flags=re.I),
+                re.I,
+            )
+        ]
     if join:
+        # A bare total cannot license pooling alternatives with distinct rates.
+        if not any(_JOIN.search(s) for s in join) and re.search(
+            r"\$\d+(?:\.\d+)?\s*(?:per\b|each\b|/|an?\s)", text, re.I
+        ):
+            return Relation("uncertain", tuple(join))
         if separate or judgment or alternative:
             return Relation("uncertain", tuple(join))
         return Relation("bundle", tuple(join))
     if separate and not judgment:
         return Relation("itemize", tuple(separate))
     if (
-        judgment
+        (judgment or any(s in objective for s in asks))
         and objective
         and not re.search(
             r"\b(?:fastest|quality|quicker|arrival|earlier|better|faster|lightest|highest|largest|value|capacity)\b",

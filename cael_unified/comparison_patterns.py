@@ -9,6 +9,11 @@ import re
 from .everyday_reasoning import NUMBER_WORDS
 
 
+def position(index):
+    """Stable identity by occurrence, including equal values."""
+    return f"Option {index + 1}"
+
+
 @dataclass(frozen=True)
 class Scale:
     term: str

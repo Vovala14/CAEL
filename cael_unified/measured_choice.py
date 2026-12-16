@@ -213,6 +213,54 @@ def _role(left, right):
     return match[1], relation, ""
 
 
+def _positional(text, turn):
+    """Accept a bare list only if all measurements are peers on a single axis."""
+    matches = list(_NUMBER.finditer(text))
+    if not 2 <= len(matches) <= 8 or len(matches) != len(
+        re.findall(r"\d+(?:\.\d+)?", text)
+    ):
+        return ()
+    outside = text[: matches[0].start()] + " " + text[matches[-1].end() :]
+    if not (
+        _ASK.search(outside)
+        or "?" in outside
+        or patterns.comparative_goal(outside, lambda s: True)
+    ):
+        return ()
+    if re.search(
+        r"(?i)\b(?:limit|maximum|minimum|cap|under|over|above|below|within|than|between|difference|sum|"
+        r"left|each|combined|together|total|per|after|before|first|last|except|exclude|avoid|next|not|if|"
+        r"requires?|at least|at most|up to|twice|ratio|plus|minus|much|many)\b|[-+*/=]",
+        outside,
+    ):
+        return ()
+    result = []
+    for i, m in enumerate(matches):
+        if i and not re.fullmatch(
+            r"\s*(?:[,;]\s*(?:and|or)?|and|or|versus|vs\.?)\s*",
+            text[matches[i - 1].end() : m.start()],
+            re.I,
+        ):
+            return ()
+        unit = m[2].lower()
+        axis = _UNITS.get(unit) or _UNITS.get(unit.removesuffix("s"))
+        if not axis or (result and result[0].dimension != axis[0]):
+            return ()
+        result.append(
+            Fact(
+                patterns.position(i),
+                "",
+                axis[0],
+                Decimal(m[1]) * axis[1],
+                m[0],
+                (turn, *m.span()),
+            )
+        )
+    if not _goal(outside, result[0].dimension):
+        return ()
+    return tuple(result)
+
+
 def _facts(text, turn):
     matches = list(_NUMBER.finditer(text))
     if (
@@ -678,6 +726,8 @@ def _step(text, turn, old=None, lessons=None):
     ):
         return
     facts = _facts(text, turn)
+    if not facts and not old and not edits:
+        facts = _positional(text, turn)
     if original != text:
         facts = tuple(
             replace(f, text=original[f.source[1] : f.source[2]]) for f in facts
@@ -702,6 +752,7 @@ def _step(text, turn, old=None, lessons=None):
             not options
             or not (
                 _ASK.search(text)
+                or ("?" in text and options[0].name == patterns.position(0))
                 or learned_ask
                 or patterns.comparative_goal(
                     text, lambda p: _goal(p, options[0].dimension)

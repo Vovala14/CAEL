@@ -9,7 +9,7 @@ from decimal import Decimal
 from fractions import Fraction
 import re
 
-from . import chat_record, compose_text, message_tasks, measured_choice, price_relation
+from . import chat_record, compose_text, message_tasks, measured_choice, price_relation, comparison_patterns
 from .dictionary import IRREGULAR_PLURAL
 from .quantity_graph import singular
 
@@ -212,13 +212,21 @@ def _comparison(messages, users, *, objective=False):
     if objective:
         return _offers(messages, users, objective=True)
     relation = price_relation.infer(users[-1])
-    if relation and relation.operation != "bundle" and chat_record.cost_comparison(users[-1]):
-        return _offers(messages, users)
+    if relation and relation.operation not in ("bundle","difference") and chat_record.cost_comparison(users[-1]):
+        explicit = _offers(messages, users)
+        if explicit:
+            return explicit
     if relation:
         # Only use current, fully accounted-for offers for an inferred relation.
         current = [dict(role="user", content=users[-1])]
-        data = _offers(current, users[-1:], objective=True)
-        if data and data.offers and len(data.offers) == users[-1].count("$"):
+        slots = price_relation.operands(users[-1], _MONEY, _RATE)
+        amounts = tuple(s for s in slots if s.role=="amount")
+        data = _offers(current, users[-1:], objective=True, slots=amounts)
+        if data and data.offers and len(data.offers) == (len(amounts) if slots else users[-1].count("$")):
+            if relation.operation == "difference":
+                if len(data.offers)==2 and not data.missing and not data.excluded:
+                    return replace(data, action="explain", relation=relation, view="difference")
+                return
             if relation.operation == "rank":
                 if not data.decision.limits and not data.excluded and not any(o.rate for o in data.offers):
                     return _offers(messages, users) or replace(data, deliverable="eligible option", relation=relation)
@@ -228,7 +236,7 @@ def _comparison(messages, users, *, objective=False):
                 if (any(o.rate for o in data.offers) and not data.decision.limits
                         and not data.decision.unmeasured and not data.excluded):
                     return replace(data, action="clarify", relation=relation)
-            elif not data.decision.limits and not data.excluded and data.deliverable == "total":
+            elif (not data.decision.limits or (relation.operation=="bundle" and len(amounts)<len(slots))) and not data.excluded and data.deliverable == "total":
                 if relation.operation == "uncertain":
                     return replace(data, action="clarify", relation=relation)
                 if relation.operation == "bundle":
@@ -237,7 +245,43 @@ def _comparison(messages, users, *, objective=False):
     return _offers(messages, users)
 
 
-def _offers(messages, users, *, objective=False):
+def _attach_occurrences(record, text, turn, slots):
+    """Consume each grounded amount once, preserving names where unambiguous."""
+    remaining = list(slots)
+    if not remaining or record.gone or record.proposals:
+        return
+    if re.search(r"\b(?:deadline|accessible|wheelchair|without|excluded|excluding|below|above|cheaper by)\b", text,re.I):
+        return
+    for name in record.options:
+        fact=record.option_facts(name).get("price")
+        if not fact or fact.turn != turn:
+            return
+        match=next((s for s in remaining if s.value==fact.value and text[s.span[0]:s.span[1]] in fact.text),None)
+        if not match:
+            return
+        remaining.remove(match)
+    # Repeated unit prices with independent quantities require line-item
+    # ownership. Do not apply a global count to them.
+    if any(s.rate=="each" for s in remaining) and len(_AMOUNT.findall(text))>1:
+        return
+    for slot in remaining:
+        label=comparison_patterns.position(slots.index(slot))
+        if label in record.options:
+            return
+        snippet=text[slot.span[0]:slot.span[1]]
+        record.add_option(label)
+        record.put(label,"price",slot.value,turn,snippet)
+        record.put(label,"billing",slot.rate,turn,snippet)
+    # The generic reader can infer a cap just from first-person possession.
+    # Discard that inference only when the whole price list is accounted for.
+    bound = record.constraints().get("budget")
+    if (bound and bound.turn == turn and len(slots)==text.count("$") and
+            any(s.value==bound.value for s in slots) and not _BOUND.search(text)):
+        record.facts.pop(("user","budget"),None)
+        record.facts.pop(("user","budget_exclusive"),None)
+
+
+def _offers(messages, users, *, objective=False, slots=()):
     record = chat_record.build(messages)
     # A comparative objective is sufficient to request a ranking even when
     # the general speech-act reader produced an explanation. Bind it only
@@ -252,6 +296,8 @@ def _offers(messages, users, *, objective=False):
     ask_turn = max(t for action, t in record.deliverables if action == "decide")
     initial = len(record.options)
     _bind_prices(record, users[ask_turn], ask_turn)
+    if len(slots)>len(record.options):
+        _attach_occurrences(record,users[ask_turn],ask_turn,slots)
     recovered = len(record.options) > initial
     if len(record.options) < 2:
         return
@@ -627,6 +673,16 @@ def read(messages, reading):
         return Contract(
             "calculate", "sum", offers=tuple(Offer("", Decimal(v)) for v in re.findall(_MONEY, last))
         )
+    # A short reference can supply the operation after a list of facts.
+    if (len(users)>1 and "$" not in last and len(last)<=120 and
+            re.search(r"\b(?:these|those|them|both|the amounts|the prices)\b", last,re.I)
+            and not re.search(r"\d|\b(?:forget|ignore|instead|change|other|except)\b",last,re.I)):
+        previous=users[-2]
+        if (previous.count("$")>=2 and len(previous)<=1000 and "?" not in previous
+                and not re.search(r'["“”]|\b(?:if|said|says|asked|maybe|draft|write|hypothetical)\b',previous,re.I)):
+            linked=previous.rstrip(". ")+". "+last
+            if price_relation.infer(linked):
+                return _comparison([dict(role="user",content=linked)],[linked])
     if (
         "$" in last
         and not _ASK.search(last)

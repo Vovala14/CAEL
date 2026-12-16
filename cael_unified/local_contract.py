@@ -213,7 +213,7 @@ def _comparison(messages, users, *, objective=False):
         slots = price_relation.operands(users[-1], _MONEY, _RATE)
         return _offers(messages, users, objective=True, slots=slots)
     relation = price_relation.infer(users[-1])
-    if relation and relation.operation not in ("bundle","difference") and chat_record.cost_comparison(users[-1]):
+    if relation and relation.operation not in ("bundle","difference","other_priority") and chat_record.cost_comparison(users[-1]):
         explicit = _offers(messages, users)
         if explicit:
             return explicit
@@ -224,6 +224,11 @@ def _comparison(messages, users, *, objective=False):
         amounts = tuple(s for s in slots if s.role=="amount")
         data = _offers(current, users[-1:], objective=True, slots=slots)
         if data and data.offers and len(data.offers) == (len(amounts) if slots else users[-1].count("$")):
+            if relation.operation == "other_priority":
+                metric = relation.evidence[0]
+                if len(re.findall(r"\b"+re.escape(metric)+r"\b", users[-1], re.I)) == 1:
+                    return Contract("decide", "total", missing=f"How do the options compare on {metric}?")
+                return
             if relation.operation == "difference":
                 if len(data.offers)==2 and not data.missing and not data.excluded:
                     return replace(data, action="explain", relation=relation, view="difference")
@@ -257,6 +262,31 @@ def _comparison(messages, users, *, objective=False):
                     return replace(data, action="calculate", relation=relation)
                 return replace(data, action="explain", relation=relation)
     return _offers(messages, users)
+
+
+def _align_prices(record, text, turn, slots):
+    """Reconcile a price-only record when every predicate has a unique subject."""
+    if record.gone or record.proposals or not slots:
+        return
+    bindings = price_relation.parallel_owners(text, slots)
+    if bindings and {n.casefold() for n in record.options} <= {n.casefold() for n,_ in bindings}:
+        if any(f.turn != turn or field not in ("price", "billing")
+               for name in record.options for field, f in record.option_facts(name).items()):
+            return
+        record.options[:] = [name for name,_ in bindings]
+        for name,slot in bindings:
+            snippet=text[slot.span[0]:slot.span[1]]
+            record.put(name,"price",slot.value,turn,snippet)
+            record.put(name,"billing",slot.rate,turn,snippet)
+    # Pronouns heading a list are not vendor names. Leave mixed records alone.
+    elif len(record.options)==1:
+        name=record.options[0]
+        facts=record.option_facts(name)
+        if (re.fullmatch(r"(?:they|these|those|we|you|there|here)(?:['’](?:re|s|ve))?",name,re.I)
+                and set(facts)<= {"price","billing"} and all(f.turn==turn for f in facts.values())):
+            record.options.clear()
+            for key in facts:
+                record.facts.pop((name.casefold(),key),None)
 
 
 def _attach_occurrences(record, text, turn, slots):
@@ -320,7 +350,12 @@ def _offers(messages, users, *, objective=False, slots=()):
     ask_turn = max(t for action, t in record.deliverables if action == "decide")
     initial = len(record.options)
     _bind_prices(record, users[ask_turn], ask_turn)
+    if not slots and len(users)==1:
+        direct = price_relation.operands(users[ask_turn], _MONEY, _RATE)
+        if price_relation.parallel_owners(users[ask_turn], direct):
+            _align_prices(record, users[ask_turn], ask_turn, direct)
     if slots and len(slots)>=len(record.options):
+        _align_prices(record, users[ask_turn], ask_turn, slots)
         _attach_occurrences(record,users[ask_turn],ask_turn,slots)
     recovered = len(record.options) > initial
     if len(record.options) < 2:
@@ -699,7 +734,9 @@ def read(messages, reading):
         )
     # A short reference can supply the operation after a list of facts.
     if (len(users)>1 and "$" not in last and len(last)<=120 and
-            re.search(r"\b(?:these|those|them|both|the amounts|the prices)\b", last,re.I)
+            (re.search(r"\b(?:these|those|them|both|the amounts|the prices)\b", last,re.I)
+             or re.fullmatch(r"(?:an? |the |their )?(?:total|sum|tally|breakdown|difference|grand total)[.!?]*",
+                             comparison_patterns.desired_output(last) or "",re.I))
             and not re.search(r"\d|\b(?:forget|ignore|instead|change|other|except)\b",last,re.I)):
         previous=users[-2]
         if (previous.count("$")>=2 and len(previous)<=1000 and "?" not in previous

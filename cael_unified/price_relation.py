@@ -51,9 +51,25 @@ class Operand:
 
 def bound_role(left, right):
     """Only a modifier governing this amount can turn it into a ceiling."""
+    # Possession governs an inventory when the complement is a coordinated
+    # list. A separate clause or an explicit limit still denotes a bound.
+    possession = re.search(
+        r"\b(?:i|we)\s+(?:(?:only|currently|still|just|already|also)\s+)*have\s*$",
+        left,
+        re.I,
+    )
+    if possession:
+        if re.match(r"\s*(?:,|(?:and|or|versus|vs)\b)\s*\$", right, re.I):
+            scope = re.split(r"[;!?]|\.(?!\d)", right, 1)[0]
+            if re.search(
+                r"\b(?:to spend|available|left|budget|limit|ceiling|cap)\b", scope, re.I
+            ):
+                return "unsupported", False
+            return "amount", False
+        return "bound", False
     lead = re.search(
         r"\b(?P<cue>budget|cap|limit|ceiling|maximum|up to|at most|under|below|less than|"
-        r"no more than|cannot exceed|can spend|available|i have|we have)"
+        r"no more than|cannot exceed|can spend|available)"
         r"\s*(?:(?:of|is|:|=)\s*)?$",
         left,
         re.I,
@@ -75,7 +91,8 @@ def operands(text, money, rate):
     """
     if re.search(
         r"[-−]\s*\$|[£€¥%+]|[$]\d+,\d|\b(?:owe|owed|debt|income|received|earned|balance|"
-        r"credit|rebate|coupon|discount|refund|returned|except|exclude|without|previous|now|was|"
+        r"credit|rebate|coupon|discount|refund|returned|except|exclude|without|previous|now|"
+        r"was(?!\s+(?:quoted|offered|given|shown|charged|billed)\b)|"
         r"previously|tip|deposit|cashback|replaced|correction|originally|instead|remaining)\b",
         text,
         re.I,
@@ -104,6 +121,53 @@ def operands(text, money, rate):
             )
         )
     return tuple(result)
+
+
+def parallel_owners(text, slots):
+    """Bind parallel subjects to their own predicates, never across a price."""
+    owners = []
+    end = 0
+    for slot in slots:
+        prefix = text[end : slot.span[0]]
+        end = slot.span[1]
+        if slot.role != "amount":
+            continue
+        clause = re.split(
+            r"[;.!?,:\n]|\b(?:and|or|versus|vs|while|whereas|but)\b", prefix, flags=re.I
+        )[-1].strip()
+        match = re.fullmatch(
+            r"(?:(?:the|an?)\s+)?([a-z][\w'-]*(?:\s+[a-z][\w'-]*){0,2})"
+            r"\s+(?:is|costs?|charges?|runs?|asks?|quotes?|offers?)\s*(?:a flat(?: rate of)?)?",
+            clause,
+            re.I,
+        )
+        if not match or re.search(
+            r"\b(?:i|we|you|he|she|it|they|my|our|each|both|that|there|this|price|budget|limit|total)\b",
+            match[1],
+            re.I,
+        ):
+            return ()
+        owners.append((match[1], slot))
+    if len(owners) >= 2 and len({name.casefold() for name, _ in owners}) == len(owners):
+        return tuple(owners)
+    return ()
+
+
+def priority_order(text):
+    """Directional priority is between two attributes, not two dollar values."""
+    for clause in re.split(r"[.;!?\n]", text):
+        m = re.search(
+            r"\b(?:care about|value|prefer|prioriti[sz]e)\s+([a-z]+(?:\s+[a-z]+)?)\s+"
+            r"(more than|less than|over|above)\s+([a-z]+(?:\s+[a-z]+)?)\s*$",
+            clause,
+            re.I,
+        )
+        if m and not re.search(r"\b(?:not|never|if|unless)\b|n['’]t\b", clause, re.I):
+            first, second = (
+                (m[3], m[1]) if m[2].lower() == "less than" else (m[1], m[3])
+            )
+            if bool(_COST.search(first)) != bool(_COST.search(second)):
+                return first
 
 
 def infer(text):
@@ -239,6 +303,11 @@ def infer(text):
         return Relation("bundle", tuple(join))
     if separate and not judgment:
         return Relation("itemize", tuple(separate))
+    priority = priority_order(text)
+    if priority and judgment:
+        return Relation(
+            "rank" if _COST.search(priority) else "other_priority", (priority,)
+        )
     if (
         (judgment or any(s in objective for s in asks if s not in desired))
         and objective
@@ -289,6 +358,17 @@ def quantities(text, unit, plural):
     if not unit:
         return text
     normalized = comparison_patterns.numeric_surface(text, {unit, plural})
+    if unit == "person":
+        # A partitive headcount can supply a person rate, never a rate per
+        # room, seat or day. Keep this normalization local to demand reading.
+        partitive = comparison_patterns.numeric_surface(text, {"of"})
+        count = re.fullmatch(
+            r"(?:actually[,\s]+)?(?:there (?:are|will be) |for )?([1-9]\d{0,5})\s+of\s+(?:us|them|you)[.!]?",
+            partitive,
+            re.I,
+        )
+        if count and not re.search(r"\b(?:half|quarter|a|an)\b", text, re.I):
+            return f"{count[1]} {plural}"
     chars = list(normalized)
     for m in re.finditer(r"\ban?\b", text, re.I):
         chars[m.start() : m.end()] = text[m.start() : m.end()]

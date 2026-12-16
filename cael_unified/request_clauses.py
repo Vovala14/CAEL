@@ -332,6 +332,10 @@ def _reported_comparison(original, masked):
         return False
     if not masked.strip(' .!?'):
         return True
+    # An interrogative pronoun can itself be the subject of a measurement.
+    # Keep reports with an explicit speaker on the ordinary attribution path.
+    if re.match(r'(?i)^\s*(?:who|which|what)(?:\s+one)?\s+weighs?\s+(?:the\s+)?(?:least|most|less|more|fewest)\b', masked):
+        return False
     if re.match(r'(?i)^(?:i|we|please|can|could|would|will|choose|pick|select|recommend|'
                 r'tell|show|identify|rank|narrow|reduce|shortlist|filter|explain)\b', masked):
         return False

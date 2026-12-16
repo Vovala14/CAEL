@@ -9,6 +9,8 @@ from dataclasses import dataclass, replace
 from decimal import Decimal
 import re
 
+from . import comparison_patterns as patterns
+
 _UNITS = {"ms": ("time", Decimal("0.001")), "millisecond": ("time", Decimal("0.001"))}
 for dimension, scales in {
     "time": {1: "s sec second", 60: "min minute", 3600: "h hr hour", 86400: "day"},
@@ -48,6 +50,8 @@ class Frame:
     unknown: frozenset[str] = frozenset()
     blocker: str = ""
     pending: str = ""
+    scale: patterns.Scale | None = None
+    missing: tuple[str, ...] = ()
 
 
 _BOUND = {
@@ -377,7 +381,7 @@ _SET_SUBJECT = re.compile(
 )
 _STATUS = re.compile(
     r"(?:(?:is|are|will be|would be|becomes?|remains?)\s+)?"
-    r"(?P<neg>not\s+)?(?P<state>eligible|available|allowed|acceptable|permitted|valid|in|"
+    r"(?P<neg>(?:not|no longer)\s+)?(?P<state>eligible|available|allowed|acceptable|permitted|valid|in|"
     r"unavailable|ineligible|forbidden|disallowed|excluded|unacceptable|out|off limits|ruled out|too much|too long|too heavy)"
     r"(?:\s+(?:now|again))?",
     re.I,
@@ -426,9 +430,9 @@ def _predicate_limit(prefix, suffix):
 
 
 _PARTICLE = re.compile(
-    r"\b(?P<verb>leave|take|put|count|rule|bring|keep)\s+"
-    r"(?P<target>[\w-]+(?:\s+[\w-]+){0,4}?)\s+(?:back\s+)?(?P<side>in|out|back)"
-    r"(?:\s+(?:now|again|please))?$",
+    r"\b(?P<verb>leave|take|put|count|rule|bring|keep|set)\s+"
+    r"(?P<target>[\w-]+(?:\s+[\w-]+){0,4}?)\s+(?:back\s+)?(?P<side>in|out|back|aside)"
+    r"(?:\s+(?:now|for now|again|please))?$",
     re.I,
 )
 _STATUS_SUBJECT = re.compile(
@@ -470,7 +474,11 @@ def _membership(part):
     if match.re is _PARTICLE:
         if match["verb"].lower() == "rule" and match["side"].lower() == "back":
             return
-        return match.start(), match["side"].lower() != "out", match["target"].lower()
+        return (
+            match.start(),
+            match["side"].lower() in {"in", "back"},
+            match["target"].lower(),
+        )
     return (
         match.start(),
         match["action"].lower() in {"include", "restore", "reinstate"},
@@ -568,9 +576,88 @@ def _scope(text):
     return "".join(masked), "".join(check), edits
 
 
-def _step(text, turn, old=None):
+def _teach(frame, text, turn):
+    """A labelled example proposes a direction. Confirm it before reuse."""
+    scale = frame.scale
+    answer = text.lower().strip(" !?.")
+    if scale.proposed and answer in {
+        "yes",
+        "right",
+        "correct",
+        "yes please",
+        "exactly",
+    }:
+        return replace(
+            frame,
+            scale=replace(
+                scale, direction=scale.proposed, source_turn=turn, proposed=0
+            ),
+            direction=scale.proposed,
+            view="",
+        )
+    if scale.proposed and answer in {"no", "nope", "incorrect"}:
+        return replace(frame, scale=replace(scale, proposed=0))
+    if not scale.direction:
+        _, pool, _, _ = _rank(frame)
+        labels = [f for f in pool if f.name.lower() == answer]
+        if labels and len({f.value for f in pool}) > 1:
+            value = labels[0].value
+            direction = int(value == max(f.value for f in pool)) - int(
+                value == min(f.value for f in pool)
+            )
+            return replace(frame, scale=replace(scale, proposed=direction))
+    if re.search(
+        r"\d|[;!?]|\b(?:not|maybe|might|instead of|if|and|or|don't|never|why|would|could|should)\b",
+        text,
+        re.I,
+    ):
+        return
+    direction = _goal(text, scale.dimension)
+    units = {re.search(r"[a-z]+$", f.text, re.I)[0].lower() for f in frame.options}
+    allowed = set(
+        "i mean by here the one value a is means for this in case favor prefer go with actually please".split()
+    )
+    allowed.update({scale.term, scale.dimension.removeprefix("count:"), *units})
+    if direction and all(
+        w in allowed or _goal(w, scale.dimension) for w in re.findall("[a-z]+", answer)
+    ):
+        return replace(
+            frame,
+            direction=direction,
+            scale=replace(scale, direction=direction, source_turn=turn, proposed=0),
+            view="",
+        )
+
+
+def _step(text, turn, old=None, learned=None):
     if len(text) > 2000:
         return
+    if (
+        old
+        and old.scale
+        and (not old.scale.direction or old.scale.term in text.lower())
+    ):
+        taught = _teach(old, text, turn)
+        if taught:
+            return taught
+    original = text
+    text = patterns.numeric_surface(text, _UNITS)
+    if old and old.missing and _NUMBER.fullmatch(text.strip(" !.")):
+        # A bare amount answers exactly the subject asked about in the last turn.
+        name = old.missing[0]
+        fact = _facts(name + " " + text.strip(" !."), turn)
+        if fact and fact[0].dimension == old.options[0].dimension:
+            raw = original.strip(" !.")
+            begin = original.index(raw)
+            supplied = replace(
+                fact[0],
+                relation=old.options[0].relation,
+                text=raw,
+                source=(turn, begin, begin + len(raw)),
+            )
+            return replace(
+                old, options=old.options + (supplied,), missing=old.missing[1:]
+            )
     if old and old.blocker and old.pending in {"allow", "bar"}:
         label = text.strip(" .!?").lower()
         if label in {f.name.lower() for f in old.options}:
@@ -590,13 +677,18 @@ def _step(text, turn, old=None):
     ):
         return
     facts = _facts(text, turn)
+    if original != text:
+        facts = tuple(
+            replace(f, text=original[f.source[1] : f.source[2]]) for f in facts
+        )
     if not facts and re.search(r"\d", text):
         return
     options = tuple(f for f in facts if f.name)
     limits = tuple(f for f in facts if f.op)
+    missing = old.missing if old else ()
     if not old:
         if (
-            len(options) < 2
+            not options
             or not _ASK.search(text)
             or re.search(
                 r"\b(?:they|he|she|wondered|explains?|explain why)\b", text, re.I
@@ -610,6 +702,11 @@ def _step(text, turn, old=None):
             return
         if re.search(r"\bif\b", text[: _NUMBER.search(text).start()], re.I):
             return
+        missing = patterns.missing_subjects(
+            text, options[0].relation, {f.name.lower() for f in options}
+        )
+        if len(options) + len(missing) < 2:
+            return
     else:
         if len(facts) > 1 or any(
             f.dimension != old.options[0].dimension for f in facts
@@ -617,18 +714,26 @@ def _step(text, turn, old=None):
             return
         if options:
             new = options[0]
-            if not any(
+            if new.name.lower() in {n.lower() for n in missing} and (
+                not new.relation or _relation(new) == _relation(old.options[0])
+            ):
+                missing = tuple(n for n in missing if n.lower() != new.name.lower())
+                options = old.options + (
+                    replace(new, relation=old.options[0].relation),
+                )
+            elif not any(
                 f.name.lower() == new.name.lower()
                 and (not new.relation or _relation(new) == _relation(f))
                 for f in old.options
             ):
                 return
-            options = tuple(
-                replace(new, name=f.name, relation=f.relation)
-                if new.name.lower() == f.name.lower()
-                else f
-                for f in old.options
-            )
+            else:
+                options = tuple(
+                    replace(new, name=f.name, relation=f.relation)
+                    if new.name.lower() == f.name.lower()
+                    else f
+                    for f in old.options
+                )
         else:
             options = old.options
         limits = (
@@ -775,6 +880,16 @@ def _step(text, turn, old=None):
     direction = _goal(intent, dim)
     if direction is None:
         return
+    scale = old.scale if old and not direction else None
+    if not old and not direction and not limits:
+        terms = set(patterns.ask_terms(intent))
+        if len(terms) == 1:
+            term = terms.pop()
+            relation = _relation(options[0])
+            scale = patterns.Scale(term, dim, relation)
+            if learned and learned.direction and learned.matches(dim, relation, term):
+                scale = learned
+                direction = scale.direction
     view = ""
     if old and not facts and not edits:
         if re.fullmatch(
@@ -801,7 +916,7 @@ def _step(text, turn, old=None):
             if not direction or any(not _goal(w, dim) for w in words - allowed):
                 return
     direction = direction or (old.direction if old else 0)
-    if not direction and not limits and not edits and not unknown:
+    if not direction and not limits and not edits and not unknown and not scale:
         return
     return Frame(
         options,
@@ -812,28 +927,40 @@ def _step(text, turn, old=None):
         frozenset(unknown),
         blocker,
         pending,
+        scale,
+        missing,
     )
 
 
 def read(messages):
     text = messages[-1]["content"].strip()
+    frame = _step(text, len(messages) - 1)
+    if (frame and not frame.scale) or len(messages) < 3:
+        return frame
     if not any(
-        re.search(r"\d", m["content"]) for m in messages[-15:] if m["role"] == "user"
+        _NUMBER.search(patterns.numeric_surface(m["content"], _UNITS))
+        for m in messages[-15:]
+        if m["role"] == "user" and len(m["content"]) <= 2000
     ):
         return
-    frame = _step(text, len(messages) - 1)
-    if frame or len(messages) < 3:
-        return frame
     state = None
     for i in range(max(0, len(messages) - 15), len(messages) - 1):
         if messages[i]["role"] != "user" or messages[i + 1]["role"] != "assistant":
             continue
         turn = messages[i]["content"].strip()
-        frame = _step(turn, i) or (state and _step(turn, i, state))
-        if not frame or render(frame) != messages[i + 1]["content"]:
+        previous = _step(turn, i, learned=state.scale if state else None) or (
+            state and _step(turn, i, state)
+        )
+        if not previous or render(previous) != messages[i + 1]["content"]:
             state = None
         elif not (state and re.match(r"what if\b", turn, re.I)):
-            state = frame
+            state = previous
+    if frame:
+        return (
+            _step(text, len(messages) - 1, learned=state.scale)
+            if state and state.scale
+            else frame
+        )
     if state:
         return _step(text, len(messages) - 1, state)
 
@@ -842,7 +969,7 @@ def _common_scale(a, b):
     """Display comparable numbers in the finer of the two supplied units."""
     scales = []
     for f in (a, b):
-        unit = _NUMBER.fullmatch(f.text)[2].lower()
+        unit = re.search(r"[a-z]+$", f.text, re.I)[0].lower()
         scale = _UNITS.get(unit) or _UNITS.get(unit.removesuffix("s"))
         if not scale or scale[0] != f.dimension:
             return ""
@@ -877,6 +1004,19 @@ def _rank(frame):
 def render(frame):
     if frame.blocker:
         return frame.blocker
+    if frame.missing:
+        return f"What is the {frame.options[0].dimension.removeprefix('count:')} for {frame.missing[0]}?"
+    if frame.scale and not frame.scale.direction:
+        term = frame.scale.term
+        if frame.scale.proposed:
+            labels = {"time": ("shorter", "longer"), "mass": ("lighter", "heavier")}
+            word = labels.get(frame.scale.dimension, ("lower", "higher"))[
+                int(frame.scale.proposed > 0)
+            ]
+            return f"Does “{term}” mean the {word} one in this comparison?"
+        return f"For “{term}”, should I favor the lower or higher {frame.scale.dimension.removeprefix('count:')} value?"
+    if frame.scale:
+        return patterns.explanation(frame.scale) + render(replace(frame, scale=None))
     unresolved, feasible, preferred, winners = _rank(frame)
     if unresolved:
         return f"What is the correct {unresolved.dimension.removeprefix('count:')} for {unresolved.name}?"

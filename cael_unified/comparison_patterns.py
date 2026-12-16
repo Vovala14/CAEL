@@ -1,0 +1,135 @@
+"""Bounded, transcript-local induction for measured comparisons.
+
+Only a user clarification or confirmed contrast licenses a scale.  The rule
+generalizes across names, amounts and request forms but not across measures.
+"""
+
+from dataclasses import dataclass
+import re
+from .everyday_reasoning import NUMBER_WORDS
+
+
+@dataclass(frozen=True)
+class Scale:
+    term: str
+    dimension: str
+    relation: str
+    direction: int = 0
+    source_turn: int = -1
+    proposed: int = 0
+
+    def matches(self, dimension, relation, term):
+        return (dimension, relation, term) == (self.dimension, self.relation, self.term)
+
+
+# A comparison adjective is an open slot, never a table of preassigned winners.
+_CUE = re.compile(r"\b([a-z][a-z-]{2,}est)\b", re.I)
+_SLOT = re.compile(
+    r"\b(?:(?:who|what|which(?: one)?)\s+(?:is|would be|counts as)|"
+    r"pick|choose|select|recommend|find|show me|give me)\s+"
+    r"(?:the\s+)?([a-z][a-z-]{2,})\s*(?:one|option|choice|please)?\s*$",
+    re.I,
+)
+
+
+def ask_terms(text):
+    for clause in re.split(r"[;.!?,:\n]", text):
+        if re.search(
+            r"\b(?:which|who|what|pick|select|choose|recommend|rank|find|give me|show me)\b",
+            clause,
+            re.I,
+        ):
+            cue = _SLOT.search(clause)
+            if cue and cue[1].lower() not in {
+                "it",
+                "this",
+                "that",
+                "one",
+                "eligible",
+                "valid",
+                "available",
+                "allowed",
+                "left",
+                "possible",
+                "best",
+                "better",
+            }:
+                yield cue[1].lower()
+            else:
+                yield from (m[1].lower() for m in _CUE.finditer(clause))
+
+
+def explanation(scale):
+    side = "lower" if scale.direction < 0 else "higher"
+    return f"Using your meaning of “{scale.term}”, I favored the {side} value. "
+
+
+_UNDER_20 = dict(
+    NUMBER_WORDS,
+    **{
+        k: v
+        for v, k in enumerate(
+            "thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(), 13
+        )
+    },
+)
+_TENS = {
+    name: i * 10
+    for i, name in enumerate(
+        "twenty thirty forty fifty sixty seventy eighty ninety".split(), 2
+    )
+}
+_SMALL = "|".join(k for k, v in _UNDER_20.items() if 0 < v < 10)
+_WORDS = re.compile(
+    r"\b(?:("
+    + "|".join(_TENS)
+    + r")(?:[- ]("
+    + _SMALL
+    + r"))?|("
+    + "|".join(sorted(_UNDER_20, key=len, reverse=True))
+    + r"|an?))(?=\s+([a-z]+)\b)",
+    re.I,
+)
+_FRACTION = re.compile(
+    r"\b(half|(?:a |one )?quarter)(?: of)?(?: an?)?(?=\s+([a-z]+)\b)", re.I
+)
+
+
+def numeric_surface(text, units):
+    """Substitute digits with padding so source offsets survive normalization."""
+
+    def convert(m):
+        unit = m[4].lower()
+        if unit not in units and unit.removesuffix("s") not in units:
+            return m[0]
+        if m[1]:
+            n = _TENS[m[1].lower()] + _UNDER_20.get((m[2] or "").lower(), 0)
+        else:
+            n = _UNDER_20.get(m[3].lower(), 1)
+        return str(n).ljust(len(m[0]))
+
+    def fraction(m):
+        if m[2].lower() not in units:
+            return m[0]
+        return ("0.5" if m[1].lower() == "half" else "0.25").ljust(len(m[0]))
+
+    return _WORDS.sub(convert, _FRACTION.sub(fraction, text))
+
+
+def missing_subjects(text, relation, names):
+    """Look for additional parallel clauses with no recognized measurement."""
+    if not relation or not re.fullmatch(r"[a-z]+", relation):
+        return ()
+    starts = r"(?:^|[;,.!?\n]|\b(?:and|but|while|whereas)\b)\s*"
+    subjects = re.finditer(
+        starts + r"([a-z][\w-]*)\s+" + re.escape(relation) + r"\b", text, re.I
+    )
+    return tuple(
+        dict.fromkeys(
+            m[1]
+            for m in subjects
+            if m[1].lower() not in names
+            and m[1].lower()
+            not in {"which", "what", "who", "it", "that", "this", "one", "he", "she"}
+        )
+    )

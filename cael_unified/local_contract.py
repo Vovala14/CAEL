@@ -36,6 +36,7 @@ class Contract:
     view: str = ""
     frame: measured_choice.Frame | None = None
     excluded: frozenset[str] = frozenset()
+    recipient: str = ""
 
 
 _SUMMARY = re.compile(
@@ -200,12 +201,12 @@ def _total(text):
     )
 
 
-def _comparison(messages, users):
+def _comparison(messages, users, *, objective=False):
     record = chat_record.build(messages)
     # A comparative objective is sufficient to request a ranking even when
     # the general speech-act reader produced an explanation. Bind it only
     # to a multi-offer record and keep its turn for later edits.
-    intent = next((i for i in reversed(range(len(users))) if chat_record.cost_comparison(users[i])), None)
+    intent = len(users)-1 if objective else next((i for i in reversed(range(len(users))) if chat_record.cost_comparison(users[i])), None)
     inferred = intent is not None and not record.wants("decide")
     if inferred:
         record.deliverables.append(("decide", intent))
@@ -327,6 +328,9 @@ def _comparison(messages, users):
     if excluded and not request.unmeasured:
         return Contract("decide", "total", decision=request, excluded=excluded,
                         offers=tuple(Offer(o.name, o.cost) for o in request.options))
+    if (objective or chat_record.cost_objective(users[-1])) and not request.unmeasured and not record.gone:
+        return Contract("decide", "total", decision=replace(request,preference="cost"),
+                        offers=tuple(Offer(o.name,o.cost) for o in request.options))
     if inferred and not request.unmeasured and not record.gone:
         return Contract(
             "decide",
@@ -510,6 +514,17 @@ def read(messages, reading):
     if re.search(r"https?://|\b(?:online|according to|look up|search|browse|verify online)\b", last, re.I):
         return Contract("explain", "external evidence", external=True)
     if not reading.hard_constraints.get("format"):
+        from . import supplied_speech
+        recalled = supplied_speech.recall(users)
+        if recalled:
+            return Contract("recall", "quotation", source=recalled)
+        draft = supplied_speech.offer_message(users)
+        if draft:
+            facts, recipient, purpose = draft
+            comparison = _comparison([dict(role="user", content=facts)], [facts], objective=True)
+            if (comparison and comparison.offers and comparison.deliverable == "total"
+                    and not comparison.missing and len(comparison.offers) == facts.count("$")):
+                return replace(comparison, action="draft", recipient=recipient, view=purpose)
         if not (reading.choice_frame and reading.choice_frame.reported_choice):
             frame = measured_choice.read(messages)
             if frame:
@@ -580,6 +595,9 @@ def _calculation(c):
 
 
 def _answer(c):
+    if c.deliverable == "quotation":
+        who, words = c.source
+        return f'{who} said, “{words}”'
     if c.frame:
         return measured_choice.render(c.frame)
     if c.missing:
@@ -597,6 +615,10 @@ def _answer(c):
         for o, f in zip(c.decision.options, c.offers)
     )
     task = replace(c.decision, options=totals)
+    if c.action == "draft" and c.view == "list":
+        amounts = [f"{o.name}: {_money(o.cost)}" + (f" for {c.count} {_plural(c.unit)}" if f.rate else " total")
+                   for o,f in zip(totals,c.offers)]
+        return f"Hi {c.recipient}, here are the prices:\n" + "\n".join(amounts)
     if c.deliverable == "eligible option":
         solved = message_tasks.solve_decision(task)
         if not solved:
@@ -629,6 +651,12 @@ def _answer(c):
     else:
         best = min(feasible.values())
         winners = [n for n, v in feasible.items() if v == best]
+        if c.action == "draft":
+            if len(winners) != 1:
+                return "The lowest prices tie. Which option should I name in the message?"
+            winner = next(o for o in totals if o.name == winners[0])
+            value = _money(winner.cost)
+            return f"Hi {c.recipient}, could we go with {winner.name} at {value} total? Thanks!"
         if len(winners) == 1:
             lead = f"I'd choose {winners[0]} because " + (
                 "only it qualifies." if len(feasible) == 1 else f"it has the lowest {c.deliverable}."

@@ -875,11 +875,30 @@ _LOW_COST = re.compile(
     r"saves?\s+(?:(?:me|us)\s+)?(?:the\s+most\s+)?money)\b", re.I)
 
 
+def cost_objective(text):
+    """A cost-minimization goal may be separate from the request for judgment."""
+    if re.search(r'["“”]|\b(?:said|asks?|asked|if|maybe|never|not|don|instead|ignore|avoid|draft|write|explain|'
+                 r'quote|summarize|meaning|calculate|sum|why|quality|speed|faster|earlier)\b', text, re.I):
+        return False
+    goal = ask = False
+    for part in re.split(r'[.;!\n]|(?<=\?)', text):
+        part = part.strip()
+        if re.search(r"(?i)\b(?:i|we|my|our|priority|goal|objective)\b", part):
+            # Bind the scalar objective separately from the request for judgment.
+            metric = re.search(r"\b(?:pay|spend|spending|costs?|price|bill|expenses?|outlay|money)\b", part, re.I)
+            minimize = re.search(r"\b(?:minimi[sz]e|reduce|cut|low|little|minimal|minimum|save)\b",part,re.I)
+            goal |= bool(_LOW_COST.search(part) or (metric and minimize and abs(metric.start()-minimize.start())<40))
+        ask |= bool(_DECIDE.search(part) or re.search(
+            r"(?i)^(?:(?:what(?:'s| is| are)|give me|can i get)\s+)?(?:your|a|any|the)\s+"
+            r"(?:recommendation|pick|choice|call|verdict|advice|suggestion|vote)s?\s*\??$",part))
+    return goal and ask
+
+
 def cost_comparison(text):
-    """The metric and the user's request must belong to the same unquoted clause."""
+    """Link an unquoted cost objective to a direct or indirect choice request."""
     from .comparison_patterns import comparative_goal
     text = re.sub(r'"[^"]*"|“[^”]*”', ' ', text)
-    if comparative_goal(text, _LOW_COST.search):
+    if comparative_goal(text, _LOW_COST.search) or cost_objective(text):
         return True
     for clause in re.split(r'(?<=[.?!;])\s+|\n', text):
         if not _LOW_COST.search(clause):

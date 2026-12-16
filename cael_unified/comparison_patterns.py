@@ -22,6 +22,54 @@ class Scale:
         return (dimension, relation, term) == (self.dimension, self.relation, self.term)
 
 
+@dataclass(frozen=True)
+class RankingEdit:
+    """Separate a replacement value from the old or rejected side of a contrast."""
+
+    current: str
+    previous: str = ""
+    asserted: bool = False
+
+    @classmethod
+    def read(cls, text):
+        text = text.casefold().strip(" .!")
+        # Direction belongs to the destination, regardless of lexical polarity.
+        if re.search(
+            r"\b(?:do not|don't|don’t|never)\s+(?:change|switch|replace|move|revise|update)\b",
+            text,
+        ):
+            return cls("")
+        transition = re.search(r"\bfrom\s+(.+?)\s+(?:to|into)\s+(.+)$", text)
+        if transition:
+            return cls(transition[2], transition[1], True)
+        replacement = re.search(r"\breplace\s+(.+?)\s+with\s+(.+)$", text)
+        if replacement:
+            return cls(replacement[2], replacement[1], True)
+        sides = re.split(r"\s*(?:\brather than\b|\binstead of\b|,\s*not\b)\s*", text)
+        if len(sides) == 2:
+            return cls(*sides, asserted=True)
+        if re.search(r"\b(?:used to|previously|formerly|was|were)\b", text):
+            parts = re.split(r"\b(?:now|but)\b", text, maxsplit=1)
+            return cls(parts[1], parts[0], True) if len(parts) == 2 else cls("")
+        # Attribute assertions need both an ordering and an evaluation.
+        return cls(
+            text,
+            asserted=bool(
+                re.search(
+                    r"\b(?:better|best|preferred|preferable|wins?|priority|ideal|optimal|prefer)\b",
+                    text,
+                )
+            ),
+        )
+
+    def direction(self, goal, dimension):
+        if re.search(
+            r"\b(?:not|never|or|no|don|doesn|neither|worse|loses?)\b", self.current
+        ):
+            return None
+        return goal(self.current, dimension)
+
+
 class Lessons:
     """Index confirmed meanings for this replay only, separately from options."""
 
@@ -43,13 +91,18 @@ class Lessons:
         """Resolve a definition edit against lesson identities, not live offers."""
         if len(text) > 300 or re.search(
             r'[\d?"“”]|\b(?:maybe|might|could|if|would|suggest|said|says|heard|asked|'
-            r"write|draft|send|explain|translate|suppose|what|why|pick|choose)\b",
+            r"write|draft|send|explain|translate|suppose|what|why|pick|choose|"
+            r"thinks?|believes?|wants|prefers|apparently|perhaps|wonder|according|claims?|told|suggests?|"
+            r"reports?|wrote|mentions?|seems?|opinions?|wish|imagine|pretend)\b",
             text,
             re.I,
         ):
             return
         words = set(re.findall("[a-z-]+", text.lower()))
         known = {**self._confirmed, **self._disputed}
+        if not known:
+            return
+        order = RankingEdit.read(text)
         named = {k: s for k, s in known.items() if s.term in words}
         edit = words.intersection(
             {
@@ -73,6 +126,10 @@ class Lessons:
             named = self._pending
         if not named or not (
             edit
+            or (
+                order.asserted
+                and any(goal(order.current, s.dimension) for s in named.values())
+            )
             or words.intersection({"mean", "means", "favor", "favors", "denotes"})
             or resolving
         ):
@@ -101,8 +158,8 @@ class Lessons:
             return
         if len(targets) == 1:
             key, scale = next(iter(targets.items()))
-            direction = goal(text, scale.dimension)
-            if direction and not (words & {"not", "never", "or", "no", "don", "doesn"}):
+            direction = order.direction(goal, scale.dimension)
+            if direction:
                 updated = replace(
                     scale, direction=direction, source_turn=turn, proposed=0
                 )

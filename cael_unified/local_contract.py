@@ -229,7 +229,16 @@ def _comparison(messages, users, *, objective=False):
                 return
             if relation.operation == "rank":
                 if not data.decision.limits and not data.excluded and not any(o.rate for o in data.offers):
-                    return _offers(messages, users) or replace(data, deliverable="eligible option", relation=relation)
+                    standard = _offers(messages, users)
+                    if standard:
+                        return standard
+                    # Already-bound decisions retain the regular choice policy,
+                    # including whether to display the supporting comparison.
+                    existing = chat_record.build(current)
+                    if (existing.last_asks("decide") and len(existing.options) == len(data.offers)
+                            and chat_record.to_request(existing).preference):
+                        return
+                    return replace(data, deliverable="eligible option", relation=relation)
                 if any(o.rate for o in data.offers):
                     return replace(data, relation=relation)
             elif relation.operation == "criterion":

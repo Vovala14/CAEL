@@ -22,6 +22,68 @@ class Scale:
         return (dimension, relation, term) == (self.dimension, self.relation, self.term)
 
 
+class Lessons:
+    """Index confirmed meanings for this replay only, separately from options."""
+
+    def __init__(self):
+        self._confirmed = {}
+
+    def remember(self, scale, turn):
+        if (
+            scale
+            and scale.direction
+            and scale.source_turn == turn
+            and not scale.proposed
+        ):
+            self._confirmed[scale.dimension, scale.relation, scale.term] = scale
+
+    def requested(self, text, dimension, relation, *, followup=False):
+        explicit = set(ask_terms(text))
+        if followup:
+            # Only treat a lone label as a request when there are live options.
+            fragment = re.fullmatch(
+                r"(?:the\s+)?([a-z-]+)(?:\s+(?:one|option|choice))?\?", text, re.I
+            )
+            if fragment:
+                explicit.add(fragment[1].lower())
+        matches = [
+            s
+            for (dim, rel, _), s in self._confirmed.items()
+            if dim == dimension
+            and rel == relation
+            and (
+                (
+                    s.term in explicit
+                    and (not followup or selection_fragment(text, s.term))
+                )
+                or requests_scale(text, s)
+            )
+        ]
+        return matches[0] if len(matches) == 1 else None
+
+
+def selection_fragment(text, term):
+    """Restrict goal-only turns to a selection or a short elliptical question."""
+    if re.search(
+        r"\b(?:said|called|heard|wondered|asked|thought|why|meaning|translate|define|explain|spell)\b",
+        text,
+        re.I,
+    ):
+        return False
+    return bool(
+        re.fullmatch(
+            r"(?:the\s+)?" + re.escape(term) + r"(?:\s+(?:one|option|choice))?\?",
+            text,
+            re.I,
+        )
+        or re.match(
+            r"(?:please\s+)?(?:choose|select|pick|recommend|find|show me|give me|which|who)\b",
+            text,
+            re.I,
+        )
+    )
+
+
 # A comparison adjective is an open slot, never a table of preassigned winners.
 _CUE = re.compile(r"\b([a-z][a-z-]{2,}est)\b", re.I)
 _SLOT = re.compile(

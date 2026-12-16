@@ -629,7 +629,7 @@ def _teach(frame, text, turn):
         )
 
 
-def _step(text, turn, old=None, learned=None):
+def _step(text, turn, old=None, lessons=None):
     if len(text) > 2000:
         return
     if (
@@ -686,9 +686,16 @@ def _step(text, turn, old=None, learned=None):
     options = tuple(f for f in facts if f.name)
     limits = tuple(f for f in facts if f.op)
     missing = old.missing if old else ()
-    learned_ask = (
-        not old and len(options) > 1 and patterns.requests_scale(text, learned)
-    )
+    anchors = options or (old.options if old else ())
+    learned = None
+    if lessons and len(anchors) >= 2:
+        learned = lessons.requested(
+            text,
+            anchors[0].dimension,
+            _relation(anchors[0]),
+            followup=bool(old and not facts),
+        )
+    learned_ask = not old and learned is not None
     if not old:
         if (
             not options
@@ -884,6 +891,41 @@ def _step(text, turn, old=None, learned=None):
     if direction is None:
         return
     scale = old.scale if old and not direction else None
+    # A new goal over the same options changes only the ranking criterion.
+    # Do not revive an earlier option set or discard active exclusions.
+    switch = (
+        old
+        and not facts
+        and not direction
+        and learned
+        and not old.blocker
+        and not old.missing
+    )
+    if switch:
+        scale = learned
+        direction = learned.direction
+    elif (
+        old
+        and not facts
+        and not direction
+        and not edits
+        and not (old.blocker or old.missing or old.unknown)
+    ):
+        # A fresh goal can be taught without repeating the working set.
+        cues = set(patterns.ask_terms(intent))
+        if len(cues) == 1:
+            cue = cues.pop()
+            if (
+                cue not in named
+                and patterns.selection_fragment(intent, cue)
+                and not re.match(r"(?i)^(?:who|which)\s+is\s+(?!the\b)", intent)
+            ):
+                return replace(
+                    old,
+                    scale=patterns.Scale(cue, dim, _relation(options[0])),
+                    direction=0,
+                    view="",
+                )
     if not old and not direction and (not limits or learned_ask):
         terms = set(patterns.ask_terms(intent))
         if learned_ask:
@@ -896,7 +938,7 @@ def _step(text, turn, old=None, learned=None):
                 scale = learned
                 direction = scale.direction
     view = ""
-    if old and not facts and not edits:
+    if old and not facts and not edits and not switch:
         if re.fullmatch(
             r"(?:why(?: that one)?|how do you know|explain(?: that| your (?:choice|recommendation))?)[?.! ]*",
             text,
@@ -937,10 +979,17 @@ def _step(text, turn, old=None, learned=None):
     )
 
 
+def _interpret(text, turn, state, lessons):
+    fresh = _step(text, turn, lessons=lessons)
+    if fresh or not state:
+        return fresh
+    return _step(text, turn, state, lessons)
+
+
 def read(messages):
     text = messages[-1]["content"].strip()
     frame = _step(text, len(messages) - 1)
-    if (frame and not frame.scale) or len(messages) < 3:
+    if (frame and not frame.scale and not frame.limits) or len(messages) < 3:
         return frame
     if not any(
         _NUMBER.search(patterns.numeric_surface(m["content"], _UNITS))
@@ -949,29 +998,35 @@ def read(messages):
     ):
         return
     state = None
+    lessons = patterns.Lessons()
     for i in range(max(0, len(messages) - 15), len(messages) - 1):
         if messages[i]["role"] != "user" or messages[i + 1]["role"] != "assistant":
+            if messages[i]["role"] != "assistant":
+                state = None
+                lessons = patterns.Lessons()
             continue
         turn = messages[i]["content"].strip()
-        previous = _step(turn, i, learned=state.scale if state else None) or (
-            state and _step(turn, i, state)
-        )
-        if not previous or render(previous) != messages[i + 1]["content"]:
+        removal = _EDIT.fullmatch(turn.strip(".!? "))
+        if not (removal and removal["key"].lower() in _LIMIT_ROLE) and re.match(
+            r"(?:please )?(?:forget|reset|start over|clear (?:the |our )?(?:chat|rules|history))\b",
+            turn,
+            re.I,
+        ):
+            state = None
+            lessons = patterns.Lessons()
+            continue
+        previous = _interpret(turn, i, state, lessons)
+        if previous and render(previous) != messages[i + 1]["content"]:
+            # A changed or truncated confirmation cannot license an older rule.
+            lessons = patterns.Lessons()
+            state = None
+        elif not previous:
             state = None
         elif not (state and re.match(r"what if\b", turn, re.I)):
             state = previous
-    if frame:
-        return (
-            _step(text, len(messages) - 1, learned=state.scale)
-            if state and state.scale
-            else frame
-        )
-    if state:
-        if state.scale and state.scale.direction and state.scale.term in text.lower():
-            transferred = _step(text, len(messages) - 1, learned=state.scale)
-            if transferred:
-                return transferred
-        return _step(text, len(messages) - 1, state)
+            if not (state.blocker or state.missing or state.unknown):
+                lessons.remember(state.scale, i)
+    return _interpret(text, len(messages) - 1, state, lessons)
 
 
 def _common_scale(a, b):

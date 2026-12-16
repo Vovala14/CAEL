@@ -686,10 +686,13 @@ def _step(text, turn, old=None, learned=None):
     options = tuple(f for f in facts if f.name)
     limits = tuple(f for f in facts if f.op)
     missing = old.missing if old else ()
+    learned_ask = (
+        not old and len(options) > 1 and patterns.requests_scale(text, learned)
+    )
     if not old:
         if (
             not options
-            or not _ASK.search(text)
+            or not (_ASK.search(text) or learned_ask)
             or re.search(
                 r"\b(?:they|he|she|wondered|explains?|explain why)\b", text, re.I
             )
@@ -881,8 +884,10 @@ def _step(text, turn, old=None, learned=None):
     if direction is None:
         return
     scale = old.scale if old and not direction else None
-    if not old and not direction and not limits:
+    if not old and not direction and (not limits or learned_ask):
         terms = set(patterns.ask_terms(intent))
+        if learned_ask:
+            terms.add(learned.term)
         if len(terms) == 1:
             term = terms.pop()
             relation = _relation(options[0])
@@ -962,6 +967,10 @@ def read(messages):
             else frame
         )
     if state:
+        if state.scale and state.scale.direction and state.scale.term in text.lower():
+            transferred = _step(text, len(messages) - 1, learned=state.scale)
+            if transferred:
+                return transferred
         return _step(text, len(messages) - 1, state)
 
 
@@ -969,7 +978,9 @@ def _common_scale(a, b):
     """Display comparable numbers in the finer of the two supplied units."""
     scales = []
     for f in (a, b):
-        unit = re.search(r"[a-z]+$", f.text, re.I)[0].lower()
+        unit = re.search(r"[a-z]+$", patterns.numeric_surface(f.text, _UNITS), re.I)[
+            0
+        ].lower()
         scale = _UNITS.get(unit) or _UNITS.get(unit.removesuffix("s"))
         if not scale or scale[0] != f.dimension:
             return ""

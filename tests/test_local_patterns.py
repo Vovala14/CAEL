@@ -113,3 +113,40 @@ def test_reported_question_is_not_a_request(chat):
         chat, ["Elm weighs 2 kg. Oak weighs 1 kg. Sam asked which weighs least."]
     )[0]
     assert reply["route"] != "chat/local-decide"
+
+
+@pytest.mark.parametrize(
+    "ask",
+    [
+        "Show me the bluest.",
+        "Can you identify the bluest?",
+        "I want the bluest option.",
+    ],
+)
+def test_general_request(chat, ask):
+    last = "Pit banks 33 runes; Ash banks 2 runes. " + ask
+    reply = converse(chat, [FIRST, "Higher.", last])[-1]["response"]
+    assert "choose Pit" in reply and "33 runes" in reply
+
+
+@pytest.mark.parametrize(
+    "remark",
+    [
+        "My neighbor liked the bluest.",
+        "Define bluest.",
+        "Sam asked which is the bluest.",
+    ],
+)
+def test_mention(chat, remark):
+    last = "Pit banks 33 runes; Ash banks 2 runes. " + remark
+    assert converse(chat, [FIRST, "Higher.", last])[-1]["route"] != "chat/local-decide"
+
+
+def test_mixed_quantity(chat):
+    text = "Lime takes an hour and a half. Sky takes 80 minutes. Which is the longest?"
+    reply = converse(chat, [text])[-1]["response"]
+    assert (
+        "choose Lime" in reply
+        and "90 vs 80 minutes" in reply
+        and "an hour and a half" in reply
+    )

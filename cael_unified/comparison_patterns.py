@@ -59,6 +59,31 @@ def ask_terms(text):
                 yield from (m[1].lower() for m in _CUE.finditer(clause))
 
 
+def requests_scale(text, scale):
+    """Use the shared speech-act reader only for a confirmed concept.
+
+    The term needs to be in the request, not just in an observation or
+    an attributed statement. Do not turn other deliverables into choices.
+    """
+    if not scale or not scale.direction or scale.term not in text.lower():
+        return False
+    from . import request_reading
+
+    for part in re.split(r"[;.!?,:\n]", text):
+        part = part.strip()
+        if not re.search(r"\b" + re.escape(scale.term) + r"\b", part, re.I):
+            continue
+        if re.search(
+            r"\d|\b(?:why|define|describe|explain|translate|spell|mean|meaning|call|called|named|instead|opposite|avoid|except|heard|asked|says|thought|might)\b",
+            part,
+            re.I,
+        ):
+            continue
+        if request_reading._is_ask(part):
+            return True
+    return False
+
+
 def explanation(scale):
     side = "lower" if scale.direction < 0 else "higher"
     return f"Using your meaning of “{scale.term}”, I favored the {side} value. "
@@ -113,7 +138,20 @@ def numeric_surface(text, units):
             return m[0]
         return ("0.5" if m[1].lower() == "half" else "0.25").ljust(len(m[0]))
 
-    return _WORDS.sub(convert, _FRACTION.sub(fraction, text))
+    normalized = _WORDS.sub(convert, _FRACTION.sub(fraction, text))
+
+    def combine(m):
+        if m[2].lower().removesuffix("s") not in units:
+            return m[0]
+        frac = ".5" if m[3].lower() == "half" else ".25"
+        return (m[1] + frac).ljust(len(m[0]) - len(m[2])) + m[2]
+
+    return re.sub(
+        r"(?<![\w.])(\d{1,8})\s+([a-z]+)\s+and\s+(?:a |one )?(half|quarter)\b",
+        combine,
+        normalized,
+        flags=re.I,
+    )
 
 
 def missing_subjects(text, relation, names):

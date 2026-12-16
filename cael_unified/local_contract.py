@@ -328,10 +328,12 @@ def _comparison(messages, users, *, objective=False):
     if excluded and not request.unmeasured:
         return Contract("decide", "total", decision=request, excluded=excluded,
                         offers=tuple(Offer(o.name, o.cost) for o in request.options))
-    if (objective or chat_record.cost_objective(users[-1])) and not request.unmeasured and not record.gone:
+    # A draft needs amounts to project into the message. Ordinary flat-price
+    # requests retain the shared solver, including its handling of missing facts.
+    if objective and not request.unmeasured and not record.gone:
         return Contract("decide", "total", decision=replace(request,preference="cost"),
                         offers=tuple(Offer(o.name,o.cost) for o in request.options))
-    if inferred and not request.unmeasured and not record.gone:
+    if (inferred or chat_record.cost_objective(users[-1])) and not request.unmeasured and not record.gone:
         return Contract(
             "decide",
             "eligible option",

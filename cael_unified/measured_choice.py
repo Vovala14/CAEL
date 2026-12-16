@@ -47,6 +47,7 @@ class Frame:
     excluded: frozenset[str] = frozenset()
     unknown: frozenset[str] = frozenset()
     blocker: str = ""
+    pending: str = ""
 
 
 _BOUND = {
@@ -369,6 +370,114 @@ def _set_operator(prefix):
     return _INVERSE[op] if negative or rule["negative"] else op
 
 
+_SET_SUBJECT = re.compile(
+    r"(?P<scope>nothing|no|anything|any|only|everything|all|items|those|options)"
+    r"(?:\s+[\w-]+){0,2}?\s+(?P<order>" + "|".join(_ORDER) + r")",
+    re.I,
+)
+_STATUS = re.compile(
+    r"(?:(?:is|are|will be|would be|becomes?|remains?)\s+)?"
+    r"(?P<neg>not\s+)?(?P<state>eligible|available|allowed|acceptable|permitted|valid|in|"
+    r"unavailable|ineligible|forbidden|disallowed|excluded|unacceptable|out|off limits|ruled out|too much|too long|too heavy)"
+    r"(?:\s+(?:now|again))?",
+    re.I,
+)
+_POSITIVE = {
+    "eligible",
+    "available",
+    "allowed",
+    "acceptable",
+    "permitted",
+    "valid",
+    "in",
+}
+
+
+def _allowed(status):
+    return (status["state"].lower() in _POSITIVE) != bool(status["neg"])
+
+
+def _predicate_limit(prefix, suffix):
+    """Determine which side of a threshold survives, or flag unknown scope.
+
+    Rejection of a predicate complements its boundary, so e.g. disallowing
+    x < n is equivalent to keeping x >= n. Never read a bare comparative
+    from an unconsumed quantified predicate as the requested bound.
+    """
+    rule = _SET_SUBJECT.fullmatch(prefix)
+    if not rule:
+        return None
+    scope = rule["scope"].lower()
+    status = _STATUS.fullmatch(suffix)
+    if suffix and not status:
+        return "?"
+    if not status and scope not in {"no", "nothing", "only"}:
+        return "?"
+    op = _ORDER[rule["order"].lower()]
+    denied = scope in {"no", "nothing"}
+    if status and _allowed(status) and not denied and scope != "only":
+        # Permission on one side doesn't prohibit the other side.
+        return "?"
+    if status and not _allowed(status):
+        if denied or scope == "only":
+            return "?"
+        denied = True
+    return _INVERSE[op] if denied else op
+
+
+_PARTICLE = re.compile(
+    r"\b(?P<verb>leave|take|put|count|rule|bring|keep)\s+"
+    r"(?P<target>[\w-]+(?:\s+[\w-]+){0,4}?)\s+(?:back\s+)?(?P<side>in|out|back)"
+    r"(?:\s+(?:now|again|please))?$",
+    re.I,
+)
+_STATUS_SUBJECT = re.compile(
+    r"(?P<name>[a-z][\w-]*)\s+(?:is|will be|remains)\s+(?P<status>.+)", re.I
+)
+_MEMBER_ACTION = re.compile(
+    r"\b(?P<action>include|restore|exclude|omit|skip|reinstate|remove|rule out|leave out)\s+"
+    r"(?P<name>[a-z][\w-]*)(?:\s+(?:now|again|please))?$",
+    re.I,
+)
+
+
+def _membership(part):
+    """Read an asserted change to an option, retaining a preceding ask."""
+    if _NUMBER.search(part) or re.search(
+        r"\b(?:maybe|if|might|perhaps|said|asked|never|was|were|could|would|unless)\b|n['’]t\b",
+        part,
+        re.I,
+    ):
+        return
+    if re.search(r"\bshould\b", part, re.I) and not _ASK.search(part):
+        return
+    subject = _STATUS_SUBJECT.fullmatch(part)
+    if subject:
+        status = _STATUS.fullmatch(subject["status"])
+        if status:
+            return 0, _allowed(status), subject["name"].lower()
+    if re.search(r"\bnot\b", part, re.I):
+        return
+    match = _PARTICLE.search(part) or _MEMBER_ACTION.search(part)
+    if not match:
+        return
+    lead = part[: match.start()].strip()
+    if lead and not (
+        _ASK.search(lead)
+        or re.fullmatch(r"(?:and|but|please|now|actually|also)(?: please)?", lead, re.I)
+    ):
+        return
+    if match.re is _PARTICLE:
+        if match["verb"].lower() == "rule" and match["side"].lower() == "back":
+            return
+        return match.start(), match["side"].lower() != "out", match["target"].lower()
+    return (
+        match.start(),
+        match["action"].lower() in {"include", "restore", "reinstate"},
+        match["name"].lower(),
+    )
+
+
 def _scope(text):
     """Separate changes to the candidate set, limits and disputed measurements.
     Blank consumed spans rather than rebuilding the source or moving offsets.
@@ -383,6 +492,15 @@ def _scope(text):
     for clause in re.finditer(r"(?:[^,;.!?\n]|(?<=\d)\.(?=\d))+", text):
         part = clause[0].strip()
         start = clause.start() + len(clause[0]) - len(clause[0].lstrip())
+        change = _membership(part)
+        if change and not _EDIT.fullmatch(part):
+            begin, include, key = change
+            edits.append(("allow" if include else "bar", key))
+            clear(masked, start + begin, clause.end())
+            clear(check, start + begin, clause.end())
+            part = part[:begin].strip()
+            if not part:
+                continue
         exception = _EXCEPTION.search(part)
         if exception and not re.search(
             r"\b(?:not|never|without|maybe|might|if|perhaps|said|asked)\b|n['’]t\b",
@@ -412,13 +530,22 @@ def _scope(text):
         if not number:
             continue
         prefix = part[: number.start()].strip()
-        op = _set_operator(prefix)
+        suffix = part[number.end() :].strip()
+        op = _set_operator(prefix) or _predicate_limit(prefix, suffix)
+        if op == "?":
+            edits.append(("boundary", number[0]))
+            clear(masked, clause.start(), clause.end())
+            clear(check, clause.start(), clause.end())
+            continue
         if op:
             # Width-preserving normalization keeps the original evidence offsets.
             masked[start : start + number.start()] = _CANONICAL[op].ljust(
                 number.start()
             )
             clear(check, start, start + number.start())
+            if suffix and _STATUS.fullmatch(suffix):
+                clear(check, start + number.end(), clause.end())
+                clear(masked, start + number.end(), clause.end())
             continue
         if _NEG_LIMIT.fullmatch(prefix) or prefix.lower() in _BOUND:
             clear(check, start, start + number.start())
@@ -444,10 +571,15 @@ def _scope(text):
 def _step(text, turn, old=None):
     if len(text) > 2000:
         return
-    if old and old.blocker:
+    if old and old.blocker and old.pending in {"allow", "bar"}:
         label = text.strip(" .!?").lower()
         if label in {f.name.lower() for f in old.options}:
-            return replace(old, excluded=old.excluded | {label}, blocker="")
+            excluded = (
+                old.excluded - {label}
+                if old.pending == "allow"
+                else old.excluded | {label}
+            )
+            return replace(old, excluded=excluded, blocker="", pending="")
     text, guard, edits = _scope(text)
     if _SKIP.search(guard):
         return
@@ -514,18 +646,61 @@ def _step(text, turn, old=None):
     excluded = set(old.excluded if old else ())
     unknown = set(old.unknown if old else ())
     unknown.difference_update(f.name.lower() for f in facts if f.name)
+    pending = old.pending if old else ""
     blocker = old.blocker if old else ""
+    if pending == "boundary" and any(f.op for f in facts):
+        pending = blocker = ""
     for verb, key in edits:
-        if verb == "exclude_set":
-            if not all(label in named for label in key):
+        if (
+            verb
+            in {
+                "exclude",
+                "omit",
+                "skip",
+                "leave out",
+                "rule out",
+                "restore",
+                "include",
+            }
+            and key not in named
+        ):
+            verb = "allow" if verb in {"restore", "include"} else "bar"
+        if verb == "boundary":
+            pending = "boundary"
+            blocker = f"What limit should I apply at {key}? Please specify the minimum or maximum."
+        elif verb in {"exclude_set", "allow", "bar"}:
+            labels = key if verb == "exclude_set" else (key,)
+            if (
+                old
+                and len(labels) == 1
+                and labels[0] not in named
+                and labels[0]
+                in {"it", "that", "that one", "this one", "your pick", "the winner"}
+            ):
+                if verb == "allow" and len(old.excluded) == 1:
+                    labels = tuple(old.excluded)
+                elif verb != "allow" and not old.blocker and old.view != "other":
+                    unresolved, _, _, winners = _rank(old)
+                    if not unresolved and len(winners) == 1:
+                        labels = (winners[0].name.lower(),)
+            if not all(label in named for label in labels):
+                pending = "allow" if verb == "allow" else "bar"
                 blocker = (
                     "Which of "
                     + ", ".join(f.name for f in options)
-                    + " should I exclude?"
+                    + (
+                        " should I include?"
+                        if pending == "allow"
+                        else " should I exclude?"
+                    )
                 )
             else:
-                excluded.update(key)
-                blocker = ""
+                if verb == "allow":
+                    excluded.difference_update(labels)
+                else:
+                    excluded.update(labels)
+                if pending != "boundary":
+                    blocker = pending = ""
         elif verb == "deny":
             name, verb_form, raw = key
             if name not in named:
@@ -550,7 +725,8 @@ def _step(text, turn, old=None):
                 f for f in limits if f.soft or f.op[0] != _LIMIT_ROLE[key][0]
             )
         elif key in named:
-            blocker = ""
+            if pending != "boundary":
+                blocker = pending = ""
             if verb in {"include", "restore"}:
                 excluded.discard(key)
             else:
@@ -635,6 +811,7 @@ def _step(text, turn, old=None):
         frozenset(excluded),
         frozenset(unknown),
         blocker,
+        pending,
     )
 
 
@@ -676,30 +853,39 @@ def _common_scale(a, b):
     return f" ({(a.value / factor).normalize():f} vs {(b.value / factor).normalize():f} {unit})"
 
 
+def _violation(frame, f, soft=False):
+    for limit in frame.limits:
+        if limit.soft != soft:
+            continue
+        a, b = f.value, limit.value
+        if not {"<": a < b, "<=": a <= b, ">": a > b, ">=": a >= b}[limit.op]:
+            return limit
+
+
+def _rank(frame):
+    """Replay the same selection for rendering and grounded follow-up references."""
+    eligible = [f for f in frame.options if f.name.lower() not in frame.excluded]
+    unresolved = next((f for f in eligible if f.name.lower() in frame.unknown), None)
+    feasible = [f for f in eligible if not _violation(frame, f)]
+    preferred = [f for f in feasible if not _violation(frame, f, True)]
+    pool = preferred or feasible
+    best = max((f.value * frame.direction for f in pool), default=None)
+    winners = [f for f in pool if f.value * frame.direction == best]
+    return unresolved, pool, bool(preferred), winners
+
+
 def render(frame):
     if frame.blocker:
         return frame.blocker
-
-    def violation(f, soft=False):
-        for limit in frame.limits:
-            if limit.soft != soft:
-                continue
-            a, b = f.value, limit.value
-            if not {"<": a < b, "<=": a <= b, ">": a > b, ">=": a >= b}[limit.op]:
-                return limit
-
-    eligible = [f for f in frame.options if f.name.lower() not in frame.excluded]
-    unresolved = next((f for f in eligible if f.name.lower() in frame.unknown), None)
+    unresolved, feasible, preferred, winners = _rank(frame)
     if unresolved:
         return f"What is the correct {unresolved.dimension.removeprefix('count:')} for {unresolved.name}?"
-    feasible = [f for f in eligible if not violation(f)]
-    preferred = [f for f in feasible if not violation(f, True)]
     details = []
     for f in frame.options:
         if f.name.lower() in frame.excluded:
             details.append(f"{f.name} (excluded)")
             continue
-        limit = violation(f)
+        limit = _violation(frame, f)
         details.append(
             f"{f.name} at {f.text}"
             + (f" (fails {limit.op} {limit.text})" if limit else "")
@@ -707,7 +893,6 @@ def render(frame):
     evidence = "You gave me " + ", ".join(details) + "."
     if any(f.soft for f in frame.limits) and feasible:
         if preferred:
-            feasible = preferred
             evidence += " I prioritized options meeting your preference."
         else:
             evidence += " None meets your preference, so I treated it as optional."
@@ -715,8 +900,6 @@ def render(frame):
         return (
             "Neither qualifies. " if len(details) == 2 else "None qualifies. "
         ) + evidence
-    best = max(f.value * frame.direction for f in feasible)
-    winners = [f for f in feasible if f.value * frame.direction == best]
     if len(winners) > 1:
         if len({f.value for f in winners}) == 1:
             return (

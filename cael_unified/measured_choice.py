@@ -52,6 +52,7 @@ class Frame:
     pending: str = ""
     scale: patterns.Scale | None = None
     missing: tuple[str, ...] = ()
+    notice: str = ""
 
 
 _BOUND = {
@@ -699,7 +700,13 @@ def _step(text, turn, old=None, lessons=None):
     if not old:
         if (
             not options
-            or not (_ASK.search(text) or learned_ask)
+            or not (
+                _ASK.search(text)
+                or learned_ask
+                or patterns.comparative_goal(
+                    text, lambda p: _goal(p, options[0].dimension)
+                )
+            )
             or re.search(
                 r"\b(?:they|he|she|wondered|explains?|explain why)\b", text, re.I
             )
@@ -980,6 +987,47 @@ def _step(text, turn, old=None, lessons=None):
 
 
 def _interpret(text, turn, state, lessons):
+    # Separate definition and request clauses while preserving source offsets.
+    # Commit the edit only if the remaining request uses that very rule.
+    if (
+        len(text) <= 2000
+        and lessons.mentions(text)
+        and _ASK.search(text)
+        and not re.search(
+            r'["“”]|\b(?:draft|write|send|said|asked|if|suppose)\b', text, re.I
+        )
+    ):
+        from copy import deepcopy
+
+        for clause in re.finditer(r"[^.!?;\n]+(?=[.;!\n]|$)", text):
+            if not lessons.mentions(clause[0]):
+                continue
+            trial = deepcopy(lessons)
+            change = trial.revise(clause[0], turn, _goal, _UNITS)
+            if not change:
+                continue
+            rest = text[: clause.start()] + " " * len(clause[0]) + text[clause.end() :]
+            result = _step(rest, turn, lessons=trial)
+            if (
+                result
+                and result.scale
+                and any(result.scale.matches(*k) for k in change[0])
+            ):
+                lessons.revise(clause[0], turn, _goal, _UNITS)
+                return result
+    revision = lessons.revise(text, turn, _goal, _UNITS)
+    if revision:
+        targets, updated, notice = revision
+        if state and state.scale and any(state.scale.matches(*key) for key in targets):
+            scale = updated or replace(state.scale, direction=0, proposed=0)
+            return replace(
+                state,
+                scale=scale,
+                direction=scale.direction,
+                view="",
+                notice="" if updated else notice,
+            )
+        return replace(state or Frame((), (), 0), notice=notice)
     fresh = _step(text, turn, lessons=lessons)
     if fresh or not state:
         return fresh
@@ -989,7 +1037,12 @@ def _interpret(text, turn, state, lessons):
 def read(messages):
     text = messages[-1]["content"].strip()
     frame = _step(text, len(messages) - 1)
-    if (frame and not frame.scale and not frame.limits) or len(messages) < 3:
+    if len(messages) < 3 or (
+        frame
+        and not frame.scale
+        and not frame.limits
+        and not any(patterns.ask_terms(text))
+    ):
         return frame
     if not any(
         _NUMBER.search(patterns.numeric_surface(m["content"], _UNITS))
@@ -1022,9 +1075,10 @@ def read(messages):
             state = None
         elif not previous:
             state = None
+            lessons.end_followup()
         elif not (state and re.match(r"what if\b", turn, re.I)):
-            state = previous
-            if not (state.blocker or state.missing or state.unknown):
+            state = replace(previous, notice="") if previous.options else None
+            if state and not (state.blocker or state.missing or state.unknown):
                 lessons.remember(state.scale, i)
     return _interpret(text, len(messages) - 1, state, lessons)
 
@@ -1068,6 +1122,8 @@ def _rank(frame):
 
 
 def render(frame):
+    if frame.notice:
+        return frame.notice
     if frame.blocker:
         return frame.blocker
     if frame.missing:

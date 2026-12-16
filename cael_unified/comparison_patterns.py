@@ -4,7 +4,7 @@ Only a user clarification or confirmed contrast licenses a scale.  The rule
 generalizes across names, amounts and request forms but not across measures.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import re
 from .everyday_reasoning import NUMBER_WORDS
 
@@ -27,6 +27,112 @@ class Lessons:
 
     def __init__(self):
         self._confirmed = {}
+        self._disputed = {}
+        self._pending = {}
+
+    def end_followup(self):
+        self._pending = {}
+
+    def mentions(self, text):
+        words = set(re.findall("[a-z-]+", text.lower()))
+        return any(
+            k[2] in words for k in self._confirmed.keys() | self._disputed.keys()
+        )
+
+    def revise(self, text, turn, goal, units):
+        """Resolve a definition edit against lesson identities, not live offers."""
+        if len(text) > 300 or re.search(
+            r'[\d?"“”]|\b(?:maybe|might|could|if|would|suggest|said|says|heard|asked|'
+            r"write|draft|send|explain|translate|suppose|what|why|pick|choose)\b",
+            text,
+            re.I,
+        ):
+            return
+        words = set(re.findall("[a-z-]+", text.lower()))
+        known = {**self._confirmed, **self._disputed}
+        named = {k: s for k, s in known.items() if s.term in words}
+        edit = words.intersection(
+            {
+                "actually",
+                "correction",
+                "correct",
+                "change",
+                "revise",
+                "update",
+                "redefine",
+                "instead",
+                "wrong",
+            }
+        )
+        if not named and edit and words.intersection({"rule", "definition", "meaning"}):
+            named = known
+        resolving = bool(
+            self._pending and (not named or named.keys() <= self._pending.keys())
+        )
+        if resolving and not named and len(words) <= 6:
+            named = self._pending
+        if not named or not (
+            edit
+            or words.intersection({"mean", "means", "favor", "favors", "denotes"})
+            or resolving
+        ):
+            return
+        roots = {w.removesuffix("s") for w in words}
+        dimensions = {units[w][0] for w in roots if w in units and len(w) > 1}
+        dimensions.update(
+            s.dimension
+            for s in known.values()
+            if s.dimension.removeprefix("count:") in roots
+        )
+        relations = {
+            s.relation for s in named.values() if s.relation.removesuffix("s") in roots
+        }
+        targets = {
+            k: s
+            for k, s in named.items()
+            if (not dimensions or s.dimension in dimensions)
+            and (not relations or s.relation in relations)
+        }
+        if not targets or (
+            resolving
+            and not edit
+            and not any(goal(text, s.dimension) for s in targets.values())
+        ):
+            return
+        if len(targets) == 1:
+            key, scale = next(iter(targets.items()))
+            direction = goal(text, scale.dimension)
+            if direction and not (words & {"not", "never", "or", "no", "don", "doesn"}):
+                updated = replace(
+                    scale, direction=direction, source_turn=turn, proposed=0
+                )
+                if resolving:
+                    for other in self._pending:
+                        if other != key and other in self._disputed:
+                            self._confirmed[other] = self._disputed.pop(other)
+                self._pending = {}
+                self.remember(updated, turn)
+                side = "lower" if direction < 0 else "higher"
+                return (
+                    targets,
+                    updated,
+                    f"I’ll use the {side} {scale.dimension.removeprefix('count:')} value for “{scale.term}”.",
+                )
+        # Unresolved edits invalidate only plausible referents during replay.
+        self._pending = {k: s for k, s in targets.items() if k in self._confirmed}
+        for key, scale in targets.items():
+            self._confirmed.pop(key, None)
+            self._disputed[key] = scale
+        labels = [
+            f"{s.term} ({s.relation} {s.dimension.removeprefix('count:')})"
+            for s in targets.values()
+        ]
+        question = (
+            ("Which rule should change, " + " or ".join(labels) + "?")
+            if len(labels) > 1
+            else f"For {labels[0]}, should I use the lower or higher value?"
+        )
+        return targets, None, question
 
     def remember(self, scale, turn):
         if (
@@ -36,6 +142,7 @@ class Lessons:
             and not scale.proposed
         ):
             self._confirmed[scale.dimension, scale.relation, scale.term] = scale
+            self._disputed.pop((scale.dimension, scale.relation, scale.term), None)
 
     def requested(self, text, dimension, relation, *, followup=False):
         explicit = set(ask_terms(text))
@@ -60,6 +167,25 @@ class Lessons:
             )
         ]
         return matches[0] if len(matches) == 1 else None
+
+
+def comparative_goal(text, metric):
+    """An expressed preference for an alternative, with its own metric."""
+    for clause in re.split(r"[;.!?,:\n]", text):
+        m = re.fullmatch(
+            r"\s*(?:i|we)(?:['’]d like| would like| want| prefer| need)\s+(?:the\s+)?([a-z -]+)",
+            clause,
+            re.I,
+        )
+        if (
+            m
+            and re.search(
+                r"\b(?:one|option|choice|of the|of these|of those)\b", m[1], re.I
+            )
+            and metric(m[1])
+        ):
+            return True
+    return False
 
 
 def selection_fragment(text, term):

@@ -695,7 +695,7 @@ def _read_option_clause(record, owner, clause, turn, proposal):
     if cost is not None:
         _store(record, owner, 'price', cost, turn, clause, status, target)
         # A later price edit alone does not change the billing basis.
-        basis = re.search(r'(?i)\$[\d,.]+\s*(?:(?:per\s+|/\s*)([a-z]+)\b|(each)\b|(?:in\s+)?(?:total|flat)\b)', tail)
+        basis = re.search(r'(?i)\$[\d,.]+\s*(?:(?:(?:per|an?)\s+|/\s*)([a-z]+)\b|(each)\b|(?:in\s+)?(?:total|flat)\b)', tail)
         if basis:
             _store(record, owner, 'billing', (basis[1] or basis[2] or 'flat').lower(), turn, clause, status, target)
     elif _NEGATION.search(tail) and _PRICE_NOUN.search(tail):
@@ -877,7 +877,10 @@ _LOW_COST = re.compile(
 
 def cost_comparison(text):
     """The metric and the user's request must belong to the same unquoted clause."""
+    from .comparison_patterns import comparative_goal
     text = re.sub(r'"[^"]*"|“[^”]*”', ' ', text)
+    if comparative_goal(text, _LOW_COST.search):
+        return True
     for clause in re.split(r'(?<=[.?!;])\s+|\n', text):
         if not _LOW_COST.search(clause):
             continue

@@ -35,6 +35,7 @@ class Contract:
     external: bool = False
     view: str = ""
     frame: measured_choice.Frame | None = None
+    excluded: frozenset[str] = frozenset()
 
 
 _SUMMARY = re.compile(
@@ -46,7 +47,7 @@ _SUMMARY = re.compile(
 )
 _NUMBER = {"one": 1, "a single": 1, "two": 2, "three": 3}
 _MONEY = r"\$(\d{1,8}(?:\.\d{1,2})?)(?!\d|[.,]\d)"
-_RATE = re.compile(_MONEY + r"\s*(?:each\b|(?:per\s+|/\s*)([a-z]+)\b)", re.I)
+_RATE = re.compile(_MONEY + r"\s*(?:each\b|(?:(?:per|an?)\s+|/\s*)([a-z]+)\b)", re.I)
 _AMOUNT = re.compile(r"(?<![$.\d])\b([1-9]\d{0,5})\s+([a-z]+)\b", re.I)
 _LABEL = re.compile(
     r"(?:^|[;:,?]\s*|\bor\s+)([a-z][\w-]*(?:\s+[a-z][\w-]*)?)"
@@ -250,6 +251,18 @@ def _comparison(messages, users):
             ]
         )
     limits = dict(request.limits)
+    excluded = set()
+    if intent is not None or request.preference == "cost":
+        for verb, key in measured_choice._scope(users[ask_turn])[2]:
+            if verb == "exclude_set":
+                excluded.update(key)
+            elif verb in {"exclude", "bar", "omit", "skip", "leave out", "rule out"}:
+                excluded.add(key)
+            elif verb in {"allow", "restore", "include"}:
+                excluded.discard(key)
+    excluded = frozenset(excluded)
+    if excluded.difference(o.name.lower() for o in request.options):
+        return Contract("decide", "total", missing="Which of the listed offers should I exclude?")
     if any(rate != "flat" for rate in rates):
         units = {_noun(rate) for rate in rates if rate not in ("each", "flat")}
         if len(units) > 1:
@@ -280,6 +293,7 @@ def _comparison(messages, users):
                 offers=tuple(Offer(o.name, o.cost) for o in request.options),
                 unit=unit or "unit",
                 decision=request,
+                excluded=excluded,
             )
         if unit in ("person", "guest", "attendee", "adult", "passenger", "child", "visitor") and not any(
             o.seats is not None for o in request.options
@@ -297,6 +311,7 @@ def _comparison(messages, users):
             unit=unit,
             offers=offers,
             decision=replace(request, limits=limits, preference="cost"),
+            excluded=excluded,
         )
     per = re.search(r"\bper\s+([a-z]+)\b|\bunit price\b", context, re.I)
     if per and any(sizes):
@@ -308,7 +323,10 @@ def _comparison(messages, users):
         if per[1] and _noun(per[1]) not in ("unit", unit):
             return
         offers = tuple(Offer(o.name, o.cost, size=v[0][0]) for o, v in zip(request.options, sizes))
-        return Contract("decide", "unit price", offers=offers, unit=unit, decision=request)
+        return Contract("decide", "unit price", offers=offers, unit=unit, decision=request, excluded=excluded)
+    if excluded and not request.unmeasured:
+        return Contract("decide", "total", decision=request, excluded=excluded,
+                        offers=tuple(Offer(o.name, o.cost) for o in request.options))
     if inferred and not request.unmeasured and not record.gone:
         return Contract(
             "decide",
@@ -588,6 +606,9 @@ def _answer(c):
         return lead + ". ".join([reason.rstrip("."), *other]) + "."
     lines, feasible = [], {}
     for o, offer in zip(totals, c.offers):
+        if o.name.lower() in c.excluded:
+            lines.append(f"{o.name} (excluded).")
+            continue
         reasons, missing, violations, _ = message_tasks._compare_option(o, task.limits, "cost")
         if missing and not violations:
             return f"What is the {missing[0]} for {o.name}?"

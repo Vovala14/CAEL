@@ -80,7 +80,9 @@ def _summary(text):
         parts = tuple(compose_text.sentences(" ".join(body.split())))
         if parts and len(parts) <= 64:
             if count > len(parts):
-                clauses = tuple(s for sentence in parts for s in re.split(r";\s+", sentence) if s)
+                from .turn_clauses import coordinated_statements
+                clauses = tuple(s for sentence in parts for explicit in re.split(r";\s+",sentence) if explicit
+                                for s in coordinated_statements(explicit))
                 if len(clauses) >= count and form != "sentence":
                     parts = clauses
                 else:

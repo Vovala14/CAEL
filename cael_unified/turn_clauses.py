@@ -27,3 +27,25 @@ def clauses(text):
             yield Clause(value, begin, begin + len(value))
         start = stop[1]
 
+
+def coordinated_statements(text):
+    """Split a coordinated list of complete assertions, preserving noun lists.
+
+    Commas outside quotations are candidates only when each resulting
+    proposition has its own grammatical subject and verb.
+    """
+    from .grammar import subject_and_verbs
+    separators=list(re.finditer(r';\s*|,\s*(?:and\s+)?',mask_quotes(text),re.I))
+    if not separators:
+        return (text,)
+    pieces=[]
+    start=0
+    for sep in separators:
+        pieces.append(text[start:sep.start()].strip())
+        start=sep.end()
+    pieces.append(text[start:].strip())
+    if any(not piece or re.match(r'(?i)^(?:or|but|if|unless|since|because|although|while|when)\b',piece)
+           or not subject_and_verbs(piece)[0] for piece in pieces):
+        return (text,)
+    return tuple(piece[:1].upper()+piece[1:].rstrip(' .')+'.' for piece in pieces)
+

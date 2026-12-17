@@ -699,7 +699,8 @@ class Assistant:
                         # record that owns that step.
                         from . import plan_tasks
                         plan_edit = plan_tasks._STEP_EDIT.fullmatch(last.strip())
-                        expense_edit = re.search(r'(?i)\bfor\s+(?:the|that|our|my)\s+(?:bill|total|booking|cost|estimate|invoice)[.!]?$',last.strip())
+                        from .price_relation import expense_reference
+                        expense_edit = expense_reference(last.strip())
                         if plan_edit or expense_edit:
                             with self._lock:
                                 saved = self._accepted_results.copy()

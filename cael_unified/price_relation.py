@@ -60,6 +60,31 @@ class ExpenseLine:
     quantity_turn: int = -1
 
 
+def expense_reference(text):
+    """An explicit reference to an earlier billing deliverable."""
+    return re.search(r'(?i)\s+for\s+(?:the|that|our|my)\s+(?:[a-z-]+\s+){0,3}'
+                     r'(?:bill|total|booking|cost|estimate|invoice)[.!]?\s*$',text)
+
+
+def _same_billed_unit(unit, expected, predicate=()):
+    from . import dictionary
+    from .quantity_graph import singular
+    if unit==singular(expected):
+        return True
+    actual= dictionary.senses(unit,'noun')[0][:1]
+    target= dictionary.senses(expected,'noun')[0][:1]
+    if not actual or not target:
+        return False
+    if actual[0][7]==target[0][7]:
+        return True
+    # A generic human count alone cannot replace a specific role (teachers,
+    # students, drivers). An explicit participation event can identify the
+    # billed role where that role's meaning is participation itself.
+    if unit in ('person','people') and set(predicate)&{'come','attend','join','participate'}:
+        return bool(re.search(r'(?i)\b(?:participat\w*|attend\w*|takes? part|present)\b',target[0][1]))
+    return False
+
+
 def expense_revision(lines, text, turn, *, adjacent):
     """Bind one asserted quantity to one compatible line in an active ledger.
 
@@ -67,34 +92,28 @@ def expense_revision(lines, text, turn, *, adjacent):
     question. A deferred edit must explicitly identify a billing task.
     """
     from dataclasses import replace
-    from .quantity_graph import singular
-    from .word_math import STRICT, value
+    from .task_reply import count_fact
 
     text = text.strip()
-    prefix = r'(?:(?:actually|correction|make that|change it to)[,:\s]+)'
-    reference = r'(?:\s+for\s+(?:the|that|our|my)\s+(?:bill|total|booking|cost|estimate|invoice))'
-    asserted = re.fullmatch(
-        rf'(?i)(?P<edit>{prefix})?(?:(?:there (?:are|will be)|(?:i|we) (?:have|need|will have|are expecting))\s+)?'
-        rf'(?P<count>{STRICT})(?:\s+(?P<unit>[a-z]+))?(?P<reference>{reference})?[.!]?', text)
-    if not asserted or (not adjacent and not asserted["reference"]):
+    reference=expense_reference(text)
+    if not adjacent and not reference:
         return None
-    quantity = value(asserted["count"])
-    if not 0 < quantity <= 1000000 or quantity != int(quantity):
+    asserted=count_fact(text[:reference.start()] if reference else text)
+    if not asserted:
         return None
-    unit = singular(asserted["unit"].casefold()) if asserted["unit"] else ""
+    unit = asserted.unit
     pending = [i for i,line in enumerate(lines) if line.rate and line.quantity is None]
     if not unit:
         if not adjacent or len(pending) != 1:
             return None
         candidates = pending
     else:
-        candidates = [i for i,line in enumerate(lines) if line.rate and singular(line.rate)==unit
-                      and (line.quantity is None or asserted["edit"] or asserted["reference"])]
+        candidates = [i for i,line in enumerate(lines) if line.rate and _same_billed_unit(unit,line.rate,asserted.predicate)
+                      and (line.quantity is None or asserted.revision or reference)]
     if len(candidates) != 1:
         return None
     index = candidates[0]
-    span = (asserted.start("count"), asserted.end("unit") if unit else asserted.end("count"))
-    return tuple(replace(line, quantity=int(quantity), quantity_span=span, quantity_turn=turn)
+    return tuple(replace(line, quantity=asserted.quantity, quantity_span=asserted.span, quantity_turn=turn)
                  if i==index else line for i,line in enumerate(lines))
 
 
@@ -105,19 +124,28 @@ def expense_ledger(text, money, rate):
     affordability, never an expense. Every rate must have its own quantity.
     """
     from .quantity_graph import singular
+    from .turn_clauses import clauses
     from .word_math import STRICT, value
 
-    if not re.search(r'(?i)\b(?:how much|what(?: is| will| does| would|\'s)|calculate|compute|find|work out)\b', text):
+    asks=[clause for clause in clauses(text) if _REQUEST.search(clause.text) and
+          (_COST.search(clause.text) or _JOIN.search(clause.text) or
+           re.search(r'(?i)\b(?:total|owes?|owed|billed|amount due)\b',clause.text))]
+    if not asks:
         return ()
-    if not re.search(r'(?i)\b(?:total|combined|altogether|in all|together|pay|spend|cost|bill|price)\b', text):
-        return ()
-    if _JUDGMENT.search(text) or _MIN.search(text) or _DISTRIBUTE.search(text):
+    if _MIN.search(text) or _DISTRIBUTE.search(text):
         return ()
     if re.search(r'(?i)["“”£€¥%]|\b(?:or|versus|vs|which|compare|cheaper|pick|choose|separately|respectively|'
                  r'if|unless|maybe|might|instead|not|no|without|less|difference|more than|refund|discount|tax|change|remaining|left|'
                  r'write|draft|list|explain|said|says|split|deposit|tip|credit|each total)\b|n[’\x27]t\b|[-−]\s*\$', text):
         return ()
-    slots = operands(text, money, rate)
+    # "Owe" is a different financial relationship in a fact, but is an
+    # ordinary request for the total payable when inside the final ask.
+    priced_text=list(text)
+    for clause in asks:
+        for word in re.finditer(r'(?i)\b(?:owes?|owed)\b',clause.text):
+            begin,end=clause.start+word.start(),clause.start+word.end()
+            priced_text[begin:end]=" "*(end-begin)
+    slots = operands("".join(priced_text), money, rate)
     if len(slots) < 2 or not any(s.rate != "flat" for s in slots):
         return ()
     # Remove price spans while searching for quantities; keep character offsets.

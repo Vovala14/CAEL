@@ -618,6 +618,9 @@ def _fact_draft(turn, pieces, prior=()):
 def _literal_revision(message, clause, turn):
     """Apply an explicit replacement to one grounded span and keep every other fact."""
     text = clause.strip(' .!?')
+    marker=REVISION.match(text)
+    if marker and re.match(r'(?i)^(?:replace|change|swap)\b',text[marker.end():]):
+        text=text[marker.end():]
     # A preservation command following the replacement governs the edit,
     # not the replacement value itself.
     text=re.split(r'(?i)(?:,\s*|\s+and\s+)(?:keep|leave|do not change|don.t change)\s+(?:everything else|the rest|the same|(?:the )?(?:day|time|date|location|recipient))\b',text,maxsplit=1)[0].strip()
@@ -706,13 +709,16 @@ def read_message(messages, segments=None):
         reference = _DRAFT_REFERENCE.search(clause)
         scoped = recent or message.turn == turn or bool(reference) or turn in continuation_turns
         if message.pending_schedule and recent:
+            from .task_reply import affirmation
             correction, source_turn = message.pending_schedule
             asked = (source_turn+1 < len(messages) and messages[source_turn+1]['role']=='assistant'
                      and messages[source_turn+1]['content'].strip()==message.blocker)
-            if asked and re.fullmatch(r"(?i)(?:yes|correct|that.s right|for the (?:draft|message|email))[.!]?",clause):
+            confirmation = _DRAFT_REFERENCE.sub('',clause).strip(' ,.!?') if reference else clause
+            confirmed = affirmation(confirmation) if confirmation else True if reference else None
+            if asked and confirmed is True:
                 message = replace(_revise_schedule(message,correction,source_turn),pending_schedule=None,updated_turn=turn)
                 continue
-            if asked and re.fullmatch(r"(?i)(?:no|not that|never mind)[.!]?",clause):
+            if asked and confirmed is False:
                 message = replace(message,pending_schedule=None,blocker='',updated_turn=-1)
                 continue
         if message.body and scoped:

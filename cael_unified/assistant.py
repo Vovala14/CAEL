@@ -698,21 +698,27 @@ class Assistant:
                         # an unrelated turn. Only resume a unique unsuperseded
                         # record that owns that step.
                         from . import plan_tasks
-                        if plan_tasks._STEP_EDIT.fullmatch(last.strip()):
+                        plan_edit = plan_tasks._STEP_EDIT.fullmatch(last.strip())
+                        expense_edit = re.search(r'(?i)\bfor\s+(?:the|that|our|my)\s+(?:bill|total|booking|cost|estimate|invoice)[.!]?$',last.strip())
+                        if plan_edit or expense_edit:
                             with self._lock:
                                 saved = self._accepted_results.copy()
                             records, _ = accepted_results.history(messages, saved)
                             superseded = {item.get('supersedes') for item in records}
                             matches = []
                             for item in records:
-                                if (item['id'] in superseded or item.get('compound_state', {}).get('kind') != 'plan'):
+                                kind = item.get('compound_state',{}).get('kind')
+                                if item['id'] in superseded or not ((plan_edit and kind=='plan') or (expense_edit and kind=='expense')):
                                     continue
-                                resumed = compound_tasks.resume(messages, item, not request.hard_constraints.get('no_questions'))
+                                resumed = compound_tasks.resume(messages, item, not request.hard_constraints.get('no_questions'), adjacent=False)
                                 if resumed:
                                     matches.append((item, resumed))
                             if len(matches) == 1:
                                 item, pending = matches[0]
                                 pending['supersedes_result'] = item['id']
+                            elif expense_edit and len(matches)>1:
+                                pending = dict(route='chat/compound-continuation',response='Which bill should I update?',
+                                               completed_tasks={'calculate':'Which bill should I update?'},sources=[])
                 if pending:
                     listening = False
                 local = local_contract.checked(request.local_contract) if request.local_contract else None
@@ -720,7 +726,8 @@ class Assistant:
                     request.action, request.deliverable = 'listen', 'listening response'
                     direct = dict(route='chat/listening-held', response=stated_limits.listening(messages), sources=[])
                 elif pending:
-                    request.action, request.deliverable = 'draft', 'continued deliverables'
+                    request.action = 'calculate' if pending.get('compound_state',{}).get('kind')=='expense' else 'draft'
+                    request.deliverable = 'continued deliverables'
                     direct = pending
                 elif local:
                     contract = request.local_contract
@@ -790,7 +797,7 @@ class Assistant:
                     request.tasks = (message_tasks.Task(request.action, request.object, (request.deliverable,)),)
             explanation = None
             wants_evidence = not urgent and mode_route == 'chat' and accepted_results.requests_record(last)
-            if direct and direct.get('contract_checked') and request.local_contract.view == 'reason':
+            if direct and direct.get('contract_checked') and request.local_contract and request.local_contract.view == 'reason':
                 wants_evidence = False
             if not urgent and (not direct or wants_evidence) and len(messages)>1 and (wants_evidence or
                     accepted_results.followups.WORKING_Q.fullmatch(last.strip()) or request.action=='explain' or

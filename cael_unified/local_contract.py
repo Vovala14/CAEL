@@ -205,6 +205,13 @@ def _total(text):
     )
 
 
+def expense_contract(lines):
+    missing = tuple(dict.fromkeys(line.rate for line in lines if line.quantity is None))
+    units = [_plural(unit) if unit != "each" else "items" for unit in missing]
+    blocker = "How many " + " and ".join(units) + " should I include in the total?" if missing else ""
+    return Contract("calculate", "expense total", expense_lines=lines, missing=blocker)
+
+
 def _demands(text, unit):
     normalized = price_relation.quantities(text, unit, _plural(unit))
     return {int(n) for n, noun in _AMOUNT.findall(normalized) if _matches_unit(noun, unit)}
@@ -712,10 +719,9 @@ def read(messages, reading):
     ):
         expenses = price_relation.expense_ledger(last, _MONEY, _RATE)
         if expenses:
-            missing = tuple(dict.fromkeys(line.rate for line in expenses if line.quantity is None))
-            units = [_plural(unit) if unit != "each" else "items" for unit in missing]
-            blocker = "How many " + " and ".join(units) + " should I include in the total?" if missing else ""
-            return Contract("calculate", "expense total", expense_lines=expenses, missing=blocker)
+            turn = len(messages)-1
+            return expense_contract(tuple(replace(line,price_turn=turn,
+                quantity_turn=turn if line.quantity_span is not None else -1) for line in expenses))
     if not reading.hard_constraints.get("format") and not any(
             t.action in ("decide", "draft", "plan", "listen") for t in reading.tasks
     ):
@@ -959,6 +965,12 @@ def checked(c, draft=None):
     if draft and draft.get("response") == expected:
         return draft
     answer = dict(route="chat/local-" + c.action, response=expected, sources=[], contract_checked=True)
+    if c.expense_lines:
+        from dataclasses import asdict
+        lines = [dict(asdict(line), price=str(line.price)) for line in c.expense_lines]
+        answer["compound_state"] = dict(kind="expense", lines=lines,
+                                       status={"calculate":"blocked" if c.missing else "complete"})
+        answer["completed_tasks"] = {"calculate":expected}
     if c.action == "decide":
         answer.update(record_checked=True, completed_tasks={"decide": expected})
         if c.view == "preview":

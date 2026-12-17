@@ -92,13 +92,32 @@ def timed_steps(steps, minutes):
                      for index, step in enumerate(steps))
 
 
-def resume(messages, record, allow_questions=True):
+def expense_contract(state):
+    from decimal import Decimal
+    from . import local_contract, price_relation
+    return local_contract.expense_contract(tuple(
+        price_relation.ExpenseLine(**dict(line, price=Decimal(line["price"]))) for line in state["lines"]))
+
+
+def resume(messages, record, allow_questions=True, *, adjacent=True):
     """Continue a recognized field answer, leaving a settled choice intact."""
     from . import message_tasks, plan_tasks, request_reading
     if not record or record.get('kind') != 'compound':
         return None
     state = record['compound_state'].copy()
     last = messages[-1]['content'].strip()
+    if state['kind'] == 'expense':
+        from . import local_contract, price_relation
+        contract = expense_contract(state)
+        lines = price_relation.expense_revision(contract.expense_lines,last,len(messages)-1,adjacent=adjacent)
+        if lines is None:
+            return None
+        answer = local_contract.checked(local_contract.expense_contract(lines))
+        if answer:
+            answer["route"] = "chat/compound-continuation"
+            answer["compound_state"]["turn"] = state["turn"]
+            return answer
+        return None
     if state['kind'] == 'plan':
         if 'fixed_steps' in state:
             response = plan_tasks.update(state, last, len(messages)-1)

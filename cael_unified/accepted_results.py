@@ -30,7 +30,7 @@ def matches_record(text, active):
         return active.get('compound_state', {}).get('kind') == 'plan'
     if subject in ('choice', 'decision', 'recommendation'):
         return active['kind'] == 'choice'
-    return active['kind'] == 'calculation'
+    return active['kind'] == 'calculation' or active.get('compound_state',{}).get('kind') == 'expense'
 
 
 def _seal(data):
@@ -203,6 +203,18 @@ def provenance(messages, active):
         return _evidence_reply(active, ' '.join(parts))
     if active['kind'] == 'compound':
         state = active['compound_state']
+        if state['kind'] == 'expense':
+            from .compound_tasks import expense_contract
+            from .local_contract import checked
+            contract = expense_contract(state)
+            turns = {index:number for number,index in enumerate(
+                (i for i,msg in enumerate(messages) if msg['role']=='user'),1)}
+            price_turns = sorted({turns[line.price_turn] for line in contract.expense_lines if line.price_turn in turns})
+            quantity_turns = sorted({turns[line.quantity_turn] for line in contract.expense_lines if line.quantity_turn in turns})
+            facts = f"I used the rates and fixed charges you supplied in message(s) {', '.join(map(str,price_turns))}."
+            if quantity_turns:
+                facts += f" The quantities came from message(s) {', '.join(map(str,quantity_turns))}."
+            return _evidence_reply(active, facts + '\n\n' + checked(contract)['response'])
         if state['kind'] == 'plan':
             budget_turn = state.get('budget_turn', state['turn'])
             count = sum(msg['role'] == 'user' for msg in messages[:budget_turn+1])
@@ -234,7 +246,7 @@ def explain(messages, records, active):
         superseded = {r['supersedes'] for r in records}
         active = next((r for r in reversed(records) if r['kind'] == 'calculation' and r['id'] not in superseded and
                        terms <= set(re.findall(r'\w+',r['task'].lower()))), None)
-    if active and active['kind'] == 'compound' and active['compound_state']['kind'] == 'plan':
+    if active and active['kind'] == 'compound' and active['compound_state']['kind'] in ('plan','expense'):
         return provenance(messages, active)
     if not active or active['kind'] != 'calculation':
         return None

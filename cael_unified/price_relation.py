@@ -56,6 +56,46 @@ class ExpenseLine:
     rate: str
     price_span: tuple[int, int]
     quantity_span: tuple[int, int] | None = None
+    price_turn: int = -1
+    quantity_turn: int = -1
+
+
+def expense_revision(lines, text, turn, *, adjacent):
+    """Bind one asserted quantity to one compatible line in an active ledger.
+
+    A bare answer is only eligible immediately after a missing-count
+    question. A deferred edit must explicitly identify a billing task.
+    """
+    from dataclasses import replace
+    from .quantity_graph import singular
+    from .word_math import STRICT, value
+
+    text = text.strip()
+    prefix = r'(?:(?:actually|correction|make that|change it to)[,:\s]+)'
+    reference = r'(?:\s+for\s+(?:the|that|our|my)\s+(?:bill|total|booking|cost|estimate|invoice))'
+    asserted = re.fullmatch(
+        rf'(?i)(?P<edit>{prefix})?(?:(?:there (?:are|will be)|(?:i|we) (?:have|need|will have|are expecting))\s+)?'
+        rf'(?P<count>{STRICT})(?:\s+(?P<unit>[a-z]+))?(?P<reference>{reference})?[.!]?', text)
+    if not asserted or (not adjacent and not asserted["reference"]):
+        return None
+    quantity = value(asserted["count"])
+    if not 0 < quantity <= 1000000 or quantity != int(quantity):
+        return None
+    unit = singular(asserted["unit"].casefold()) if asserted["unit"] else ""
+    pending = [i for i,line in enumerate(lines) if line.rate and line.quantity is None]
+    if not unit:
+        if not adjacent or len(pending) != 1:
+            return None
+        candidates = pending
+    else:
+        candidates = [i for i,line in enumerate(lines) if line.rate and singular(line.rate)==unit
+                      and (line.quantity is None or asserted["edit"] or asserted["reference"])]
+    if len(candidates) != 1:
+        return None
+    index = candidates[0]
+    span = (asserted.start("count"), asserted.end("unit") if unit else asserted.end("count"))
+    return tuple(replace(line, quantity=int(quantity), quantity_span=span, quantity_turn=turn)
+                 if i==index else line for i,line in enumerate(lines))
 
 
 def expense_ledger(text, money, rate):

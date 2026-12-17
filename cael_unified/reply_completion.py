@@ -122,6 +122,11 @@ def assess(r, answer, card=None):
             from .plan_tasks import validate
             if not (validate(text, state) if 'fixed_steps' in state else text == timed_steps(state['steps'], state['minutes'])):
                 return ['updated plan does not match its time budget']
+        if state.get('kind') == 'expense':
+            from .compound_tasks import expense_contract
+            from .local_contract import checked
+            if text != checked(expense_contract(state))['response']:
+                return ['updated expense does not match the current ledger']
         if route == 'chat/compound-continuation' and parts and text == '\n\n'.join(parts.values()):
             return []
         return ['missing checked continuation']

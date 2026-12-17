@@ -39,6 +39,7 @@ class Contract:
     recipient: str = ""
     relation: price_relation.Relation | None = None
     quantities: tuple[tuple[str, int], ...] = ()
+    proof: dict | None = None
 
 
 _SUMMARY = re.compile(
@@ -692,6 +693,14 @@ def read(messages, reading):
         return summary
     if re.search(r"https?://|\b(?:online|according to|look up|search|browse|verify online)\b", last, re.I):
         return Contract("explain", "external evidence", external=True)
+    if not reading.hard_constraints.get("format") and not any(
+            t.action in ("decide", "draft", "plan", "listen") for t in reading.tasks
+    ):
+        from . import quantity_graph
+        if quantity_graph.interested(last):
+            answer = quantity_graph.reply(last)
+            if answer and answer.get("quantity_graph"):
+                return Contract("calculate", "quantity result", proof=answer["quantity_graph"])
     if not reading.hard_constraints.get("format"):
         from . import supplied_speech
         recalled = supplied_speech.recall(users)
@@ -769,6 +778,21 @@ def _money(number):
 
 def _extract(c):
     # Select verbatim source sentences. Never fill an output slot with a topic card.
+    # For a short collection of independent facts, grouping contiguous
+    # statements preserves their meaning and avoids losing an entire fact.
+    if len(c.source) <= 6 and len(" ".join(c.source).split()) <= 65:
+        size, extra = divmod(len(c.source), c.count)
+        groups, start = [], 0
+        for index in range(c.count):
+            end = start + size + (index < extra)
+            sentences = c.source[start:end]
+            if c.deliverable == "sentence":
+                merged = "; ".join(s.rstrip(".") for s in sentences) + "."
+            else:
+                merged = " ".join(sentences)
+            groups.append(merged)
+            start = end
+        return tuple(groups)
     def score(i):
         sentence = c.source[i]
         concrete = bool(re.search(r"\d|\b(?:mon|tues|wednes|thurs|fri|satur|sun)day\b", sentence, re.I))
@@ -817,6 +841,9 @@ def _answer(c):
             return "\n".join("- " + s for s in parts)
         return ("\n" if c.deliverable == "line" else " ").join(parts)
     if c.action == "calculate":
+        if c.proof:
+            value, unit, expression = (c.proof[k] for k in ("value", "unit", "expression"))
+            return f"{value} {unit}.\n\nWorking: {expression} = {value}."
         expression, value = _calculation(c)
         return f"{expression} = {_money(value)} total."
     totals = tuple(
@@ -902,6 +929,12 @@ def checked(c, draft=None):
         if c.view == "preview":
             answer["hypothetical"] = True
     elif c.action == "calculate" and not c.missing:
-        expression, value = _calculation(c)
-        answer["compound_calculation"] = dict(expression=expression, value=_money(value), working=expected)
+        if c.proof:
+            answer["quantity_graph"] = c.proof
+            answer["exact"] = True
+            answer["compound_calculation"] = dict(expression=c.proof["expression"], value=c.proof["value"] + " " + c.proof["unit"],
+                                                  working=f'{c.proof["expression"]} = {c.proof["value"]}.')
+        else:
+            expression, value = _calculation(c)
+            answer["compound_calculation"] = dict(expression=expression, value=_money(value), working=expected)
     return answer

@@ -60,6 +60,16 @@ def complete_followup(text):
     return text.replace(body, expression, 1) if contract else expression
 
 
+def independent_expression(text):
+    """Recognize a complete arithmetic request without importing history."""
+    from . import output_contract
+    contract = output_contract.read(text)
+    body = clean_request(contract['body'] if contract else text)
+    checked = calculate(body)
+    if checked and checked['route'] == 'helper/arithmetic' and arithmetic_steps(checked['response'].split(' = ', 1)[0]):
+        return text.replace(contract['body'], body, 1) if contract else body
+
+
 def result(expression,steps=None,explain=False):
     answer=calculate(expression)
     if not answer:return None

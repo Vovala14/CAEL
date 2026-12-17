@@ -202,6 +202,15 @@ def read(messages, facts, options, primary, evidence=None, draft_record=None):
     from . import plan_tasks
     plan = plan_tasks.read(last)
     if plan:
+        # A clock interval supplies one constraint with two endpoints.
+        # It is not a pair of competing options.
+        if plan.window and not (pick or shopping or grounded):
+            window = plan_tasks._WINDOW.search(last)
+            if window:
+                clocks = {value.strip().casefold() for value in window.groups() if value}
+                tasks = [task for task in tasks if not (
+                    task.action == 'decide' and task.options and
+                    {option.strip().casefold() for option in task.options} == clocks)]
         tasks.append(Task('plan', 'timed steps', ('ordered steps',), requires=('duration', 'steps'),
                           span=(len(messages)-1, 0, len(last)), plan=plan))
     draft = DRAFT.search(last)
@@ -221,7 +230,7 @@ def read(messages, facts, options, primary, evidence=None, draft_record=None):
                           span=(len(messages)-1, offset + source.start(), offset + source.end())))
     if not draft and not message and draft_record and draft_record.body:
         changed = any(fact.turn == len(messages)-1 for fact in draft_record.schedule)
-        if changed or (draft_record.blocker and any(REVISION.match(part.text) or _shift(part.text) for part in evidence.current)):
+        if draft_record.turn == len(messages)-1 or changed or (draft_record.blocker and any(REVISION.match(part.text) or _shift(part.text) for part in evidence.current)):
             tasks.append(Task('draft', draft_record.body, ('sendable text',)))
     if tasks and not arithmetic:
         for segment in clauses(last):
@@ -388,9 +397,81 @@ def message_relation(clause):
     return None
 
 
+_DRAFT_FROM_FACTS = re.compile(
+    r"(?i)^(?:please\s+|(?:could|can|would) you\s+)?(?:write|draft|compose|prepare)\s+"
+    r"(?:(?:me|a|an|the|short|brief|quick|polite|friendly)\s+)*"
+    r"(?:message|text|note|email)\s+to\s+"
+    r"(?P<recipient>[\w'’-]+(?:\s+[\w'’-]+){0,6}?)"
+    r"(?:\s+(?P<purpose>(?:confirming|explaining|asking|requesting|about|regarding|letting)\b.+))?[.!?]*$"
+)
+
+
+def _from_sender(text, recipient):
+    """Project the sender's asserted text into the recipient's perspective."""
+    name = re.escape(recipient)
+    if re.fullmatch(r"[\w'’-]+", recipient):
+        subject = re.match(rf"(?i)^(?:(?:my|our)\s+[\w-]+\s+)?{name}\s+([\w'’-]+)\b", text)
+        if subject:
+            verb = subject[1]
+            if verb.lower() in ('is', 'was', 'has', 'does'):
+                verb = {'is': 'are', 'was': 'were', 'has': 'have', 'does': 'do'}[verb.lower()]
+            elif verb.lower().endswith('s') and not verb.lower().endswith('ss'):
+                from .request_reading import verb_base
+                verb = verb_base(verb) or verb
+            text = 'You ' + verb + text[subject.end():]
+        text = re.sub(rf"(?i)\b{name}['’]s\b", 'your', text)
+        text = re.sub(rf"(?i)\b{name}\b", 'you', text)
+    return text
+
+
+def _fact_draft(turn, pieces):
+    """Compile a draft from declarative source clauses and its explicit purpose.
+
+    Additional requested operations, questions, hypothetical or quoted facts
+    are delegated to the existing compound reader.
+    """
+    commands = [(i, match) for i, p in enumerate(pieces) if (match := _DRAFT_FROM_FACTS.fullmatch(p))]
+    if len(commands) != 1 or len(pieces) < 2:
+        return
+    index, command = commands[0]
+    recipient, purpose = command['recipient'], command['purpose'] or ''
+    if not purpose or re.search(r'\b(?:and then|also|calculate|compare|choose|list|prices|quotes|options|sum|total)\b', purpose, re.I):
+        return
+    facts = [p.strip(' .') for i, p in enumerate(pieces) if i != index]
+    if any(not re.match(r'(?i)^(?:i\b|i[’\x27]m\b|we\b|we[’\x27]re\b|my\b|our\b|the\b|[A-Z][\w-]+\s+(?:is|has|was|will|needs?|[a-z]+ed)\b)', p)
+           or re.search(r'["“”?!]|\b(?:if|suppose|maybe|might|could be|reported|said|says|asked|draft|write|calculate|choose|summarize|instead)\b', p, re.I)
+           for p in facts):
+        return
+    if not any(re.search(r'\b(?:i|we|my|our)\b', p, re.I) for p in facts):
+        return
+    content = [_from_sender(p, recipient) for p in facts]
+    intent = re.fullmatch(r'(?i)(?:asking|requesting)(?:\s+(them|him|her|you))?\s+to\s+(.+)', purpose.strip(' .!?'))
+    if intent:
+        content.append(("Could you " if intent[1] else "I'd like to ") + intent[2] + ("?" if intent[1] else ""))
+    elif not re.fullmatch(r'(?i)(?:confirming|explaining|about|regarding|letting)\s+(?:that|this|(?:the |these |those |my |our )?[\w -]{1,45})', purpose.strip(' .!?')):
+        return
+    body = '. '.join(content)
+    schedule = tuple(ScheduleFact(field, item[0], turn)
+                     for field, pattern in SCHEDULE_PATTERNS.items()
+                     for item in re.finditer(pattern, body, re.I))
+    return Message(recipient, body, turn=turn, schedule=schedule, source_body=body)
+
+
 def read_message(messages, segments=None):
     message = Message()
-    for turn, clause in _clauses(messages) if segments is None else segments:
+    from itertools import groupby
+    ordered = list(_clauses(messages) if segments is None else segments)
+    compiled = {}
+    for turn, group in groupby(ordered, key=lambda item: item[0]):
+        pieces = [part for _, part in group]
+        if not any(message_relation(part) for part in pieces):
+            draft = _fact_draft(turn, pieces)
+            if draft:
+                compiled[turn] = draft
+    for turn, clause in ordered:
+        if turn in compiled:
+            message = compiled[turn]
+            continue
         if re.match(r"(?i)^\s*(?:if|suppose|maybe|what if)\b", clause):
             continue
         match = message_relation(clause)
@@ -837,10 +918,12 @@ def build(reading, messages, message=None):
         if message.blocker:
             parts.append(('draft', message.blocker))
         elif message.recipient and message.body:
-            body = message.body if re.match(r"^I\b", message.body) else message.body[0].lower() + message.body[1:]
-            ending = '' if body.endswith('.') else '.'
+            body = message.body if re.match(r"^(?:I\b|You\b|We\b|My\b|Our\b)", message.body) else message.body[0].lower() + message.body[1:]
+            ending = '' if body.endswith(('.', '?', '!')) else '.'
             label = 'Draft with placeholders\n' if calculation and 'calculate' in draft.depends_on and value is None else ''
-            parts.append(('draft', f"{label}Hi {message.recipient}, {body}{ending}"))
+            greeting = "Hello," if message.recipient.lower().startswith("the ") else f"Hi {message.recipient},"
+            separator = "\n\n" if greeting == "Hello," else " "
+            parts.append(('draft', f"{label}{greeting}{separator}{body}{ending}"))
         elif draft.object == 'invitation':
             state = compound_tasks.invite_state(clauses, ask, selected, decision_state, len(messages)-1,
                                                 choice.options if choice else ())
@@ -860,13 +943,18 @@ def build(reading, messages, message=None):
     for action, visible in parts:
         ready = {
             'decide': selected is not None, 'calculate': value is not None, 'plan': plan_status,
-            'draft': not visible.endswith('?') and not visible.startswith('Draft with placeholders'),
+            'draft': (bool(message and message.recipient and message.body and not message.blocker)
+                      or not visible.endswith('?')) and not visible.startswith('Draft with placeholders'),
         }
         status[action] = 'complete' if ready[action] else 'blocked'
     result['deliverable_status'] = status
     if plan_task:
         state = dict(kind='plan', minutes=plan.minutes, fixed_steps=plan.steps, order=plan.order,
                      problem=plan.problem, turn=len(messages)-1)
+        if plan.window:
+            state['window'] = plan.window
+        if plan.bounds:
+            state['bounds'] = plan.bounds
     if state:
         state['status'] = status
     if state:
@@ -914,7 +1002,8 @@ def verify(reading, messages, candidate, message=None):
                 if not schedule_matches(message, text):
                     return ['draft changes or omits the confirmed day or time']
                 body = text.removeprefix('Draft with placeholders\n')
-                if not body.casefold().startswith(f'hi {message.recipient}, '.casefold()) or message.body.casefold() not in body.casefold():
+                greeting = "Hello," if message.recipient.lower().startswith("the ") else f"Hi {message.recipient},"
+                if not body.casefold().startswith(greeting.casefold()) or message.body.casefold() not in body.casefold():
                     return ['draft omits confirmed details']
             elif (candidate.get('compound_state') or {}).get('kind') == 'invite':
                 selected = (candidate.get('choice_comparison') or {}).get('selected')

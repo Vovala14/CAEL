@@ -409,7 +409,7 @@ class Assistant:
 
     def respond(self, messages, n=2, seed=None, mode='auto', _agents=True, _improve=None):
         answer = self._respond_outer(messages, n=n, seed=seed, mode=mode, _agents=_agents, _improve=_improve)
-        if isinstance(answer, dict) and (answer.get('hazards') or answer.get('electrical_status') or answer.get('contract_checked') or
+        if isinstance(answer, dict) and (answer.get('hazards') or answer.get('electrical_status') or answer.get('contract_checked') or answer.get('independent_checked') or
                                          (answer.get('route') == 'chat/structured-message-tasks' and
                                           set(answer.get('completed_tasks', {})) == {'draft'} and answer.get('draft_checked')) or
                                          answer.get('route', '').startswith('chat/web-evidence-')):
@@ -583,6 +583,14 @@ class Assistant:
             # A speculative rewrite is only a proposal. Its caller checks it against the original turn.
             return self._draft(messages,n,seed,mode,_agents,_improve)
         request = request_reading.read(messages)
+        from . import helper_chat
+        own_expression = (helper_chat.independent_expression(messages[-1]['content'])
+                          if len(messages)>1 and mode in ('auto','chat') else None)
+        if own_expression:
+            # An independently solvable turn has its own output contract.
+            # Do not inherit a previous plan's duration or draft constraints.
+            isolated = [message for message in messages if message['role']=='system']
+            request = request_reading.read([*isolated, messages[-1]])
         pool = []
         token = reply_completion.proposals.set(pool)
         bound = request_reading.turn_reading.set((request_reading.reading_key(messages), request))
@@ -602,6 +610,8 @@ class Assistant:
             elif not urgent:
                 from . import chat_tasks, compound_tasks, emotional_chat, helper_chat, message_tasks, stated_limits
                 math = helper_chat.complete_followup(last)
+                if not math:
+                    math = own_expression
                 edit = chat_tasks.shortening_reply(last, messages)
                 explicit_listening = message_tasks.LISTEN.search(last) or stated_limits.LISTEN_LEAD.match(last)
                 carry_listening = (len(request.tasks) == 1 and request.act == 'share' and not math and not edit and
@@ -615,6 +625,26 @@ class Assistant:
                     pending = compound_tasks.resume(messages, record, not request.hard_constraints.get('no_questions'))
                     if pending:
                         pending['supersedes_result'] = record['id']
+                    else:
+                        # A named step edit can return to a settled plan after
+                        # an unrelated turn. Only resume a unique unsuperseded
+                        # record that owns that step.
+                        from . import plan_tasks
+                        if plan_tasks._STEP_EDIT.fullmatch(last.strip()):
+                            with self._lock:
+                                saved = self._accepted_results.copy()
+                            records, _ = accepted_results.history(messages, saved)
+                            superseded = {item.get('supersedes') for item in records}
+                            matches = []
+                            for item in records:
+                                if (item['id'] in superseded or item.get('compound_state', {}).get('kind') != 'plan'):
+                                    continue
+                                resumed = compound_tasks.resume(messages, item, not request.hard_constraints.get('no_questions'))
+                                if resumed:
+                                    matches.append((item, resumed))
+                            if len(matches) == 1:
+                                item, pending = matches[0]
+                                pending['supersedes_result'] = item['id']
                 if pending:
                     listening = False
                 local = local_contract.checked(request.local_contract) if request.local_contract else None
@@ -634,8 +664,19 @@ class Assistant:
                         request.decision = contract.decision
                 elif math:
                     request.action, request.object, request.deliverable = 'calculate', math, 'numeric result'
-                    independent = [message for message in messages if message['role'] == 'system']
-                    direct = self._draft([*independent, dict(role='user', content=math)], n, seed, mode, _agents, _improve)
+                    if own_expression:
+                        from . import output_contract
+                        form = output_contract.read(math)
+                        body = helper_chat.clean_request(form['body'] if form else math)
+                        direct = helper_chat.result(body)
+                        expression, value = direct['response'].rsplit(' = ', 1)
+                        direct['compound_calculation'] = dict(expression=expression,value=value,working=direct['response'])
+                        if form:
+                            direct = output_contract.apply(direct, form)
+                        direct['independent_checked'] = True
+                    else:
+                        independent = [message for message in messages if message['role'] == 'system']
+                        direct = self._draft([*independent, dict(role='user', content=math)], n, seed, mode, _agents, _improve)
                 else:
                     direct = edit
                     if direct:

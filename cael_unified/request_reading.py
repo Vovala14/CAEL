@@ -722,6 +722,10 @@ def _complete_reading(r, messages):
     r.draft_record = read_message(messages, evidence.clauses)
     r.tasks = read_tasks(messages, r.sourced_facts, r.options, Task(r.action, r.object, (r.deliverable,)),
                          evidence=evidence, draft_record=r.draft_record)
+    if len(r.tasks) == 1 and r.tasks[0].plan is not None:
+        r.action, r.deliverable = 'plan', 'ordered steps'
+        r.object = r.tasks[0].object
+        r.options = []
     if len(r.tasks) == 1 and r.tasks[0].action in ('plan', 'explain'):
         from dataclasses import replace
         required = ('goal', 'duration') if constraints.get('minutes') else ('subject',)

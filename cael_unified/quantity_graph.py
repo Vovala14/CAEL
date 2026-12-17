@@ -131,7 +131,7 @@ def query(text):
 # Ordinary change verbs, normalised onto the graph's canonical event forms.
 # Base forms cover first-person narration ("I receive 15"); every verb keeps an
 # explicit direction, and anything else stays an unsupported clause.
-GAIN = r'(?:receives?|received|gets?|got|finds?|found|earns?|earned|gains?|gained|wins?|won|collects?|collected|picks? up|picked up)'
+GAIN = r'(?:receives?|received|gets?|got|finds?|found|earns?|earned|gains?|gained|wins?|won|collects?|collected|picks? up|picked up|brings?|brought)'
 LOSS = r'(?:give?s? away|gave away|loses?|lost|drops?|dropped|eats?|ate|breaks?|broke|throws? away|threw away|donates?|donated)'
 SPEND = r'(?:spends?|spent)'
 USE = r'(?:uses?|used)'
@@ -159,7 +159,7 @@ def expand(text):
     so the strict clause grammar can still refuse it.
     """
     verb = r'(?:'+GAIN+'|'+LOSS+'|'+SPEND+'|'+USE+'|'+SELL+'|'+BUY+'|'+GIVE+')'
-    single = re.fullmatch(r'('+ENTITY+r') ('+verb+r') ('+NUM+r')(?: more)?(?: ('+NOUNP+r'))?(?: to ('+ENTITY+r'))?', text, re.I)
+    single = re.fullmatch(r'('+ENTITY+r') ('+verb+r') ('+NUM+r')(?: more| additional)?(?: ('+NOUNP+r'))?(?: to ('+ENTITY+r'))?', text, re.I)
     if single and single[5] is None and single[4] is None:return [text]
     if single:
         who, v, amount, noun, recipient = single.groups()
@@ -197,6 +197,8 @@ class Graph:
         self.rates, self.prices, self.transactions, self.purchases = [], {}, {}, {}
         self.facts, self.events, self.cache, self.stack, self.trace = [], [], {}, set(), set()
         self.event_owners = set()
+        self.materialized = set()
+        self.requirements = []
         self.links, self.closures, self.consistency_checks = {}, {}, []
 
     def add(self, op, args, span, label):
@@ -225,6 +227,36 @@ class Graph:
         for clause in expand(text):self.parse_one(clause, span)
 
     def parse_one(self, text, span):
+        required = re.fullmatch(r'('+ENTITY+r') (?:needs?|requires?) ('+NUM+r') (.+)', text, re.I)
+        if required:
+            owner, amount, noun = required.groups()
+            self.requirements.append((owner.casefold(), spec(noun), number(amount), span))
+            return
+        packed = re.fullmatch(r'('+ENTITY+r') '+HAVE+r' ('+NUM+r') (.+?) (?:with|containing|of) ('+NUM+r') (.+?) each', text, re.I)
+        if packed:
+            who, count, group, per, item = packed.groups()
+            self.parse_one(f'Each {group} holds {per} {item}', span)
+            self.parse_one(f'{who} has {count} {group}', span)
+            return
+        # The subject of an intransitive inventory change may be the counted
+        # items themselves. Resolve the owner only against a unique existing
+        # compatible stock or group, with no assumed zero starting balance.
+        passive = re.fullmatch(r'('+NUM+r') (.+?) (?:broke|were broken|were lost|went missing)', text, re.I)
+        if passive:
+            item = spec(passive[2])
+            possible = []
+            for who in {owner for owner, _ in self.initial}:
+                try:
+                    self.select(self.initial, who, item, span)
+                except Missing:
+                    continue
+                possible.append(who)
+            if len(possible) != 1:
+                raise Missing('Which stock lost those '+item.label+'?')
+            who = possible[0]
+            self.events.append(('lost', who, item, number(passive[1]), None, span))
+            self.event_owners.add(who)
+            return
         text = re.sub(r'(?i)^(?:initially|at first),?\s+', '', text)
         relation = re.fullmatch(r'('+ENTITY+r') (?:has|have|holds|owns) ('+NUM+r') (more|fewer|less) (.+?) than ('+ENTITY+r')', text, re.I)
         if relation:
@@ -243,7 +275,7 @@ class Graph:
             dependency = self.initial_ref(other.casefold(), item, span)
             self.define(who.casefold(), item, self.combine('multiply', dependency, self.constant(multiplier, (), span), span))
             return
-        grouping = re.fullmatch(r'(?:Each|Every) (.+?) (?:contains|holds|weighs) ('+NUM+r') (.+)', text, re.I)
+        grouping = re.fullmatch(r'(?:Each|Every) (.+?) (?:contains|holds|weighs|has) ('+NUM+r') (.+)', text, re.I)
         if grouping:
             container, amount, contents = grouping.groups()
             first, last = spec(container), spec(contents)
@@ -299,7 +331,19 @@ class Graph:
     def update(self, who, item, delta, sign, span):
         key = who, item
         prior = self.current.get(key)
-        if prior is None:prior = self.initial_ref(who, item, span)
+        for owner, derived in self.materialized:
+            if owner == who and derived != item and any(compatible(item, source) for source, _, _ in self.rates):
+                raise Unclear('The container count changed after its contents changed. Specify how many items remain.')
+        if prior is None:
+            # Apply a change to the contents of an explicitly sized group.
+            # The derived total supersedes the unmodified conversion for
+            # that commodity in select(), instead of counting both.
+            try:
+                prior = self.select(self.current, who, item, span)
+            except Missing:
+                prior = self.initial_ref(who, item, span)
+            else:
+                self.materialized.add(key)
         self.current[key] = self.combine('add' if sign>0 else 'subtract', prior, delta, span)
         # A known total includes a changed explicit subgroup. Conversely, an
         # unqualified change does not establish which subgroup changed.
@@ -523,7 +567,7 @@ def problem(text):
     parts=segments(text)
     if not 2<=len(parts)<=18:return None
     body=parts[:-1]
-    if not any(re.search(r'(?i)\b(?:has|have|holds|owns|starts with|each|every|buys|bought|purchases|purchased|receives|received|loses|lost)\b',clause) and re.search(r'\b(?:'+NUM+r'|twice|double)\b',clause,re.I) for clause,_ in body):
+    if not any(re.search(r'(?i)\b(?:has|have|holds|owns|starts with|each|every|buys|bought|purchases|purchased|receives|received|loses|lost|needs?|requires?)\b',clause) and re.search(r'\b(?:'+NUM+r'|twice|double)\b',clause,re.I) for clause,_ in body):
         return None
     return parts
 
@@ -534,17 +578,63 @@ def interested(text):
     return bool(parts and re.match(r'(?i)^(?:how (?:many|much)|what is .+? (?:total|remaining))\b',question))
 
 
+def _cover(graph, match, span):
+    """Find the smallest whole number of groups meeting a stated requirement."""
+    if len(graph.requirements) != 1 or graph.initial or graph.events or graph.prices:
+        raise Unclear('The number of groups needs one unambiguous requirement and no unstated stock adjustment.')
+    owner, item, amount, source = graph.requirements[0]
+    actor = match[2].casefold()
+    if actor not in (owner, 'i', 'we'):
+        raise Unclear('The requested buyer or owner does not match the requirement.')
+    group = spec(match[1])
+    if amount <= 0 or not group.unit or not group.unit[0][0].startswith('item:'):
+        raise Unclear('State a positive requirement and a countable container.')
+    node = graph.constant(group.scale,group.unit,span)
+    paths = graph.convert(group,node,item,span,(),0)
+    if len(paths) != 1:
+        raise Missing('The amount provided by each '+group.label+' is missing or ambiguous.')
+    per, unit, _ = graph.value(paths[0][1])
+    target = amount * item.scale
+    if per <= 0 or unit != item.unit:
+        raise Unclear('The group capacity must be positive and use the required unit.')
+    count = -(-target // per)
+    if not (count*per >= target > (count-1)*per):
+        raise Unclear('The minimum number of whole groups could not be verified.')
+    return count, dict(value=str(count),unit=group.label,expression=f'ceil({amount} / {per/item.scale})',
+                       arithmetic_check=dict(status='verified',check='one fewer group is insufficient and the returned count covers the requirement'),
+                       parsed_facts=graph.facts,whole_clauses_consumed=True)
+
+
 def reply(text):
     parts=problem(text)
     if not parts:return None
     graph=Graph(text)
     try:
         question=query(parts[-1][0])
-        if question is None:return None
+        implicit = re.fullmatch(r'How many (.+?) (?:are (?:left|remaining|there)|remain|altogether|in total)(?: altogether| in total)?', parts[-1][0], re.I)
+        cover = re.fullmatch(r'How many (.+?) (?:do|does|should|must) ('+ENTITY+r') (?:need|buy|order|get|purchase)(?: to buy)?', parts[-1][0],re.I)
+        if question is None and not implicit and not cover:return None
         for clause,span in parts[:-1]:
             graph.parse(clause,span)
             graph.facts.append(dict(span=list(span),source=text[slice(*span)],parsed=True))
-        amount,proof=graph.solve(question,parts[-1][1])
+        if cover:
+            amount,proof = _cover(graph,cover,parts[-1][1])
+        elif question is None:
+            item = spec(implicit[1])
+            possible = []
+            for who in {owner for owner, _ in graph.initial}:
+                try:
+                    graph.select(graph.initial, who, item, parts[-1][1])
+                except Missing:
+                    continue
+                possible.append(who)
+            if len(possible) != 1:
+                raise Missing('Whose '+item.label+' should I count?')
+            question = dict(kind='stock', owners=possible, asked=item)
+        if not cover:
+            if graph.requirements:
+                raise Unclear('The stated requirement is not an actual starting inventory.')
+            amount,proof=graph.solve(question,parts[-1][1])
     except (Unclear,ValueError,TypeError,ZeroDivisionError,RecursionError) as error:
         return dict(route='helper/quantity-graph-clarify',response=str(error),sources=[],
             details='The governing quantity question stayed local. No complete numerical result was claimed; unknown clauses/units/dependencies were not dropped.')

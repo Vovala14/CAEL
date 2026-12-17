@@ -27,6 +27,13 @@ def _number(token):
     return int(token) if token.isdecimal() else ONES[token.casefold()]
 _REVISION = re.compile(r'(?i)^(?:actually[,:]?\s+)?(?:make it|change it to|use)\s+(\d+)\s*(?:minutes?|mins?)[.!]?$')
 _STEM = re.compile(r'\w+')
+_CLOCK = r'(?:noon|midnight|(?:0?[1-9]|1[0-2])(?::[0-5]\d)?\s*(?:am|pm)|(?:[01]\d|2[0-3]):[0-5]\d)'
+_WINDOW = re.compile(rf'\b(?:from\s+({_CLOCK})\s+(?:to|until)\s+({_CLOCK})|between\s+({_CLOCK})\s+and\s+({_CLOCK}))\b', re.I)
+_SPAN = re.compile(r'\b(\d+)[ -]minute\s+(?:slot|window|block)\b', re.I)
+_PLAN_ASK = re.compile(r'\b(?:plan|schedule|agenda|timetable|itinerary)\b', re.I)
+_STEP_CLOCK = re.compile(
+    rf'(.+?)\s+(?:(?:must|should)\s+)?(?P<op>starts? at|begins? at|start at|begin at|'
+    rf'finish(?:es)? by|end(?:s)? by|be done by|(?:cannot|can.t) start before|start after|starts after|start no earlier than)\s+({_CLOCK})',re.I)
 
 
 @dataclass(frozen=True)
@@ -35,6 +42,16 @@ class Plan:
     steps: tuple
     order: tuple
     problem: str = ''
+    window: tuple[int, int] | None = None
+    bounds: tuple = ()
+
+
+def _clock_minutes(text):
+    if re.fullmatch(r'(?:[01]\d|2[0-3]):[0-5]\d', text):
+        hour, minute = map(int, text.split(':'))
+        return 60 * hour + minute
+    from .plan_engine import minutes_of
+    return minutes_of(text)
 
 
 def _label(text):
@@ -55,13 +72,23 @@ def _matches(text, label):
 
 
 def read(text):
+    window = None
+    windows = list(_WINDOW.finditer(text))
+    if len(windows) == 1 and _PLAN_ASK.search(text):
+        raw = windows[0].groups()
+        start, end = map(_clock_minutes, raw[:2] if raw[0] else raw[2:])
+        if end > start:
+            window = (start, end)
     total = _TOTAL.search(text)
     if not total:
         has_request = re.search(r'(?i)\b(?:plan|schedule|agenda|timetable)\b', text)
-        total = re.search(r'(?i)\b(?:I|we) have (\d+) minutes?\b', text) if has_request else None
-    if not total:
+        total = (re.search(r'(?i)\b(?:I|we) have (\d+) minutes?\b', text) or _SPAN.search(text)) if has_request else None
+    if not total and not window:
         return None
-    steps, rules = [], []
+    minutes = int(next(value for value in total.groups() if value)) if total else window[1] - window[0]
+    if window and minutes != window[1] - window[0]:
+        return Plan(minutes, (), (), 'The stated duration and clock window differ. Which one should I use?', window)
+    steps, rules, clocks = [], [], []
     segments = []
     for piece in clauses(text):
         clause = piece.text.rstrip('.!?')
@@ -74,6 +101,14 @@ def read(text):
         else:
             segments.append(clause)
     for clause in segments:
+        clock = _STEP_CLOCK.fullmatch(clause) if window else None
+        if clock:
+            label, operation, when = clock.groups()
+            op = operation.casefold()
+            kind = 'finish' if op.endswith('by') else 'exact' if op.endswith('at') else 'earliest'
+            minute = _clock_minutes(when) + int(op in ('start after', 'starts after'))
+            clocks.append((label, kind, minute))
+            continue
         fixed = _FIXED.fullmatch(clause) or _DURATION.fullmatch(clause)
         effort = _EFFORT.fullmatch(clause)
         rest = _REST.fullmatch(clause) or _REMAINDER.fullmatch(clause) or _REST_TARGET.fullmatch(clause)
@@ -83,23 +118,75 @@ def read(text):
             label = (fixed[2] if fixed else effort[1] if effort else rest[1]).strip()
             duration = _number(fixed[1] if fixed else effort[2]) if fixed or effort else None
             if re.search(r'\b(?:unless|if|maybe|at least|at most| or |before|after)\b', label, re.I):
-                return Plan(int(next(v for v in total.groups() if v)), (), (), 'One step has a condition I cannot resolve.')
+                return Plan(minutes, (), (), 'One step has a condition I cannot resolve.', window)
             steps.append((label[0].lower() + label[1:], duration))
         elif reversed_edge:
             rules.append((reversed_edge[2], reversed_edge[1]))
         elif edge and len(clause.split()) < 24:
             rules.append((edge[1], edge[2]))
+        elif window and not (_WINDOW.search(clause) or re.fullmatch(
+                r'(?i)(?:please\s+|(?:can|could|would) you\s+)?(?:make|build|give|create|write|set up)\s+(?:a |the |me a )?(?:plan|schedule|agenda|timetable|itinerary)', clause)):
+            # A clock-window plan cannot silently discard an unhandled constraint.
+            if re.match(r'(?i)^(?:i|we)\s+(?:might|may|am considering|are considering)\b', clause):
+                continue
+            from .compound_tasks import calculation_expression
+            if calculation_expression(clause):
+                continue
+            return Plan(minutes, (), (), f'How should “{clause}” constrain the schedule?', window)
     if not steps:
         return None
-    minutes = int(next(value for value in total.groups() if value))
     order = []
     for first, second in rules:
         left = [i for i, (label, _) in enumerate(steps) if _matches(first, label)]
         right = [i for i, (label, _) in enumerate(steps) if _matches(second, label)]
         if len(left) != 1 or len(right) != 1:
-            return Plan(minutes, tuple(steps), (), f'Which listed steps should be ordered by “{first} before {second}”?')
+            return Plan(minutes, tuple(steps), (), f'Which listed steps should be ordered by “{first} before {second}”?', window)
         order.append((left[0], right[0]))
-    return Plan(minutes, tuple(steps), tuple(order))
+    bounds = []
+    for label, kind, when in clocks:
+        matches = [i for i, (name, _) in enumerate(steps) if _matches(label, name)]
+        if len(matches) != 1:
+            return Plan(minutes, tuple(steps), tuple(order), f'Which step does “{label}” refer to?', window)
+        bounds.append((matches[0], kind, when))
+    return Plan(minutes, tuple(steps), tuple(order), window=window, bounds=tuple(bounds))
+
+
+def _schedule(plan, durations):
+    """Schedule the full set within its clock window and per-step bounds."""
+    start, end = plan.window
+    if len(durations)>12:
+        return None, 'Too many constrained steps for the bounded scheduler.'
+    earliest, latest = [start]*len(durations), [end]*len(durations)
+    for i, kind, time in plan.bounds:
+        if kind in ('exact', 'earliest'):
+            earliest[i] = max(earliest[i], time)
+        if kind in ('exact', 'finish'):
+            latest[i] = min(latest[i], time+durations[i] if kind=='exact' else time)
+    visits = 0
+    def visit(remaining, now):
+        nonlocal visits
+        visits += 1
+        if visits > 50000:
+            return None
+        if not remaining:
+            return []
+        for i in sorted(remaining, key=lambda i: (latest[i], i)):
+            if any(before in remaining for before, after in plan.order if after == i):
+                continue
+            at = max(now, earliest[i])
+            finish = at + durations[i]
+            if finish > latest[i]:
+                continue
+            rest = visit(remaining-{i}, finish)
+            if rest is not None:
+                return [(i, at, finish), *rest]
+        return None
+    slots = visit(set(range(len(durations))),start)
+    if slots is None:
+        message = ('The scheduler reached its search limit.' if visits>50000 else
+                   'The steps, clock window and individual time constraints cannot all fit.')
+        return None, message
+    return slots, ''
 
 
 def build(plan, minutes=None):
@@ -122,11 +209,34 @@ def build(plan, minutes=None):
         ordered.append(step)
         remaining.remove(step)
     lines = []
+    start = plan.window[0] if plan.window else None
+    if plan.window and total != plan.window[1] - plan.window[0]:
+        return 'The revised duration conflicts with the stated clock window. Which end time should I use?', False
+    from .plan_engine import show
+    def line(index, duration, label):
+        nonlocal start
+        suffix = ''
+        if start is not None:
+            suffix = f' ({show(start)}–{show(start + duration)})'
+            start += duration
+        return f'{index}. {duration} minutes: {label}{suffix}'
+    if plan.bounds:
+        durations = [total-fixed if duration is None else duration for _,duration in plan.steps]
+        slots, problem = _schedule(plan,durations)
+        if slots is None:
+            return problem, False
+        for i, at, finish in slots:
+            if at > start:
+                lines.append(line(len(lines)+1, at-start, 'unallocated buffer'))
+            lines.append(line(len(lines)+1, finish-at, plan.steps[i][0]))
+        if start < plan.window[1]:
+            lines.append(line(len(lines)+1, plan.window[1]-start, 'unallocated buffer'))
+        return '\n'.join(lines), True
     for index, step in enumerate(ordered, 1):
         label, duration = plan.steps[step]
-        lines.append(f'{index}. {total-fixed if duration is None else duration} minutes: {label}')
+        lines.append(line(index, total-fixed if duration is None else duration, label))
     if not flexible and fixed < total:
-        lines.append(f'{len(lines)+1}. {total-fixed} minutes: unallocated buffer')
+        lines.append(line(len(lines)+1, total-fixed, 'unallocated buffer'))
     return '\n'.join(lines), True
 
 
@@ -157,13 +267,13 @@ def update(state, last, turn):
         state.setdefault('budget_turn', state['turn'])
         state['step_turns'] = {**state.get('step_turns', {}), index: turn}
         minutes = state['minutes']
-    plan = Plan(state['minutes'], state['fixed_steps'], state['order'], state['problem'])
+    plan = Plan(state['minutes'], state['fixed_steps'], state['order'], state['problem'], state.get('window'), state.get('bounds', ()))
     text, complete = build(plan, minutes)
     state.update(minutes=minutes, turn=turn, status={**state['status'], 'plan': 'complete' if complete else 'blocked'})
     return text
 
 
 def validate(text, state):
-    plan = Plan(state['minutes'], state['fixed_steps'], state['order'], state['problem'])
+    plan = Plan(state['minutes'], state['fixed_steps'], state['order'], state['problem'], state.get('window'), state.get('bounds', ()))
     return text == build(plan)[0]
 

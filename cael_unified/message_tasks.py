@@ -19,6 +19,14 @@ _IMPLICIT_MESSAGE = re.compile(
     r"^(?:please\s+)?(?:tell|text|email|message|notify)\s+"
     r"(?!me\b|us\b|you\b|everyone\b)((?-i:[A-Z][\w'-]*))\s+"
     r"(?=(?:I|we|you|he|she|they|it|my|our|the)\b)([^;\n]+)", re.I)
+_DRAFT_REFERENCE = re.compile(r'(?i)^(?:for|in)\s+(?:the|that|my|our)\s+(?:draft|message|email|note|text)[,:\s]+'
+                              r'|\s+(?:for|in)\s+(?:the|that|my|our)\s+(?:draft|message|email|note|text)[.!?]*$')
+_FIELD_EDIT = re.compile(r'(?i)^(?:make it|set it to|use)\s+')
+_MESSAGE_ADDITION = re.compile(r"(?i)^(?:and\s+)?also\s+(?:(?:say|mention|add)\s+|tell\s+(?P<recipient>[\w'-]+)\s+)(?:that\s+)?(?P<body>.+)$")
+_PRESENTATION = re.compile(r'(?i)^(?:please\s+)?(?:keep|make)\s+(?:it|(?:the|this|your)\s+(?:draft|message|reply|text|email|wording))\s+'
+                           r'(?P<style>short|brief|concise|polite|friendly|formal|casual|direct)[.!?]*$')
+_ONLY_TEXT = re.compile(r'(?i)^(?:just|only)\s+(?:the\s+)?(?:draft|message|reply|text|wording)[.!?]*$|'
+                        r'^(?:no|without)\s+(?:extra\s+)?(?:commentary|explanation)[.!?]*$')
 INDIRECT_MESSAGE = re.compile(
     r"^(?:(?:I|we) (?:would like|want|need)|I'd like|We'd like)\s+([\w'-]+)\s+to know\s+that\s+([^;\n]+)", re.I)
 DAY = r"\b(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\b"
@@ -99,6 +107,8 @@ class Message:
     schedule: tuple = ()
     source_body: str = ''
     updated_turn: int = -1
+    presentation: tuple[str, ...] = ()
+    pending_schedule: tuple[str, int] | None = None
 
 
 @dataclass(frozen=True)
@@ -239,7 +249,7 @@ def read(messages, facts, options, primary, evidence=None, draft_record=None):
                           span=(len(messages)-1, offset + source.start(), offset + source.end())))
     if not draft and not message and draft_record and draft_record.body:
         changed = any(fact.turn == len(messages)-1 for fact in draft_record.schedule)
-        if draft_record.turn == len(messages)-1 or draft_record.updated_turn == len(messages)-1 or changed or (draft_record.blocker and any(REVISION.match(part.text) or _shift(part.text) for part in evidence.current)):
+        if draft_record.turn == len(messages)-1 or draft_record.updated_turn == len(messages)-1 or changed:
             tasks.append(Task('draft', draft_record.body, ('sendable text',)))
     if tasks and not arithmetic:
         for segment in clauses(last):
@@ -426,7 +436,7 @@ _DRAFT_FROM_FACTS = re.compile(
 )
 
 
-def _from_sender(text, recipient):
+def _from_sender(text, recipient, context=''):
     """Project the sender's asserted text into the recipient's perspective."""
     name = re.escape(recipient)
     if re.fullmatch(r"[\w'’-]+", recipient):
@@ -448,7 +458,7 @@ def _from_sender(text, recipient):
     from .writer_agent import to_you
     if (re.search(r"(?i)\b(?:he|she|him|her|his)\b", text)
             and not re.search(r"(?i)\b(?:they|them|their)\b", text)
-            and not _third_party(text)):
+            and not _third_party(context + ' ' + text)):
         # A following calendar or time adjunct is not something owned by
         # the recipient ("meet her Friday", "call her later").
         text = re.sub(r"(?i)\bher(?=\s+(?:a|an|the|some|any|my|our|your|this|that|these|those|"
@@ -457,6 +467,24 @@ def _from_sender(text, recipient):
                       r"Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)|\d{1,2}(?::\d{2})?\s*(?:am|pm))\b)", "you", text)
         text = to_you(text)
     return text
+
+
+def _message_style(text):
+    match = _PRESENTATION.fullmatch(text.strip())
+    if match:
+        return match['style'].casefold()
+    return 'only message' if _ONLY_TEXT.fullmatch(text.strip()) else ''
+
+
+def _message_payload(text):
+    """A presentation instruction is a separate field, never payload."""
+    from .turn_clauses import mask_quotes
+    for sep in reversed(list(re.finditer(r'(?i),\s*(?:and\s+)?|\s+and\s+',mask_quotes(text)))):
+        tail = text[sep.end():]
+        style = _message_style(tail)
+        if style and (',' in sep[0] or re.search(r'(?i)\b(?:please|(?:the|this|your)\s+(?:draft|message|reply|text|email|wording))\b',tail)):
+            return text[:sep.start()].rstrip(' ,.'), (style,)
+    return text.rstrip(' .!?'), ()
 
 
 def _assertions(pieces):
@@ -510,9 +538,18 @@ def _fact_draft(turn, pieces, prior=()):
             purpose=''
     else:
         recipient, purpose = command['recipient'], command['purpose'] or ''
+    purpose, presentation = _message_payload(purpose)
     if re.search(r'\b(?:and then|also|calculate|compare|choose|list|prices|quotes|options|sum|total)\b', purpose, re.I):
         return
-    content_clauses=[p for i,p in enumerate(pieces) if i!=index]
+    content_clauses=[]
+    for i,piece in enumerate(pieces):
+        if i==index:
+            continue
+        style=_message_style(piece)
+        if style:
+            presentation=(*presentation,style)
+        else:
+            content_clauses.append(piece)
     manner=[p for p in content_clauses if re.fullmatch(r'(?i)how (?:can|should|do) (?:i|we) .+?\s+(?:politely|tactfully|professionally|formally)[.!?]*',p)]
     if len(manner)==1 and not purpose:
         purpose='to '+re.fullmatch(r'(?i)how (?:can|should|do) (?:i|we) (.+?)\s+(?:politely|tactfully|professionally|formally)[.!?]*',manner[0])[1]
@@ -567,7 +604,7 @@ def _fact_draft(turn, pieces, prior=()):
         projected.extend((turn,p) for p in content[len(projected):])
     schedule = tuple(ScheduleFact(field,item[0],at) for field,pattern in SCHEDULE_PATTERNS.items()
                      for at,p in projected for item in re.finditer(pattern,p,re.I))
-    return Message(recipient, body, turn=turn, schedule=schedule, source_body=body)
+    return Message(recipient, body, turn=turn, schedule=schedule, source_body=body,presentation=presentation)
 
 
 def _literal_revision(message, clause, turn):
@@ -629,31 +666,75 @@ def read_message(messages, segments=None):
             continue
         if re.match(r"(?i)^\s*(?:if|suppose|maybe|what if)\b", clause):
             continue
+        if message.body and message.turn==turn:
+            style = _message_style(clause)
+            if style:
+                message = replace(message,presentation=(*message.presentation,style))
+                continue
+            addition = _MESSAGE_ADDITION.fullmatch(clause.rstrip(' .!?'))
+            if addition and (not addition['recipient'] or addition['recipient'].casefold() in
+                             (message.recipient.casefold(),'him','her','them')):
+                body, presentation = _message_payload(addition['body'])
+                # An explicitly appended statement belongs to the existing
+                # recipient and the same source turn.
+                projected = _from_sender(body,message.recipient,message.body)
+                full = message.body.rstrip(' .!?') + '. ' + projected[:1].upper() + projected[1:]
+                schedule = tuple(ScheduleFact(field,item[0],turn) for field,pattern in SCHEDULE_PATTERNS.items()
+                                 for item in re.finditer(pattern,full,re.I))
+                message = replace(message,body=full,source_body=full,schedule=schedule,
+                                  presentation=(*message.presentation,*presentation))
+                continue
         match = message_relation(clause)
         if match and not re.search(r'\b(?:could|might|maybe|says?|said)\b', clause[:match.start()], re.I):
-            body = _from_sender(match[2].rstrip(' .!?'), match[1])
+            payload, presentation = _message_payload(match[2])
+            body = _from_sender(payload, match[1])
             schedule = tuple(ScheduleFact(field, item[0], turn) for field, pattern in SCHEDULE_PATTERNS.items()
                              for item in re.finditer(pattern, body, re.I))
-            message = Message(match[1], body, turn=turn, schedule=schedule, source_body=body)
+            message = Message(match[1], body, turn=turn, schedule=schedule, source_body=body,presentation=presentation)
             continue
-        if message.body:
-            if recent or re.search(r'\b(?:draft|message|email|note|text)\b',clause,re.I):
-                literal = _literal_revision(message,clause,turn)
-                if literal:
-                    message=literal
-                    continue
+        reference = _DRAFT_REFERENCE.search(clause)
+        scoped = recent or message.turn == turn or bool(reference)
+        if message.pending_schedule and recent:
+            correction, source_turn = message.pending_schedule
+            asked = (source_turn+1 < len(messages) and messages[source_turn+1]['role']=='assistant'
+                     and messages[source_turn+1]['content'].strip()==message.blocker)
+            if asked and re.fullmatch(r"(?i)(?:yes|correct|that.s right|for the (?:draft|message|email))[.!]?",clause):
+                message = replace(_revise_schedule(message,correction,source_turn),pending_schedule=None,updated_turn=turn)
+                continue
+            if asked and re.fullmatch(r"(?i)(?:no|not that|never mind)[.!]?",clause):
+                message = replace(message,pending_schedule=None,blocker='',updated_turn=-1)
+                continue
+        if message.body and scoped:
+            if reference:
+                clause = _DRAFT_REFERENCE.sub('',clause).strip()
+            literal = _literal_revision(message,clause,turn)
+            if literal:
+                message=literal
+                continue
             shift = _shift(clause)
             if shift:
-                message = _move_schedule(message,shift,turn)
+                message = replace(_move_schedule(message,shift,turn),updated_turn=turn)
                 continue
             swap = re.fullmatch(rf"(?i)(?:scratch|replace|forget)\s+({DAY})\s*(?:,|with)\s*({DAY})(?: works better| instead)?[.!]?", clause)
             if swap:
-                message = _revise_schedule(message,f"{swap[2]} instead of {swap[1]}",turn)
+                message = replace(_revise_schedule(message,f"{swap[2]} instead of {swap[1]}",turn),updated_turn=turn)
                 continue
+        if not scoped:
+            fix = REVISION.match(clause) or _FIELD_EDIT.match(clause)
+            correction = clause[fix.end():].strip(' .!') if fix else ''
+            if message.body and message.schedule and correction and _schedule_fields(correction):
+                # A date/time edit after an intervening task has a plausible
+                # prior owner, but the user has not identified it.
+                message = replace(message,blocker=f"Is this change for the message to {message.recipient}?",
+                                  pending_schedule=(correction,turn),updated_turn=turn)
+            continue
         fix = REVISION.match(clause)
+        if not fix:
+            fix = _FIELD_EDIT.match(clause)
         replacement = re.split(r'\s+(?:instead of|rather than)\s+', clause, maxsplit=1, flags=re.I)
         explicit_pair = len(replacement) == 2 and _schedule_fields(replacement[0])
-        if not message.body or not (fix or explicit_pair):
+        bare_fields = bool(_schedule_fields(clause.strip(' .!'))) and (recent or bool(reference)) and bool(message.schedule or message.blocker)
+        if not message.body or not (fix or explicit_pair or bare_fields):
             continue
         body = clause[fix.end():] if fix else clause
         if re.search(r'\b(?:if|might|could|maybe|would|perhaps|not sure)\b', body, re.I):
@@ -662,7 +743,8 @@ def read_message(messages, segments=None):
         correction = correction.strip().rstrip('!?')
         if not re.search(r"(?i)[ap]\.m\.$", correction):
             correction = correction.rstrip('.')
-        message = _revise_schedule(message, re.sub(r'(?i)\s+instead$', '', correction), turn)
+        message = replace(_revise_schedule(message, re.sub(r'(?i)\s+instead$', '', correction), turn),
+                          updated_turn=turn,pending_schedule=None)
     return message
 
 
@@ -1083,9 +1165,9 @@ def build(reading, messages, message=None):
                 body = body[0].lower() + body[1:]
             ending = '' if body.endswith(('.', '?', '!')) else '.'
             label = 'Draft with placeholders\n' if calculation and 'calculate' in draft.depends_on and value is None else ''
-            greeting = "Hello," if message.recipient.lower().startswith("the ") else f"Hi {message.recipient},"
-            separator = "\n\n" if greeting == "Hello," else " "
-            if greeting=="Hello,":
+            greeting = _message_greeting(message)
+            separator = "\n\n" if greeting=="Hello," or greeting.startswith("Dear ") else " "
+            if separator=="\n\n":
                 body=body[:1].upper()+body[1:]
             parts.append(('draft', f"{label}{greeting}{separator}{body}{ending}"))
         elif draft.object == 'invitation':
@@ -1128,6 +1210,14 @@ def build(reading, messages, message=None):
     return result
 
 
+def _message_greeting(message):
+    if message.recipient.lower().startswith("the "):
+        return "Hello,"
+    if 'formal' in message.presentation:
+        return f"Dear {message.recipient},"
+    return f"Hi {message.recipient},"
+
+
 def verify(reading, messages, candidate, message=None):
     """Verify that each requested part produces its deliverable or names its blocker."""
     parts = candidate['completed_tasks']
@@ -1166,7 +1256,7 @@ def verify(reading, messages, candidate, message=None):
                 if not schedule_matches(message, text):
                     return ['draft changes or omits the confirmed day or time']
                 body = text.removeprefix('Draft with placeholders\n')
-                greeting = "Hello," if message.recipient.lower().startswith("the ") else f"Hi {message.recipient},"
+                greeting = _message_greeting(message)
                 if not body.casefold().startswith(greeting.casefold()) or message.body.casefold() not in body.casefold():
                     return ['draft omits confirmed details']
             elif (candidate.get('compound_state') or {}).get('kind') == 'invite':

@@ -714,6 +714,8 @@ def read(messages, reading):
             answer = quantity_graph.reply(last)
             if answer and answer.get("quantity_graph"):
                 return Contract("calculate", "quantity result", proof=answer["quantity_graph"])
+            if answer and answer.get("quantity_ambiguity"):
+                return Contract("clarify","quantity clarification",missing=answer["response"])
     if not reading.hard_constraints.get("format"):
         from . import supplied_speech
         recalled = supplied_speech.recall(users)
@@ -835,6 +837,8 @@ def _extended(c, offer):
 
 
 def _answer(c):
+    if c.deliverable=="quantity clarification":
+        return c.missing
     if c.action=="plan" and c.deliverable in ("meal and shopping list","organization procedure"):
         return "\n".join(c.source)
     if c.action == "clarify":

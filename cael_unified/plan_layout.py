@@ -58,10 +58,10 @@ def meal_shopping(text):
         return
     from .plan_frame import read
     frame=read(text)
-    count=frame['people']
-    if not count:
-        portions=re.search(rf'(?i)\b({NUM})\s+(?:packed\s+)?(?:meals?|lunch(?:es)?|dinners?|breakfasts?|servings?|portions?)\b',text)
-        count=_n(portions[1]) if portions else None
+    # The requested output quantity takes precedence over quantities
+    # attached to dietary subgroups ("one of us is vegetarian").
+    portions=re.search(rf'(?i)\b({NUM})\s+(?:packed\s+)?(?:meals?|lunch(?:es)?|dinners?|breakfasts?|servings?|portions?)\b',text)
+    count=_n(portions[1]) if portions else frame['people']
     if not count or count>30:
         return
     shelf=bool(re.search(r'(?i)\b(?:no|without|don.t have|can.t use)\s+(?:a\s+|the\s+)?(?:fridge|refrigerator|refrigeration|cooler)\b',text))

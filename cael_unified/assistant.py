@@ -431,7 +431,7 @@ class Assistant:
             answer = self._read_unseen(messages, answer, n=n, seed=seed, mode=mode, _improve=_improve)
         if mode in ('auto','chat') and isinstance(answer,dict) and not answer.get('hazards'):
             from . import confidence, deliverable, accepted_results, reply_completion, request_reading
-            from .knowledge import _relation_terms
+            from .knowledge import _relation_terms, _RELATION
             from .knowledge_query import canonical_question
             latest=messages[-1]['content']
             parsed=(self._facts.knowledge_query.parse(latest)
@@ -444,6 +444,13 @@ class Assistant:
                     related=self._facts.knowledge.relational_lookup(parsed)
                     if related:
                         answer=confidence.attach(dict(related,completion=answer.get('completion',{})))
+                    elif (len(present&asked)<=1 and not _RELATION.search(answer.get('response',''))
+                          and len(answer.get('response','').split())>=12
+                          and not deliverable.FAILED.search(answer.get('response',''))
+                          and not re.search(r'(?i)\b(?:less|more|rather|than|so that)\b',answer.get('response',''))):
+                        answer=confidence.attach(dict(route='chat/local-evidence-insufficient',
+                            response="I couldn't find a local explanation that directly supports the cause you asked about.",
+                            sources=[],completion=answer.get('completion',{})))
             # Post-selection writers also need a receipt for the visible answer.
             # Bind any accepted evidence to the actual transcript.
             completion=answer.get('completion')

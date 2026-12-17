@@ -30,6 +30,10 @@ class Missing(Unclear):
     pass
 
 
+class Ambiguous(Unclear):
+    """Multiple grounded bindings survive; guessing is unsafe."""
+
+
 def number(text):
     text = text.strip().lower()
     try:
@@ -314,7 +318,8 @@ class Graph:
                     continue
                 possible.append(who)
             if len(possible) != 1:
-                raise Missing('Which stock lost those '+item.label+'?')
+                error=Ambiguous if len(possible)>1 else Missing
+                raise error('Which stock lost those '+item.label+'?')
             who = possible[0]
             self.events.append(('lost', who, item, number(passive[1]), None, span))
             self.event_owners.add(who)
@@ -430,7 +435,7 @@ class Graph:
                 if len(candidates)==1 and item.head.startswith('dimension:') and action not in ('purchase','transfer','sells','sold','spends','spent'):
                     who=next(iter(candidates))
                 elif candidates:
-                    raise Missing('Which container does the stated change apply to?')
+                    raise Ambiguous('Which container does the stated change apply to?')
             if amount < 0:raise Unclear('Event quantities must be nonnegative; use the stated event direction.')
             value = self.constant(amount*item.scale, item.unit, span)
             if action == 'transfer':
@@ -720,9 +725,11 @@ def reply(text):
     try:
         question=query(parts[-1][0])
         implicit = re.fullmatch(r'How (?:many|much) (.+?) (?:are (?:left|remaining|there)|is (?:left|remaining|there)|remains?|altogether|in total)(?: altogether| in total)?(?: in ([a-z]+))?', parts[-1][0], re.I)
+        inferred_unit=re.fullmatch(r'How much (?:is left|remains?|is remaining) in ([a-z]+)',parts[-1][0],re.I)
+        inferred_stock=re.fullmatch(r'How much (?:is left|remains?|is remaining)',parts[-1][0],re.I)
         cover = re.fullmatch(r'How many (.+?) (?:do|does|should|must) ('+ENTITY+r') (?:need|buy|order|get|purchase)(?: to buy)?', parts[-1][0],re.I)
         remaining=re.fullmatch(r'How many more (.+?) (?:do|does) ('+ENTITY+r') (?:need|have to (?:make|prepare|buy|finish|complete))',parts[-1][0],re.I)
-        if question is None and not implicit and not cover and not remaining:return None
+        if question is None and not implicit and not inferred_unit and not inferred_stock and not cover and not remaining:return None
         for clause,span in parts[:-1]:
             graph.parse(clause,span)
             graph.facts.append(dict(span=list(span),source=text[slice(*span)],parsed=True))
@@ -731,7 +738,16 @@ def reply(text):
         elif cover:
             amount,proof = _cover(graph,cover,parts[-1][1])
         elif question is None:
-            item = spec(implicit[2] or implicit[1])
+            if inferred_unit:
+                item=spec(inferred_unit[1])
+            elif inferred_stock:
+                choices={item for _,item in graph.initial}
+                if len(choices)!=1:
+                    error=Ambiguous if len(choices)>1 else Missing
+                    raise error('Which stated quantity do you want the remaining amount of?')
+                item=next(iter(choices))
+            else:
+                item = spec(implicit[2] or implicit[1])
             possible = []
             for who in {owner for owner, _ in graph.initial}:
                 try:
@@ -740,14 +756,15 @@ def reply(text):
                     continue
                 possible.append(who)
             if len(possible) != 1:
-                raise Missing('Whose '+item.label+' should I count?')
+                error=Ambiguous if len(possible)>1 else Missing
+                raise error('Whose '+item.label+' should I count?')
             question = dict(kind='stock', owners=possible, asked=item)
         if not cover and not remaining:
             if graph.requirements:
                 raise Unclear('The stated requirement is not an actual starting inventory.')
             amount,proof=graph.solve(question,parts[-1][1])
     except (Unclear,ValueError,TypeError,ZeroDivisionError,RecursionError) as error:
-        return dict(route='helper/quantity-graph-clarify',response=str(error),sources=[],
+        return dict(route='helper/quantity-graph-clarify',response=str(error),sources=[],quantity_ambiguity=isinstance(error,Ambiguous),
             details='The governing quantity question stayed local. No complete numerical result was claimed; unknown clauses/units/dependencies were not dropped.')
     return dict(route='helper/quantity-graph',response=str(amount)+'\n\nQuantity: '+proof['unit']+'.',sources=[],exact=True,
         details='Built a source-linked quantity/event dependency graph from every complete supported clause; retained owners, units, starting states, transactions and group conversions. '

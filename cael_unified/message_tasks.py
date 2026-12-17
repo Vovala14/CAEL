@@ -433,8 +433,8 @@ def _assertions(pieces):
     facts = []
     for piece in pieces:
         text = piece.strip(' .')
-        stated_intent=re.match(r'(?i)^(?:i|we)\s+(?:need|want|would like)\s+to\s+(?!you\b)\w+',text)
-        if ((_is_ask(text) and not stated_intent) or '?' in text or mask_quotes(text) != text
+        stated_intent=re.match(r'(?i)^(?:i|we)\s+(?:need|want|would like)\s+(?!you\b|help\b|advice\b|(?:a|an|the)\s+(?:draft|message|plan|list|schedule|answer)\b)\w+',text)
+        if (REVISION.match(text) or (_is_ask(text) and not stated_intent) or '?' in text or mask_quotes(text) != text
                 or re.match(r'(?i)^(?:if|suppose|maybe|what if|imagine)\b', text)
                 or re.search(r'(?i)\b(?:might|could be|reported|said|says|asked|draft|write|calculate|choose|summarize|instead)\b',text)):
             return ()
@@ -487,7 +487,8 @@ def _fact_draft(turn, pieces, prior=()):
     source = [(turn,p) for p in _assertions(content_clauses)]
     if content_clauses and not source:
         return
-    if not source and prior and re.search(r'(?i)\b(?:this|that|it|the details|the situation)\b',purpose):
+    if not source and prior and (re.search(r'(?i)\b(?:this|that|it|the details|the situation)\b',purpose)
+                                 or any(re.search(r'\b'+re.escape(recipient)+r'\b',p,re.I) for p in prior[1])):
         earlier, earlier_pieces = prior
         source = [(earlier,p) for p in _assertions(earlier_pieces)]
     if not source:
@@ -511,6 +512,9 @@ def _fact_draft(turn, pieces, prior=()):
     elif (ask := re.fullmatch(r'(?i)(?:asking|requesting)(?:\s+(?:them|him|her|you))?\s+(for|if|whether|when|what|where|how)\s+(.+)',purpose.strip(' .!?'))):
         from .writer_agent import question
         content.append(question(ask[1]+' '+ask[2], 'neutral'))
+    elif (ask := re.fullmatch(r'(?i)requesting\s+(.+)',purpose.strip(' .!?'))):
+        from .writer_agent import question
+        content.append(question('for '+ask[1],'neutral'))
     elif (ask := re.fullmatch(r'(?i)(?:thanking|apologi[sz]ing)(?:\s+(?:them|him|her|you))?\s+for\s+(.+)',purpose.strip(' .!?'))):
         content.append(("Thank you for " if purpose.lower().startswith('thank') else "I'm sorry for ") + ask[1])
     elif purpose.lower().startswith('to '):
@@ -519,6 +523,8 @@ def _fact_draft(turn, pieces, prior=()):
         return
     elif not purpose and content==[p for _,p in projected] and generic is None:
         return
+    if generic and generic.get('purpose')=='apology' and not any(re.search(r'(?i)\bsorry\b|\bapologi',p) for p in content):
+        content.append("I'm sorry for the inconvenience")
     body = '. '.join(content)
     if len(content)>len(projected):
         projected.extend((turn,p) for p in content[len(projected):])
@@ -530,6 +536,9 @@ def _fact_draft(turn, pieces, prior=()):
 def _literal_revision(message, clause, turn):
     """Apply an explicit replacement to one grounded span and keep every other fact."""
     text = clause.strip(' .!?')
+    # A preservation command following the replacement governs the edit,
+    # not the replacement value itself.
+    text=re.split(r'(?i)(?:,\s*|\s+and\s+)(?:keep|leave|do not change|don.t change)\s+(?:everything else|the rest|the same|(?:the )?(?:day|time|date|location|recipient))\b',text,maxsplit=1)[0].strip()
     match = re.fullmatch(r"(?i)(?:please\s+)?(?:replace|change|swap)\s+(.+?)\s+(?:with|to|for)\s+(.+)",text)
     if match:
         old,new = match.groups()

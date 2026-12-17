@@ -28,7 +28,8 @@ ACTIONS = (
     # "sort out my papers" is putting things in order; "sort out fruit flies" or "a squeaky chair" is a fix
     ('order', r"\b(?:keep .{0,30}?(?:in order|organi[sz]ed|together|straight|track of)|organi[sz]e|tidy|label|"
               r"sort (?:out )?(?:my |our |the |all )?(?:\w+ )?(?:papers|paperwork|files|documents|cables|wires|screws|bolts|parts|pieces|"
-              r"photos|wardrobe|cupboards?|drawers?|clothes|toys|books|spices|garage|loft|shed|desk|inbox|emails))\b"),
+              r"photos|wardrobe|cupboards?|drawers?|clothes|toys|books|spices|garage|loft|shed|desk|inbox|emails)|"
+              r"store (?:them|these|those)\b|put (?:them|these|those) away)\b"),
     # "get the gum out", never "get out of breath" or "get off work": the thing to remove comes between
     ('remove', r"\b(?:get (?!out\b|off\b)[^.?!]{1,25}?\b(?:off|out)\b(?! of (?:breath|bed|the house|a rut|shape|hand|control))|get rid of|take .{0,25}?\boff|remove|clean (?:off|up)?|unblock|unstick)\b"),
     ('fix', r"\b(?:inspect|what should i (?:check|look at|inspect)|fix|repair|sort (?:it |this |that )?out|catch(?:es|ing)?|sticks?|stuck|squeak\w*|rattl\w*|"
@@ -237,7 +238,11 @@ def read(messages):
     main = MAIN_CLAUSE.match(asking)
     if main:
         asking = main.group(1)
-    for text in ((asking,) if main else (asking, last)):
+    # A purpose clause describes the desired effect of an operation. It
+    # cannot take priority over the verb addressed to the assistant.
+    purpose=re.split(r'(?i)\s+(?:so(?: that)?|in order to|to make sure)\s+',asking,maxsplit=1)
+    current=purpose[0] if len(purpose)>1 and any(rx.search(purpose[0]) for _,rx in COMPILED) else asking
+    for text in ((current,) if main else (current, last)):
         for a, rx in COMPILED:
             if rx.search(text):
                 if a == 'fix' and not _physical_fault(text):

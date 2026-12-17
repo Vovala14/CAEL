@@ -71,6 +71,8 @@ def expense_ledger(text, money, rate):
         return ()
     if not re.search(r'(?i)\b(?:total|combined|altogether|in all|together|pay|spend|cost|bill|price)\b', text):
         return ()
+    if _JUDGMENT.search(text) or _MIN.search(text) or _DISTRIBUTE.search(text):
+        return ()
     if re.search(r'(?i)["“”£€¥%]|\b(?:or|versus|vs|which|compare|cheaper|pick|choose|separately|respectively|'
                  r'if|unless|maybe|might|instead|not|no|without|less|difference|more than|refund|discount|tax|change|remaining|left|'
                  r'write|draft|list|explain|said|says|split|deposit|tip|credit|each total)\b|n[’\x27]t\b|[-−]\s*\$', text):

@@ -708,11 +708,17 @@ def read(messages, reading):
                 if not goal_frame.problem(order,procedure):
                     return Contract("plan","organization procedure",source=(procedure,))
     if not reading.hard_constraints.get("format") and not any(
-            t.action in ("decide", "draft", "plan", "listen") for t in reading.tasks
+            t.action in ("decide", "draft") or t.plan for t in reading.tasks
     ):
         expenses = price_relation.expense_ledger(last, _MONEY, _RATE)
         if expenses:
-            return Contract("calculate", "expense total", expense_lines=expenses)
+            missing = tuple(dict.fromkeys(line.rate for line in expenses if line.quantity is None))
+            units = [_plural(unit) if unit != "each" else "items" for unit in missing]
+            blocker = "How many " + " and ".join(units) + " should I include in the total?" if missing else ""
+            return Contract("calculate", "expense total", expense_lines=expenses, missing=blocker)
+    if not reading.hard_constraints.get("format") and not any(
+            t.action in ("decide", "draft", "plan", "listen") for t in reading.tasks
+    ):
         from . import quantity_graph
         if quantity_graph.interested(last):
             answer = quantity_graph.reply(last)

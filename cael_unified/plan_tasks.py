@@ -3,7 +3,7 @@ from dataclasses import dataclass
 import re
 
 from .turn_clauses import clauses
-from .word_math import ONES
+from .word_math import NUMBER, value
 
 _TOTAL = re.compile(
     r'\b(?:build|make|give|write|create|set up)\b[^.!?]{0,28}?\b(\d+)[ -]minute\s+(?:plan|schedule|agenda)\b'
@@ -11,12 +11,12 @@ _TOTAL = re.compile(
     r'|\b(?:I|we)\s+have\s+(\d+)\s+minutes?\s+(?:total|in all)\b'
     r'|\b(?:plan|schedule)\s+(\d+)\s+minutes?(?=\s*:)'
     r'|\blay out\b[^.!?]{0,32}?\b(?:for|in|within)\s+(\d+)\s+minutes?\b', re.I)
-_FIXED = re.compile(r'\b(?:spend|use|allow|allocate|set aside|reserve)\s+(\d+)\s+minutes?\s+(?:for|on|to)?\s*(.+)', re.I)
+_DURATION_VALUE = rf'{NUMBER}\s+(?:hours?|hrs?|minutes?|mins?)(?:(?:\s+and)?\s+{NUMBER}\s+(?:minutes?|mins?))?'
+_FIXED = re.compile(rf'\b(?:spend|use|allow|allocate|set aside|reserve)\s+({_DURATION_VALUE})\s+(?:for|on|to)?\s*(.+)', re.I)
 _REST = re.compile(r'\b(?:use|spend|save|reserve|leave|keep)\s+(?:the\s+)?(?:rest|remaining(?: time)?)\s+(?:for|on|to)\s+(.+)', re.I)
 _EDGE = re.compile(r'(.+?)\s+(?:must\s+(?:come|happen|be done)\s+)?\bbefore\b\s+(.+)', re.I)
-_NUMBER = r'(?:\d+|' + '|'.join(ONES) + r')'
-_DURATION = re.compile(rf'({_NUMBER})\s+minutes?\s+(?:for|on|to)\s+(.+)', re.I)
-_EFFORT = re.compile(rf'(.+?)\s+(?:(?:will\s+)?take[s]?|needs?|requires?)\s+({_NUMBER})\s+minutes?', re.I)
+_DURATION = re.compile(rf'({_DURATION_VALUE})\s+(?:for|on|to)\s+(.+)', re.I)
+_EFFORT = re.compile(rf'(.+?)\s+(?:(?:will\s+)?take[s]?|needs?|requires?)\s+({_DURATION_VALUE})', re.I)
 _REMAINDER = re.compile(r'(.+?)\s+(?:gets?|takes?)\s+(?:whatever|the)\s+time\s+(?:is\s+)?left', re.I)
 _REST_TARGET = re.compile(r'(?:put|use|leave|keep)\s+the rest\s+(?:towards?|for|on)\s+(.+)', re.I)
 _AFTER = re.compile(r'(.+?)\s+(?:must\s+follow|(?:must\s+)?(?:comes?\s+|happens?\s+|go(?:es)?\s+)?after)\s+(.+)', re.I)
@@ -24,7 +24,9 @@ _LEADING_BEFORE = re.compile(r'before\s+(.+?),\s+(.+)', re.I)
 
 
 def _number(token):
-    return int(token) if token.isdecimal() else ONES[token.casefold()]
+    pieces = list(re.finditer(rf'(?i)({NUMBER})\s+(hours?|hrs?|minutes?|mins?)', token))
+    minutes = sum(value(piece[1]) * (60 if piece[2].lower().startswith(('h','hr')) else 1) for piece in pieces)
+    return int(minutes) if pieces and minutes==int(minutes) and 0<minutes<=1440 else None
 _REVISION = re.compile(r'(?i)^(?:actually[,:]?\s+)?(?:make it|change it to|use)\s+(\d+)\s*(?:minutes?|mins?)[.!]?$')
 _STEM = re.compile(r'\w+')
 _CLOCK = r'(?:noon|midnight|(?:0?[1-9]|1[0-2])(?::[0-5]\d)?\s*(?:am|pm)|(?:[01]\d|2[0-3]):[0-5]\d)'
@@ -39,7 +41,7 @@ _AVAILABLE = re.compile(r'\b(?:i|we)\s+(?:have|need)\s+(\d+)\s+minutes?\s+(?:bef
 _REQUEST_ONLY = re.compile(r'(?i)^(?:please\s+|(?:can|could|would) you\s+)?(?:make|build|give|create|write|set up)\s+'
                            r'(?:a |the |me a |me the )?(?:plan|schedule|agenda|timetable|itinerary|order and start times?|start and end times?)'
                            r'(?:\s+(?:working backwards|(?:starting|beginning) as late as possible))?$')
-_EVENT_TIME = re.compile(rf'(?i)(?:(?:my|our|the)\s+)?([\w -]{{1,45}})\s+(?:is|starts|begins)\s+at\s+({_CLOCK})')
+_EVENT_TIME = re.compile(rf'(?i)(?:(?:my|our|the)\s+)?([\w -]{{1,45}})\s+(?:is|starts|begins|leaves|departs)\s+at\s+({_CLOCK})')
 _STEP_CLOCK = re.compile(
     rf'(.+?)\s+(?:(?:must|should)\s+)?(?P<op>starts? at|begins? at|start at|begin at|'
     rf'finish(?:es)? by|end(?:s)? by|be done by|(?:cannot|can.t) start before|start after|starts after|start no earlier than)\s+({_CLOCK})',re.I)
@@ -131,16 +133,16 @@ def read(text):
             named_steps.append(effort[1] if effort else fixed[2])
     for clause in segments:
         event = _EVENT_TIME.fullmatch(clause)
-        if deadline is not None and event and _clock_minutes(event[2]) == deadline and not any(
+        if deadline is not None and event and _clock_minutes(event[2]) >= deadline and not any(
                 _matches(event[1],label) for label in named_steps):
             # The event and the requested end refer to the same clock anchor.
             continue
-        if deadline is not None and _DEADLINE.search(clause) and not _STEP_CLOCK.fullmatch(clause):
+        if deadline is not None and _DEADLINE.search(clause):
             # The whole-plan anchor is already stored; it is not a step
             # preceding another named step.
             if _AVAILABLE.search(clause) or re.match(r'(?i)^(?:i|we)\s+(?:need to|must|have to)\b',clause) or _PLAN_ASK.search(clause):
                 continue
-        clock = _STEP_CLOCK.fullmatch(clause) if window else None
+        clock = _STEP_CLOCK.fullmatch(clause) if window or deadline is not None else None
         if clock:
             label, operation, when = clock.groups()
             op = operation.casefold()
@@ -156,6 +158,8 @@ def read(text):
         if fixed or effort or rest:
             label = (fixed[2] if fixed else effort[1] if effort else rest[1]).strip()
             duration = _number(fixed[1] if fixed else effort[2]) if fixed or effort else None
+            if (fixed or effort) and duration is None:
+                return Plan(minutes or 0, (), (), 'What whole-minute duration should I use for this step?', window)
             if re.search(r'\b(?:unless|if|maybe|at least|at most| or |before|after)\b', label, re.I):
                 return Plan(minutes, (), (), 'One step has a condition I cannot resolve.', window)
             steps.append((label[0].lower() + label[1:], duration))

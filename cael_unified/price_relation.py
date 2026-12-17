@@ -52,7 +52,7 @@ class Operand:
 @dataclass(frozen=True)
 class ExpenseLine:
     price: Decimal
-    quantity: int
+    quantity: int | None
     rate: str
     price_span: tuple[int, int]
     quantity_span: tuple[int, int] | None = None
@@ -106,6 +106,10 @@ def expense_ledger(text, money, rate):
                                        text[q[2][1]:slot.span[0]])]
         else:
             candidates = [q for q in quantities if q[1] == singular(slot.rate)]
+        if not candidates and not quantities:
+            # A rate is not a charge until the billed count is known.
+            lines.append(ExpenseLine(slot.value, None, slot.rate, slot.span))
+            continue
         if len(candidates) != 1:
             return ()
         quantity, unit, span = candidates[0]

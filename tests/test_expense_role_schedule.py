@@ -28,6 +28,14 @@ from cael_unified import knowledge_query, local_contract, price_relation
      ["6:30pm", "6:50pm", "7pm", "sorting", "labeling"], []),
     (["Explain in simple terms why metal feels colder than wood at the same temperature."],
      ["heat", "skin", "same temperature"], ["don't have reliable facts"]),
+    (["The caterer charges $18 per guest plus a $24 kitchen fee. Calculate the bill."],
+     ["how many", "guests"], ["$42"]),
+    (["Tell Irene I will collect her from the airport on Monday at 5 pm.", "Actually at 6 pm, keep the day unchanged."],
+     ["collect you", "airport", "Monday", "6 pm"], ["5 pm"]),
+    (["Tell Rosa that I'll lend her the spare ladder tomorrow."],
+     ["lend you the spare ladder", "tomorrow"], ["your the"]),
+    (["The train departs at 6 pm. Walking takes twenty minutes. Packing takes an hour and 10 minutes. Make a schedule ending by 6 pm."],
+     ["4:30pm", "4:50pm", "6pm", "70 minutes"], []),
 ])
 def test_bound_deliverable(chat, turns, required, forbidden):
     answer = converse(chat, turns)[-1]["response"]

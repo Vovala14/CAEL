@@ -15,6 +15,10 @@ PRICED_OPTION = re.compile(
 MESSAGE = re.compile(
     r"\b(?:(?:text|tell|email|message|notify)\s+|(?:write|draft|compose)\s+(?:a|an|the)\s+(?:message|text|note|email)\s+to\s+)"
     r"([\w'-]+)\s+(?:that|saying)\s+([^;\n]+)", re.I)
+_IMPLICIT_MESSAGE = re.compile(
+    r"^(?:please\s+)?(?:tell|text|email|message|notify)\s+"
+    r"(?!me\b|us\b|you\b|everyone\b)((?-i:[A-Z][\w'-]*))\s+"
+    r"(?=(?:I|we|you|he|she|they|it|my|our|the)\b)([^;\n]+)", re.I)
 INDIRECT_MESSAGE = re.compile(
     r"^(?:(?:I|we) (?:would like|want|need)|I'd like|We'd like)\s+([\w'-]+)\s+to know\s+that\s+([^;\n]+)", re.I)
 DAY = r"\b(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\b"
@@ -259,10 +263,20 @@ def _clauses(messages):
 def _schedule_fields(text):
     """Read only a complete day, clock time, or day and time together."""
     text = re.sub(r'(?i)^on\s+', '', text.strip().lstrip(','))
+    # Preservation is metadata on the edit, never part of its replacement.
+    suffix = re.search(r'(?i)(?:,\s*|\s+and\s+|\s+)(?:same (day|date|time)|'
+                       r'(?:keep|leave) (?:the )?(day|date|time) (?:the same|unchanged)|'
+                       r'(?:the )?(day|date|time) (?:stays? (?:the same|unchanged)|unchanged))$',text)
+    preserved = next((v.casefold() for v in suffix.groups() if v), '') if suffix else ''
+    if suffix:
+        text = text[:suffix.start()].rstrip(' ,')
     day_first = re.fullmatch(rf"(?P<day>{DAY})(?:(?:\s*,\s*|\s+)(?:at\s+|and\s+)?(?P<time>{TIME}))?", text, re.I)
     time_first = re.fullmatch(rf"(?:at\s+)?(?P<time>{TIME})(?:\s+on\s+(?P<day>{DAY}))?", text, re.I)
     match = day_first or time_first
-    return {field: value for field, value in match.groupdict().items() if value} if match else {}
+    fields = {field: value for field, value in match.groupdict().items() if value} if match else {}
+    if preserved and ('day' if preserved=='date' else preserved) in fields:
+        return {}
+    return fields
 
 
 def _clock_key(value):
@@ -396,7 +410,8 @@ def message_relation(clause):
     if re.match(r'(?i)^\s*(?:if|suppose|maybe|what if)\b', clause):
         return None
     from .turn_clauses import mask_quotes
-    match = _LET_KNOW.match(clause) or MESSAGE.search(clause) or INDIRECT_MESSAGE.search(clause) or _NOTIFICATION.search(clause)
+    match = (_LET_KNOW.match(clause) or MESSAGE.search(clause) or _IMPLICIT_MESSAGE.match(clause)
+             or INDIRECT_MESSAGE.search(clause) or _NOTIFICATION.search(clause))
     if match and mask_quotes(clause)[match.start():match.end(1)].strip():
         return match
     return None
@@ -436,7 +451,8 @@ def _from_sender(text, recipient):
             and not _third_party(text)):
         # A following calendar or time adjunct is not something owned by
         # the recipient ("meet her Friday", "call her later").
-        text = re.sub(r"(?i)\bher(?=\s+(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|"
+        text = re.sub(r"(?i)\bher(?=\s+(?:a|an|the|some|any|my|our|your|this|that|these|those|"
+                      r"Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|"
                       r"later|soon|again|today|tomorrow|tonight|(?:this|next) (?:morning|evening|week|month|year|"
                       r"Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)|\d{1,2}(?::\d{2})?\s*(?:am|pm))\b)", "you", text)
         text = to_you(text)

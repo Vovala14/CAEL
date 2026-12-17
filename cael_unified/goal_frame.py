@@ -145,7 +145,7 @@ def _nouns(text):
     return out
 
 
-_CAUSAL = re.compile(r"^\s*(?:why (?:do|does|did|is|are|was|were|would|might|can|could|will|should)|how come|"
+_CAUSAL = re.compile(r"^\s*(?:why(?: (?:do|does|did|is|are|was|were|would|might|can|could|will|should))?|how come|"
                      r"what (?:makes?|made|causes?|caused))\s+(.*)", re.I)
 _DETERMINER = {'a', 'an', 'the', 'my', 'your', 'our', 'their', 'his', 'her', 'its', 'some', 'this', 'that', 'these',
                'those', 'all', 'most', 'many'}
@@ -184,6 +184,12 @@ def subject(question):
             break
         senses = dictionary.senses(w)[0]
         if not any(s[0] == 'noun' for s in senses):
+            # A prenominal adjective is part of the same subject, provided
+            # a noun actually follows. Do not treat a predicate as an anchor.
+            nxt = words[i+1] if i+1 < len(words) else ''
+            if not out and any(s[0]=='adjective' for s in senses) and nxt and _is_noun(nxt):
+                out.append(w)
+                continue
             break
         if out and _has_verb(w):
             # "a feedback exercise help": a noun-first word stays in the phrase when the next word is the verb

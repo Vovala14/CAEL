@@ -40,6 +40,7 @@ class Contract:
     relation: price_relation.Relation | None = None
     quantities: tuple[tuple[str, int], ...] = ()
     proof: dict | None = None
+    expense_lines: tuple[price_relation.ExpenseLine, ...] = ()
 
 
 _SUMMARY = re.compile(
@@ -709,6 +710,9 @@ def read(messages, reading):
     if not reading.hard_constraints.get("format") and not any(
             t.action in ("decide", "draft", "plan", "listen") for t in reading.tasks
     ):
+        expenses = price_relation.expense_ledger(last, _MONEY, _RATE)
+        if expenses:
+            return Contract("calculate", "expense total", expense_lines=expenses)
         from . import quantity_graph
         if quantity_graph.interested(last):
             answer = quantity_graph.reply(last)
@@ -819,6 +823,12 @@ def _extract(c):
 
 
 def _calculation(c):
+    if c.expense_lines:
+        expression = " + ".join(
+            f"({line.quantity} × {_money(line.price)})" if line.rate else _money(line.price)
+            for line in c.expense_lines
+        )
+        return expression, sum(line.quantity * line.price for line in c.expense_lines)
     if c.relation and c.relation.operation == "bundle":
         terms = [f"({_quantity(c,o)} × {_money(o.price)})" if o.rate else _money(o.price) for o in c.offers]
         return " + ".join(terms), sum(_extended(c,o) for o in c.offers)

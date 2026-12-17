@@ -22,7 +22,7 @@ def canonical_question(text):
     # Strip only complete request frames. "Who are you?" and "my ..." remain personal.
     text = re.sub(r'(?i)^(?:(?:can|could|would|will) you\s+(?:please\s+)?|please\s+)(?=(?:explain|define|describe|tell me|search|look up|check)\b)', '', text)
     text = re.sub(r"(?i)^(?:(?:do you know|can you tell me|could you tell me|would you tell me|tell me)\s+|(?:i (?:would like|want) to know|i['’]d like to know)\s+)(?=(?:what|who|where|when|why|which|how)\b)", '', text)
-    text = re.sub(r'(?i)^explain\s+(?=(?:what|how|why)\b)', '', text)
+    text = re.sub(r'(?i)^explain\s+(?:(?:in (?:plain|simple|layman[’\x27]s) terms|briefly|simply|clearly)\s+)?(?=(?:what|how|why)\b)', '', text)
     text = re.sub(r'(?i)^(?:(?:what is|give me|can you give me|could you give me|i would like)\s+)?'
                   r'(?:an?|the)\s+(?:(?:simple|brief|clear|short|plain)\s+)?explanation\s+of\s+'
                   r'(?=(?:what|how|why)\b)', '', text)

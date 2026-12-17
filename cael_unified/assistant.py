@@ -439,9 +439,24 @@ class Assistant:
             if parsed and parsed.get('static') and re.match(r'(?i)^(?:why|what causes|how come)\b',parsed['original']):
                 present=_relation_terms(answer.get('response',''))
                 asked=_relation_terms(latest)
-                weak=deliverable.FAILED.search(answer.get('response','')) or len(present&asked)<min(2,len(asked))
+                abstained = (deliverable.FAILED.search(answer.get('response','')) or
+                             re.search(r"(?i)\b(?:don't|do not|couldn't|could not) have reliable (?:facts|information|knowledge)\b",
+                                       answer.get('response','')))
+                weak=abstained or len(present&asked)<min(2,len(asked))
                 if weak and not answer.get('sources'):
-                    related=self._facts.knowledge.relational_lookup(parsed)
+                    related = None
+                    # A later writer may lose the causal speech act (e.g. a
+                    # request containing an explanation style). Retain an
+                    # already accepted two-sided mechanism when the canonical
+                    # question independently selects that same explanation.
+                    if abstained and str(accepted.get('everyday_operation','')).startswith('explain/'):
+                        from .everyday_operations import _primary
+                        matching = _primary(canonical_question(latest))
+                        if (matching and matching.get('response') == accepted.get('response')
+                                and not reply_completion.assess(request_reading.read(messages),accepted)):
+                            related=accepted
+                    if not related:
+                        related=self._facts.knowledge.relational_lookup(parsed)
                     if related:
                         answer=confidence.attach(dict(related,completion=answer.get('completion',{})))
                     elif (len(present&asked)<=1 and not _RELATION.search(answer.get('response',''))
@@ -757,6 +772,7 @@ class Assistant:
                             direct = proposed
                 if not direct and not listening and (len({task.action for task in request.tasks}) <= 1 or
                                                      {task.action for task in request.tasks} <= {'decide', 'draft'}) \
+                        and not any(task.plan for task in request.tasks) \
                         and request.hard_constraints.get('format') != 'letter' \
                         and os.environ.get('CAEL_CHAT_RECORD', '1') != '0':
                     # One shared record of options, constraints and changed facts answers decisions and corrected drafts.

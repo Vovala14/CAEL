@@ -49,6 +49,79 @@ class Operand:
     exclusive: bool = False
 
 
+@dataclass(frozen=True)
+class ExpenseLine:
+    price: Decimal
+    quantity: int
+    rate: str
+    price_span: tuple[int, int]
+    quantity_span: tuple[int, int] | None = None
+
+
+def expense_ledger(text, money, rate):
+    """Compile additive expenses with unambiguous, individually bound rates.
+
+    The question must request one aggregate. A ceiling is evidence about
+    affordability, never an expense. Every rate must have its own quantity.
+    """
+    from .quantity_graph import singular
+    from .word_math import STRICT, value
+
+    if not re.search(r'(?i)\b(?:how much|what(?: is| will| does| would|\'s)|calculate|compute|find|work out)\b', text):
+        return ()
+    if not re.search(r'(?i)\b(?:total|combined|altogether|in all|together|pay|spend|cost|bill|price)\b', text):
+        return ()
+    if re.search(r'(?i)["“”£€¥%]|\b(?:or|versus|vs|which|compare|cheaper|pick|choose|separately|respectively|'
+                 r'if|unless|maybe|might|instead|not|no|without|less|difference|more than|refund|discount|tax|change|remaining|left|'
+                 r'write|draft|list|explain|said|says|split|deposit|tip|credit|each total)\b|n[’\x27]t\b|[-−]\s*\$', text):
+        return ()
+    slots = operands(text, money, rate)
+    if len(slots) < 2 or not any(s.rate != "flat" for s in slots):
+        return ()
+    # Remove price spans while searching for quantities; keep character offsets.
+    masked = list(text)
+    for slot in slots:
+        masked[slot.span[0]:slot.span[1]] = " " * (slot.span[1] - slot.span[0])
+    quantity_pattern = re.compile(rf'(?i)(?<![\w.])({STRICT})\s+([a-z]+)\b')
+    quantities = []
+    for m in quantity_pattern.finditer("".join(masked)):
+        number = value(m[1])
+        if number is None or number != int(number) or not 0 < number <= 1000000:
+            return ()
+        quantities.append((int(number), singular(m[2].lower()), m.span()))
+    used, lines = set(), []
+    for slot in slots:
+        if slot.role == "bound":
+            continue
+        if slot.rate == "flat":
+            if not re.search(r'(?i)\b(?:and|plus|also|fee|charge|cost|for|setup|delivery|shipping)\b',
+                             text[max(0,slot.span[0]-45):slot.span[1]+25]):
+                return ()
+            lines.append(ExpenseLine(slot.value, 1, "", slot.span))
+            continue
+        if slot.rate == "each":
+            # Local grammatical adjacency establishes what is being priced.
+            candidates = [q for q in quantities if q[2][1] <= slot.span[0] and
+                          re.fullmatch(r'(?i)\s*(?:at|for|costs?|are|were|priced at|@\s*)?\s*',
+                                       text[q[2][1]:slot.span[0]])]
+        else:
+            candidates = [q for q in quantities if q[1] == singular(slot.rate)]
+        if len(candidates) != 1:
+            return ()
+        quantity, unit, span = candidates[0]
+        if span in used:
+            return ()
+        used.add(span)
+        lines.append(ExpenseLine(slot.value, quantity, unit, slot.span, span))
+    if set(q[2] for q in quantities) != used or not lines:
+        return ()
+    for start, end in used:
+        masked[start:end] = " " * (end-start)
+    if re.search(r'\d', "".join(masked)):
+        return ()
+    return tuple(lines)
+
+
 def bound_role(left, right):
     """Only a modifier governing this amount can turn it into a ceiling."""
     # Possession governs an inventory when the complement is a coordinated

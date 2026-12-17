@@ -30,13 +30,16 @@ _STEM = re.compile(r'\w+')
 _CLOCK = r'(?:noon|midnight|(?:0?[1-9]|1[0-2])(?::[0-5]\d)?\s*(?:am|pm)|(?:[01]\d|2[0-3]):[0-5]\d)'
 _WINDOW = re.compile(rf'\b(?:from\s+({_CLOCK})\s+(?:to|until)\s+({_CLOCK})|between\s+({_CLOCK})\s+and\s+({_CLOCK}))\b', re.I)
 _SPAN = re.compile(r'\b(\d+)[ -]minute\s+(?:slot|window|block|break|meeting|session|appointment|class|workshop)\b', re.I)
-_PLAN_ASK = re.compile(r'\b(?:plan|schedule|agenda|timetable|itinerary|start(?: and end)? times?|work(?:ing)? backwards)\b', re.I)
+_PLAN_ASK = re.compile(r'\b(?:plan|schedule|agenda|timetable|itinerary|start(?: and end)? times?|work(?:ing)? backwards|'
+                       r'when (?:should|must|do|can) (?:i|we) (?:start|begin|leave))\b', re.I)
 _DEADLINE = re.compile(rf'\b(?:before|by)\s+(?:my\s+|our\s+|the\s+)?({_CLOCK})(?:\s+(?:call|meeting|appointment|departure|class|shift))?\b|'
                        rf'\b(?:need to|must|have to)\s+(?:leave|finish|be done|depart)\s+(?:at|by)\s+({_CLOCK})\b|'
-                       rf'\b(?:schedule|plan|agenda)\s+(?:ending|finishing)\s+(?:at|by)\s+({_CLOCK})\b',re.I)
+                       rf'\b(?:schedule|plan|agenda)\s+(?:ending|finishing|that (?:ends|finishes))\s+(?:at|by)\s+({_CLOCK})\b',re.I)
 _AVAILABLE = re.compile(r'\b(?:i|we)\s+(?:have|need)\s+(\d+)\s+minutes?\s+(?:before|until)\b',re.I)
 _REQUEST_ONLY = re.compile(r'(?i)^(?:please\s+|(?:can|could|would) you\s+)?(?:make|build|give|create|write|set up)\s+'
-                           r'(?:a |the |me a |me the )?(?:plan|schedule|agenda|timetable|itinerary|order and start times?|start and end times?)(?:\s+working backwards)?$')
+                           r'(?:a |the |me a |me the )?(?:plan|schedule|agenda|timetable|itinerary|order and start times?|start and end times?)'
+                           r'(?:\s+(?:working backwards|(?:starting|beginning) as late as possible))?$')
+_EVENT_TIME = re.compile(rf'(?i)(?:(?:my|our|the)\s+)?([\w -]{{1,45}})\s+(?:is|starts|begins)\s+at\s+({_CLOCK})')
 _STEP_CLOCK = re.compile(
     rf'(.+?)\s+(?:(?:must|should)\s+)?(?P<op>starts? at|begins? at|start at|begin at|'
     rf'finish(?:es)? by|end(?:s)? by|be done by|(?:cannot|can.t) start before|start after|starts after|start no earlier than)\s+({_CLOCK})',re.I)
@@ -86,8 +89,9 @@ def read(text):
         endpoints = [m for m in _DEADLINE.finditer(unquoted)]
         # A deadline is an end of the entire plan only when no separate
         # availability window has been supplied.
-        if len(endpoints)==1:
-            deadline = _clock_minutes(next(c for c in endpoints[0].groups() if c))
+        ends = {_clock_minutes(next(c for c in match.groups() if c)) for match in endpoints}
+        if len(ends)==1:
+            deadline = ends.pop()
     windows = list(_WINDOW.finditer(unquoted))
     if len(windows) == 1 and _PLAN_ASK.search(text):
         raw = windows[0].groups()
@@ -119,7 +123,18 @@ def read(text):
             segments.extend(items)
         else:
             segments.append(clause)
+    named_steps = []
     for clause in segments:
+        effort = _EFFORT.fullmatch(clause)
+        fixed = _FIXED.fullmatch(clause) or _DURATION.fullmatch(clause)
+        if effort or fixed:
+            named_steps.append(effort[1] if effort else fixed[2])
+    for clause in segments:
+        event = _EVENT_TIME.fullmatch(clause)
+        if deadline is not None and event and _clock_minutes(event[2]) == deadline and not any(
+                _matches(event[1],label) for label in named_steps):
+            # The event and the requested end refer to the same clock anchor.
+            continue
         if deadline is not None and _DEADLINE.search(clause) and not _STEP_CLOCK.fullmatch(clause):
             # The whole-plan anchor is already stored; it is not a step
             # preceding another named step.

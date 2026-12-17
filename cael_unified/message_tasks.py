@@ -206,6 +206,9 @@ def read(messages, facts, options, primary, evidence=None, draft_record=None):
         # A clock interval supplies one constraint with two endpoints.
         # It is not a pair of competing options.
         if plan.window and not (pick or shopping or grounded):
+            if plan_tasks._PLAN_ASK.search(last) and plan_tasks._DEADLINE.search(last) and not plan.problem:
+                # Durations are tasks in a schedule, not competing options.
+                tasks = [task for task in tasks if task.action != 'decide']
             window = plan_tasks._WINDOW.search(last)
             if window:
                 clocks = {value.strip().casefold() for value in window.groups() if value}
@@ -423,6 +426,20 @@ def _from_sender(text, recipient):
             text = 'You ' + verb + text[subject.end():]
         text = re.sub(rf"(?i)\b{name}['’]s\b", 'your', text)
         text = re.sub(rf"(?i)\b{name}\b", 'you', text)
+    # Resolve a third-person recipient only when no other person is
+    # introduced in the message. In ambiguous third-party accounts preserve
+    # the original reference rather than transferring ownership.
+    from .deliverable import _third_party
+    from .writer_agent import to_you
+    if (re.search(r"(?i)\b(?:he|she|him|her|his)\b", text)
+            and not re.search(r"(?i)\b(?:they|them|their)\b", text)
+            and not _third_party(text)):
+        # A following calendar or time adjunct is not something owned by
+        # the recipient ("meet her Friday", "call her later").
+        text = re.sub(r"(?i)\bher(?=\s+(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|"
+                      r"later|soon|again|today|tomorrow|tonight|(?:this|next) (?:morning|evening|week|month|year|"
+                      r"Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)|\d{1,2}(?::\d{2})?\s*(?:am|pm))\b)", "you", text)
+        text = to_you(text)
     return text
 
 
@@ -497,15 +514,19 @@ def _fact_draft(turn, pieces, prior=()):
     content = [p for _,p in projected]
     # A sender's explicitly stated acceptance or refusal is the action of
     # the message. It should be expressed directly to its recipient.
-    if not purpose and len(content)==1:
+    performed = False
+    if not purpose:
         from .deliverable import _answer_verb
-        perform=re.fullmatch(r"(?i)(?:I|We)\s+(?:need|want|would like)\s+to\s+([a-z]+(?: (?:down|up))?)\s+(.+?)(?:\s+because\s+(.+))?",content[0])
-        if perform:
+        acts = [(i,p) for i,sentence in enumerate(content)
+                if (p := re.fullmatch(r"(?i)(?:I|We)\s+(?:need|want|would like)\s+to\s+([a-z]+(?: (?:down|up))?)\s+(.+?)(?:\s+because\s+(.+))?",sentence))
+                and _answer_verb(p[1]) and re.search(r'(?i)\b(?:invitation|invite|offer|request)\b',p[2])]
+        if len(acts)==1:
+            performed = True
+            i, perform = acts[0]
             sense=_answer_verb(perform[1])
-            if sense and re.search(r'(?i)\b(?:invitation|invite|offer|request)\b',perform[2]):
-                reason=(' because '+perform[3]) if perform[3] else ''
-                content=['Thank you for thinking of me',"I'm sorry I can't accept"+reason if sense=='no' else "I'd be happy to accept"+reason]
-                projected=[(source[0][0],sentence) for sentence in content]
+            reason=(' because '+perform[3]) if perform[3] and not re.search(r'(?i)\b(?:that|this|it)\s*$',perform[3]) else ''
+            content[i:i+1] = ['Thank you for thinking of me',"I'm sorry I can't accept"+reason if sense=='no' else "I'd be happy to accept"+reason]
+            projected[i:i+1] = [(source[i][0],sentence) for sentence in content[i:i+2]]
     intent = re.fullmatch(r'(?i)(?:asking|requesting)(?:\s+(them|him|her|you))?\s+to\s+(.+)', purpose.strip(' .!?'))
     if intent:
         content.append(("Could you " if intent[1] else "I'd like to ") + intent[2] + ("?" if intent[1] else ""))
@@ -521,7 +542,7 @@ def _fact_draft(turn, pieces, prior=()):
         content.append("I'd like "+purpose)
     elif purpose and not re.fullmatch(r'(?i)(?:confirming|explaining|about|regarding|letting)\s+(?:that|this|(?:the |these |those |my |our )?[\w -]{1,45})', purpose.strip(' .!?')):
         return
-    elif not purpose and content==[p for _,p in projected] and generic is None:
+    elif not purpose and not performed and content==[p for _,p in projected] and generic is None:
         return
     if generic and generic.get('purpose')=='apology' and not any(re.search(r'(?i)\bsorry\b|\bapologi',p) for p in content):
         content.append("I'm sorry for the inconvenience")
@@ -594,7 +615,7 @@ def read_message(messages, segments=None):
             continue
         match = message_relation(clause)
         if match and not re.search(r'\b(?:could|might|maybe|says?|said)\b', clause[:match.start()], re.I):
-            body = match[2].rstrip(' .!?')
+            body = _from_sender(match[2].rstrip(' .!?'), match[1])
             schedule = tuple(ScheduleFact(field, item[0], turn) for field, pattern in SCHEDULE_PATTERNS.items()
                              for item in re.finditer(pattern, body, re.I))
             message = Message(match[1], body, turn=turn, schedule=schedule, source_body=body)
@@ -1041,7 +1062,9 @@ def build(reading, messages, message=None):
         if message.blocker:
             parts.append(('draft', message.blocker))
         elif message.recipient and message.body:
-            body = message.body if re.match(r"^(?:I\b|You\b|We\b|My\b|Our\b)", message.body) else message.body[0].lower() + message.body[1:]
+            body = message.body
+            if re.match(r"^(?:The|A|An|Please|Just|It|This|That|Here|There)\b", body):
+                body = body[0].lower() + body[1:]
             ending = '' if body.endswith(('.', '?', '!')) else '.'
             label = 'Draft with placeholders\n' if calculation and 'calculate' in draft.depends_on and value is None else ''
             greeting = "Hello," if message.recipient.lower().startswith("the ") else f"Hi {message.recipient},"

@@ -671,6 +671,7 @@ class Assistant:
                         direct = helper_chat.result(body)
                         expression, value = direct['response'].rsplit(' = ', 1)
                         direct['compound_calculation'] = dict(expression=expression,value=value,working=direct['response'])
+                        direct['response'] = value
                         if form:
                             direct = output_contract.apply(direct, form)
                         direct['independent_checked'] = True

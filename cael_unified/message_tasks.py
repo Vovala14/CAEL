@@ -21,6 +21,8 @@ _IMPLICIT_MESSAGE = re.compile(
     r"(?=(?:I|we|you|he|she|they|it|my|our|the)\b)([^;\n]+)", re.I)
 _DRAFT_REFERENCE = re.compile(r'(?i)^(?:for|in)\s+(?:the|that|my|our)\s+(?:draft|message|email|note|text)[,:\s]+'
                               r'|\s+(?:for|in)\s+(?:the|that|my|our)\s+(?:draft|message|email|note|text)[.!?]*$')
+_DRAFT_CONTINUATION = re.compile(r'(?i)\b(?:write|rewrite|revise|draft|compose|put (?:that|it|this) in)\s+'
+                                 r'(?:a|the|that|this)\s+(?:draft|message|email|note|text)[.!?]*$')
 _FIELD_EDIT = re.compile(r'(?i)^(?:make it|set it to|use)\s+')
 _MESSAGE_ADDITION = re.compile(r"(?i)^(?:and\s+)?also\s+(?:(?:say|mention|add)\s+|tell\s+(?P<recipient>[\w'-]+)\s+)(?:that\s+)?(?P<body>.+)$")
 _PRESENTATION = re.compile(r'(?i)^(?:please\s+)?(?:keep|make)\s+(?:it|(?:the|this|your)\s+(?:draft|message|reply|text|email|wording))\s+'
@@ -348,6 +350,12 @@ def _revise_schedule(message, correction, turn):
     return replace(message, body=body, schedule=tuple(schedule), blocker='')
 
 
+def _schedule_update(message, revised, turn):
+    """Keep schedule provenance in its field records and remember blockers."""
+    updated = turn if revised.blocker else (-1 if message.blocker else message.updated_turn)
+    return replace(revised,updated_turn=updated,pending_schedule=None)
+
+
 _NOTIFICATION = re.compile(r"^([\w'-]+)\s+(?:needs?|has)\s+to\s+(?:hear|know|be told)\s+that\s+(.+)", re.I)
 _LET_KNOW = re.compile(
     r"^(?:(?:please|(?:can|could|would) you|help me|I (?:want|need) to)\s+)*"
@@ -648,9 +656,12 @@ def read_message(messages, segments=None):
     from itertools import groupby
     ordered = list(_clauses(messages) if segments is None else segments)
     compiled = {}
+    continuation_turns = set()
     prior = ()
     for turn, group in groupby(ordered, key=lambda item: item[0]):
         pieces = [part for _, part in group]
+        if any(_DRAFT_CONTINUATION.search(part.strip()) for part in pieces):
+            continuation_turns.add(turn)
         if not any(message_relation(part) for part in pieces):
             draft = _fact_draft(turn, pieces, prior)
             if draft:
@@ -693,7 +704,7 @@ def read_message(messages, segments=None):
             message = Message(match[1], body, turn=turn, schedule=schedule, source_body=body,presentation=presentation)
             continue
         reference = _DRAFT_REFERENCE.search(clause)
-        scoped = recent or message.turn == turn or bool(reference)
+        scoped = recent or message.turn == turn or bool(reference) or turn in continuation_turns
         if message.pending_schedule and recent:
             correction, source_turn = message.pending_schedule
             asked = (source_turn+1 < len(messages) and messages[source_turn+1]['role']=='assistant'
@@ -713,11 +724,11 @@ def read_message(messages, segments=None):
                 continue
             shift = _shift(clause)
             if shift:
-                message = replace(_move_schedule(message,shift,turn),updated_turn=turn)
+                message = _schedule_update(message,_move_schedule(message,shift,turn),turn)
                 continue
             swap = re.fullmatch(rf"(?i)(?:scratch|replace|forget)\s+({DAY})\s*(?:,|with)\s*({DAY})(?: works better| instead)?[.!]?", clause)
             if swap:
-                message = replace(_revise_schedule(message,f"{swap[2]} instead of {swap[1]}",turn),updated_turn=turn)
+                message = _schedule_update(message,_revise_schedule(message,f"{swap[2]} instead of {swap[1]}",turn),turn)
                 continue
         if not scoped:
             fix = REVISION.match(clause) or _FIELD_EDIT.match(clause)
@@ -743,8 +754,7 @@ def read_message(messages, segments=None):
         correction = correction.strip().rstrip('!?')
         if not re.search(r"(?i)[ap]\.m\.$", correction):
             correction = correction.rstrip('.')
-        message = replace(_revise_schedule(message, re.sub(r'(?i)\s+instead$', '', correction), turn),
-                          updated_turn=turn,pending_schedule=None)
+        message = _schedule_update(message,_revise_schedule(message, re.sub(r'(?i)\s+instead$', '', correction), turn),turn)
     return message
 
 

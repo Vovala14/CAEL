@@ -455,6 +455,56 @@ def _dish(text):
                "Season with salt and pepper, and add lemon, herbs, chilli or a little cheese if you have them."))
 
 
+def _arrange(text,frame):
+    """Assign places to named categories for an ordinary ordering goal.
+
+    Use the existing dictionary for physical affordances. Sequence and
+    reassembly need a different operation from putting things away.
+    """
+    if re.search(r'(?i)\b(?:digital|emails?|inbox|computer files?|folders? on (?:my|the) computer)\b',text):
+        return ("1. Keep an inbox for unsorted items.\n"
+                "2. Group the existing items by project or purpose and name the groups consistently.\n"
+                "3. Move finished work to an archive and leave current items easy to reach.\n"
+                "4. Set aside a short regular review to empty the inbox.")
+    if re.search(r'(?i)\b(?:tasks|priorities|projects|commitments|responsibilities)\b',text):
+        return ("1. List the tasks and write down any real deadlines or dependencies.\n"
+                "2. Put the prerequisite tasks first, then the tasks with the earliest deadlines.\n"
+                "3. Set aside realistic time for each task and leave room for delays.\n"
+                "4. Review the list when a deadline or dependency changes.")
+    from .quantity_graph import singular
+    items=[]
+    # An enumerated consequence or inventory provides the actual categories.
+    listing=re.search(r'(?i)\b(?:with|so|including|such as|contains?)\s+(.+?)(?=\s+(?:don.t|do not|doesn.t|won.t|will not|keep|are|is)\b|[.!?]|$)',text)
+    if listing:
+        for part in re.split(r'\s*,\s*|\s+and\s+',listing[1]):
+            part=re.sub(r'(?i)^(?:my|our|the|some|a|an)\s+','',part.strip())
+            if re.fullmatch(r'[a-z]+(?:\s+[a-z]+){0,2}',part,re.I) and dictionary.senses(singular(part.split()[-1].lower()))[0]:
+                items.append(part)
+    if len(items)<2:
+        items=[name for name in frame.objects if name not in ('pile','order','space','system','area','room')]
+        if len(items)>1:
+            items=items[1:]
+    if not items:
+        items=['the items you use every day','the items you use less often']
+    lines=[]
+    for item in dict.fromkeys(items):
+        senses=dictionary.senses(singular(item.split()[-1].lower()))[0]
+        parent={word for sense in senses[:1] if sense[0]=='noun' for word in sense[5]}
+        if parent & {'footwear'}:
+            home='a low shelf or one designated spot off the walkway'
+        elif parent & {'overgarment','garment','clothing'}:
+            home='an existing hanger, wardrobe section or folded storage space'
+        elif parent & {'device','writing implement','tool'}:
+            home='one fixed place, using a shallow container for small items'
+        elif parent & {'book','document','publication'}:
+            home='a single shelf or folder, grouped by purpose'
+        else:
+            home='a separate, clearly defined spot using space or containers you already have'
+        lines.append(f'- Put {item} in {home}.')
+    return ("\n".join(lines)+"\n- Keep the frequently used items within easy reach and move the rest out of the main working area."
+            "\n- Return each item to its assigned place after use, with a short daily reset before clutter builds up.")
+
+
 def compose(messages, frame):
     """A general, honest method for the kind of task asked, filled in with the person's object and setting."""
     users = [m['content'] for m in messages if m.get('role') == 'user']
@@ -472,6 +522,8 @@ def compose(messages, frame):
                 f"4. If it's still missing, put a thin sock or stocking over a vacuum nozzle and go slowly, checking the "
                 f"fabric after each pass.")
     if frame.action == 'order':
+        if not re.search(r'(?i)\b(?:disassembl\w*|reassembl\w*|dismantl\w*|rebuild\w*|tak(?:e|ing) .{0,40} apart|removing .{0,40} parts)\b',text):
+            return _arrange(text,frame)
         return (f"There's no single rule for this, but a simple system keeps the {obj} straight:\n\n"
                 f"1. As you take each part off, put its {obj} in a small bag or container and label it with the step or "
                 f"the part it came from.\n"

@@ -693,6 +693,19 @@ def read(messages, reading):
         return summary
     if re.search(r"https?://|\b(?:online|according to|look up|search|browse|verify online)\b", last, re.I):
         return Contract("explain", "external evidence", external=True)
+    if not reading.hard_constraints.get("format") and not any(t.action in ("draft","decide","calculate","listen") or t.plan for t in reading.tasks):
+        from .plan_layout import meal_shopping
+        meal=meal_shopping(last)
+        if meal:
+            return Contract("plan","meal and shopping list",source=meal)
+        from . import goal_frame
+        if dict(goal_frame.COMPILED)["order"].search(last) and not re.search(
+            r'(?i)\b(?:disassembl\w*|reassembl\w*|dismantl\w*|rebuild\w*|tak(?:e|ing) .{0,40} apart|removing .{0,40} parts)\b',last):
+            order=goal_frame.read([messages[-1]])
+            if order.action=="order" and len(order.objects)>=2:
+                procedure=goal_frame._arrange(last,order)
+                if not goal_frame.problem(order,procedure):
+                    return Contract("plan","organization procedure",source=(procedure,))
     if not reading.hard_constraints.get("format") and not any(
             t.action in ("decide", "draft", "plan", "listen") for t in reading.tasks
     ):
@@ -822,6 +835,8 @@ def _extended(c, offer):
 
 
 def _answer(c):
+    if c.action=="plan" and c.deliverable in ("meal and shopping list","organization procedure"):
+        return "\n".join(c.source)
     if c.action == "clarify":
         if c.relation.operation == "criterion":
             return "Should I choose by lowest total cost or is another requirement more important?"

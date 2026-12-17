@@ -60,6 +60,18 @@ def causal_evidence(text, terms):
 def matches_terms(terms, text):
     present = set(content_words(text))
     return all(any(form in present for form in (term, term + 's', term + 'r', term + 'er', term + 'est')) for term in terms)
+
+
+_RELATION = re.compile(r'(?i)\b(?:because|due to|results? from|as a result|causes?|caused by|'
+                       r'(?:occurs?|forms?|happens?|develops?|arises?|begins?|becomes?) when|'
+                       r'leads? to|produces?|triggered by|depends? on|which means)\b')
+_QUERY_FRAME = frozenset('form forms happen happens occur occurs sometimes often usually outside inside why how'
+                         ' same than ones really people thing things cause causes'.split())
+
+
+def _relation_terms(text):
+    from .chat_corpus import stem
+    return {stem(word) for word in content_words(text) if len(word)>2 and word not in _QUERY_FRAME}
 SCHEMA = '''
 CREATE TABLE IF NOT EXISTS documents(id INTEGER PRIMARY KEY, title TEXT, domain TEXT, revision INTEGER,
  revision_time TEXT, retrieved_at TEXT, url TEXT, article_url TEXT);
@@ -237,6 +249,97 @@ class KnowledgeStore:
             return connection.execute('SELECT heading,body,position FROM passages WHERE rowid BETWEEN ? AND ? ORDER BY rowid', tuple(span)).fetchall()
         return connection.execute('SELECT heading,body,position FROM passages WHERE docid=? ORDER BY CAST(position AS INTEGER)', (docid,)).fetchall()
 
+    def relational_lookup(self, parsed):
+        """Find a source passage that states the requested causal relation.
+
+        The grammatical subject anchors the search. A matching title may
+        supply a general mechanism; a differently titled article must
+        explicitly contain the subject and another question attribute.
+        """
+        if not parsed or not parsed.get('static') or not re.match(r'(?i)^(?:why|what causes|how come)\b',parsed['original']):
+            return None
+        from .goal_frame import subject
+        anchor=subject(parsed['original'])
+        if not anchor or all(word in ('one','two','three','people','person','human','humans','things','thing') or word.isdigit() for word in anchor):
+            return None
+        terms=_relation_terms(' '.join(anchor))
+        other=_relation_terms(parsed['original'])-terms
+        if not terms or not other or len(anchor)>4 or len(parsed['terms'])>12:
+            return None
+        connection=self.connection(self.path)
+        if connection is None:
+            return None
+        rows=[]
+        title=self.document(' '.join(anchor),list(anchor))
+        if title and not isinstance(title,dict) and title[0] is connection and title[2]:
+            document=title[1]
+            for row in self.document_rows(connection,document['id']):
+                rows.append((document,row,True))
+        # Limit the search to a conjunction of a subject and condition.
+        # The FTS result is only a candidate; the actual sentence must re-pass
+        # the relation and lexical checks.
+        filters=[w for w in parsed['terms'] if _relation_terms(w)&other]
+        if filters:
+            ask=' AND '.join('"'+word.replace('"','')+'"' for word in anchor)
+            ask+=' AND ('+' OR '.join('"'+word.replace('"','')+'"' for word in filters[:6])+')'
+            try:
+                matches=connection.execute('SELECT docid,heading,body,position FROM passages WHERE passages MATCH ? '
+                                           'ORDER BY bm25(passages,2,1,4) LIMIT 64',(ask,)).fetchall()
+            except sqlite3.OperationalError:
+                matches=[]
+            for row in matches:
+                doc=connection.execute('SELECT * FROM documents WHERE id=?',(row['docid'],)).fetchone()
+                if doc:
+                    rows.append((doc,row,False))
+        candidates=[]
+        focus = re.search(r'(?i)\b(?:feel|feels|look|looks|seem|seems|become|becomes|sound|sounds)\s+([a-z]+)',parsed['original'])
+        focus_term = _relation_terms(focus[1]) if focus else set()
+        subject_pattern=r'\s+'.join(re.escape(word)+r'(?:s|es)?' for word in anchor)
+        subject_clause=re.compile(r'(?i)(?:^|[,;:]\s*|\b(?:as|when|because)\s+)(?:the |a |an |most |some |many )?'
+                                  +subject_pattern+r'\b')
+        event_question=bool(re.search(r'(?i)\b(?:form|forms|occur|occurs|happen|happens|arise|arises|develop|develops)\b',parsed['original']))
+        for doc,row,exact in rows:
+            if not intact_text(doc['title']) or not intact_text(row['body']) or not intact_text(row['heading']):
+                continue
+            parts=re.split(r'(?<=[.!?])\s+(?=[A-Z])',row['body'])
+            for i,sentence in enumerate(parts):
+                match=subject_clause.search(sentence)
+                if not match or not terms<=_relation_terms(sentence) or not _RELATION.search(sentence):
+                    continue
+                predicate=sentence[match.end():]
+                if event_question and not re.search(r'(?i)\b(?:forms?|occurs?|happens?|arises?|develops?|begins?)\s+when\b|\bis (?:formed|produced|caused) by\b',predicate):
+                    continue
+                if focus and (not focus_term<=_relation_terms(sentence) or not re.search(r'(?i)\b(?:feel|feels|felt|look|looks|seem|seems|become|becomes|sound|sounds)\b',predicate)):
+                    continue
+                if match.start():
+                    # Keep the causal subclause and remove an unrelated
+                    # preceding discourse reference.
+                    sentence=re.sub(r'(?i)^(?:[,;:]\s*|(?:as|when|because)\s+)','',sentence[match.start():])
+                    sentence=sentence[:1].upper()+sentence[1:]
+                # Keep causal consequences immediately following the
+                # anchored sentence, within a human-readable short window.
+                for size in (1,2,3):
+                    excerpt=' '.join([sentence,*parts[i+1:i+size]])
+                    if len(excerpt.split())>75 or not readable_excerpt(excerpt) or not excerpt.endswith(('.', '!', '?')):
+                        continue
+                    coverage=len(other&_relation_terms(excerpt))
+                    if not exact and (coverage<min(2,len(other)) or (focus_term and not focus_term<=_relation_terms(excerpt))):
+                        continue
+                    if size>1 and any(not (_RELATION.search(part) or re.match(r'(?i)^(?:as|this|that|it|therefore|thus|when|consequently|such)\b',part))
+                                      and not (other&_relation_terms(part)) for part in parts[i+1:i+size]):
+                        continue
+                    if exact and not coverage and not re.search(r'(?i)\b(?:occurs?|forms?|happens?|arises?) when|caused by|due to|because\b',sentence):
+                        continue
+                    score=coverage*6+int(exact)*12+min(2,size-1)-.01*len(excerpt.split())
+                    candidates.append((score,excerpt,doc,row,exact,coverage))
+        if not candidates:
+            return None
+        _,excerpt,doc,row,exact,coverage=max(candidates,key=lambda c:c[0])
+        answer=self.answer(excerpt,doc,row,exact)
+        answer['knowledge'].update(relation='causal',subject=' '.join(anchor),matched_attributes=coverage)
+        answer['details']+=' Bounded sentence-window retrieval using the question subject and a causal statement.'
+        return answer
+
     def lookup(self, parsed):
         if not parsed or not parsed['static']:
             return None
@@ -244,6 +347,9 @@ class KnowledgeStore:
             return self.comparison(parsed)
         found = self.document(parsed['subject'], parsed['terms'])
         if found is None:
+            related=self.relational_lookup(parsed)
+            if related:
+                return related
             suggestion = None if parsed.get('suggested') else self.subject_suggestion(parsed['terms'])
             if suggestion:
                 phrase, title = suggestion

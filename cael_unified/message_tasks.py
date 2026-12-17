@@ -94,6 +94,7 @@ class Message:
     turn: int = -1
     schedule: tuple = ()
     source_body: str = ''
+    updated_turn: int = -1
 
 
 @dataclass(frozen=True)
@@ -210,7 +211,8 @@ def read(messages, facts, options, primary, evidence=None, draft_record=None):
                 clocks = {value.strip().casefold() for value in window.groups() if value}
                 tasks = [task for task in tasks if not (
                     task.action == 'decide' and task.options and
-                    {option.strip().casefold() for option in task.options} == clocks)]
+                    all(any(clock in option.strip().casefold() for clock in clocks) for option in task.options)
+                    and all(any(clock in option.strip().casefold() for option in task.options) for clock in clocks))]
         tasks.append(Task('plan', 'timed steps', ('ordered steps',), requires=('duration', 'steps'),
                           span=(len(messages)-1, 0, len(last)), plan=plan))
     draft = DRAFT.search(last)
@@ -230,7 +232,7 @@ def read(messages, facts, options, primary, evidence=None, draft_record=None):
                           span=(len(messages)-1, offset + source.start(), offset + source.end())))
     if not draft and not message and draft_record and draft_record.body:
         changed = any(fact.turn == len(messages)-1 for fact in draft_record.schedule)
-        if draft_record.turn == len(messages)-1 or changed or (draft_record.blocker and any(REVISION.match(part.text) or _shift(part.text) for part in evidence.current)):
+        if draft_record.turn == len(messages)-1 or draft_record.updated_turn == len(messages)-1 or changed or (draft_record.blocker and any(REVISION.match(part.text) or _shift(part.text) for part in evidence.current)):
             tasks.append(Task('draft', draft_record.body, ('sendable text',)))
     if tasks and not arithmetic:
         for segment in clauses(last):
@@ -424,37 +426,138 @@ def _from_sender(text, recipient):
     return text
 
 
-def _fact_draft(turn, pieces):
+def _assertions(pieces):
+    """Consecutive asserted clauses, including pronouns within their context."""
+    from .turn_clauses import mask_quotes
+    from .request_reading import _is_ask
+    facts = []
+    for piece in pieces:
+        text = piece.strip(' .')
+        stated_intent=re.match(r'(?i)^(?:i|we)\s+(?:need|want|would like)\s+to\s+(?!you\b)\w+',text)
+        if ((_is_ask(text) and not stated_intent) or '?' in text or mask_quotes(text) != text
+                or re.match(r'(?i)^(?:if|suppose|maybe|what if|imagine)\b', text)
+                or re.search(r'(?i)\b(?:might|could be|reported|said|says|asked|draft|write|calculate|choose|summarize|instead)\b',text)):
+            return ()
+        subject = re.match(r'(?i)^(?:i\b|i[’\x27]m\b|we\b|we[’\x27]re\b|my\b|our\b|the\b|[A-Z][\w-]+\s+(?:is|has|was|will|needs?|[a-z]+ed)\b)',text)
+        reference = facts and re.match(r"(?i)^(?:it|they|he|she|this|that)(?:['’](?:s|re|ve|ll|d)|\b)\s*",text)
+        if not subject and not reference:
+            return ()
+        facts.append(text)
+    if not any(re.search(r'\b(?:i|we|my|our)\b', p, re.I) for p in facts):
+        return ()
+    return tuple(facts)
+
+
+def _fact_draft(turn, pieces, prior=()):
     """Compile a draft from declarative source clauses and its explicit purpose.
 
     Additional requested operations, questions, hypothetical or quoted facts
     are delegated to the existing compound reader.
     """
     commands = [(i, match) for i, p in enumerate(pieces) if (match := _DRAFT_FROM_FACTS.fullmatch(p))]
-    if len(commands) != 1 or len(pieces) < 2:
+    generic = None
+    if not commands:
+        from . import deliverable
+        options=[]
+        for i,piece in enumerate(pieces):
+            if re.match(r'(?i)^(?:please\s+|(?:can|could|would) you\s+)?(?:write|draft|compose|prepare)\b',piece):
+                parsed=deliverable.parse_message(piece)
+                if parsed:
+                    options.append((i,parsed))
+        if len(options)==1:
+            i,generic=options[0]
+            commands=[(i,None)]
+    if len(commands) != 1:
         return
     index, command = commands[0]
-    recipient, purpose = command['recipient'], command['purpose'] or ''
-    if not purpose or re.search(r'\b(?:and then|also|calculate|compare|choose|list|prices|quotes|options|sum|total)\b', purpose, re.I):
+    if generic:
+        recipient=generic['name'] or ('the '+generic['role'] if generic['role'] else 'the recipient')
+        purpose=generic['content']
+        if re.fullmatch(r'(?i)in (?:one|two|three|\d+) (?:sentences?|lines?|words?)',purpose):
+            purpose=''
+    else:
+        recipient, purpose = command['recipient'], command['purpose'] or ''
+    if re.search(r'\b(?:and then|also|calculate|compare|choose|list|prices|quotes|options|sum|total)\b', purpose, re.I):
         return
-    facts = [p.strip(' .') for i, p in enumerate(pieces) if i != index]
-    if any(not re.match(r'(?i)^(?:i\b|i[’\x27]m\b|we\b|we[’\x27]re\b|my\b|our\b|the\b|[A-Z][\w-]+\s+(?:is|has|was|will|needs?|[a-z]+ed)\b)', p)
-           or re.search(r'["“”?!]|\b(?:if|suppose|maybe|might|could be|reported|said|says|asked|draft|write|calculate|choose|summarize|instead)\b', p, re.I)
-           for p in facts):
+    content_clauses=[p for i,p in enumerate(pieces) if i!=index]
+    manner=[p for p in content_clauses if re.fullmatch(r'(?i)how (?:can|should|do) (?:i|we) .+?\s+(?:politely|tactfully|professionally|formally)[.!?]*',p)]
+    if len(manner)==1 and not purpose:
+        purpose='to '+re.fullmatch(r'(?i)how (?:can|should|do) (?:i|we) (.+?)\s+(?:politely|tactfully|professionally|formally)[.!?]*',manner[0])[1]
+        content_clauses.remove(manner[0])
+    source = [(turn,p) for p in _assertions(content_clauses)]
+    if content_clauses and not source:
         return
-    if not any(re.search(r'\b(?:i|we|my|our)\b', p, re.I) for p in facts):
+    if not source and prior and re.search(r'(?i)\b(?:this|that|it|the details|the situation)\b',purpose):
+        earlier, earlier_pieces = prior
+        source = [(earlier,p) for p in _assertions(earlier_pieces)]
+    if not source:
         return
-    content = [_from_sender(p, recipient) for p in facts]
+    projected = [(at,_from_sender(p,recipient)) for at,p in source]
+    content = [p for _,p in projected]
+    # A sender's explicitly stated acceptance or refusal is the action of
+    # the message. It should be expressed directly to its recipient.
+    if not purpose and len(content)==1:
+        from .deliverable import _answer_verb
+        perform=re.fullmatch(r"(?i)(?:I|We)\s+(?:need|want|would like)\s+to\s+([a-z]+(?: (?:down|up))?)\s+(.+?)(?:\s+because\s+(.+))?",content[0])
+        if perform:
+            sense=_answer_verb(perform[1])
+            if sense and re.search(r'(?i)\b(?:invitation|invite|offer|request)\b',perform[2]):
+                reason=(' because '+perform[3]) if perform[3] else ''
+                content=['Thank you for thinking of me',"I'm sorry I can't accept"+reason if sense=='no' else "I'd be happy to accept"+reason]
+                projected=[(source[0][0],sentence) for sentence in content]
     intent = re.fullmatch(r'(?i)(?:asking|requesting)(?:\s+(them|him|her|you))?\s+to\s+(.+)', purpose.strip(' .!?'))
     if intent:
         content.append(("Could you " if intent[1] else "I'd like to ") + intent[2] + ("?" if intent[1] else ""))
-    elif not re.fullmatch(r'(?i)(?:confirming|explaining|about|regarding|letting)\s+(?:that|this|(?:the |these |those |my |our )?[\w -]{1,45})', purpose.strip(' .!?')):
+    elif (ask := re.fullmatch(r'(?i)(?:asking|requesting)(?:\s+(?:them|him|her|you))?\s+(for|if|whether|when|what|where|how)\s+(.+)',purpose.strip(' .!?'))):
+        from .writer_agent import question
+        content.append(question(ask[1]+' '+ask[2], 'neutral'))
+    elif (ask := re.fullmatch(r'(?i)(?:thanking|apologi[sz]ing)(?:\s+(?:them|him|her|you))?\s+for\s+(.+)',purpose.strip(' .!?'))):
+        content.append(("Thank you for " if purpose.lower().startswith('thank') else "I'm sorry for ") + ask[1])
+    elif purpose.lower().startswith('to '):
+        content.append("I'd like "+purpose)
+    elif purpose and not re.fullmatch(r'(?i)(?:confirming|explaining|about|regarding|letting)\s+(?:that|this|(?:the |these |those |my |our )?[\w -]{1,45})', purpose.strip(' .!?')):
+        return
+    elif not purpose and content==[p for _,p in projected] and generic is None:
         return
     body = '. '.join(content)
-    schedule = tuple(ScheduleFact(field, item[0], turn)
-                     for field, pattern in SCHEDULE_PATTERNS.items()
-                     for item in re.finditer(pattern, body, re.I))
+    if len(content)>len(projected):
+        projected.extend((turn,p) for p in content[len(projected):])
+    schedule = tuple(ScheduleFact(field,item[0],at) for field,pattern in SCHEDULE_PATTERNS.items()
+                     for at,p in projected for item in re.finditer(pattern,p,re.I))
     return Message(recipient, body, turn=turn, schedule=schedule, source_body=body)
+
+
+def _literal_revision(message, clause, turn):
+    """Apply an explicit replacement to one grounded span and keep every other fact."""
+    text = clause.strip(' .!?')
+    match = re.fullmatch(r"(?i)(?:please\s+)?(?:replace|change|swap)\s+(.+?)\s+(?:with|to|for)\s+(.+)",text)
+    if match:
+        old,new = match.groups()
+    else:
+        match = re.fullmatch(r"(?i)(?:actually[,\s]+|correction[,\s]+)?(.+?)\s+(?:instead of|rather than)\s+(.+)",text)
+        if not match:
+            return
+        new,old = match.groups()
+    old,new = old.strip(' "\u201c\u201d'),new.strip(' "\u201c\u201d')
+    if not old or not new or len(old)>100 or len(new)>120 or re.search(r'\b(?:maybe|might|if|perhaps|could)\b',new,re.I):
+        return
+    if _schedule_fields(new) or _schedule_fields(old):
+        return
+    spans = list(re.finditer(r'(?<!\w)'+re.escape(old)+r'(?!\w)',message.body,re.I))
+    recipient_match = message.recipient.casefold()==old.casefold()
+    if len(spans)+recipient_match != 1:
+        return replace(message,blocker=f"Which detail should I replace with {new}?",updated_turn=turn)
+    if recipient_match:
+        return replace(message,recipient=new,blocker='',updated_turn=turn)
+    span=spans[0]
+    body=message.body[:span.start()]+new+message.body[span.end():]
+    schedule=[]
+    for field,pattern in SCHEDULE_PATTERNS.items():
+        previous = [f for f in message.schedule if f.field==field]
+        for item in re.finditer(pattern,body,re.I):
+            same=next((f for f in previous if _clock_key(f.value)==_clock_key(item[0])),None)
+            schedule.append(same or ScheduleFact(field,item[0],turn))
+    return replace(message,body=body,schedule=tuple(schedule),blocker='',updated_turn=turn)
 
 
 def read_message(messages, segments=None):
@@ -462,13 +565,19 @@ def read_message(messages, segments=None):
     from itertools import groupby
     ordered = list(_clauses(messages) if segments is None else segments)
     compiled = {}
+    prior = ()
     for turn, group in groupby(ordered, key=lambda item: item[0]):
         pieces = [part for _, part in group]
         if not any(message_relation(part) for part in pieces):
-            draft = _fact_draft(turn, pieces)
+            draft = _fact_draft(turn, pieces, prior)
             if draft:
                 compiled[turn] = draft
+        prior = (turn,pieces)
+    previous_user = -1
     for turn, clause in ordered:
+        if turn != previous_user:
+            recent = previous_user in (message.turn,message.updated_turn) or any(f.turn==previous_user for f in message.schedule)
+            previous_user = turn
         if turn in compiled:
             message = compiled[turn]
             continue
@@ -482,6 +591,11 @@ def read_message(messages, segments=None):
             message = Message(match[1], body, turn=turn, schedule=schedule, source_body=body)
             continue
         if message.body:
+            if recent or re.search(r'\b(?:draft|message|email|note|text)\b',clause,re.I):
+                literal = _literal_revision(message,clause,turn)
+                if literal:
+                    message=literal
+                    continue
             shift = _shift(clause)
             if shift:
                 message = _move_schedule(message,shift,turn)
@@ -923,6 +1037,8 @@ def build(reading, messages, message=None):
             label = 'Draft with placeholders\n' if calculation and 'calculate' in draft.depends_on and value is None else ''
             greeting = "Hello," if message.recipient.lower().startswith("the ") else f"Hi {message.recipient},"
             separator = "\n\n" if greeting == "Hello," else " "
+            if greeting=="Hello,":
+                body=body[:1].upper()+body[1:]
             parts.append(('draft', f"{label}{greeting}{separator}{body}{ending}"))
         elif draft.object == 'invitation':
             state = compound_tasks.invite_state(clauses, ask, selected, decision_state, len(messages)-1,

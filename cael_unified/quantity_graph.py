@@ -5,6 +5,7 @@ generated-code execution. Every clause must be consumed. This is a bounded
 semantic grammar; its arithmetic checks do not prove arbitrary prose parsing.
 """
 from dataclasses import dataclass, field
+from functools import lru_cache
 from fractions import Fraction
 import re
 
@@ -40,7 +41,12 @@ def number(text):
     return value
 
 
+@lru_cache(maxsize=4096)
 def singular(word):
+    from .dictionary import IRREGULAR_PLURAL
+    for base, forms in IRREGULAR_PLURAL.items():
+        if word in forms.split(' / '):
+            return base.strip()
     if word.endswith('ies') and len(word) > 4:return word[:-3]+'y'
     if word.endswith(('sses', 'ches', 'shes', 'xes')):return word[:-2]
     return word[:-1] if word.endswith('s') and not word.endswith(('ss', 'us')) else word
@@ -69,7 +75,7 @@ def spec(text):
     words = re.sub(r'(?i)^(?:a|an|the)\s+', '', label).lower().split()
     if not words or len(words) > 5 or not all(re.fullmatch(r'[a-z]+', w) for w in words):
         raise Unclear('An item/unit phrase is outside the supported grammar: '+label+'.')
-    if set(words) & set('unless except if when while before after than as per each every more fewer and or then at to from left now remaining'.split()):
+    if set(words) & set('unless except if when while before after than as per each every more fewer and or then at to from on in by left now remaining'.split()):
         raise Unclear('An item phrase contains an unresolved modifier: '+label+'.')
     if len(words) == 1:
         word = words[0]
@@ -131,8 +137,8 @@ def query(text):
 # Ordinary change verbs, normalised onto the graph's canonical event forms.
 # Base forms cover first-person narration ("I receive 15"); every verb keeps an
 # explicit direction, and anything else stays an unsupported clause.
-GAIN = r'(?:receives?|received|gets?|got|finds?|found|earns?|earned|gains?|gained|wins?|won|collects?|collected|picks? up|picked up|brings?|brought)'
-LOSS = r'(?:give?s? away|gave away|loses?|lost|drops?|dropped|eats?|ate|breaks?|broke|throws? away|threw away|donates?|donated)'
+GAIN = r'(?:receives?|received|gets?|got|finds?|found|earns?|earned|gains?|gained|wins?|won|collects?|collected|picks? up|picked up|brings?|brought|adds?|added)'
+LOSS = r'(?:give?s? away|gave away|loses?|lost|drops?|dropped|eats?|ate|breaks?|broke|throws? away|threw away|donates?|donated|drains?|drained|pours? out|poured out)'
 SPEND = r'(?:spends?|spent)'
 USE = r'(?:uses?|used)'
 SELL = r'(?:sells?|sold)'
@@ -150,7 +156,7 @@ def _event(who, verb, amount, noun, recipient=None):
     raise Unclear('Unsupported change verb: '+verb+'.')
 
 
-def expand(text):
+def expand(text, default_noun=''):
     """Split one sentence with a shared subject into complete canonical clauses.
 
     "I have 8 tokens, receive 15, then give away 6" -> three clauses. A
@@ -159,12 +165,35 @@ def expand(text):
     so the strict clause grammar can still refuse it.
     """
     verb = r'(?:'+GAIN+'|'+LOSS+'|'+SPEND+'|'+USE+'|'+SELL+'|'+BUY+'|'+GIVE+')'
-    single = re.fullmatch(r'('+ENTITY+r') ('+verb+r') ('+NUM+r')(?: more| additional)?(?: ('+NOUNP+r'))?(?: to ('+ENTITY+r'))?', text, re.I)
-    if single and single[5] is None and single[4] is None:return [text]
+    # Coordinated event predicates can share an actor and, when the next
+    # conjunct contains only an amount, the previous operation.
+    event = re.fullmatch(r'('+ENTITY+r')\s+('+verb+r')\s+(.+)',text,re.I)
+    if event:
+        who, previous_verb, tail = event.groups()
+        pieces = re.split(r'\s*,\s*(?:and\s+)?(?:then\s+)?|\s+and\s+(?:then\s+)?|\s+then\s+',tail,flags=re.I)
+        if len(pieces)>1:
+            output=[]
+            noun=default_noun
+            for piece in pieces:
+                piece=re.sub(r'(?i)\s+(?:on\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|yesterday|today|later|afterwards)$','',piece)
+                item=re.fullmatch(r'(?:(?P<verb>'+verb+r')\s+)?(?:another\s+)?(?P<amount>'+NUM+r')'
+                                  r'(?:\s+(?:more|additional))?(?:\s+(?P<noun>'+NOUNP+r'))?'
+                                  r'(?:\s+to\s+(?P<recipient>'+ENTITY+r'))?',piece,re.I)
+                if not item:
+                    return [text]
+                previous_verb=item['verb'] or previous_verb
+                noun=item['noun'] or noun
+                if not noun or (re.fullmatch(GIVE,previous_verb,re.I) and not item['recipient']):
+                    return [text]
+                output.append(_event(who,previous_verb,item['amount'],noun,item['recipient']))
+            return output
+    literal = re.sub(r'(?i)\s+(?:on\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|yesterday|today|later|afterwards)$','',text)
+    single = re.fullmatch(r'('+ENTITY+r') ('+verb+r') ('+NUM+r')(?: more| additional)?(?: ('+NOUNP+r'))?(?: to ('+ENTITY+r'))?', literal, re.I)
+    if single and single[5] is None and single[4] is None and not default_noun:return [text]
     if single:
         who, v, amount, noun, recipient = single.groups()
         if re.fullmatch(GIVE, v, re.I) and not recipient:return [text]
-        if noun:return [_event(who, v, amount, noun, recipient)]
+        if noun or default_noun:return [_event(who, v, amount, noun or default_noun, recipient)]
         return [text]
     head = re.fullmatch(r'('+ENTITY+r') ('+HAVE+r') ('+NUM+r') ([a-z][a-z ]{0,40}?)((?:\s*,\s*(?:and\s+)?(?:then\s+)?|\s+(?:and\s+)?then\s+|\s+and\s+)'+verb+r'\b.+)', text, re.I)
     if not head:return [text]
@@ -199,6 +228,7 @@ class Graph:
         self.event_owners = set()
         self.materialized = set()
         self.requirements = []
+        self.containers = set()
         self.links, self.closures, self.consistency_checks = {}, {}, []
 
     def add(self, op, args, span, label):
@@ -224,9 +254,41 @@ class Graph:
 
     def parse(self, text, span):
         text = re.sub(r'(?i)^(?:facts|given|context|scenario)\s*:\s*', '', text)
-        for clause in expand(text):self.parse_one(clause, span)
+        subject=re.match(ENTITY,text)
+        owned=[item for owner,item in self.initial if subject and owner==subject[0].casefold()]
+        default = owned[0].label if len(owned)==1 and not any(compatible(owned[0],source) for source,_,_ in self.rates) else ''
+        if not default and len(self.requirements)==1 and re.fullmatch(r'(?i)'+ENTITY+r' (?:already\s+)?(?:made|completed|produced|prepared|finished) '+NUM,text):
+            owner,required,_,_=self.requirements[0]
+            actor=subject[0].casefold()
+            if actor==owner or {actor,owner}<={'i','we'}:
+                contents=[end for start,end,_ in self.rates if compatible(required,start)]
+                # The previous single requirement names its contents in
+                # the last amount. Reuse that noun for an omitted count unit.
+                if len(contents)<=1:
+                    text+=' '+(contents[0] if contents else required).label
+        for clause in expand(text,default):self.parse_one(clause, span)
 
     def parse_one(self, text, span):
+        required_group=re.fullmatch(r'('+ENTITY+r') (?:needs?|requires?) ('+NUM+r') (.+?) (?:with|containing|of) ('+NUM+r') (.+?) each',text,re.I)
+        if required_group:
+            owner,count,group,per,item=required_group.groups()
+            self.parse_one(f'Each {group} holds {per} {item}',span)
+            self.requirements.append((owner.casefold(),spec(group),number(count),span))
+            return
+        finished=re.fullmatch(r'('+ENTITY+r') (?:already\s+)?(?:made|completed|produced|prepared|finished) ('+NUM+r') (.+)',text,re.I)
+        if finished:
+            owner,amount,noun=finished.groups()
+            item=spec(noun)
+            self.define(owner.casefold(),item,self.constant(number(amount)*item.scale,item.unit,span))
+            return
+        container = re.fullmatch(r'(?:a|an|the) ([a-z]+(?: [a-z]+){0,2}) (?:contains|holds|has) ('+NUM+r') (.+)',text,re.I)
+        if container:
+            owner,amount,noun=container.groups()
+            item=spec(noun)
+            key=owner.casefold().replace(' ','_')
+            self.define(key,item,self.constant(number(amount)*item.scale,item.unit,span))
+            self.containers.add(key)
+            return
         required = re.fullmatch(r'('+ENTITY+r') (?:needs?|requires?) ('+NUM+r') (.+)', text, re.I)
         if required:
             owner, amount, noun = required.groups()
@@ -361,6 +423,14 @@ class Graph:
 
     def apply_events(self):
         for action, who, item, amount, extra, span in self.events:
+            # A first-person change of the same measured substance may apply
+            # to a single explicitly stated container. Never pick between two.
+            if who in ('i','we') and not any(owner==who for owner,_ in self.current):
+                candidates={owner for owner,kind in self.current if owner in self.containers and compatible(kind,item)}
+                if len(candidates)==1 and item.head.startswith('dimension:') and action not in ('purchase','transfer','sells','sold','spends','spent'):
+                    who=next(iter(candidates))
+                elif candidates:
+                    raise Missing('Which container does the stated change apply to?')
             if amount < 0:raise Unclear('Event quantities must be nonnegative; use the stated event direction.')
             value = self.constant(amount*item.scale, item.unit, span)
             if action == 'transfer':
@@ -567,7 +637,7 @@ def problem(text):
     parts=segments(text)
     if not 2<=len(parts)<=18:return None
     body=parts[:-1]
-    if not any(re.search(r'(?i)\b(?:has|have|holds|owns|starts with|each|every|buys|bought|purchases|purchased|receives|received|loses|lost|needs?|requires?)\b',clause) and re.search(r'\b(?:'+NUM+r'|twice|double)\b',clause,re.I) for clause,_ in body):
+    if not any(re.search(r'(?i)\b(?:has|have|holds|contains|owns|starts with|each|every|buys|bought|purchases|purchased|receives|received|loses|lost|needs?|requires?)\b',clause) and re.search(r'\b(?:'+NUM+r'|twice|double)\b',clause,re.I) for clause,_ in body):
         return None
     return parts
 
@@ -605,22 +675,63 @@ def _cover(graph, match, span):
                        parsed_facts=graph.facts,whole_clauses_consumed=True)
 
 
+def _remaining_requirement(graph,match,span):
+    if len(graph.requirements)!=1 or graph.events:
+        raise Unclear('A remaining requirement needs one confirmed target and a stated completed quantity.')
+    owner,item,amount,source=graph.requirements[0]
+    asked,actor=spec(match[1]),match[2].casefold()
+    related=lambda who: who==actor or {who,actor}<={'i','we'}
+    if not related(owner):
+        raise Unclear('The requested remaining quantity belongs to a different owner.')
+    start=graph.constant(amount*item.scale,item.unit,source)
+    if not compatible(item,asked):
+        paths=graph.convert(item,start,asked,span,(),0)
+        if len(paths)!=1:
+            raise Missing('The target group size is missing or ambiguous.')
+        start=paths[0][1]
+    completed=[]
+    for who in {who for who,_ in graph.initial if related(who)}:
+        try: completed.append(graph.select(graph.initial,who,asked,span))
+        except Missing: continue
+    if len(completed)!=1:
+        raise Missing('What confirmed quantity has already been completed?')
+    node=graph.combine('subtract',start,completed[0],span)
+    value,unit,expression=graph.value(node)
+    if unit!=asked.unit:
+        raise Unclear('The completed and required quantities use different units.')
+    value/=asked.scale
+    if asked.scale!=1:
+        expression=f'({expression})/({asked.scale})'
+    check=calculate('What is '+expression+'?')
+    if not check or Fraction(check['response'].rsplit(' = ',1)[-1])!=value:
+        raise Unclear('Independent arithmetic could not verify the remaining requirement.')
+    if value<0:
+        expression=f'max(0, {expression})'
+        value=Fraction(0)
+    return value,dict(value=str(value),unit=asked.label,expression=expression,
+                      arithmetic_check=dict(status='verified',check='target minus completed, bounded below by zero'),
+                      parsed_facts=graph.facts,whole_clauses_consumed=True)
+
+
 def reply(text):
     parts=problem(text)
     if not parts:return None
     graph=Graph(text)
     try:
         question=query(parts[-1][0])
-        implicit = re.fullmatch(r'How many (.+?) (?:are (?:left|remaining|there)|remain|altogether|in total)(?: altogether| in total)?', parts[-1][0], re.I)
+        implicit = re.fullmatch(r'How (?:many|much) (.+?) (?:are (?:left|remaining|there)|is (?:left|remaining|there)|remains?|altogether|in total)(?: altogether| in total)?(?: in ([a-z]+))?', parts[-1][0], re.I)
         cover = re.fullmatch(r'How many (.+?) (?:do|does|should|must) ('+ENTITY+r') (?:need|buy|order|get|purchase)(?: to buy)?', parts[-1][0],re.I)
-        if question is None and not implicit and not cover:return None
+        remaining=re.fullmatch(r'How many more (.+?) (?:do|does) ('+ENTITY+r') (?:need|have to (?:make|prepare|buy|finish|complete))',parts[-1][0],re.I)
+        if question is None and not implicit and not cover and not remaining:return None
         for clause,span in parts[:-1]:
             graph.parse(clause,span)
             graph.facts.append(dict(span=list(span),source=text[slice(*span)],parsed=True))
-        if cover:
+        if remaining:
+            amount,proof=_remaining_requirement(graph,remaining,parts[-1][1])
+        elif cover:
             amount,proof = _cover(graph,cover,parts[-1][1])
         elif question is None:
-            item = spec(implicit[1])
+            item = spec(implicit[2] or implicit[1])
             possible = []
             for who in {owner for owner, _ in graph.initial}:
                 try:
@@ -631,7 +742,7 @@ def reply(text):
             if len(possible) != 1:
                 raise Missing('Whose '+item.label+' should I count?')
             question = dict(kind='stock', owners=possible, asked=item)
-        if not cover:
+        if not cover and not remaining:
             if graph.requirements:
                 raise Unclear('The stated requirement is not an actual starting inventory.')
             amount,proof=graph.solve(question,parts[-1][1])

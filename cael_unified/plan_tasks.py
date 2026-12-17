@@ -29,8 +29,13 @@ _REVISION = re.compile(r'(?i)^(?:actually[,:]?\s+)?(?:make it|change it to|use)\
 _STEM = re.compile(r'\w+')
 _CLOCK = r'(?:noon|midnight|(?:0?[1-9]|1[0-2])(?::[0-5]\d)?\s*(?:am|pm)|(?:[01]\d|2[0-3]):[0-5]\d)'
 _WINDOW = re.compile(rf'\b(?:from\s+({_CLOCK})\s+(?:to|until)\s+({_CLOCK})|between\s+({_CLOCK})\s+and\s+({_CLOCK}))\b', re.I)
-_SPAN = re.compile(r'\b(\d+)[ -]minute\s+(?:slot|window|block)\b', re.I)
-_PLAN_ASK = re.compile(r'\b(?:plan|schedule|agenda|timetable|itinerary)\b', re.I)
+_SPAN = re.compile(r'\b(\d+)[ -]minute\s+(?:slot|window|block|meeting|session|appointment|class|workshop)\b', re.I)
+_PLAN_ASK = re.compile(r'\b(?:plan|schedule|agenda|timetable|itinerary|start times?|work(?:ing)? backwards)\b', re.I)
+_DEADLINE = re.compile(rf'\b(?:before|by)\s+(?:my\s+|our\s+|the\s+)?({_CLOCK})(?:\s+(?:call|meeting|appointment|departure|class|shift))?\b|'
+                       rf'\b(?:need to|must|have to)\s+(?:leave|finish|be done|depart|start)\s+(?:at|by)\s+({_CLOCK})\b',re.I)
+_AVAILABLE = re.compile(r'\b(?:i|we)\s+have\s+(\d+)\s+minutes?\s+(?:before|until)\b',re.I)
+_REQUEST_ONLY = re.compile(r'(?i)^(?:please\s+|(?:can|could|would) you\s+)?(?:make|build|give|create|write|set up)\s+'
+                           r'(?:a |the |me a |me the )?(?:plan|schedule|agenda|timetable|itinerary|order and start times?)(?:\s+working backwards)?$')
 _STEP_CLOCK = re.compile(
     rf'(.+?)\s+(?:(?:must|should)\s+)?(?P<op>starts? at|begins? at|start at|begin at|'
     rf'finish(?:es)? by|end(?:s)? by|be done by|(?:cannot|can.t) start before|start after|starts after|start no earlier than)\s+({_CLOCK})',re.I)
@@ -73,7 +78,16 @@ def _matches(text, label):
 
 def read(text):
     window = None
-    windows = list(_WINDOW.finditer(text))
+    deadline = None
+    from .turn_clauses import mask_quotes
+    unquoted = mask_quotes(text)
+    if _PLAN_ASK.search(unquoted):
+        endpoints = [m for m in _DEADLINE.finditer(unquoted)]
+        # A deadline is an end of the entire plan only when no separate
+        # availability window has been supplied.
+        if len(endpoints)==1:
+            deadline = _clock_minutes(next(c for c in endpoints[0].groups() if c))
+    windows = list(_WINDOW.finditer(unquoted))
     if len(windows) == 1 and _PLAN_ASK.search(text):
         raw = windows[0].groups()
         start, end = map(_clock_minutes, raw[:2] if raw[0] else raw[2:])
@@ -83,9 +97,11 @@ def read(text):
     if not total:
         has_request = re.search(r'(?i)\b(?:plan|schedule|agenda|timetable)\b', text)
         total = (re.search(r'(?i)\b(?:I|we) have (\d+) minutes?\b', text) or _SPAN.search(text)) if has_request else None
-    if not total and not window:
+    if deadline and not total:
+        total = _AVAILABLE.search(unquoted)
+    if not total and not window and deadline is None:
         return None
-    minutes = int(next(value for value in total.groups() if value)) if total else window[1] - window[0]
+    minutes = int(next(value for value in total.groups() if value)) if total else window[1] - window[0] if window else None
     if window and minutes != window[1] - window[0]:
         return Plan(minutes, (), (), 'The stated duration and clock window differ. Which one should I use?', window)
     steps, rules, clocks = [], [], []
@@ -95,12 +111,19 @@ def read(text):
         header = _TOTAL.search(clause)
         if header and clause[header.end():].lstrip().startswith(':'):
             clause = clause[header.end():].lstrip()[1:].strip()
+        elif _SPAN.search(clause) and re.match(r'(?i)^(?:for|in|during)\b',clause) and ',' in clause:
+            clause = clause.split(',',1)[1].strip()
         items = re.split(r',\s*and\s+|,\s*|\s+and\s+', clause, flags=re.I)
         if len(items) > 1 and all(_EFFORT.fullmatch(item) or _DURATION.fullmatch(item) for item in items):
             segments.extend(items)
         else:
             segments.append(clause)
     for clause in segments:
+        if deadline is not None and _DEADLINE.search(clause) and not _STEP_CLOCK.fullmatch(clause):
+            # The whole-plan anchor is already stored; it is not a step
+            # preceding another named step.
+            if _AVAILABLE.search(clause) or re.match(r'(?i)^(?:i|we)\s+(?:need to|must|have to)\b',clause):
+                continue
         clock = _STEP_CLOCK.fullmatch(clause) if window else None
         if clock:
             label, operation, when = clock.groups()
@@ -124,17 +147,24 @@ def read(text):
             rules.append((reversed_edge[2], reversed_edge[1]))
         elif edge and len(clause.split()) < 24:
             rules.append((edge[1], edge[2]))
-        elif window and not (_WINDOW.search(clause) or re.fullmatch(
-                r'(?i)(?:please\s+|(?:can|could|would) you\s+)?(?:make|build|give|create|write|set up)\s+(?:a |the |me a )?(?:plan|schedule|agenda|timetable|itinerary)', clause)):
+        elif (window or deadline is not None) and not (_WINDOW.search(clause) or _DEADLINE.search(clause) or _REQUEST_ONLY.fullmatch(clause)):
             # A clock-window plan cannot silently discard an unhandled constraint.
             if re.match(r'(?i)^(?:i|we)\s+(?:might|may|am considering|are considering)\b', clause):
                 continue
             from .compound_tasks import calculation_expression
             if calculation_expression(clause):
                 continue
-            return Plan(minutes, (), (), f'How should “{clause}” constrain the schedule?', window)
+            return Plan(minutes or 0, (), (), f'How should “{clause}” constrain the schedule?', window)
     if not steps:
         return None
+    if minutes is None:
+        if any(duration is None for _,duration in steps):
+            return Plan(0,tuple(steps),(),'How much time should I reserve for the flexible step?')
+        minutes=sum(duration for _,duration in steps)
+    if not window and deadline is not None:
+        if deadline < minutes:
+            return Plan(minutes,tuple(steps),(),'Does the schedule start on the previous day?')
+        window=(deadline-minutes,deadline)
     order = []
     for first, second in rules:
         left = [i for i, (label, _) in enumerate(steps) if _matches(first, label)]

@@ -49,6 +49,73 @@ DISHES = {  # dish: what it contains (for includes and exclusions)
 }
 
 
+def meal_shopping(text):
+    """Compose a meal and its quantities from compatible ingredient roles."""
+    if not (re.search(r'(?i)\b(?:meal|lunch(?:es)?|dinner|picnic|breakfast)\b',text)
+            and re.search(r'(?i)\b(?:shopping|grocery|ingredient) list\b',text)):
+        return
+    if re.search(r'(?i)\b(?:using only|only use|only have|allerg(?:y|ic)|intoleran\w*|medical|baby|infant)\b',text):
+        return
+    from .plan_frame import read
+    frame=read(text)
+    count=frame['people']
+    if not count:
+        portions=re.search(rf'(?i)\b({NUM})\s+(?:packed\s+)?(?:meals?|lunch(?:es)?|dinners?|breakfasts?|servings?|portions?)\b',text)
+        count=_n(portions[1]) if portions else None
+    if not count or count>30:
+        return
+    shelf=bool(re.search(r'(?i)\b(?:no|without|don.t have|can.t use)\s+(?:a\s+|the\s+)?(?:fridge|refrigerator|refrigeration|cooler)\b',text))
+    supported={'vegetarian','vegan','dairy-free','gluten-free','nut-free'}
+    diets={diet for _,diet in frame['diets']}
+    diets.update(word for word in supported if re.search(r'\b'+re.escape(word)+r'\b',text,re.I))
+    if diets-supported:
+        return
+    excluded=set(frame['dislikes'])
+    for match in re.finditer(r'(?i)\b(?:no|without|avoid)\s+([a-z]+)(?:\s+or\s+([a-z]+))?',text):
+        excluded.update(w.casefold() for w in match.groups() if w)
+    # Each ingredient fills a distinct role. The label covers its storage
+    # requirement as sold, and per-serving quantities scale together.
+    components=(
+        (('whole-grain crackers','individual portion',{'wheat','gluten'},True),
+         ('plain rice cakes','individual portion',set(),True)),
+        (('ready-to-eat chickpeas','single-serving sealed pouch',{'chickpeas','beans','legumes'},True),
+         ('ready-to-eat lentils','single-serving sealed pouch',{'lentils','legumes'},True),
+         ('tuna','single-serving sealed can',{'fish','tuna'},True),
+         ('hummus','individual portion',{'chickpeas','sesame','legumes'},False)),
+        (('whole apple','piece',{'apple','apples','fruit'},True),
+         ('whole orange','piece',{'orange','oranges','fruit'},True),
+         ('whole banana','piece',{'banana','bananas','fruit'},True)),
+    )
+    if diets&{'vegetarian','vegan'}:
+        excluded.update(('fish','meat'))
+    if 'gluten-free' in diets:
+        excluded.update(('wheat','gluten'))
+    if 'dairy-free' in diets or 'vegan' in diets:
+        excluded.add('dairy')
+    if 'nut-free' in diets:
+        excluded.update(('nut','nuts','peanut','peanuts'))
+    picked=[]
+    for choices in components:
+        eligible=[item for item in choices if not (item[2]&excluded) and (item[3] or not shelf)]
+        if not eligible:
+            return
+        picked.append(eligible[0])
+    names=', '.join(item[0] for item in picked[:-1])+' and '+picked[-1][0]
+    lines=[f"Meal for {count} "+('person' if count==1 else 'people')+f": {names}.",
+           "\nShopping list"]
+    for name,unit,_,_ in picked:
+        if unit=='piece':
+            lines.append(f"- {count} {name if count==1 else name+'s'}")
+        else:
+            plural=unit+('es' if unit.endswith(('ch','sh','s','x')) else 's')
+            lines.append(f"- {count} {unit if count==1 else plural} of {name}")
+    lines.append("\nPack one portion of each item per person. Serve the ready-to-eat protein with the crackers or rice cakes and the whole fruit on the side.")
+    if shelf:
+        lines.append("Choose unopened products labelled for room-temperature storage. Open them at mealtime and discard opened leftovers if refrigeration is unavailable.")
+    lines.append("Check ingredient and storage labels on the products you buy.")
+    return tuple(lines)
+
+
 def meals(goal, ops, banned=()):
     # what is being planned is named in the request sentence; a later fact ("she naps after lunch") only adds to it
     request = re.split(r"(?<=[.!?])\s+", goal.strip())[0]

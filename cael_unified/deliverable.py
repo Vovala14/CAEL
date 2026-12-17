@@ -277,6 +277,17 @@ def goal_and_edits(messages):
             later = [text for _, text in users[k + 1:]]
             if any(len(t.split()) > 45 for t in later):
                 return None
+            # A separate question starts its own task unless it refers to
+            # the active artifact or supplies one of the artifact's edits.
+            if later:
+                last=later[-1]
+                from . import request_reading
+                reference=re.search(r"(?i)\b(?:it|this|that|them|those|these|the previous|the draft|the plan|your answer)\b",last)
+                if request_reading._is_ask(last) and not reference:
+                    old={request_reading.stem(w) for w in request_reading.content(users[k][1])}
+                    now={request_reading.stem(w) for w in request_reading.content(last)}
+                    if not (old&now) and not read_edit(users[k][1],last):
+                        return None
             return dict(kind=kind, text=users[k][1], edits=later)
     return None
 

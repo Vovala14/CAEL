@@ -418,6 +418,7 @@ class Assistant:
         if isinstance(answer, dict) and (answer.get('route') in ('chat/followup-evidence', 'chat/followup-working')
                                          or (answer.get('compound_state') or {}).get('kind') == 'plan'):
             return answer
+        accepted=answer
         if (_agents and mode in ('auto', 'chat') and isinstance(answer, dict) and os.environ.get('CAEL_READER', '1') != '0'
                 and os.environ.get('CAEL_DELIVERABLE', '1') != '0'):
             # one deliverable (a message, a plan, an explanation) and the user's edits to it, finished as a whole,
@@ -428,6 +429,51 @@ class Assistant:
                 answer = confidence.attach(dict(done, completion=answer.get('completion', {})))
         if (_agents and mode in ('auto', 'chat') and isinstance(answer, dict) and os.environ.get('CAEL_LEXICON', '1') != '0'):
             answer = self._read_unseen(messages, answer, n=n, seed=seed, mode=mode, _improve=_improve)
+        if mode in ('auto','chat') and isinstance(answer,dict) and not answer.get('hazards'):
+            from . import confidence, deliverable, accepted_results, reply_completion, request_reading
+            from .knowledge import _relation_terms
+            from .knowledge_query import canonical_question
+            latest=messages[-1]['content']
+            parsed=(self._facts.knowledge_query.parse(latest)
+                    if re.match(r'(?i)^(?:why|what causes|how come)\b',canonical_question(latest)) else None)
+            if parsed and parsed.get('static') and re.match(r'(?i)^(?:why|what causes|how come)\b',parsed['original']):
+                present=_relation_terms(answer.get('response',''))
+                asked=_relation_terms(latest)
+                weak=deliverable.FAILED.search(answer.get('response','')) or len(present&asked)<min(2,len(asked))
+                if weak and not answer.get('sources'):
+                    related=self._facts.knowledge.relational_lookup(parsed)
+                    if related:
+                        answer=confidence.attach(dict(related,completion=answer.get('completion',{})))
+            # Post-selection writers also need a receipt for the visible answer.
+            # Bind any accepted evidence to the actual transcript.
+            completion=answer.get('completion')
+            if isinstance(completion,dict) and completion and (completion.get('visible')!=answer.get('response') or completion.get('route')!=answer.get('route')):
+                # A writer cannot replace a verified accepted calculation.
+                # Ordinary prose has a weaker checker, so report its remaining
+                # unmet requirements instead of certifying it.
+                if (accepted.get('confidence_label')=='verified' and accepted.get('solver_result')
+                        and accepted.get('solver_result',{}).get('kind')=='calculation'):
+                    return accepted
+                misses=reply_completion.assess(request_reading.read(messages),answer)
+                completion=dict(completion)
+                log=[dict(candidate,selected=False) if isinstance(candidate,dict)
+                     else dict(previous_candidate=str(candidate),selected=False) for candidate in completion.get('candidates',[])]
+                log.append(dict(route=answer['route'],response=answer['response'],eligible=not misses,selected=True,
+                                reasons=misses or ['final response meets the available request checks']))
+                completion.update(candidates=log,visible=answer['response'],route=answer['route'])
+                answer=confidence.attach(dict(answer,completion=completion))
+                result=accepted_results.capture(messages,answer)
+                if result:
+                    answer['answer_record']=result
+                    transcript=[*messages,dict(role='assistant',content=answer['response'])]
+                    key=next(reversed(list(accepted_results.transcript_keys(transcript))))
+                    with self._lock:
+                        self._accepted_results[key]=result
+                        if len(self._accepted_results)>128:
+                            del self._accepted_results[next(iter(self._accepted_results))]
+                else:
+                    answer.pop('answer_record',None)
+                    answer.pop('solver_result',None)
         return answer
 
     def _read_unseen(self, messages, answer, n=2, seed=None, mode='auto', _improve=None):
@@ -696,6 +742,7 @@ class Assistant:
                     message = request.draft_record
                     if message and message.recipient and message.body and (
                             message.turn == len(messages)-1 or message.blocker or
+                            message.updated_turn == len(messages)-1 or
                             any(f.turn == len(messages)-1 for f in message.schedule)):
                         proposed = message_tasks.build(request, messages, message)
                         if proposed and not message_tasks.verify(request, messages, proposed, message):

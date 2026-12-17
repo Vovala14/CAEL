@@ -104,6 +104,8 @@ def capture(messages, answer, previous=None):
                 values = [dict(value=fact.value, turn=fact.turn) for fact in message.schedule if fact.field == field]
                 if values:
                     facts[field] = values[0] if len(values) == 1 else values
+            if message.updated_turn>=0:
+                facts['revision']=dict(value=messages[message.updated_turn]['content'],turn=message.updated_turn)
             supersedes = None
             if previous and previous['kind'] == 'draft' and previous['evidence']['recipient'] == facts['recipient']:
                 supersedes = previous['id']
@@ -195,6 +197,8 @@ def provenance(messages, active):
         parts = [f"You supplied the draft details in message {user_turns[turn]}."]
         for index, changes in sorted(corrections.items()):
             parts.append(f"In message {user_turns[index]}, you changed the " + ' and '.join(changes) + '.')
+        if facts.get('revision'):
+            parts.append(f"You supplied the content revision in message {user_turns[facts['revision']['turn']]}.")
         parts.append(f'The draft uses these confirmed details: “{active["result"]}”')
         return _evidence_reply(active, ' '.join(parts))
     if active['kind'] == 'compound':

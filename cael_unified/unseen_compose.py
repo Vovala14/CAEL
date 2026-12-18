@@ -75,10 +75,22 @@ _GLOSS_STOP = {'which', 'that', 'with', 'from', 'used', 'usually', 'often', 'hav
                'someone', 'person', 'thing', 'various', 'especially', 'small', 'large', 'their', 'there', 'such'}
 
 
+_NAMED_KIND = re.compile(r"(?i)\b(?:city|capital|town|village|port|country|state|province|region|county|island|river|lake|"
+                         r"mountain|planet|star|constellation|deity|god|goddess|being|genus|family|order|person|writer|poet|"
+                         r"painter|composer|statesman|general|king|queen|emperor|saint|apostle|prophet|language|people|"
+                         r"tribe|dynasty|company|manufacturer|university|era|period|battle|war|siege)\b")
+
+
 @lru_cache(maxsize=4096)
 def _noun_senses(word):
     found, base = dictionary.senses(word.lower(), 'noun')
-    return [s for s in found if any(x == x.lower() for x in s[3])]
+    common = [s for s in found if any(x == x.lower() for x in s[3])]
+    if common or not found:
+        return common
+    # only a capitalised entry ("Parmesan", "Brie"): a kind of thing written lowercase is still that thing; a place,
+    # person, god or genus is a name, not a thing the user has
+    return [s for s in found if not s[1].lstrip().startswith('(') and not any(_NAMED_KIND.search(h) for h in s[5])
+            and not re.search(r"\b(?:born|died|\d{3,4})\b", s[1])]
 
 
 def gloss_words(sense):
@@ -134,6 +146,12 @@ def classes(word):
         out['food'] = 0.6                         # "seed ... used for food": eaten, whatever its plant hypernyms say
     if 'food' in out and 'plant' in out:
         out['food'] = max(out['food'], out.pop('plant'))   # an edible plant is talked about as food
+    for form in dictionary.bases(w)[1:2]:
+        if form != w and len(form) >= 3 and _noun_senses(form):
+            # "letters": the plural's own senses (literary culture) come first, but everyday talk means the plural of
+            # "letter"; the base's classes count too, a little lower
+            for c, v in classes(form).items():
+                out[c] = max(out.get(c, 0), v * 0.9)
     if not out:
         # the gloss of the first sense often names the class ("preserve of crushed fruit", "a thick spread")
         sense = _noun_senses(w)[:1]
@@ -304,8 +322,8 @@ def _fix_spelling(text):
             return w
         got = lexicon.correction(w)
         return got or w
-    text = re.sub(r"[A-Za-z][a-z]{3,}", fix, text)
-    return _fix_person_word(text)
+    text = _fix_person_word(text)      # first: in a doer's place ("the plasturer hasn't shown") the person word wins
+    return re.sub(r"[A-Za-z][a-z]{3,}", fix, text)
 
 
 _PERSON_ROLE = re.compile(r"(?i)\b(?P<det>the|my|our|a|an|his|her|their)\s+(?P<w>[a-z]{4,})\s+(?=(?:was|were|is|has|had|hasn'?t|"
@@ -346,7 +364,7 @@ def _fix_person_word(text):
 # ---------------------------------------------------------------------------------------------------------------
 # what is asked: the sentence shape of the question
 FRAMES = [
-    ('safe', r"\bis\s+(?:it|this|that|they|these)\s+(?:still\s+)?(?:safe|ok|okay|alright|all\s+right|fine|good)\s+to\s+(?:eat|drink|use|keep|have)\b|"
+    ('safe', r"\bis\s+(?:it|this|that|they|these)\s+(?:still\s+)?(?:safe|ok|okay|alright|all\s+right|fine|good)\s+to\s+(?:eat|drink|use|keep|have|cut|scrape|trim|wash|freeze|reheat|cook|wipe)\b|"
              r"\b(?:is|are)\s+(?:it|they|this)\s+(?:still\s+)?safe\b|\bcan\s+(?:i|we)\s+(?:still\s+)?(?:eat|drink|use|scrape|cut)\b|"
              r"\bis\s+it\s+safe\s+to\b|\bsafe\s+to\s+(?:eat|drink)\b"),
     ('check', r"\bwhat\s+(?:should|do|must)\s+(?:i|we)\s+(?:check|look\s+for|ask|look\s+out\s+for)\s+(?:before|when)\b|"
@@ -396,7 +414,9 @@ PROBLEMS = [
     ('taking', r"\bkeeps?\s+taking\s+(?:money|payments?)\b|\btook\s+(?:a\s+)?payments?\b|\bstill\s+(?:charging|taking)\b"),
     ('charged', r"\b(?:charged|billed|took\s+(?:money|payment)|taken\s+(?:money|payment)|still\s+(?:took|taking|charging))\b"),
     ('delivery', r"\b(?:says?|marked|shows?)\s+(?:as\s+)?delivered\b|\bnever\s+(?:arrived|came|turned\s+up|showed(?:\s+up)?|sent|delivered)\b|"
-                 r"\b(?:didn'?t|did\s+not)\s+(?:turn\s+up|show(?:\s+up)?|come|arrive)\b|\bno[\s-]show\b|\bparcel\s+(?:is\s+)?missing\b"),
+                 r"\b(?:didn'?t|did\s+not)\s+(?:turn\s+up|show(?:\s+up)?|come|arrive)\b|\bno[\s-]show\b|\bparcel\s+(?:is\s+)?missing\b|"
+                 # "was supposed to start today and hasn't shown up"
+                 r"\b(?:hasn'?t|haven'?t|has\s+not|have\s+not|still\s+(?:hasn'?t|haven'?t))\s+(?:shown(?:\s+up)?|turned\s+up|come|arrived|appeared)\b"),
     ('deposit', r"\bdeposit\b[^.?!]*\b(?:back|returned|return|kept|keeping|withheld|refund)|\b(?:returned|return|kept|keeping|withheld|back)\b[^.?!]*\bdeposit\b"),
     ('moved', r"\b(?:rebooked|moved|cancell?ed|delayed|bumped)\b.*\b(?:flight|train|ferry|coach)\b|\b(?:flight|train|ferry|coach)\b.*\b(?:cancell?ed|delayed|moved|rebooked)\b"),
     ('stick', r"\bstick(?:s|ing|y)?\b|\bjamm(?:ed|ing)\b|\bwon'?t\s+(?:open|close|shut|slide)\b"),
@@ -407,6 +427,10 @@ PROBLEMS = [
     ('wrong', r"\bnot\s+(?:mine|ours|for\s+(?:me|us))\b|\b(?:someone|somebody)\s+else'?s\b|\bwrong\s+(?:address|house|flat|door|person|name)\b|"
               r"\b(?:isn'?t|wasn'?t|aren'?t)\s+(?:mine|ours|addressed\s+to\s+(?:me|us)|for\s+(?:me|us))\b|"
               r"\bnext\s+door'?s\s+(?:post|mail|parcels?|letters?|packages?|deliver(?:y|ies))\b|"
+              # for whoever lived here before: "letters for the bloke who lived here before", "the previous tenant's post"
+              r"\b(?:for|addressed\s+to)\s+(?:the\s+|a\s+)?(?:[\w-]+\s+){0,2}?(?:who\s+(?:used\s+to\s+live|lived|was)\s+here)\b|"
+              r"\b(?:previous|former|last|old)\s+(?:owners?|tenants?|occupants?|residents?|people)'?s?\s+(?:post|mail|letters?|parcels?)\b|"
+              r"\b(?:post|mail|letters?|parcels?)\s+(?:for|addressed\s+to)\s+(?:the\s+)?(?:previous|former|last|old)\s+(?:owners?|tenants?|occupants?|residents?|people)\b|"
               # meant for someone else, and it ended up here: "addressed to someone down the road got left at mine"
               r"\b(?:to|for)\s+(?:someone|somebody|a\s+neighbou?r|next\s+door|the\s+(?:house|people|family|flat)|number\s+\d+|no\.?\s*\d+)\b"
               r"[^.?!]*?\b(?:left|delivered|dropped|posted|put|pushed|came|arrived|ended\s+up)\b[^.?!]*?"
@@ -825,6 +849,12 @@ MILESTONE = re.compile(rf"(?i)^\s*(?:(?:it'?s|it\s+has|it'?s\s+been|that'?s|i'?m
                        r"(?:today|now|as\s+of\s+today|this\s+week|this\s+month|tomorrow)\b")
 
 
+# the state first and the time after: "finally debt free after 6 years", "sober for two years now"
+MILESTONE_AFTER = re.compile(rf"(?i)^\s*(?:(?:finally|now|officially|at\s+last)\s+|(?:i'?m|i\s+am|we'?re|we\s+are)\s+(?:finally\s+|now\s+|officially\s+)*)"
+                             r"(?P<state>(?:[a-z]+(?:-|\s+)){0,2}?[a-z]+)\s+(?:after|for)\s+" + _TIME_COUNT +
+                             r"\s+(?:days?|weeks?|months?|years?)\b")
+
+
 def _absence_state(phrase):
     """A state that is the lack of something: "smoke free", "sober", "without a drink", "clean"."""
     if re.search(r"(?i)\bfree\b|\bwithout\b|\bno\s+more\b|\boff\s+(?:the\s+)?(?:booze|drink|cigarettes|alcohol)\b", phrase):
@@ -836,11 +866,20 @@ def _absence_state(phrase):
     return False
 
 
+def _sent_thing(word):
+    """A thing the dictionary says is addressed or sent to someone ("a written message addressed to a person")."""
+    for form in dict.fromkeys([word.lower(), *dictionary.bases(word.lower())]):
+        if any(re.search(r"(?i)\b(?:addressed|sent|mailed|posted|delivered)\b", s_[1]) for s_ in _noun_senses(form)[:2]):
+            return True
+    return False
+
+
 def _born_word(word):
     """A noun the dictionary defines as offspring or the newly born ("triplets", "twins")."""
-    for sense in [x for x in (dictionary.senses(word.lower())[0] or []) if x[0] == 'noun'][:2]:
-        if re.search(r"(?i)\b(?:offspring|born|newborn|infant)\b", sense[1]):
-            return True
+    for form in dict.fromkeys([word.lower(), *dictionary.bases(word.lower())]):     # "twins" -> "twin"
+        for sense in [x for x in (dictionary.senses(form)[0] or []) if x[0] == 'noun'][:2]:
+            if re.search(r"(?i)\b(?:offspring|born|newborn|infant)\b", sense[1]):
+                return True
     return False
 
 
@@ -891,10 +930,11 @@ def achieved(text):
     had = re.search(r"(?i)\b(?:had|has\s+had|have\s+had|'ve\s+had|welcomed)\s+(?:(?:a|her|his|their|our|the|my|healthy|beautiful|baby|little)\s+)*([a-z]+)\b", text)
     if had and _born_word(had[1]):
         return 'birth'
-    mile = MILESTONE.search(text)
+    mile = MILESTONE.search(text) or MILESTONE_AFTER.search(text)
     if mile and _absence_state(mile['state']):
         from . import lexicon
-        if lexicon.kind(text) != 'trouble':
+        # "debt free": the trouble word is what is gone, so it is read with the state taken out
+        if lexicon.kind(text.replace(mile['state'], ' ')) != 'trouble':
             return 'self'
     old = ACHIEVED.search(text)
     finally_ = re.search(r"(?i)\b(?:finally|at\s+last|after\s+(?:\w+\s+){0,2}(?:years?|months?|attempts?|tries|goes))\b", text)
@@ -936,13 +976,23 @@ def whose_news(text):
 
 def good_news_reply(text, how):
     """Congratulations that fit who it happened to."""
-    who = re.search(r"(?i)\b(?:my|our)\s+((?:little\s+|big\s+|older\s+|younger\s+|eldest\s+|youngest\s+)?[a-z]+)\b", text)
-    person = who[1].lower() if who and _is_person(who[1].split()[-1]) else None
+    person = None
+    for who in re.finditer(r"(?i)\b(?:my|our)\s+((?:[a-z]+\s+)?[a-z]+)\b", text):
+        words = who[1].lower().split()          # "my best mate", "my little sister": the person word, with its describer
+        if _is_person(words[0]):                 # "my sister had": the person is the first word
+            person = words[0]
+            break
+        if _is_person(words[-1]):                # "my best mate": a describer, then the person
+            person = ' '.join(words)
+            break
     if how == 'birth':
+        many = re.search(r"(?i)\b(?:twins|triplets|quads|quadruplets|babies)\b", text)
+        baby = 'two new babies' if many and many[0].lower() == 'twins' else ('new babies' if many else 'a new baby')
         if person:
-            return (f"Congratulations, that's lovely news! A new baby in the family. Please pass on congratulations to your {person}; "
-                    f"how are they both doing?")
-        return "Congratulations, that's wonderful news! Welcome to the little one. How are you all doing?"
+            return (f"Congratulations, that's lovely news! {baby[0].upper() + baby[1:]} for your {person}. Please pass on "
+                    f"congratulations; how are they all doing?")
+        return (f"Congratulations, that's wonderful news! Welcome to the little {'ones' if many else 'one'}. "
+                f"How are you all doing?")
     if how == 'other' and person:
         return f"That's brilliant news, congratulations to your {person}! You must be really proud of them."
     return "That's brilliant news, congratulations! You must be really pleased. How are you going to celebrate?"
@@ -1039,8 +1089,12 @@ def _statement(text, low, feels, found, probs):
     handed = given(text)
     if handed and not kinds & {'sad', 'anger', 'fear', 'shame'}:
         return dict(kind='good', response=good_news_reply(text, handed))   # the step up itself is the news
-    if how and lexicon.kind(text) != 'trouble' and not kinds & {'sad', 'anger', 'fear', 'shame', 'tired'} \
-            and (re.search(r"(?i)\b(?:i|i'?ve|i'?m|we|we'?ve|my|our)\b", text) or MILESTONE.search(text)
+    mile = MILESTONE.search(text) or MILESTONE_AFTER.search(text)
+    gone = mile['state'] if mile and _absence_state(mile['state']) else None   # "debt free": the debt is what's gone
+    if gone:
+        kinds = kinds - {'sad', 'fear', 'shame'}         # the worry was about what is now gone
+    if how and lexicon.kind(text.replace(gone, ' ') if gone else text) != 'trouble' and not kinds & {'sad', 'anger', 'fear', 'shame', 'tired'} \
+            and (re.search(r"(?i)\b(?:i|i'?ve|i'?m|we|we'?ve|my|our)\b", text) or mile
                  or re.match(r"(?i)\s*(?:just|finally|at\s+last|[a-z]+(?:ed|id|ot|ught|ade))\b", text)) \
             and not re.search(r"(?i)\b(?:not|didn'?t|never|failed)\b", text):
         return dict(kind='good', response=good_news_reply(text, how))
@@ -1253,6 +1307,10 @@ def compose(text):
             key = (c, p)
             if c is None:
                 continue
+            if key not in ADVICE and ('post', p) in ADVICE and _sent_thing(first(c)):
+                word = first(c)                       # "letters": a written thing addressed and sent is post
+                found = [(w, 'post' if w == word else cl, sc, pos) for w, cl, sc, pos in found]
+                key, c = ('post', p), 'post'
             if key in ADVICE and not (p == 'pest' and c != 'animal') and not (p in ('broken', 'noise', 'leak') and bought) \
                     and not (frame == 'worry' and c == 'animal'):
                 if frame == 'safe' and c == 'food' and p not in ('mould', 'film'):

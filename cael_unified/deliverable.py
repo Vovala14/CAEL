@@ -638,7 +638,7 @@ _COPULA = r"(?:is|are|was|'s|'re|will\s+be|has\s+(?:been\s+)?(?:changed|moved)\s
 # words that put a new number in place of the task's count: "can we do 16 instead", "bump that up to thirty", "say 4"
 NEW_NUMBER = (r"(?i)(?:\b(?:can|could)\s+(?:we|you|i)\s+(?:do|have|get|go\s+for|make\s+(?:it|that))|\blet'?s\s+(?:do|say|go\s+for|make\s+(?:it|that))|"
               r"\b(?:bump|put|push|take|bring|turn|knock|move)\s+(?:it|that|this|them)\s+(?:up|down|back)\s+to|\b(?:up|increase|raise|reduce|lower|drop|cut)\s+(?:it|that|this|them)\s+to|"
-              r"\b(?:go|went)\s+(?:up|down)\s+to|\bmake\s+(?:it|that|this|them)|\b(?:change|changed|switch|switched|alter|update|amend|up)\s+(?:it|that|this|them|the\s+(?:order|number|booking|count))\s+to|[,;]\s*(?:say|do|try|how\s+about|what\s+about))\s+(?:\w+\s+)?$")
+              r"\b(?:go|went|gone|going|come|came|coming)\s+(?:up|down)\s+to|\bmake\s+(?:it|that|this|them)|\b(?:change|changed|switch|switched|alter|update|amend|up)\s+(?:it|that|this|them|the\s+(?:order|number|booking|count))\s+to|[,;]\s*(?:say|do|try|how\s+about|what\s+about))\s+(?:\w+\s+)?$")
 
 
 def _typed(text):
@@ -673,6 +673,15 @@ def _near_heads(text, start, end, window=6):
     words = re.findall(r"[a-z]{3,}", text[:start].casefold())[-window:] + re.findall(r"[a-z]{3,}", text[end:].casefold())[:2]
     return {re.sub(r"s$", '', w) for w in words if w not in ('the', 'and', 'for', 'our', 'your', 'with', 'now', 'its', "it's",
                                                               'that', 'this', 'saying', 'asking', 'changed', 'moved')}
+
+
+def dictionary_bases(word):
+    """The word and its dictionary base forms ("picked" -> "pick")."""
+    try:
+        from . import dictionary
+        return set(dictionary.bases(word.casefold())) | {word.casefold()}
+    except Exception:
+        return {word.casefold()}
 
 
 def _supersedes(goal, edit):
@@ -724,6 +733,20 @@ def _supersedes(goal, edit):
         if kind == 'count' and not olds and re.search(r"(?i)\b(?:people|persons?|guests?|adults?|of\s+us)$", val):
             kind, val = 'num', re.match(r"\S+", val)[0]          # "8 people" against "a table for 6"
             olds = [v for v in g_vals if v[0] == kind and v[3].casefold() not in in_edit]
+        if kind == 'num' and not olds and re.search(NEW_NUMBER, edit[:s]):
+            counts = [v for v in g_vals if v[0] == 'count' and v[3].casefold() not in in_edit]
+            if len(counts) == 1:
+                # "numbers have gone up to 46" for "40 guests": the task's one count, its unit kept
+                unit = re.sub(r"^\S+", '', counts[0][3])
+                new = str(_int(val)) if counts[0][3][:1].isdigit() and _int(val) else val
+                out.append(('replace', counts[0][3], f"{new}{unit}"))
+                continue
+        if kind == 'count' and len(olds) == 1 and not re.search(rf"(?i)\b{re.escape(olds[0][3])}\b", edit):
+            def unit_of(v):
+                return re.sub(r"(?i)s$", '', v.split()[-1].casefold())
+            if unit_of(val) == unit_of(olds[0][3]) and not re.search(r"(?i)\b(?:add|another|extra|more\s+than|plus|also)\b", edit):
+                out.append(('replace', olds[0][3], val))   # "4 nights" for "2 nights": the same quantity, restated
+                continue
         if kind == 'num' and (re.match(r"(?i)\s*(?:make\s+it|change\s+it\s+to|we'?re|we\s+are|there'?(?:s|re|ll\s+be)|it'?s|now)\s+(?:now\s+)?(?:\w+\s+)?$", edit[:s])
                               or re.search(NEW_NUMBER, edit[:s])):
             people = [v for v in olds if re.match(r"(?i)\s*(?:people|of\s+us|guests?|adults?|persons?)?\b", goal[v[2]:])
@@ -774,6 +797,14 @@ def _supersedes(goal, edit):
     # "we'll use the Old Bakery instead", "we've booked the Crown now": any verb, the place it now acts on, and "instead"
     acted = re.search(r"(?i)\b(?!(?:send|address|write|email|text|message)\b)[a-z]+\s+(?:it\s+|them\s+)?(?:(?P<prep>at|in|from|to)\s+)?"
                       r"(?P<np>(?:the|my|our|(?-i:[A-Z])[\w-]+['’]s)\s+[^,.;!?]+?)\s+(?:instead|now)\b", edit)
+    # "actually pick me up from the cinema car park" for "I'll get picked up outside the station": the request's own
+    # verb said again with a new place replaces the old place
+    echoed = re.search(r"(?i)^\s*(?:(?:actually|no|sorry|oh|wait)[,\s]+)*(?:can\s+you\s+|could\s+you\s+|please\s+)?(?P<v>[a-z]{3,})\s+"
+                       r"(?:me|us|them|him|her|it)\s+(?:up\s+|off\s+)?(?P<prep>at|in|from|outside|by)\s+" + np_ + stop, edit)
+    if echoed and not (place or moving or acted):
+        stems = {b[:4] for b in dictionary_bases(echoed['v'])}
+        if any(w[:4] in stems for w in re.findall(r"[a-z]{3,}", goal.casefold())):
+            place, said_move = echoed, True
     place = place or moving or acted
     if place and said_move:
         spots = [g for g in re.finditer(r"\b(?P<gprep>(?i:at|in|from|outside|inside|by|near|behind|opposite|on|to))\s+(?P<np>(?i:the|my|our|(?-i:[A-Z])[\w-]+['’]s)\s+"
@@ -933,6 +964,8 @@ def _read_edit_core(goal, edit):
                          r"((?:my|the|that|our|this|your)\s+)?([\w' -]+?)(?:\s+(?:out|off))?(?:\s+(?:bit|part|line|sentence|thing|mention))?(?=\s*(?:[,.;!?]|\band\b|$))", text):
         if any(s0 <= m.start() < e0 for s0, e0 in used) or (re.match(r"(?i)(?:take|leave)\b", m[0]) and not re.search(r"(?i)\b(?:out|off)\b", m[0])):
             continue                              # "take my number out" removes; "take the bus" does not
+        if re.match(r"(?i)(?:me|us|him|her|them|you)\s+(?:off\s+)?(?:at|by|outside|near|in|on)\b", m[2].strip()):
+            continue                              # "drop me at the library": a person taken somewhere, not a line removed
         what = re.sub(r"(?i)\s+(?:bit|part|line|sentence|thing)$", '', m[2].strip())
         kind = VALUE_NOUNS.get(what.casefold())
         ops.append(('remove_value', kind) if kind else ('remove', what))

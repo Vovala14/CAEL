@@ -867,8 +867,14 @@ def _read_user_clause(record, clause, turn, proposal):
             bare = _HEADS.search(clause)
             if bare and bare['who'] and not _people_word(bare['who']):
                 bare = None                       # "13 lanes are booked": a count of things, not of people
+            # "..., so 7", "so just 6 now", "that makes 9": the new total said on its own after the change
+            total = re.search(r"(?i)(?:^|[,;:]|\b(?:so|now|that'?s|that\s+makes|which\s+makes|making(?:\s+it)?|meaning))\s+"
+                              r"(?:it'?s\s+|we'?re\s+|there'?(?:s|re|ll\s+be)\s+)?(?:just\s+|only\s+|now\s+)?(\d+)"
+                              r"(?:\s+(?:now|of\s+us|people|in\s+total|altogether|total))?\s*[.!]?\s*$", clause)
             if bare:
                 _user_fact(record, 'seats', int(bare[1]), turn, clause, status)
+            elif total and not money(clause):
+                _user_fact(record, 'seats', int(total[1]), turn, clause, status)
     earliest = _EARLIEST.search(clause)
     timing = without_hours(clause)
     deadline = limit_day(timing) or (limit_clock(timing) if not earliest else None)
@@ -1972,7 +1978,9 @@ def _unread_need(record):
             if not re.search(r"(?i)\b(?:i|we|my|our|me|us|i'm|we're)\b", part):
                 continue                          # an option's own detail ("Shear ... only weekdays") is not the user's need
             if not re.search(r"(?i)\b(?:only|need|needs|must|have\s+to|has\s+to|can'?t|cannot|require[sd]?|allergic|"
-                             r"(?:i|we)\s+(?:have|own)\s+an?\s+\w+)\b", part):
+                             r"(?:i|we)\s+(?:have|own)\s+an?\s+\w+)\b|"
+                             # how they'll use it: "I'll be on video calls all day", "we work from home"
+                             r"\b(?:i|we)(?:'ll|\s+will)\s+be\s+(?:on|doing|working|using|running|making)\b|\b(?:i|we)\s+(?:work|rely)\s+(?:on|from)\b", part):
                 continue
             heads = {w.casefold().rstrip('s') for n in record.options for w in re.findall(r"[A-Za-z]{4,}", n)}
             if heads & {w.casefold().rstrip('s') for w in re.findall(r"[A-Za-z]{4,}", part)}:
@@ -2029,6 +2037,21 @@ def _unit_shown(unit):
     return {'mah': 'mAh', 'hz': 'Hz', 'mbps': 'Mbps', 'db': 'dB'}.get(unit) or (unit.upper() if unit in UNIT_UPPER else unit)
 
 
+def _sole_feature(record, request):
+    """(option, "a garden") when exactly one option is said to have something ("Oak Close ... has a garden") and no
+    other option is said to have anything."""
+    found = {}
+    for sentence in getattr(record, 'user_sentences', []):
+        for o in request.options:
+            m = re.search(rf"(?i)\b{re.escape(o.name)}\b[^.;]*?\b(?:has|have|comes\s+with|offers|includes|with)\s+((?:an?\s+|its\s+own\s+|free\s+|fast\s+)?"
+                          rf"[a-z][a-z-]+(?:\s+[a-z][a-z-]+)?)", sentence)
+            if m and not re.search(r"(?i)[$£€]\d|\d", m[1]):
+                nxt = [x.name for x in request.options if x.name != o.name and x.name in sentence[m.start():m.end()]]
+                if not nxt:
+                    found[o.name] = m[1].strip()
+    return next(iter(found.items())) if len(found) == 1 else None
+
+
 def _difference_question(record, request):
     """No limit decides it yet: say how the options differ and ask the one question that would."""
     need = _unread_need(record)
@@ -2040,6 +2063,14 @@ def _difference_question(record, request):
         need_text = re.sub(r"(?i)^(?:i|we)\b", 'you', need)
         need_text = re.sub(r"(?i)\b(?:i|me)\b", 'you', need_text)
         need_text = re.sub(r"(?i)\bmy\b", 'your', need_text)
+        only = _sole_feature(record, request)
+        if only:
+            name, feature = only
+            others = ' and '.join(o.name for o in request.options if o.name != name)
+            cost = next((o.cost for o in request.options if o.name == name), None)
+            price = f" ({'$'}{cost:,})" if cost is not None else ''
+            return (f"You said {need_text}. {name} is the one with {feature}, and {others} isn't said to have anything "
+                    f"like that, so if {feature} covers it, I'd choose {name}{price}. If not, which of them fits?"), name
         return (f"I can't yet check {names} against one thing you said: {need_text}. Which of them fits that? "
                 f"Then I'll pick."), None
     record_ = current.get() or record
@@ -2316,7 +2347,9 @@ def _reply(messages, existing=None):
     new_preference = record.turns > 1 and any(p.get('turn') == record.turns - 1 for p in record.preferences)
     # an option ruled out by what this turn says ("I want to swim as well" with only one having a pool)
     newly_gone = record.turns > 1 and any(turn == record.turns - 1 and stage == 'ruled out' for turn, stage, _ in record.log)
-    changed_decision = changed_decision or shared_note or new_preference or newly_gone     # how they use it is a new reason to pick
+    # a need said in this turn that no fact covers ("we really need outdoor space"): still a reason to look again
+    unread_now = record.turns > 1 and (lambda n: bool(n) and n.casefold() in last.casefold())(_unread_need(record))
+    changed_decision = changed_decision or shared_note or new_preference or newly_gone or unread_now
     decision_live = (len(priced) >= 2 or (record.gone and len(priced) >= 1)) and record.wants('decide') \
         and (record.last_asks('decide') or changed_decision)
     if decision_live and record.turns > 1 and ('user', 'deadline') in record.changed:

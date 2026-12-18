@@ -1226,29 +1226,6 @@ def _statement(text, low, feels, found, probs):
         x = _you(ahead['np']) if ahead['np'] else _you(ahead['act']).strip()
         return dict(kind='ahead', response=_bulleted('', _points(('event', 'ahead'), x)))
     from .tone import ALONE
-    late = re.search(r"(?i)\b(?:returned|sent\s+back|posted\s+back|cancelled|took\s+back)\b[^.?!]{0,60}?\b(?P<n>\d+|a|two|three|four|five|six)\s+(?P<u>days?|weeks?|months?)\s+ago\b"
-                     r"[^.?!]{0,60}?\b(?:still|haven'?t|hasn'?t|no\s+sign|not\s+(?:had|got|received)|never\s+(?:got|had|received))\b[^.?!]{0,30}\brefund", text)
-    if late and not re.search(r"\?\s*$", text):
-        return dict(kind='refund-late', response=_bulleted("That's too long; you're entitled to that money.", [
-            "For an online order you cancelled, the seller must refund within 14 days of getting the item back (or of your "
-            "proof of posting); for a faulty item, the refund should come within 14 days of them agreeing it.",
-            "Send a written chase today with your order number, the date you returned it and your proof of postage, and "
-            "give a deadline (say 7 days) before you take it further.",
-            "If it was paid by card, ask your bank for a chargeback (or a Section 75 claim on a credit card over £100).",
-            "Citizens Advice can help if they still don't pay; small claims court is the last step."]))
-    wrong = re.search(r"(?i)\b(?:(?:was|were|got|been)\s+sent|(?:they|it|the\s+\w+)\s+sent\s+(?:me|us)|delivered|arrived(?:\s+as)?|received|came)\s+"
-                      r"(?:the\s+|a\s+)?wrong\s+(?:size|colour|color|item|one|thing|model|order|product|shoes|\w+)\b|"
-                      r"\b(?:arrived|came|was|is)\s+(?:damaged|broken|faulty|smashed|cracked|not\s+working)\b", text)
-    if wrong and not re.search(r"\?\s*$", text):
-        charge = re.search(r"(?i)\bpay\s+(?:to\s+)?(?:send|post|return)|\breturn\s+(?:postage|cost|fee|shipping)|\bwon'?t\s+(?:refund|replace|take)", text)
-        return dict(kind='wrong-item', response=_bulleted(
-            "That's annoying" + (", and you shouldn't be the one paying for their mistake." if charge else "."), [
-            "If they sent the wrong item (or it arrived damaged or faulty), it isn't what you ordered: under the Consumer Rights Act "
-            "the seller has to put it right, and they should cover the cost of returning it.",
-            "Reply in writing with your order number and a photo of what arrived, and ask for a prepaid returns label and either the "
-            "right item or a full refund (including your original delivery charge).",
-            "Online orders also give you 14 days to cancel for any reason, but then you may pay the return postage; this isn't that.",
-            "If they won't budge, a card payment can be disputed with your bank (chargeback), and Citizens Advice can help."]))
     preg = re.search(r"(?i)\b(?:my|our)\s+(?P<who>(?:(?:best|old|oldest|eldest|little|big|younger|older)\s+)?[a-z]+(?:'s\s+(?:wife|partner|girlfriend|husband|daughter|son|sister))?)(?:\s+(?:and\s+(?:her|his)\s+\w+))?\b[^.?!]{0,40}?\b(?:she'?s|she\s+is|is|they'?re|they\s+are|are)\s+"
                      r"(?:pregnant|expecting(?:\s+(?:a\s+baby|twins|their\s+first|her\s+first))?(?![^.?!]*\d))\b", text)
     if preg and _is_person(preg['who'].lower().split("'")[0].split()[-1]) and not re.search(r"\?\s*$", text) and not re.search(r"(?i)\b(?:worried|scared|unplanned|not\s+happy|miscarr)", text):
@@ -1473,12 +1450,79 @@ def problems_span(text, key):
     return m.start() if m else 0
 
 
+def _consumer(text):
+    """A purchase or a paid job gone wrong: what the law gives the buyer, and the next step."""
+    late = re.search(r"(?i)\b(?:returned|sent\s+back|posted\s+back|cancelled|took\s+back)\b[^.?!]{0,60}?\b(?P<n>\d+|a|two|three|four|five|six)\s+(?P<u>days?|weeks?|months?)\s+ago\b"
+                     r"[^.?!]{0,60}?\b(?:still|haven'?t|hasn'?t|no\s+sign|not\s+(?:had|got|received)|never\s+(?:got|had|received))\b[^.?!]{0,30}\brefund", text)
+    if late and not re.search(r"\?\s*$", text):
+        return dict(kind='refund-late', response=_bulleted("That's too long; you're entitled to that money.", [
+            "For an online order you cancelled, the seller must refund within 14 days of getting the item back (or of your "
+            "proof of posting); for a faulty item, the refund should come within 14 days of them agreeing it.",
+            "Send a written chase today with your order number, the date you returned it and your proof of postage, and "
+            "give a deadline (say 7 days) before you take it further.",
+            "If it was paid by card, ask your bank for a chargeback (or a Section 75 claim on a credit card over £100).",
+            "Citizens Advice can help if they still don't pay; small claims court is the last step."]))
+    faulty = re.search(r"(?i)\b(?:stopped\s+working|broke|broken|packed\s+(?:up|in)|died|gave\s+up|is\s+faulty|went\s+faulty|won'?t\s+(?:turn|switch)\s+on|doesn'?t\s+work)\b"
+                       r"[^.?!]{0,30}?\b(?:after|within|in)\s+(?:only\s+|just\s+)?(?P<n>\d+|a|one|two|three|four|five|six)\s+(?P<u>days?|weeks?|months?)\b", text)
+    passed = re.search(r"(?i)\b(?:contact|go\s+to|deal\s+with|speak\s+to|send\s+it\s+to)\s+the\s+(?:manufacturer|maker|brand)\b|\bnot\s+(?:their|our)\s+problem\b", text)
+    if faulty and not re.search(r"\?\s*$", text):
+        words = {'a': 1, 'one': 1, 'two': 2, 'three': 3, 'four': 4, 'five': 5, 'six': 6}
+        n = int(words.get(faulty['n'].lower(), faulty['n']) if not faulty['n'].isdigit() else faulty['n'])
+        days = n * {'day': 1, 'week': 7, 'month': 30}[faulty['u'].lower().rstrip('s')]
+        when = ("That's inside the first 30 days, so you can reject it and ask the shop for a full refund."
+                if days <= 30 else
+                "Within the first 6 months it's assumed to have been faulty when sold, so the shop must repair or replace it, "
+                "and refund you if that fails." if days <= 183 else
+                "After 6 months you may need to show the fault was there from the start, but the shop is still responsible "
+                "for goods that don't last a reasonable time.")
+        return dict(kind='faulty-item', response=_bulleted(
+            ("That's frustrating, and the shop is wrong to pass you on: " if passed else "That's frustrating. ") +
+            "under the Consumer Rights Act your contract is with the shop, not the manufacturer.", [
+            when,
+            "Take it back (or write to them) with the receipt or bank statement, say it's faulty, and ask for "
+            + ("a refund." if days <= 30 else "a repair or replacement."),
+            "A manufacturer's guarantee is extra; it doesn't replace your rights against the shop.",
+            "If they refuse, put it in writing, and Citizens Advice can help; a card payment can also be disputed with your bank."]))
+    delay = re.search(r"(?i)\b(?:took|paid|gave|had|taken|got)\s+(?:a\s+|the\s+|my\s+|our\s+)?(?:[£$€]\s?\d[\d,]*\s+)?deposit\b[^.?!]{0,60}?"
+                      r"\b(?:keeps?\s+(?:putting\s+(?:it\s+)?off|delaying|postponing|rescheduling|moving|cancelling|changing)|still\s+(?:hasn'?t|not)\s+(?:started|begun|come)|"
+                      r"(?:keeps|kept)\s+making\s+excuses|no\s+start\s+date|won'?t\s+(?:give|commit\s+to)\s+a\s+(?:start\s+)?date)", text)
+    if delay and not re.search(r"\?\s*$", text):
+        return dict(kind='deposit-delay', response=_bulleted(
+            "That's worrying when they're holding your money; it's time to pin them down in writing.", [
+            "Message or email them asking for a firm start date within the next 14 days, and say that if they can't commit "
+            "you'll cancel and want the deposit back.",
+            "Keep everything in writing and save the texts, quote and receipt for the deposit.",
+            "If they miss that date, cancel in writing and ask for the deposit back within 7 days; a long, unexplained delay "
+            "means they haven't done the job with reasonable care and in reasonable time (Consumer Rights Act).",
+            "If you paid by card, ask your bank about a chargeback (or Section 75 on a credit card over £100); otherwise "
+            "a letter before action and then the small claims court.",
+            "Check reviews or ask if other customers have had the same; if it looks like they've taken deposits and "
+            "vanished before, report it to Trading Standards via Citizens Advice."]))
+    wrong = re.search(r"(?i)\b(?:(?:was|were|got|been)\s+sent|(?:they|it|the\s+\w+)\s+sent\s+(?:me|us)|delivered|arrived(?:\s+as)?|received|came)\s+"
+                      r"(?:the\s+|a\s+)?wrong\s+(?:size|colour|color|item|one|thing|model|order|product|shoes|\w+)\b|"
+                      r"\b(?:arrived|came|was|is)\s+(?:damaged|broken|faulty|smashed|cracked|not\s+working)\b", text)
+    if wrong and not re.search(r"\?\s*$", text):
+        charge = re.search(r"(?i)\bpay\s+(?:to\s+)?(?:send|post|return)|\breturn\s+(?:postage|cost|fee|shipping)|\bwon'?t\s+(?:refund|replace|take)", text)
+        return dict(kind='wrong-item', response=_bulleted(
+            "That's annoying" + (", and you shouldn't be the one paying for their mistake." if charge else "."), [
+            "If they sent the wrong item (or it arrived damaged or faulty), it isn't what you ordered: under the Consumer Rights Act "
+            "the seller has to put it right, and they should cover the cost of returning it.",
+            "Reply in writing with your order number and a photo of what arrived, and ask for a prepaid returns label and either the "
+            "right item or a full refund (including your original delivery charge).",
+            "Online orders also give you 14 days to cancel for any reason, but then you may pay the return postage; this isn't that.",
+            "If they won't budge, a card payment can be disputed with your bank (chargeback), and Citizens Advice can help."]))
+    return None
+
+
 def compose(text):
     """dict(response, kind) for an everyday message read from its shape, the class of the thing it is about and the
     problem said of it; None when those aren't all read."""
     from . import lexicon
     if not text or len(text) > 400:
         return None
+    got = _consumer(text)
+    if got:
+        return got
     from . import spelling
     try:
         # a doer's slot first ("the electrican said ..." -> electrician, not "electrical"), then the shared corrector

@@ -1490,6 +1490,8 @@ def parse_message(text):
                'sympathy' if re.search(r"sympath|condolen|bereave", mods + form + rest[:40]) or
                              re.search(r"(?i)\b(?:died|passed\s+away|lost\s+(?:his|her|their)\s+(?:mum|mom|dad|father|mother|wife|husband|partner|son|daughter|brother|sister|nan|gran|grandad|grandma|grandpa)|funeral)\b", rest) else
                'getwell' if re.search(r"get[-\s]well", mods + form) else
+               'wedding' if form == 'card' and re.search(r"(?i)\b(?:wedding|getting\s+married|just\s+married|newly-?weds?|marriage|engage(?:d|ment))\b", mods + ' ' + rest) else
+               'newbaby' if form == 'card' and re.search(r"(?i)\b(?:new\s+baby|had\s+(?:a|their|her|his)\s+(?:baby|little)|baby\s+(?:girl|boy)|newborn|new\s+arrival|twins)\b", mods + ' ' + rest) else
                # "a leaving card for my colleague who's retiring after 30 years": a goodbye, with what they are leaving for
                'leaving' if re.search(r"leaving|retire|retirement|farewell|good-?bye", mods + form) or
                             re.search(r"(?i)\b(?:retir(?:ing|es|ed)|leaving\s+(?:the\s+)?(?:company|team|school|job|us|work)|moving\s+on)\b", rest) else '')
@@ -1498,7 +1500,8 @@ def parse_message(text):
     who = re.match(rf"(?i)\s*(?:to|for)\s+(?:my\s+|our\s+|the\s+|a\s+|an\s+)?(?:\w+['’]s\s+(?=(?:{PERSON_ROLE})\b))?"
                    rf"(?:(?:old|new|former|current|previous|ex|local|usual|regular)\s+(?=(?:[a-z]+\s+)?(?:{PERSON_ROLE})\b))?"
                    rf"(?:(?P<role>{PERSON_ROLE})\b(?!['’]s|['’](?=\s)),?\s*)?"
-                   r"(?P<name>(?-i:(?:(?:Mr|Mrs|Ms|Miss|Dr|Prof|Professor)\.?\s+)?[A-Z][a-z]+\b(?:\s+(?!(?:Is|Was)\b)[A-Z][a-z]+\b)?)(?!['’]s))?,?", rest)
+                   r"(?P<name>(?-i:(?:(?:Mr|Mrs|Ms|Miss|Dr|Prof|Professor)\.?\s+)?[A-Z][a-z]+\b(?:\s+(?!(?:Is|Was)\b)[A-Z][a-z]+\b)?"
+                   r"(?:\s+(?:and|&)\s+[A-Z][a-z]+\b)?)(?!['’]s))?,?", rest)   # "for Jo and Sam": two people, one message
     if who and who['name'] and not who['role'] and re.match(r"(?i)\s*(?:to|for)\s+the\s", rest) \
             and re.match(rf"\s*(?!(?:{STOP_WORDS}|to)\b)[a-z]{{3,}}\b", rest[who.end():]):
         who = None                                # "the Italian place", "the French teacher": a describing word, not a name
@@ -1536,6 +1539,9 @@ def parse_message(text):
                    'congratulating': 'congratulations'}.get(verb[1].casefold(), '') if verb else ''
     # "a note to my daughter's teacher saying she'll miss school": "she" is the daughter, not the person written to
     third = re.search(rf"(?i)\b(my|our)\s+({FAMILY})['’]s\s+(?:{PERSON_ROLE})\b", text)
+    if not third and role and not re.fullmatch(FAMILY, role, re.I):
+        # "to the school asking for my daughter to be excused": a family member the message is about, not the reader
+        third = re.search(rf"(?i)\b(my|our)\s+({FAMILY})\b(?!['’]s)", content)
     return dict(form=form, purpose=purpose, platform=platform[1].casefold() if platform else '', name=name, role=role,
                 content=content.strip(), text=text, third=f"{third[1].casefold()} {third[2].casefold()}" if third else '')
 
@@ -1584,8 +1590,12 @@ def _to_you(text):
         if pronoun and _third_party(text[:pronoun.start()]):
             return text                           # "Aisha will miss ... because she has": she is Aisha, not the reader
         return W.to_you(text)
-    return re.sub(r"(?i)\b(?:she|he)(?:(['’]ll)|(['’]s)|(['’]d))?\b",
-                  lambda m: third + (' will' if m[1] else ' is' if m[2] else ' would' if m[3] else ''), text, count=1)
+    if re.search(rf"(?i)\b{re.escape(third)}\b", text):
+        return text                               # already named in this sentence: "she" is plainly them
+    return re.sub(r"(?i)\b(?:she|he)(?:(['’]ll)|(['’]s)(?=\s+(?P<pp>\w+))?|(['’]d))?\b",
+                  lambda m: third + (' will' if m[1] else
+                                     (' has' if m['pp'] and re.match(r"(?i)(?:\w+ed|been|got|had|gone|done|seen|broken|taken|given|fallen|eaten|written)$", m['pp']) else ' is') if m[2] else
+                                     ' would' if m[4] else ''), text, count=1)
 
 
 def _say(part):
@@ -1648,6 +1658,22 @@ def _content_sentences(req):
         return ["I was sorry to hear you're " + ('in hospital' if where and 'hospital' in where[1].lower() else 'not well') + ".",
                 "Take all the time you need to rest and get your strength back.",
                 "Thinking of you, and hoping you're back on your feet very soon."]
+    if req.get('purpose') in ('wedding', 'congratulations') and re.search(r"(?i)\bengage(?:d|ment)\b", req.get('content', '')):
+        return ["Congratulations on your engagement!",
+                "Wishing you both every happiness as you plan the next chapter together.",
+                "I'm so happy for you both."]
+    if req.get('purpose') in ('wedding', 'congratulations') and re.search(r"(?i)\b(?:wedding|married|newly-?weds?)\b", req.get('content', '') + ' ' + req.get('text', '')):
+        return ["Congratulations to you both on your wedding day!",
+                "Wishing you a lifetime of love, laughter and happiness together.",
+                "Have the most wonderful day."]
+    if req.get('purpose') in ('newbaby', 'congratulations') and re.search(r"(?i)\b(?:baby|newborn|new\s+arrival|twins)\b", req.get('content', '')):
+        kind = re.search(r"(?i)\bbaby\s+(girl|boy)\b|\b(twins)\b", req.get('content', ''))
+        who = f"your baby {kind[1].lower()}" if kind and kind[1] else 'your twins' if kind else 'your new baby'
+        return [f"Congratulations on the arrival of {who}!",
+                "I hope you're all doing well and managing to get a little sleep.",
+                "Enjoy every moment of these early days; there's no rush to come back to us."
+                if re.search(r"(?i)\bcolleague|boss|manager|team\b", (req.get('role') or '') + ' ' + req.get('text', '')) else
+                "Enjoy every moment of these early days."]
     if req.get('purpose') == 'leaving':
         content = req.get('content', '')
         years = re.search(r"(?i)\b(?:after|of)\s+(\d+|\w+)\s+years\b", content)
@@ -1845,7 +1871,7 @@ def _compose_message(req, ops=(), missing=None):
     elif signer:
         close = ('Kind regards,' if formal else 'Thanks,') + '\n' + re.sub(r",\s*", '\n', signer, count=1)
     else:
-        close = ({'wish': 'Best wishes,', 'sympathy': 'Thinking of you,', 'getwell': 'Get well soon,', 'welcome': 'Best wishes,', 'leaving': 'All the best,'}.get(req['purpose'])
+        close = ({'wish': 'Best wishes,', 'sympathy': 'Thinking of you,', 'getwell': 'Get well soon,', 'welcome': 'Best wishes,', 'leaving': 'All the best,', 'wedding': 'With love,', 'newbaby': 'With love,'}.get(req['purpose'])
                  or ('Kind regards,' if formal else 'Thanks,')) + '\n[Your name]'
     if req['purpose'] == 'thanks' and not post:
         # time given (an interview, a meeting, help) or a thing given (a gift): the thanks fits what was given
@@ -3345,6 +3371,10 @@ def _delivers(kind, goal, response):
             return False                          # a slot filled with nothing: "come to 's party", "[Ms. lopez's name]"
         if re.search(r"\[Name\]", response) and (req['name'] or req['role']):
             return False
+        if not re.search(r"(?im)^\s*(?:hi|hello|hey|dear|subject:|to\s+all|good\s+(?:morning|afternoon|evening))\b|\[your name\]|"
+                         r"^\s*(?:thanks|cheers|best|kind regards|regards|love|many thanks|all the best)\b[^\n]{0,20}$", response) \
+                and not re.search(r"\?\s*$", response.strip()) and req['form'] not in ('post', 'notice', 'flyer', 'poster', 'advert', 'blurb', 'caption', 'tweet', 'status'):
+            return False                          # no greeting and no sign-off: an answer about something else ("keep a book by your bed")
         need = message_missing(req)
         if need and not re.search(r"(?i)\b(?:what|which)\s+(?:day|date|time)|\bwhen\b|\bwhere\b", response):
             return False                          # the one missing detail is asked for

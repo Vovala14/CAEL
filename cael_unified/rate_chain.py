@@ -105,6 +105,22 @@ def quantities(text):
             continue
         out.append(Q(number(m['n']), {unit_name(m['u']): 1, unit_name(m['thing']): -1}, m[0], m.start()))
         used.append(m.span())
+    # "each panel needs 0.5 litres of stain": an amount per counted thing
+    for m in re.finditer(rf"\beach\s+(?P<thing>[a-z]+)\s+(?:needs|takes|uses|requires|gets|holds)\s+(?:about\s+|around\s+)?(?P<n>{NUM})\s*"
+                         rf"(?P<u>litres?|liters?|l|ml|kg|g|m|metres?|meters?|rolls?|tins?|bags?|coats?|hours?|minutes?)\b", low):
+        if taken(*m.span()):
+            continue
+        out.append(Q(number(m['n']), {unit_name(m['u']): 1, unit_name(m['thing']): -1}, m[0], m.start()))
+        used.append(m.span())
+    # "a 2.5 litre tin is £19": what one container holds, and its price
+    for m in re.finditer(rf"\b(?:a|one|each)\s+(?P<n>{NUM})\s*(?P<u>litres?|liters?|l|ml|kg|g|m|metres?|meters?)\s+(?P<c>tin|tub|bag|pot|can|bottle|roll|box|pack|sack|tube|carton)s?\b"
+                         rf"(?:\s+(?:is|costs|=|at|for)\s+(?P<cur>[£$€])\s?(?P<p>\d[\d,]*(?:\.\d+)?))?", low):
+        if taken(*m.span()):
+            continue
+        out.append(Q(number(m['n']), {unit_name(m['u']): 1, unit_name(m['c']): -1}, f"a {m['n']} {m['u']} {m['c']}", m.start()))
+        if m['p']:
+            out.append(Q(number(m['p']), {'money': 1, unit_name(m['c']): -1}, f"{m['cur']}{m['p']} a {m['c']}", m.start('cur')))
+        used.append(m.span())
     # "5 bottles a day of 150ml each": the size of each counted thing, said after it
     for m in re.finditer(rf"\b(?P<k>{NUM})\s+(?P<thing>[a-z]+)\s+(?:a|per|each|every)\s+(?P<per>day|week|month)\s+of\s+(?P<n>{NUM})\s*(?P<u>ml|l|litres?|g|kg|oz)\s+each\b", low):
         out.append(Q(number(m['n']), {unit_name(m['u']): 1, unit_name(m['thing']): -1}, f"{m['n']}{m['u']} each {unit_name(m['thing'])}", m.start('n')))
@@ -486,7 +502,7 @@ _AMT = rf"(?P<cur>{MONEY})\s?(?P<p>\d[\d,]*(?:\.\d+)?)"
 def _option_parts(part):
     """{'up': upfront, 'rate': per-period price, 'per': period, 'term': periods, 'fee': exit fee} from one option's words."""
     o = dict(up=Fraction(0), rate=None, per=None, term=None, fee=Fraction(0), cur=None)
-    for m in re.finditer(_AMT + r"\s*(?P<what>up\s*front|upfront|now|deposit|one[-\s]off|to\s+start|set[-\s]?up(?:\s+fee)?|"
+    for m in re.finditer(_AMT + r"\s*(?P<what>up\s*front|upfront|now|deposit|one[-\s]off|to\s+start|(?:to\s+buy\s+)?outright|in\s+one\s+go|in\s+full|set[-\s]?up(?:\s+fee)?|"
                          r"(?:exit|cancellation|early\s+(?:exit|termination))\s+fee|(?:joining|joiner'?s|activation|admin|membership|installation|delivery)\s+fee|"
                          r"(?:a|per|/|each)\s*(?:month|week|year))?", part, re.I):
         v, what = number(m['p']), (m['what'] or '').lower()
@@ -573,7 +589,7 @@ def over_time_reply(text):
     months." / "£30 a month for 24 months, or £600 upfront plus £10 a month for 24 months": each option's real cost."""
     if not re.search(r"(?i)\b(?:cheaper|cheapest|better|best|overall|worth|which|save)\b", text):
         return None
-    if not re.search(r"(?i)\bup\s*front\b|\bupfront\b|\bexit\s+fee\b|\bcancellation\s+fee\b|\bset[-\s]?up\s+fee\b|"
+    if not re.search(r"(?i)\bup\s*front\b|\bupfront\b|\boutright\b|\bexit\s+fee\b|\bcancellation\s+fee\b|\bset[-\s]?up\s+fee\b|"
                      r"\b(?:might|may|could|will|going\s+to|plan\s+to)\s+(?:move|leave|switch|cancel)\b|\bonly\s+need\s+it\s+for\b", text):
         return None
     named = list(re.finditer(r"(?:^|[.,;:]\s+|\band\s+|\bor\s+)(?P<name>(?-i:[A-Z])[a-z][\w-]*)\s+(?:is|are|costs?|charges?|at)\s+(?=[£$€])", text))
@@ -590,8 +606,10 @@ def over_time_reply(text):
             spans.append((None, i, i + len(piece)))
             start = i + len(piece)
     # what the user expects: "we might move in 6 months", "I only need it for 8 months"
-    horizon = re.search(rf"(?i)\b(?:might|may|could|will|going\s+to|plan\s+to)\s+(?:move|leave|switch|cancel)\s+(?:out\s+|house\s+)?(?:in|after|within)\s+(?P<n>{NUM})\s+(?P<u>months?|weeks?|years?)|"
-                        rf"\bonly\s+need\s+it\s+for\s+(?P<n2>{NUM})\s+(?P<u2>months?|weeks?|years?)", text)
+    horizon = re.search(rf"(?i)\b(?:(?:might|may|could|will|going\s+to|plan\s+to|planning\s+to)\s+(?:move|leave|switch|cancel)|(?:moving|leaving|switching|emigrating|relocating))"
+                        rf"\s+(?:out\s+|house\s+|away\s+)?(?:in|after|within)\s+(?P<n>{NUM})\s+(?P<u>months?|weeks?|years?)|"
+                        rf"\bonly\s+need\s+it\s+for\s+(?P<n2>{NUM})\s+(?P<u2>months?|weeks?|years?)|"
+                        rf"\b(?:over|across|for)\s+(?:the\s+)?(?:next\s+)?(?P<n3>{NUM})\s+(?P<u3>months?|years?)\s*\??\s*$", text)
     opts = []
     for name, a0, a1 in spans:
         part = text[a0:a1]
@@ -607,7 +625,7 @@ def over_time_reply(text):
     if len(opts) != 2 or len({o['cur'] for o in opts}) != 1:
         return None
     if horizon:
-        hn, hu = number(horizon['n'] or horizon['n2']), unit_name(horizon['u'] or horizon['u2'])
+        hn, hu = number(horizon['n'] or horizon['n2'] or horizon['n3']), unit_name(horizon['u'] or horizon['u2'] or horizon['u3'])
     rows = []
     for o in opts:
         periods = o['term']

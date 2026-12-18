@@ -867,9 +867,21 @@ def clause(reason, lead):
 
 def body(req, tone):
     k, r = req['kind'], req['reason']
+    if r and req.get('name'):
+        # "to Tom on passing his test": the name was who it is to, not part of what it is about
+        r = re.sub(rf"^{re.escape(req['name'])}\s+(?=(?:on|for|about)\b)", '', r)
     formal, casual, funny = tone == 'formal', tone == 'casual', tone == 'funny'
     if k == 'congrats':
         on = clause(r, 'on')
+        # a life event is celebrated, not earned: no "you've worked hard for this" for a baby or a wedding
+        life = re.search(r"(?i)\b(?:baby|babies|twins|newborn|birth|arrival|wedding|married|engage(?:d|ment)|pregnan\w*|expecting|new\s+(?:home|house)|anniversary|retire\w*)\b", r or '')
+        if life and not formal:
+            event = life[0].lower()
+            wish = ("Wishing you both a lifetime of happiness together." if re.match(r"wedding|married|engage|anniversary", event) else
+                    "I hope you're all doing well and getting a little sleep." if re.match(r"bab|twin|newborn|birth|arrival", event) else
+                    "I hope the next few months go smoothly and you're feeling well." if re.match(r"pregnan|expecting", event) else
+                    "Wishing you lots of happy times there." if re.match(r"new", event) else "Enjoy every minute of the next chapter.")
+            return [f"{'Huge c' if casual else 'C'}ongratulations{on}!", wish, "I'm so happy for you." if not casual else "We have to celebrate soon!"]
         if formal:
             return [f"Please accept my warmest congratulations{on}.", "It is a well-deserved recognition of your hard work and dedication.",
                     "I wish you every success in what comes next, and I look forward to continuing to work with you." if req['rel'] in ('coworker', 'co-worker', 'colleague', 'boss', 'manager', 'team', 'employee')

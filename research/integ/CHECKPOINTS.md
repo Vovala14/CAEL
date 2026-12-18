@@ -65,3 +65,34 @@ For a scripted multi-turn run, one process per chat: `python -X utf8 research\ev
 - A later need joined to a feature only through world knowledge (outdoor space → garden, video calls → broadband).
 - Good news about others' births ("had twins") and "debt free after N years".
 - Post for a previous occupant.
+
+## Runnable copy of the Sol original
+
+Sol's own checkout stops with "Model bundle missing", so it is left untouched. The same commit, `9dcc721`, is frozen at `C:\Users\vlavrik\PycharmProjects\CAEL_046_dot_sol` with the shared models; use that copy for comparisons.
+
+## C2: second combined candidate
+
+**Frozen worktree for Dot:** `C:\Users\vlavrik\PycharmProjects\CAEL_046_dot_c2` at `b36882d`. It holds Pass 30 and Pass 31 on top of C1. The run command is the same as above.
+
+**New in C2:**
+- **Calculations read by units** (`rate_chain.py`): rates chained across quantities, bill splits with a tip and a prepayment, recipe scaling and the most a short ingredient allows, and totals over contract terms. Each answer is exact or not given.
+- **Draft edits:**
+  - a restated count ("4 nights"), a bare new number ("gone up to 46") and an echoed place ("pick me up from …") each replace the old value;
+  - "actually at the Crown" swaps the venue;
+  - "go back to the note …" and "so it says half 11" edit the earlier draft after a side question, and the side question itself is answered, not applied to the draft.
+- **Choices:**
+  - "…, so 7" and "just 6 now" are new head counts;
+  - a need said later ("we need outdoor space") picks the one option said to have a matching feature, conditionally.
+- **Unseen words and news:** misspelt trades in the doer's place, no-shows, post for others or former occupants, mould on hard cheese, twins, "debt free after 6 years", and milestone birthdays.
+
+**Checks:**
+- **Suite:** 1037 passed.
+- **Guards:** 374 of 382.
+- **Sealed fresh sets** (first runs, my grading):
+
+| set | Sol | Claude P29 | C1 | latest pass |
+|---|---|---|---|---|
+| test30 | 11/24 | 10/24 | 11/24 | P30: 11/24 |
+| test31 | 3/24 | 6/24 | 6/24 | P31: 11/24 |
+
+**Not ready for a blind test:** C2 is still below the 12-of-18 screen on my own fresh sets.

@@ -320,7 +320,8 @@ def _values(text):
     patterns = [
         ('daytime', rf"\b(?:next\s+)?(?:{DAY}|tomorrow|today|tonight)(?:\s+{PART})?\b|\b(?:this|next)\s+(?:{PART}|week(?:end)?|month)\b|"
                     r"\b(?:the\s+)?\d{1,2}(?:st|nd|rd|th)\b"),
-        ('clock', r"\b\d{1,2}(?::\d{2})?\s*(?:am|pm|a\.m\.|p\.m\.)(?!\w)|\b\d{1,2}:\d{2}\b|(?<=\bat )\d{1,2}\b(?![:\d%])"),
+        ('clock', r"\b\d{1,2}(?::\d{2})?\s*(?:am|pm|a\.m\.|p\.m\.)(?!\w)|\b\d{1,2}:\d{2}\b|(?<=\bat )\d{1,2}\b(?![:\d%])|"
+                  r"\b(?:midnight|midday|noon)\b"),
         ('count', rf"\b{NUM}(?:[- ](?:to|or)[- ]{NUM})?[- ]{UNITS}\b"),
         ('name', r"\b(?:Mr|Mrs|Ms|Miss|Dr|Prof)\.?\s+[A-Z][a-z]+(?:[- ][A-Z][a-z]+)?"),
         ('money', r"[$£€]\s?\d[\d,]*(?:\.\d+)?"),
@@ -597,6 +598,12 @@ def read_edit(goal, edit):
     pre, rest = _limits_in(goal, edit)
     ops = pre + (_read_edit_core(goal, rest) if rest.strip(' ,.;!?') else [])
     ops = [op for op in ops if not (op[0] in ('fact', 'situation', 'add') and SELF_FIX.fullmatch(str(op[1]).strip(' .!')))]
+    if any(op[0] == 'replace' for op in ops):
+        # "we'll be later, more like midnight": the bare comparison only says which way the value moved; the new value says it
+        ops = [op for op in ops if not (op[0] in ('fact', 'situation') and re.fullmatch(
+            r"(?i)(?:(?:we|i|you|they|he|she|it)(?:'ll|'re|'s|'m)?|we\s+will|i\s+will|it\s+will|(?:we|they)\s+are|it\s+is)\s*(?:be\s+)?"
+            r"(?:(?:a\s+(?:bit|little|lot)|much|slightly|even|way)\s+)?(?:later|earlier|sooner|longer|shorter|more|fewer|less|bigger|smaller)",
+            str(op[1]).strip(' .,!')))]
     # a new value for something the request already states replaces it everywhere instead of being said as well
     # (an explicit addition, "add that we'll make it up next Wednesday", is new content, never a correction)
     changing = [part for part in re.split(r"(?i),?\s+and\s+(?=add\b|also\b|mention\b|say\b|tell\b)|[.;]\s+", edit)
@@ -760,6 +767,7 @@ def _supersedes(goal, edit):
                       r"(?:meeting|starting|finishing|going|held|happening|taking\s+place|being\s+held|meet|start)\s+)?(?:to\s+|from\s+)?(?P<prep>at|in|from)\s+"
                       + np_ + stop, edit)
     moving = re.search(r"(?i)\b(?:moved|moving|move|changed|change|switched|switch|relocated|swapped|go|going|head(?:ing)?)\s+(?:it\s+|things\s+|"
+                       r"(?:the|her|his|their|your|our|my)\s+(?!(?:venue|place|location|meeting|meet(?:ing)?|spot|start)\b)[a-z]+\s+(?=to\b)|"
                        r"(?:the\s+)?(?:venue|place|location|meeting\s+point|meet(?:ing)?\s+point|spot|start)\s+)?(?:over\s+|back\s+)?to\s+" + np_ + stop, edit)
     said_move = re.search(r"(?i)\b(?:now|instead|moved|move|changed|change|switched|switch|relocated|fell\s+through|cancelled|closed|shut|"
                           r"not\s+available|booked\s+up|fully\s+booked|no\s+longer)\b", edit)
@@ -768,20 +776,34 @@ def _supersedes(goal, edit):
                       r"(?P<np>(?:the|my|our|(?-i:[A-Z])[\w-]+['’]s)\s+[^,.;!?]+?)\s+(?:instead|now)\b", edit)
     place = place or moving or acted
     if place and said_move:
-        spots = [g for g in re.finditer(r"\b(?P<gprep>(?i:at|in|from|outside|inside|by|near|behind|opposite|on))\s+(?P<np>(?i:the|my|our|(?-i:[A-Z])[\w-]+['’]s)\s+"
-                                         r"(?-i:[A-Z])[\w'’-]+\s+(?:and|&)\s+(?-i:[A-Z])[\w'’-]+|(?i:the|my|our|(?-i:[A-Z])[\w-]+['’]s)\s+"
+        spots = [g for g in re.finditer(r"\b(?P<gprep>(?i:at|in|from|outside|inside|by|near|behind|opposite|on|to))\s+(?P<np>(?i:the|my|our|(?-i:[A-Z])[\w-]+['’]s)\s+"
+                                         r"(?-i:[A-Z])[\w'’-]+\s+(?:and|&)\s+(?-i:[A-Z])[\w'’-]+|"
+                                         # "room 4 of the library": a numbered part of a place goes with the place
+                                         r"(?-i:[a-z])[a-z]+\s+\d+[a-z]?\s+of\s+(?i:the|my|our)\s+[\w'’-]+(?:\s+(?-i:[A-Z])[\w'’-]+)?|(?i:the|my|our|(?-i:[A-Z])[\w-]+['’]s)\s+"
                                          r"(?:(?!(?i:on|at|from|for|by|with|and|until|till|to)\b)[\w'’-]+\s+){0,3}?(?!(?i:on|at|from|for|by|with|and|until|till|to)\b)[\w'’-]+?|"
                                          r"(?-i:[A-Z])[\w-]+['’]s|(?-i:[A-Z])[\w'’-]+(?:\s+(?-i:[A-Z])[\w'’-]+)*)"
-                                         r"(?=\s+(?i:on|from|at|for|this|next|tomorrow|tonight|by|with|and|until|till|to)\b|\s*[,.;!?]|$)", goal)
+                                         r"(?=\s+(?i:on|from|at|for|this|next|tomorrow|tonight|by|with|and|until|till|to|after|before|around|about|between|when|while|once)\b|\s*[,.;!?]|$)", goal)
                  if g['np'].casefold() != place['np'].casefold()
+                 # "to" leads to a place only after a verb of getting there: "come to the main office", not "an email to the team"
+                 and (g['gprep'].casefold() != 'to' or re.search(r"(?i)\b(?:come|coming|go|going|head|heading|get|report|walk|drive|"
+                                                                  r"bring\s+\w+|meet\s+\w+)\s+$", goal[:g.start()]))
                  and not re.match(r"(?i)(?:the\s+)?(?:morning|afternoon|evening|moment|end|start|weekend|week|month)\b", g['np'])
                  and not re.match(r"(?i)(?:the\s+)?\d", g['np'])           # "on the 20th": a date, not a place
                  and not re.fullmatch(r"(?i)(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|january|february|march|april|may|june|july|"
                                       r"august|september|october|november|december)s?", g['np'])]
+        # "the main office on the second floor": the part after the place says where in it, it is not a place of its own
+        spots = [g for g in spots if not any(h is not g and h.end() < g.start() and not goal[h.end():g.start()].strip() for h in spots)]
         named = [g for g in spots if re.search(rf"(?i)\b{re.escape(g['np'].split()[-1])}", edit)]
         pick = named[0] if named else (spots[0] if len(spots) == 1 else None)
         if pick:
             new = place['np'].strip()
+            # the old place's own "on the second floor" goes with it when the new place says where it is too
+            where = re.match(r"\s+(?:on|in)\s+the\s+[^,.;!?]+?(?=\s+(?:at|on|by|from|for|this|next|tomorrow|tonight|after|before)\b|\s*[,.;!?]|$)",
+                             goal[pick.end():])
+            if where and re.search(r"(?i)\s(?:on|in)\s+the\s", new) and not re.match(r"(?i)\s+(?:on|in)\s+the\s+\d", where[0]):
+                old_np = pick['np'] + where[0]
+                if pick['gprep'].casefold() in ('at', 'in', 'from', 'to'):
+                    return [('replace', old_np, new)]
             if pick['gprep'].casefold() not in ('at', 'in', 'from'):
                 # "outside the cinema" -> "at the cafe next door": the old preposition belonged to the old place
                 prep = (place.groupdict().get('prep') or 'at').casefold()
@@ -1266,14 +1288,14 @@ STOP_WORDS = (r"(?:saying|asking|telling|that|about|after|before|because|letting
 OBJECT_VERB = r"(?:inviting|asking|telling|reminding|thanking|congratulating|letting|wishing|welcoming|warning|begging|urging)"
 
 
-def _recipient(rest):
+def _recipient(rest, direct=False):
     """Who the message is to when no known role names them: the noun phrase after "to/for" ("to the store", "to my yoga
     teacher", "to my neighbour Mrs. Lopez"), or the object of the content verb ("inviting the neighbours to ...",
     "asking my friend Ben if he can ..."). Returns name, role and the rest with the person replaced by a pronoun."""
     m = re.match(rf"(?i)\s*(?:to|for)\s+(?P<np>(?:my|our|the|his|her|their|an?|(?-i:(?:Mr|Mrs|Ms|Miss|Dr|Prof)\.?\s+[A-Z])|(?-i:[A-Z]))"
                  rf"(?:(?!\s+{STOP_WORDS}\b)(?!\s+(?-i:[a-z]+ing)\s+(?:my|our|the|a|an|this|that|your|some|{NUM})\b)[^,.;:!?])*?)(?=\s*(?:[,.;:!?]|$)|\s+{STOP_WORDS}\b|\s+(?-i:[a-z]+ing)\s+(?:my|our|the|a|an|this|that|your|some|{NUM})\b)", rest)
     if m:
-        if re.search(r"['’]s\s+(?!(?:card|note|gift|present)\b)\w+", m['np']) or re.search(
+        if not direct and re.search(r"['’]s\s+(?!(?:card|note|gift|present)\b)\w+", m['np']) or not direct and re.search(
                 r"(?i)\b(?:party|wedding|dinner|lunch|celebration|housewarming|barbecue|bbq|event|meeting|picnic|shower|reunion|"
                 r"drinks|launch|fundraiser|ceremony|show|concert|game|match|class|session|workshop)\b", m['np']):
             return '', '', rest                   # "to Maya's leaving drinks", "to our housewarming party": the event, not who it is sent to
@@ -1315,7 +1337,7 @@ def parse_message(text):
         if not m:
             return None
         m = dict(mods='', form={'e-mail': 'email', 'whatsapp': 'message', 'dm': 'message'}.get(m['form'].casefold(), m['form']),
-                 rest=' to ' + m['rest'])
+                 rest=' to ' + m['rest'], direct=True)
     mods = m['mods'].casefold()
     form = m['form'].casefold()
     rest = m['rest'].strip().rstrip('.?!')
@@ -1340,13 +1362,18 @@ def parse_message(text):
         if extra and not name and role and not re.match(rf"(?i)(?:{EVENT_NOUN}|and|or|in|at|on|from|of)\b", extra[1]):
             role = f"{role} {extra[1].strip()}".casefold()     # "the school office saying ...": the office is who it goes to
             rest = rest[extra.end():]
+        direct = isinstance(m, dict) and m.get('direct')
+        if direct and re.match(rf"(?i){EVENT_NOUN}\b", rest) and not name:
+            # "Message the coach party that ...": the one messaged is a group of people, never an event
+            grp = re.match(rf"(?i)({EVENT_NOUN})\s+", rest)
+            role, rest = f"{role} {grp[1]}".strip().casefold(), rest[grp.end():]
         if re.match(rf"(?i){EVENT_NOUN}\b", rest) and not name:
             # "for my book club meeting": the group names the event, it is not who the message goes to
             role, name, rest = '', '', m['rest'].strip().rstrip('.?!')
         # "the parents in my son's class inviting them to ...": a phrase about who they are comes before the content verb
         rest = re.sub(rf"(?i)^(?:in|at|from|of|on)\s+[^,]*?\s+(?={CONTENT_VERB}\b)", '', rest)
     else:
-        name, role, rest = _recipient(rest)
+        name, role, rest = _recipient(rest, direct=bool(m.get('direct')) if isinstance(m, dict) else False)
     about = re.match(r"(?i)(?:about|regarding|concerning|re)\s+", rest)
     content = re.sub(r"(?i)^(?:saying|to say|telling (?:them|him|her)|letting (?:them|him|her) know|to let (?:them|him|her) know|"
                      r"announcing|that says|which says|explaining|about|regarding|concerning|to tell (?:them|him|her)|that)\s+(?:that\s+)?", '', rest)
@@ -1499,6 +1526,10 @@ def _first_sentences(req):
         return [_sentence("you're invited " + re.sub(r"(?i)^for\s+(?=(?:my|our|the|a|an)\b)", 'to ', content))]
     purpose = re.match(r"(?i)to\s+(?=[a-z]+\b)(?!(?:my|our|the|a|an|you|me|us|him|her|them)\b)(.+)$", content)
     if purpose:                                   # "Email the gym to cancel my membership": what the writer wants
+        told = re.search(r"(?i)\b(?:saying|say|telling|tell|asking|ask|reminding|remind)\s+(?:(?:them|him|her|you|everyone|everybody|all)\s+)?to\s+"
+                         + re.escape(purpose[1][:20]), req.get('text') or '')
+        if told:                                  # "saying to come to the main office": what the reader is asked to do
+            return [_sentence("please " + _to_you(purpose[1]))]
         return [_sentence("I'd like to " + _to_you(purpose[1]))]
     for part in re.split(r",\s*(?:and\s+)?|;\s*|\s+and\s+(?=(?:here'?s|i'?m|i'?ll|i|we|we'?re|please|sorry|thanks?)\b)", content):
         part = part.strip()

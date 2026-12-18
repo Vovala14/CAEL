@@ -1384,8 +1384,8 @@ def _feature_need(record, users):
     wants = []
     for said_at, text in enumerate(users):
         for part in re.split(r"(?<=[.!?])\s+|[,;]\s*|\s+but\s+", text.replace('’', "'")):
-            m = re.search(r"(?i)\b(?:i|we)\s+(?:really\s+|also\s+|definitely\s+)?(?:need|want|must\s+have|have\s+to\s+have|require|'d\s+like|"
-                          r"'ll\s+need|will\s+need|'ll\s+want)\s+(?:it\s+(?:to\s+be\s+)?|them\s+|one\s+(?:that'?s\s+|that\s+is\s+)?|something\s+|"
+            m = re.search(r"(?i)\b(?:i|we)(?:\s+|(?='))(?:really\s+|also\s+|definitely\s+)?(?:need|want|must\s+have|have\s+to\s+have|require|'d\s+like|"
+                          r"'ll\s+need|will\s+need|'ll\s+want|have\s+to|'ve\s+got\s+to|must)\s+(?:it\s+(?:to\s+be\s+)?|them\s+|one\s+(?:that'?s\s+|that\s+is\s+)?|something\s+|"
                           r"somewhere\s+(?:that\s+|which\s+)?)?(.+)$", part) \
                 or re.search(r"(?i)\b(?:it|this|that|they|the\s+[a-z]+)\s+(?:really\s+|definitely\s+)?(?:has|have|needs?|must|'ll\s+need|will\s+need)\s+"
                              r"(?:to\s+)?(?:be\s+|take\s+|allow\s+|accept\s+|have\s+|include\s+|offer\s+|come\s+with\s+)(.+)$", part)
@@ -1468,15 +1468,23 @@ def _kind_link(want, feature):
         feats = [b for b in dictionary.bases(feature)] or [feature]
         if any(f in wants for f in feats[1:]) or any(w in feats for w in wants[1:]):
             return True                               # one is the other's inflection
-        gloss = ' '.join(s[1] for s in (dictionary.senses(wants[-1])[0] or []) if s[0] == 'noun')[:200].casefold()
+        wsenses = dictionary.senses(wants[-1])[0] or []
+        nouns = [s for s in wsenses if s[0] == 'noun']
+        # a describing word ("online") is read by its own meanings: "connected to a computer network"
+        gloss = ' '.join(s[1] for s in (nouns or [s for s in wsenses if s[0] == 'adjective'][:3]))[:200].casefold()
         gstems = {w[:6] for w in re.findall(r"[a-z]{4,}", gloss)}
         for sense in [x for x in (dictionary.senses(feats[-1])[0] or []) if x[0] == 'noun'][:1]:
-            for hyp in (sense[5] or []):
+            hyps, seen = list(sense[5] or []), 0
+            while hyps and seen < 3:                  # up to three kinds up: wifi -> local area network -> computer network
+                hyp = hyps.pop(0)
+                seen += 1
                 if hyp.casefold() == wants[-1]:
                     return True
                 parts = [w[:6] for w in re.findall(r"[a-z]{4,}", hyp.casefold())]
                 if len(parts) >= 2 and all(p in gstems for p in parts):
                     return True                       # "domestic animal" in the meaning of "pet"
+                up = [x for x in (dictionary.senses(hyp.casefold())[0] or []) if x[0] == 'noun'][:1]
+                hyps += list(up[0][5] or [])[:1] if up else []
     except Exception:
         return False
     return False

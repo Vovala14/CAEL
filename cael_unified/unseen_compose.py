@@ -286,6 +286,15 @@ def feeling_of(word):
     return None
 
 
+@functools.lru_cache(maxsize=512)
+def _hard_food(word):
+    """The dictionary calls the food hard or firm ("hard smooth-textured cheese"): mould can be cut off it."""
+    for sense in [x for x in (dictionary.senses(word)[0] or []) if x[0] == 'noun'][:2]:
+        if re.search(r"(?i)\b(?:hard|firm)\b(?!\s+(?:candy|sweet|drink|liquor))", sense[1]):
+            return True
+    return False
+
+
 def _fix_spelling(text):
     """Slips of the keys put right where one common word is clearly meant ("anxous" -> "anxious")."""
     from . import lexicon
@@ -295,7 +304,43 @@ def _fix_spelling(text):
             return w
         got = lexicon.correction(w)
         return got or w
-    return re.sub(r"[A-Za-z][a-z]{3,}", fix, text)
+    text = re.sub(r"[A-Za-z][a-z]{3,}", fix, text)
+    return _fix_person_word(text)
+
+
+_PERSON_ROLE = re.compile(r"(?i)\b(?P<det>the|my|our|a|an|his|her|their)\s+(?P<w>[a-z]{4,})\s+(?=(?:was|were|is|has|had|hasn'?t|"
+                          r"didn'?t|never|still|said|says|promised|agreed|cancelled|left|came|turned|showed|forgot|wont|won'?t)\b)")
+
+
+def _one_slip(word):
+    """Every string one slip away: a letter swapped, dropped, added or two letters turned round."""
+    letters = 'abcdefghijklmnopqrstuvwxyz'
+    splits = [(word[:i], word[i:]) for i in range(len(word) + 1)]
+    out = {a + b[1:] for a, b in splits if b}
+    out |= {a + b[1] + b[0] + b[2:] for a, b in splits if len(b) > 1}
+    out |= {a + c + b[1:] for a, b in splits if b for c in letters}
+    out |= {a + c + b for a, b in splits for c in letters}
+    out.discard(word)
+    return out
+
+
+@functools.lru_cache(maxsize=1024)
+def _person_for(word):
+    """The one dictionary word a slip away that names a person ("joyner" -> "joiner"), or None."""
+    found = [w for w in sorted(_one_slip(word)) if len(w) >= 4 and _noun_senses(w) and _is_person(w)]
+    return found[0] if len(found) == 1 else None
+
+
+def _fix_person_word(text):
+    """A word the dictionary doesn't know, in the place of the person doing something ("the joyner never showed"): the
+    one known word a slip away that names a person."""
+    def fix(m):
+        w = m['w']
+        if dictionary.senses(w.lower())[0]:
+            return m[0]
+        got = _person_for(w.lower())
+        return m[0].replace(w, got, 1) if got else m[0]
+    return _PERSON_ROLE.sub(fix, text)
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -361,7 +406,11 @@ PROBLEMS = [
     ('missed', r"\b(?:missed|overslept|slept\s+through|was\s+late\s+for|forgot\s+(?:about\s+)?(?:my|the|our))\b"),
     ('wrong', r"\bnot\s+(?:mine|ours|for\s+(?:me|us))\b|\b(?:someone|somebody)\s+else'?s\b|\bwrong\s+(?:address|house|flat|door|person|name)\b|"
               r"\b(?:isn'?t|wasn'?t|aren'?t)\s+(?:mine|ours|addressed\s+to\s+(?:me|us)|for\s+(?:me|us))\b|"
-              r"\bnext\s+door'?s\s+(?:post|mail|parcels?|letters?|packages?|deliver(?:y|ies))\b"),
+              r"\bnext\s+door'?s\s+(?:post|mail|parcels?|letters?|packages?|deliver(?:y|ies))\b|"
+              # meant for someone else, and it ended up here: "addressed to someone down the road got left at mine"
+              r"\b(?:to|for)\s+(?:someone|somebody|a\s+neighbou?r|next\s+door|the\s+(?:house|people|family|flat)|number\s+\d+|no\.?\s*\d+)\b"
+              r"[^.?!]*?\b(?:left|delivered|dropped|posted|put|pushed|came|arrived|ended\s+up)\b[^.?!]*?"
+              r"\b(?:at\s+(?:mine|ours|my|our)|here|to\s+(?:me|us|my|our)|through\s+(?:my|our)|on\s+(?:my|our))\b"),
     ('noise', r"\b(?:grinding|rattl(?:e|es|ing)|squeak(?:s|ing|y)?|bang(?:s|ing)|clunk(?:s|ing)?|buzz(?:es|ing)?|whin(?:e|es|ing)|"
               r"bark(?:s|ing)?|howl(?:s|ing)?|yap(?:s|ping)?|"
               r"(?:horrible|weird|strange|loud|funny)\s+(?:noise|sound))\b"),
@@ -478,6 +527,11 @@ ADVICE = {
         "sauces, dips, yoghurt, bread) the mould's threads run well below what you can see.",
         "Only hard cheese and firm fruit or veg can be saved, by cutting at least 2-3 cm around the spot.",
         "Bin it sealed, and wipe the jar or shelf it sat on so the spores don't start on the next one."],
+    ('food', 'mould-hard'): [
+        "On hard cheese or firm fruit and veg like {x}, you can cut the mould off: take at least 2-3 cm around and below "
+        "the spot, keeping the knife out of the mould itself.",
+        "Rewrap it in fresh paper or film afterwards, and use it soon.",
+        "If the mould has spread through it, or it's soft, crumbly or smells off, throw it away instead."],
     ('food', 'film'): [
         "A smooth, pale, even film on homemade {x} is often harmless yeast or the culture itself.",
         "Dry, fuzzy, raised spots, or any green, blue, black or pink colour, are mould: throw the whole batch away.",
@@ -790,6 +844,43 @@ def _born_word(word):
     return False
 
 
+# what the dictionary says is done to someone when they are given a place or a step up: "give a promotion to or assign
+# to a higher position", "allow to enter; grant entry to", "engage or hire for work", "select by a vote", "select
+# carefully from a group", "receive willingly something given"
+_GIVEN_GLOSS = re.compile(r"(?i)\b(?:promotion|higher\s+position|grant\s+entry|right\s+to\s+be\s+part|hire\s+for\s+work|"
+                          r"select\s+by\s+a\s+vote|select\s+carefully|chosen\s+for|short\s+list|award\w*|honou?r\w*|"
+                          r"promise\s+of\s+marriage|engaged\s+to\s+be\s+married|recogni[sz]\w*\s+(?:for|of)\s+merit)\b")
+_GIVEN = re.compile(r"(?i)(?:^|\b(?:i|we|i'?ve|we'?ve|i'?m|we'?re|my\s+[a-z]+|our\s+[a-z]+|he|she|they|just|finally)\s+)"
+                    r"(?:(?:just|finally|now|officially|actually)\s+)*(?:got|get|been|was|were|have\s+been|has\s+been|'ve\s+been|'s\s+been)\s+"
+                    r"(?:(?:just|finally|officially)\s+)?(?:(?P<made>made|named|appointed|voted)\s+(?:the\s+|a\s+|an\s+)?[a-z]+|(?P<part>[a-z]+(?:ed|en)))\b")
+
+
+@functools.lru_cache(maxsize=2048)
+def _given_verb(participle):
+    """The participle's verb, by the dictionary, gives someone a place or a step up ("promoted", "accepted", "elected")."""
+    word = participle.lower()
+    if re.fullmatch(r"engaged", word):
+        return True                               # "got engaged": the promise of marriage, said with "got"
+    bases = [b for b in dictionary.bases(word)[1:] if b != word] or [word]
+    for lemma in bases[:2]:
+        for sense in [x for x in (dictionary.senses(lemma)[0] or []) if x[0] == 'verb'][:3]:
+            if _GIVEN_GLOSS.search(sense[1]):
+                return True
+    return False
+
+
+def given(text):
+    """'self' or 'other' when the message says someone was given a place or a step up ("got promoted", "my sister got
+    accepted onto the course", "been made captain"); None otherwise."""
+    if re.search(r"(?i)\b(?:not|didn'?t|never|failed|wasn'?t|haven'?t|hasn'?t)\b", text):
+        return None
+    m = _GIVEN.search(text)
+    if not m or not (m['made'] or _given_verb(m['part'])):
+        return None
+    who = re.search(r"(?i)\b(?:my|our)\s+([a-z]+)\s+(?:(?:just|finally|now)\s+)*(?:got|get|has|have|was|were|'s)\b", text[:m.end()])
+    return 'other' if who and _is_person(who[1]) else 'self'
+
+
 def achieved(text):
     """'birth', 'self' or 'other' when the message tells of a success or a birth (the speaker's, or someone close to
     them: "my son just got his offer"), from the verb's dictionary sense and the sentence shape; None otherwise."""
@@ -880,8 +971,10 @@ def _you(np):
 
 def _is_kin(word):
     """Family, a partner or a friend: some sense of the word reaches a relative, a lover or a friend."""
+    senses = _noun_senses(word.lower())[:5]
     return any(_reaches(sense, {'relative', 'kinsman', 'kinswoman', 'sibling', 'lover', 'spouse', 'friend', 'family', 'mate'})
-               for sense in _noun_senses(word.lower())[:3])
+               for sense in senses[:3]) \
+        or any(re.search(r"(?i)\b(?:friend|partner\s+in\s+marriage|spouse)\b", sense[1]) for sense in senses)
 
 
 def _reaches(sense, words, depth=6):
@@ -943,6 +1036,9 @@ def _statement(text, low, feels, found, probs):
                                           "there's no right way to feel. Is there anyone with you, or anything I can "
                                           "help with, like what to say or what needs doing first?")
     how = achieved(text)
+    handed = given(text)
+    if handed and not kinds & {'sad', 'anger', 'fear', 'shame'}:
+        return dict(kind='good', response=good_news_reply(text, handed))   # the step up itself is the news
     if how and lexicon.kind(text) != 'trouble' and not kinds & {'sad', 'anger', 'fear', 'shame', 'tired'} \
             and (re.search(r"(?i)\b(?:i|i'?ve|i'?m|we|we'?ve|my|our)\b", text) or MILESTONE.search(text)
                  or re.match(r"(?i)\s*(?:just|finally|at\s+last|[a-z]+(?:ed|id|ot|ught|ade))\b", text)) \
@@ -1131,6 +1227,26 @@ def compose(text):
             "Give them the chance to make it up; most people are mortified and glad to be told.",
             "If it keeps happening and the friendship feels one-sided, it's fair to put more of your energy into people "
             "who show up for you."]))
+    # mould on something that isn't mainly food (grout, silicone, a window frame, a ceiling): cleaning and damp, never
+    # "throw it away"; food counts only when it is the word's main sense ("grout" is porridge only in a later sense)
+    if 'mould' in probs and not any(classes(w).get('food', 0) >= 0.5 for w, *_ in found):
+        spot = next((w for w, c, _, _ in found if c not in ('food', 'animal', 'person', 'feeling')
+                     or (c == 'food' and classes(w).get('food', 0) < 0.5)), None)
+        if spot is None:
+            # "mould on the silicone": the noun it grows on, when the dictionary knows it and it isn't food
+            on = re.search(r"(?i)\b(?:on|in|round|around|behind|under|along)\s+(?:the|my|our|a|some)\s+(?:[a-z]+\s+)?([a-z]{3,})\b", text)
+            if on and _noun_senses(on[1].lower()) and classes(on[1].lower()).get('food', 0) < 0.5:
+                spot = on[1]
+        if spot or re.search(r"(?i)\b(?:wall|walls|ceiling|window|bathroom|bedroom|kitchen|room|house|flat|corner)\b", text):
+            return dict(kind='surface:mould', response=_bulleted("That's really common, and small patches are easy to sort.", [
+                "Spray it with a mould and mildew remover (or a weak bleach solution on hard surfaces), gloves on and a "
+                "window open; leave it as long as the label says, then scrub with an old toothbrush and rinse.",
+                "Dry the area well afterwards: mould comes back wherever it stays damp.",
+                "Cut the moisture: fan or window open during and after showers and cooking, wipe condensation off in the "
+                "morning, and leave a gap behind furniture on outside walls.",
+                "If it has soaked into silicone or grout and won't shift, cut out and replace the sealant or regrout; a "
+                "patch bigger than about a metre square, or one that keeps coming back, points to damp or a leak (tell "
+                "your landlord if you rent)."]))
     # a problem said of a thing, asked about or told: the class decides what helps
     for p in probs:
         for c in [c for c in dict.fromkeys(classes_found)] + [None]:
@@ -1151,6 +1267,8 @@ def compose(text):
                     elif re.search(r"(?i)\b(?:kitchen|house|home|loft|attic|indoors|inside|cupboards?|bedroom|walls?|flat)\b", after):
                         key = ('animal', 'indoors')
                 lead = lead_for(c, p)
+                if key == ('food', 'mould') and _hard_food(x.lower()):
+                    key = ('food', 'mould-hard')      # "hard smooth-textured cheese": the one kind you can cut it off
                 return dict(kind=f'{c}:{p}', response=_bulleted(lead, _points(key, x.lower())))
     if frame == 'safe' and 'medicine' in classes_found:
         return dict(kind='medicine:safe', response=_bulleted('', _points(('medicine', 'safe'), first('medicine'))))

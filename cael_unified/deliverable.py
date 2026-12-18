@@ -36,7 +36,8 @@ NUM = r"(?:\d+|" + '|'.join(sorted(NUM_WORDS, key=len, reverse=True)) + ")"
 DAY = r"(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)"
 PART = r"(?:morning|afternoon|evening|night)"
 FORM = (r"(?:message|text|note|e-?mail|letter|complaint|invitation|invite|post|card|reply|memo|announcement|toast|speech|update|apology(?!\s+(?:message|text|note|e-?mail|letter|card))|"
-        r"tweet|caption|bio|cover letter|thank[- ]you(?: note| card| email| message)?)")
+        r"tweet|caption|bio|cover letter|reminder|notice|flyer|poster|newsletter|advert|blurb|"
+        r"thank[- ]you(?: note| card| email| message)?)")
 PLAN_NOUN = r"(?:plan|routine|workout|schedule|itinerary|timetable|list|checklist|menu|agenda|programme|program|chart|rota|roster|regime|regimen)"
 MAKE = (r"(?:write|draft|compose|put together|create|make|give|prepare|plan|come up with|help me (?:write|draft|plan|make|put together)|"
         r"can you (?:write|draft|make|give|plan|create)|could you (?:write|draft|make|give|plan|create)|i need|we need|i want|i'd like|send)")

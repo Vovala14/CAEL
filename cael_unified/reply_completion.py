@@ -384,7 +384,8 @@ def choose(r, messages, candidates):
         if r.deliverable=='sendable text' and not any(f['status']=='corrected' for f in r.sourced_facts) and not terms(r.object)-{'text','messag','draft','write'}:
             question = 'What would you like the message to say?'
         selected = dict(route='chat/completion-missing' if question else 'chat/completion-unavailable',
-                        response=question or "I couldn't produce a reliable " + r.deliverable + " for this request.", sources=[])
+                        response=question or ("I couldn't produce reliable " if r.deliverable.endswith('s') else "I couldn't produce a reliable ")
+                        + r.deliverable + " for this request.", sources=[])
         log.append(dict(route=selected['route'], response=selected['response'], eligible=False, reasons=['missing information' if question else 'no candidate met the request']))
     for entry in log:
         entry['selected'] = entry['route']==selected['route'] and entry['response']==selected['response']

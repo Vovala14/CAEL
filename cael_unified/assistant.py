@@ -411,7 +411,8 @@ class Assistant:
         if mode in ('auto', 'chat'):
             try:
                 from .rate_chain import reply as _rate_chain
-                worked = _rate_chain(messages)        # a sum read by its units: exact, or nothing
+                from .rota import reply as _rota
+                worked = _rate_chain(messages) or _rota(messages)   # a sum read by its units, or a rota: exact, or nothing
             except Exception:
                 worked = None
             if worked:

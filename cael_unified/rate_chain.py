@@ -464,6 +464,55 @@ def job_reply(text):
     return f"**{rows_sorted[0][0]}** is cheaper, by {cur}{float(rows_sorted[1][1] - rows_sorted[0][1]):,.2f}:\n{lines}"
 
 
+_CLOCK = r"(?P<h>\d{1,2})(?::(?P<m>\d{2}))?\s*(?P<ap>am|pm)?"
+
+
+def _minutes(h, m, ap, ref=None):
+    h, m = int(h), int(m or 0)
+    if ap:
+        h = h % 12 + (12 if ap.lower() == 'pm' else 0)
+    elif ref is not None and h < 12 and h * 60 + m < ref - 6 * 60:
+        h += 12                                       # "by 1" after a 10:40 arrival: 1 pm
+    return h * 60 + m
+
+
+def _clock(mins):
+    h, m = divmod(mins, 60)
+    return f"{(h - 1) % 12 + 1}:{m:02d}" if m else f"{(h - 1) % 12 + 1}"
+
+
+def deadline_reply(said):
+    """"the 8:05 is £42 and gets in at 10:40, the 8:35 is £29 and gets in at 11:15. I need to be there by 11":
+    the options that arrive (or finish, or are ready) in time, and the cheapest of those."""
+    by = re.search(r"(?i)\b(?:need\s+to\s+be\s+(?:there|in|at\s+\w+)|have\s+to\s+be\s+(?:there|in)|must\s+(?:be\s+there|arrive)|arrive|"
+                   r"get\s+there|be\s+there|be\s+in)\s+(?:by|before)\s+" + _CLOCK, said)
+    if not by:
+        return None
+    opts = list(re.finditer(r"(?i)\b(?:the\s+)?(?P<name>\d{1,2}[:.]\d{2}|(?-i:[A-Z])[\w-]+)\s+(?:is|costs|at|=)\s+(?P<cur>[£$€])\s?(?P<p>\d[\d,]*(?:\.\d+)?)"
+                            r"[^.;]*?\b(?:gets\s+in|arrives|gets\s+there|lands|finishes|is\s+ready|delivers)\s+(?:at|by|around)?\s*" + _CLOCK, said))
+    if len(opts) < 2:
+        return None
+    rows = []
+    for o in opts:
+        rows.append((o['name'], number(o['p']), o['cur'], o))
+    first = _minutes(rows[0][3]['h'], rows[0][3]['m'], rows[0][3]['ap'])
+    limit = _minutes(by['h'], by['m'], by['ap'], ref=first)
+    timed = [(name, price, cur, _minutes(o['h'], o['m'], o['ap'], ref=first)) for name, price, cur, o in rows]
+    ok = [r for r in timed if r[3] <= limit]
+    late = [r for r in timed if r[3] > limit]
+    label = lambda n: f"the {n}" if re.match(r"\d", n) else n
+    if not ok:
+        best = min(timed, key=lambda r: r[3])
+        return (f"None of them gets you there by {_clock(limit)}: the earliest is {label(best[0])}, in at {_clock(best[3])}. "
+                f"Is there an earlier option, or can you be a little late?")
+    pick = min(ok, key=lambda r: (r[1], r[3]))
+    why = f"it gets in at {_clock(pick[3])}, before {_clock(limit)}"
+    rest = [f"{label(r[0])} is {r[2]}{float(r[1]):,.2f} but gets in at {_clock(r[3])}, after {_clock(limit)}" for r in late]
+    others_ok = [r for r in ok if r is not pick]
+    rest += [f"{label(r[0])} also makes it but costs {r[2]}{float(r[1]):,.2f}" for r in others_ok]
+    return f"I'd take **{label(pick[0])}** ({pick[2]}{float(pick[1]):,.2f}): {why}." + (" " + "; ".join(rest)[:1].upper() + "; ".join(rest)[1:] + "." if rest else '')
+
+
 def reply(messages):
     """The whole calculation for the latest turn, or None."""
     users = [str(m.get('content', '')) for m in messages if isinstance(m, dict) and m.get('role') == 'user']
@@ -473,6 +522,10 @@ def reply(messages):
     previous = users[-2] if len(users) > 1 else None
     if re.match(r"(?i)\s*(?:(?:please|can\s+you|could\s+you)\s+)?(?:write|draft|email|e-mail|message|text|send|reply|compose|tell|ask)\b", text):
         return None                                   # a message to write, not a sum to do
+    out = deadline_reply(' '.join(users[-3:]))
+    if out and (re.search(r"(?i)\b(?:which|what|should|pick|choose|best|one)\b", text) or text.rstrip().endswith('?')
+                or deadline_reply(text)):          # the options and the deadline in one message: which one is the question
+        return dict(route='chat/rate-chain', response=out, sources=[], independent_checked=True)
     out = None
     if previous and re.match(r"(?i)\s*(?:and|but|what|ok|okay|actually|so)?\b", text) and len(text.split()) <= 25:
         out = split_followup(previous, text) or recipe_reply(text, previous)

@@ -291,6 +291,9 @@ def timed_plan(r, candidates):
     total = r.hard_constraints.get('minutes')
     if not total or total < 2:
         return None
+    if re.search(r"(?i)\b(?:minutes?|mins?|hours?|hrs?)\s+(?:a|an|per|each|every)\s+(?:session|day|night|week|workout|lesson|class|evening|morning)\b|"
+                 r"\b(?:\d+|one|two|three|four|five|six|seven)[-\s](?:day|week|session)\b", r.ask):
+        return None                                   # "30 minutes a session" over a 4-day week: the length of each, not one budget
     card = cards.find([r.ask])
     if card and 'plan' in card.goal and not (card.generic or card.broad or card.urgent):
         points = [p for p in card.points if re.match(r'^[A-Z][a-z]+ (?:yourself|the|a|an|your|topics|out|up|down|by|to|on|with)\b',p)]

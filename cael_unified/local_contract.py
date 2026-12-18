@@ -350,6 +350,10 @@ def _attach_occurrences(record, text, turn, slots):
         record.facts.pop(("user","budget_exclusive"),None)
 
 
+# calendar periods a price can be quoted per; a bare price in the same list shares the one named
+_PERIODS = frozenset(("hour", "day", "night", "week", "fortnight", "month", "year", "term", "semester", "season"))
+
+
 def _offers(messages, users, *, objective=False, slots=()):
     record = chat_record.build(messages)
     # A comparative objective is sufficient to request a ranking even when
@@ -389,7 +393,20 @@ def _offers(messages, users, *, objective=False, slots=()):
         return
     # A per-unit ask describes the desired metric. A rate adjacent to
     # an option's own price describes how that option bills the buyer.
-    rates = [record.get(o.name, "billing", "flat") for o in request.options]
+    rates = [record.get(o.name, "billing", None) for o in request.options]
+    # a "flat" read only because no basis was said ("Pulse is $38") is unknown, unlike "$43 total" or "a one-off $40"
+    _FLAT_WORDS = r"(?:total|flat|in\s+all|altogether|one[-\s]off|overall|for\s+the\s+(?:lot|whole))\b"
+    def said_flat(option):
+        fact = record.option_facts(option.name)["price"]
+        amount = re.escape(format(option.cost, 'f').rstrip('0').rstrip('.') if '.' in format(option.cost, 'f') else format(option.cost, 'f'))
+        return bool(re.search(rf"(?i)\b{_FLAT_WORDS}", fact.text) or
+                    re.search(rf"(?i)[$£€]\s?{amount}(?:\.00)?\s*(?:in\s+|as\s+a\s+|,\s*)?{_FLAT_WORDS}", context))
+    rates = [None if r == "flat" and not said_flat(o) else r for o, r in zip(request.options, rates)]
+    periods = {_noun(r) for r in rates if r and _noun(r) in _PERIODS}
+    if len(periods) == 1 and all(r is None or _noun(r) in periods for r in rates):
+        # "Ironhouse is $55 a month and Pulse is $38": a bare price beside a price per period is per the same period
+        rates = [r or next(iter(periods)) for r in rates]
+    rates = [r or "flat" for r in rates]
     if not record.last_asks("decide") and not record.changed and not supplied_count:
         # A quantity revision can leave every option attribute untouched.
         units = {_noun(rate) for rate in rates if rate not in ("each", "flat")}
@@ -458,7 +475,13 @@ def _offers(messages, users, *, objective=False, slots=()):
                 )
             if counts:
                 count, unit = counts.pop()
-        if not count and not objective and all(rate != "flat" for rate in rates) and "cost" not in limits:
+        # "I don't want to pay more than $35 a month" against "$45 a month": a limit not said to be a total is a limit on
+        # the same rate the prices are quoted in, so no purchase quantity is needed to compare them
+        total_limit = "cost" in limits and any(
+            re.search(r"(?i)\b(?:in\s+total|total|altogether|overall|all\s+in|for\s+the\s+(?:whole|entire|lot))\b", text)
+            for text in users[start:])
+        # one shared rate unit ranks the same way for any quantity, a cheapest-wins goal included
+        if not count and all(rate != "flat" for rate in rates) and not total_limit:
             # Identical billing bases allow a comparison without a purchase quantity.
             return Contract(
                 "decide",
@@ -921,7 +944,8 @@ def _answer(c):
         if c.deliverable == "unit price":
             value = o.cost / offer.size
             op = "=" if Fraction(o.cost) / offer.size == Fraction(round(value, 2)) else "≈"
-            calc = f"{_money(o.cost)} ÷ {offer.size} {op} {_money(value)} per {c.unit}"
+            calc = (f"{_money(o.cost)} ÷ {offer.size} {op} {_money(value)} per {c.unit}" if offer.size != 1
+                    else f"{_money(value)} per {c.unit}")     # a price already per unit needs no division shown
         elif offer.rate:
             calc = f"{_quantity(c,offer)} × {_money(offer.price)} = {_money(o.cost)} total"
         else:

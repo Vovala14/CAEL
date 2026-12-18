@@ -760,6 +760,11 @@ def read_message(messages, segments=None):
         correction = correction.strip().rstrip('!?')
         if not re.search(r"(?i)[ap]\.m\.$", correction):
             correction = correction.rstrip('.')
+        if not _schedule_fields(correction) and not re.search(
+                rf"(?i){DAY}|{TIME}|\b(?:time|day|date|week|weekend|tomorrow|tonight|today|morning|afternoon|evening|later|earlier)\b",
+                correction):
+            # "make it 25 minutes", "change it to 30 cupcakes": not the schedule; the message reviser takes it
+            continue
         message = _schedule_update(message,_revise_schedule(message, re.sub(r'(?i)\s+instead$', '', correction), turn),turn)
     return message
 

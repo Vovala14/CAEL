@@ -1399,8 +1399,10 @@ def _feature_need(record, users):
                         if _option_fact(c) or access_of(c) is not None:
                             # "step-free": both parts; "wheelchair access": the word naming the access too
                             held |= {p[:6] for p in c.split('-')} | ({toks[i - 1][:6]} if i and len(toks[i - 1]) >= 4 else set())
+                    # "9 children": a counted word is how many, not a feature the option must have
+                    counted = {w.group(1)[:6] for w in re.finditer(r"\d[\d,.]*\s+([a-z]{3,})", m[1].casefold())}
                     stems = {stem for stem in stems for w in re.findall(r"[a-z]{4,}", m[1].casefold())
-                             if w[:6] == stem and stem not in held and not _option_fact(w) and not re.search(r"\d", w)}
+                             if w[:6] == stem and stem not in held and stem not in counted and not _option_fact(w) and not re.search(r"\d", w)}
                 if stems:
                     wants.append((part.strip(' .?!'), stems, said_at))
     if not wants:
@@ -1418,6 +1420,9 @@ def _feature_need(record, users):
                 owner = next((name for start, end, name in reversed(marks) if end <= w.start()), None)
                 if owner is None or w[0] in _FEAT_STOP:
                     continue                          # each word belongs to the option named last before it
+                if re.search(r"(?i)(?:\bper|\ba|\ban|\beach|/)\s*$", sentence[max(0, w.start() - 6):w.start()]) \
+                        and re.search(r"[$£€]\s?\d", sentence[max(0, w.start() - 20):w.start()]):
+                    continue                          # "$5 per child": the unit the price is counted in, not a feature
                 since = max(end for start, end, name in marks if end <= w.start())
                 has[owner][w[0][:6]] = not _FEAT_NEG.search(sentence[since:w.start()])
                 words.setdefault(w[0][:6], w[0])
@@ -2199,6 +2204,10 @@ def draft_reply(record, messages=()):
             if value and str(value).casefold() not in edited.casefold():
                 edited = ''
                 break
+    if not edited and not event.get('title') and _previous_draft(list(messages)):
+        # no title was ever read ("drinks", or a plain message): the template would invent "our meeting"; the
+        # message reviser (deliverable.read_edit) changes the earlier draft in place instead
+        return None
     text = edited or _template(record)
     kind = event.get('kind') or 'invite'
     framed = any(re.match(r"(?i)^(?:here['’]s|here is)", m.get('content', '')) for m in list(messages)[-2:-1])

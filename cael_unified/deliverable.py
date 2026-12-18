@@ -1492,7 +1492,9 @@ def _first_sentences(req):
     about = re.match(r"(?i)about\s+(.+)$", content)
     if about:
         return [_sentence("I'm writing about " + _to_you(about[1]))]
-    gerund = re.match(r"(?i)(?:that\s+)?(?:i'?m\s+|i\s+am\s+|we'?re\s+)?([a-z]{3,}ing)\s+((?:my|our|the|a|an|this|that|your|some|\d+|" + NUM + r")\b.+)$", content)
+    # a bare "-ing" phrase ("booking a table", "ordering 3 pizzas") is what the message is for; with its own subject
+    # ("that I'm running 15 minutes late") it is a statement and stays one
+    gerund = re.match(r"(?i)(?:that\s+)?([a-z]{3,}ing)\s+((?:my|our|the|a|an|this|that|your|some|\d+|" + NUM + r")\b.+)$", content)
     if gerund and req['purpose'] not in ('thanks', 'apology'):
         from . import grammar as G
         base = G.base_verb(gerund[1].casefold())

@@ -37,7 +37,7 @@ MEASURES = {'mile', 'km', 'm', 'cm', 'ft', 'gallon', 'litre', 'g', 'kg', 'ml', '
 WHOLE = re.compile(r"^(?:tin|can|pot|pack|packet|bag|box|roll|bottle|jar|sheet|tile|plank|panel|bus|coach|car|trip|"
                    r"table|tray|batch|load|carton|tub|sack|pallet|ticket|pizza|cake)$")
 CALENDAR = [('week', 'day', 7), ('year', 'day', 365), ('year', 'month', 12), ('year', 'week', 52), ('month', 'week', Fraction(52, 12)),
-            ('day', 'hour', 24)]
+            ('day', 'hour', 24), ('month', 'day', 30)]
 CONVERT = [('litre', 'ml', 1000), ('kg', 'g', 1000), ('m', 'cm', 100), ('km', 'm', 1000), ('hour', 'minute', 60)]
 TIME_PER = {'week': {'day': 7}, 'month': {'week': Fraction(52, 12), 'day': Fraction(365, 12)}, 'year': {'month': 12, 'week': 52, 'day': 365}}
 
@@ -106,7 +106,7 @@ def quantities(text):
         out.append(Q(number(m['n']), {unit_name(m['u']): 1, unit_name(m['thing']): -1}, m[0], m.start()))
         used.append(m.span())
     # "each panel needs 0.5 litres of stain": an amount per counted thing
-    for m in re.finditer(rf"\beach\s+(?P<thing>[a-z]+)\s+(?:needs|takes|uses|requires|gets|holds)\s+(?:about\s+|around\s+)?(?P<n>{NUM})\s*"
+    for m in re.finditer(rf"\beach\s+(?P<thing>[a-z]+)\s+(?:needs|takes|uses|requires|gets|holds|is|weighs|contains|has)\s+(?:about\s+|around\s+)?(?P<n>{NUM})\s*"
                          rf"(?P<u>litres?|liters?|l|ml|kg|g|m|metres?|meters?|rolls?|tins?|bags?|coats?|hours?|minutes?)\b", low):
         if taken(*m.span()):
             continue
@@ -312,8 +312,8 @@ def chain(text):
 
 
 def _plural_of(word, n):
-    if n == 1:
-        return word
+    if n == 1 or re.fullmatch(r"(?:kg|g|mg|ml|l|km|m|cm|mm|mph|kwh|mpg|lb|oz|ft)", word, re.I):
+        return word                                   # a unit symbol has no plural: "7.2 kg"
     if re.search(r"(?:s|x|z|ch|sh)$", word):
         return word + 'es'
     if re.search(r"[^aeiou]y$", word):
@@ -607,13 +607,23 @@ def over_time_reply(text):
             start = i + len(piece)
     # what the user expects: "we might move in 6 months", "I only need it for 8 months"
     horizon = re.search(rf"(?i)\b(?:(?:might|may|could|will|going\s+to|plan\s+to|planning\s+to)\s+(?:move|leave|switch|cancel)|(?:moving|leaving|switching|emigrating|relocating))"
-                        rf"\s+(?:out\s+|house\s+|away\s+)?(?:in|after|within)\s+(?P<n>{NUM})\s+(?P<u>months?|weeks?|years?)|"
+                        rf"\s+(?:out\s+|house\s+|away\s+|the\s+(?:area|country|city|town|flat|house|job|uk)\s+|here\s+)?(?:in|after|within)\s+(?P<n>{NUM})\s+(?P<u>months?|weeks?|years?)|"
                         rf"\bonly\s+need\s+it\s+for\s+(?P<n2>{NUM})\s+(?P<u2>months?|weeks?|years?)|"
                         rf"\b(?:over|across|for)\s+(?:the\s+)?(?:next\s+)?(?P<n3>{NUM})\s+(?P<u3>months?|years?)\s*\??\s*$", text)
+    trailing = False
+    if not horizon and spans:
+        # a sentence after the options with a time span but no price ("I'm off to uni in 5 months"): how long the
+        # user needs it, never one option's term
+        name, a0, a1 = spans[-1]
+        tail = re.search(rf"[.!]\s+(?P<s>[^.!?£$€]*?\b(?P<n3>{NUM})\s+(?P<u3>months?|years?|weeks?)\b[^.!?£$€]*)", text[a0:a1])
+        if tail and not re.search(r"(?i)\b(?:contract|fixed|term|deal|minimum|tie[- ]?in)\b", tail['s']):
+            horizon, trailing = tail, True
+            horizon_start = a0 + tail.start()
+            spans[-1] = (name, a0, horizon_start)
     opts = []
     for name, a0, a1 in spans:
         part = text[a0:a1]
-        if horizon and a0 <= horizon.start() < a1:
+        if horizon and not trailing and a0 <= horizon.start() < a1:
             part = text[a0:horizon.start()]
         o = _option_parts(part)
         if not o:
@@ -625,7 +635,8 @@ def over_time_reply(text):
     if len(opts) != 2 or len({o['cur'] for o in opts}) != 1:
         return None
     if horizon:
-        hn, hu = number(horizon['n'] or horizon['n2'] or horizon['n3']), unit_name(horizon['u'] or horizon['u2'] or horizon['u3'])
+        g = horizon.groupdict()
+        hn, hu = number(g.get('n') or g.get('n2') or g.get('n3')), unit_name(g.get('u') or g.get('u2') or g.get('u3'))
     rows = []
     for o in opts:
         periods = o['term']

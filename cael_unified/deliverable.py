@@ -96,10 +96,10 @@ def _request_core(text):
     they lost my bag" -> "write a complaint to an airline saying they lost my bag"; "ask a shop for a refund, the kettle
     broke" -> "write a message to a shop asking for a refund. The kettle broke"."""
     t = _WRAP.sub('', text.strip()).strip()
-    m = re.match(rf"(?i)(?:write|send\s+something|reply|respond)\s+(?:back\s+)?to\s+({_PARTY}?)(?:\s*[?:,.;!-]+\s*|\s+(?:about|saying|that|to\s+say|(?P<ask>asking))\s+)(.+)$", t, re.S)
+    m = re.match(rf"(?i)(?:write|send\s+something|reply|respond)\s+(?:back\s+)?to\s+({_PARTY}?)(?:\s*[?:,.;!-]+\s*|\s+(?:(?P<about>about|regarding)|saying|that|to\s+say|(?P<ask>asking))\s+)(.+)$", t, re.S)
     if m and not re.match(rf"(?i)(?:an?|the)\s+{FORM}\b", m[1]):
-        # "asking him to fix the tap" stays a request: the reader is asked to do it
-        return f"write a message to {m[1]} {'asking' if m['ask'] else 'saying'} {m[3]}"
+        # "asking him to fix the tap" stays a request: the reader is asked to do it; "about the mould" names the subject
+        return f"write a message to {m[1]} {'asking' if m['ask'] else 'about' if m['about'] else 'saying'} {m[4]}"
     m = re.match(rf"(?i)(?:complain|write\s+a\s+complaint)\s+(?:to|at)\s+({_PARTY}?)(?:\s*[,:;.!-]+\s*|\s+(?:about|that|because)\s+)(.+)$", t, re.S)
     if m:
         return f"write a complaint to {m[1]} saying {m[2]}"
@@ -1491,6 +1491,10 @@ def parse_message(text):
                              re.search(r"(?i)\b(?:died|passed\s+away|lost\s+(?:his|her|their)\s+(?:mum|mom|dad|father|mother|wife|husband|partner|son|daughter|brother|sister|nan|gran|grandad|grandma|grandpa)|funeral)\b", rest) else
                'getwell' if re.search(r"get[-\s]well", mods + form) else
                'wedding' if form == 'card' and re.search(r"(?i)\b(?:wedding|getting\s+married|just\s+married|newly-?weds?|marriage|engage(?:d|ment))\b", mods + ' ' + rest) else
+               # "a card for my niece who just graduated": an achievement to congratulate, not news to report back
+               'congratulations' if form == 'card' and re.search(r"(?i)^\s*who\s+(?:has\s+|have\s+|'s\s+)?(?:just\s+|recently\s+|finally\s+)?"
+                                                                   r"(?:graduated|passed|qualified|got\s+(?:promoted|the\s+job|into|a\s+new\s+job|her|his|their)|won|"
+                                                                   r"been\s+promoted|finished|completed|retrained|bought|moved)\b", rest_after_who(rest)) else
                'newbaby' if form == 'card' and re.search(r"(?i)\b(?:new\s+baby|had\s+(?:a|their|her|his)\s+(?:baby|little)|baby\s+(?:girl|boy)|newborn|new\s+arrival|twins)\b", mods + ' ' + rest) else
                # "a leaving card for my colleague who's retiring after 30 years": a goodbye, with what they are leaving for
                'leaving' if re.search(r"leaving|retire|retirement|farewell|good-?bye", mods + form) or
@@ -1636,6 +1640,23 @@ def _agree_you(text):
     return re.sub(r"(?i)(\byou\s+(?:really\s+|still\s+|always\s+|just\s+)?)([a-z']+)\b", one, text)
 
 
+def rest_after_who(rest):
+    """"my niece who just graduated" -> "who just graduated": the clause about the person, wherever the name ends."""
+    m = re.search(r"(?i)\bwho\b.*$", rest)
+    return m[0] if m else ''
+
+
+def _gerund(verb):
+    """"graduated" -> "graduating", "moved" -> "moving", "stopped" -> "stopping", "qualified" -> "qualifying"."""
+    v = verb.lower()
+    irregular = {'got': 'getting', 'won': 'winning', 'bought': 'buying', 'ran': 'running', 'began': 'beginning', 'been': 'being'}
+    if v in irregular:
+        return irregular[v]
+    if v.endswith('ied'):
+        return v[:-3] + 'ying'
+    return v[:-2] + 'ing' if v.endswith('ed') else v
+
+
 def _content_sentences(req):
     """The things to say, as sentences addressed to the recipient: the main point, then each further instruction."""
     if req.get('purpose') == 'sympathy':
@@ -1674,6 +1695,21 @@ def _content_sentences(req):
                 "Enjoy every moment of these early days; there's no rush to come back to us."
                 if re.search(r"(?i)\bcolleague|boss|manager|team\b", (req.get('role') or '') + ' ' + req.get('text', '')) else
                 "Enjoy every moment of these early days."]
+    if req.get('purpose') == 'congratulations' and req.get('form') == 'card':
+        done = re.search(r"(?i)^\s*who\s+(?:has\s+|have\s+|'s\s+)?(?:just\s+|recently\s+|finally\s+)?(?P<v>[a-z]+)(?P<rest>.*)$", req.get('content', ''))
+        if done and re.match(r"(?i)(?:graduated|passed|qualified|got|won|been|finished|completed|retrained|bought|moved)$", done['v']):
+            v = done['v'].lower()
+            what = re.sub(r"(?i)\b(?:her|his|their)\b", 'your', done['rest']).strip().rstrip('.!')
+            event = ({'graduated': f"graduating{(' ' + what) if what else ''}", 'got': f"getting {what}", 'been': what.replace('promoted', 'your promotion').strip()}
+                     .get(v) or f"{_gerund(v)}{(' ' + what) if what else ''}")
+            event = re.sub(r"(?i)^getting\s+promoted", 'your promotion', event)
+            if v == 'moved':
+                return [f"Congratulations on {event}!", "I hope you'll be really happy there.", "You'll be missed, so do keep in touch."]
+            if v == 'bought':
+                return [f"Congratulations on {event}!", "Enjoy every minute of making it your own.", "I'm so pleased for you."]
+            return [f"Congratulations on {event}!",
+                    "You must be so proud, and you should be: all that hard work has paid off.",
+                    "Wishing you every success in whatever comes next."]
     if req.get('purpose') == 'leaving':
         content = req.get('content', '')
         years = re.search(r"(?i)\b(?:after|of)\s+(\d+|\w+)\s+years\b", content)
@@ -1706,7 +1742,15 @@ def _first_sentences(req):
     out = []
     about = re.match(r"(?i)about\s+(.+)$", content)
     if about:
-        return [_sentence("I'm writing about " + _to_you(about[1]))]
+        # "about the mould in the bedroom, it's come back for the third time": the subject, then what is said of it
+        cut = re.search(r",\s+(?=(?:it|it'?s|this|that|they|they'?re|there'?s|he|she|i|i'?ve|we|we'?ve)\b)", about[1], re.I)
+        head, tail = (about[1][:cut.start()], about[1][cut.end():]) if cut else (about[1], '')
+        out = [_sentence("I'm writing about " + _to_you(head))] + ([_sentence(_to_you(tail))] if tail else [])
+        problem = re.search(r"(?i)\b(?:mould|mold|damp|leak|leaking|broken|not\s+working|doesn'?t\s+work|won'?t|crack|pest|mice|rats|"
+                            r"pothole|faulty|blocked|no\s+(?:heating|hot\s+water)|come\s+back|again)\b", about[1])
+        if problem and re.search(r"(?i)\b(?:landlord|letting\s+agent|agent|council|housing|management|managing|property|freeholder)\b", req.get('role') or ''):
+            out.append("Could you please arrange for it to be properly looked at and fixed, and let me know when that will be?")
+        return out
     # a bare "-ing" phrase ("booking a table", "ordering 3 pizzas") is what the message is for; with its own subject
     # ("that I'm running 15 minutes late") it is a statement and stays one
     gerund = re.match(r"(?i)(?:that\s+)?([a-z]{3,}ing)\s+((?:my|our|the|a|an|this|that|your|some|\d+|" + NUM + r")\b.+)$", content)
@@ -1871,7 +1915,7 @@ def _compose_message(req, ops=(), missing=None):
     elif signer:
         close = ('Kind regards,' if formal else 'Thanks,') + '\n' + re.sub(r",\s*", '\n', signer, count=1)
     else:
-        close = ({'wish': 'Best wishes,', 'sympathy': 'Thinking of you,', 'getwell': 'Get well soon,', 'welcome': 'Best wishes,', 'leaving': 'All the best,', 'wedding': 'With love,', 'newbaby': 'With love,'}.get(req['purpose'])
+        close = ({'wish': 'Best wishes,', 'sympathy': 'Thinking of you,', 'getwell': 'Get well soon,', 'welcome': 'Best wishes,', 'leaving': 'All the best,', 'wedding': 'With love,', 'newbaby': 'With love,', 'congratulations': 'Best wishes,'}.get(req['purpose'])
                  or ('Kind regards,' if formal else 'Thanks,')) + '\n[Your name]'
     if req['purpose'] == 'thanks' and not post:
         # time given (an interview, a meeting, help) or a thing given (a gift): the thanks fits what was given
@@ -1900,6 +1944,25 @@ FORMAL_OPEN = r"(?i)^(?:I wanted to let you know|I'm writing|I am writing|Just a
 TROUBLE = r"(?i)\b(?:late|delay\w*|miss(?:ed|ing)?|cancel\w*|can'?t|cannot|won'?t|unable|postpone\w*|move[sd]?|moving|change[sd]?|behind)\b"
 
 
+_PARTICIPLE = r"(?:\w+ed|been|got|gone|done|seen|come|become|broken|taken|given|fallen|eaten|written|grown|shown|known|left|had|made|run)"
+
+
+def _uncontract(text):
+    """"It's come back" -> "It has come back"; "I'm writing" -> "I am writing"; "can't" -> "cannot"."""
+    def cap(src, out):
+        return out[:1].upper() + out[1:] if src[:1].isupper() else out
+    text = re.sub(rf"(?i)\b(it|he|she|that|there|what|who)['’]s(?=\s+(?:already\s+|now\s+|just\s+|also\s+)?{_PARTICIPLE}\b)",
+                  lambda m: cap(m[1], m[1] + ' has'), text)
+    text = re.sub(r"(?i)\b(it|he|she|that|there|what|who)['’]s\b", lambda m: cap(m[1], m[1] + ' is'), text)
+    for short, full in (("I'm", "I am"), ("I've", "I have"), ("I'd", "I would"), ("I'll", "I will"), ("we're", "we are"), ("we've", "we have"),
+                        ("we'll", "we will"), ("they're", "they are"), ("they've", "they have"), ("you're", "you are"), ("you've", "you have"),
+                        ("can't", "cannot"), ("won't", "will not"), ("don't", "do not"), ("doesn't", "does not"), ("didn't", "did not"),
+                        ("isn't", "is not"), ("aren't", "are not"), ("wasn't", "was not"), ("hasn't", "has not"), ("haven't", "have not"),
+                        ("couldn't", "could not"), ("wouldn't", "would not"), ("shouldn't", "should not")):
+        text = re.sub(rf"(?i)\b{short.replace(chr(39), '[’' + chr(39) + ']')}\b", lambda m, f=full: cap(m[0], f), text)
+    return text
+
+
 def _register(tones, req, hello, body, close, who, formal):
     """The style the user asked for, applied to the whole message: greeting, the way statements are put, and sign-off.
     Content is never added or dropped here; only how it is said changes."""
@@ -1921,6 +1984,8 @@ def _register(tones, req, hello, body, close, who, formal):
         if not any(re.search(r"(?i)\bthank", b) for b in body):
             body.append("Thank you for your understanding." if trouble else "Thank you for your time.")
         close = re.sub(r"^(?:Thanks|Cheers|Lots of love),", 'Kind regards,', close)
+        if tones & {'formal', 'professional'}:
+            body = [_uncontract(b) for b in body]       # a formal letter spells its words out: "I am", "it has come"
         return hello, body, close
     for rx, short in CONTRACT:
         body = [re.sub(rx, short, b) for b in body]

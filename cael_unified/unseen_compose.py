@@ -1476,8 +1476,8 @@ def _consumer(text):
                 "After 6 months you may need to show the fault was there from the start, but the shop is still responsible "
                 "for goods that don't last a reasonable time.")
         return dict(kind='faulty-item', response=_bulleted(
-            ("That's frustrating, and the shop is wrong to pass you on: " if passed else "That's frustrating. ") +
-            "under the Consumer Rights Act your contract is with the shop, not the manufacturer.", [
+            ("That's frustrating, and the shop is wrong to pass you on: under" if passed else "That's frustrating. Under") +
+            " the Consumer Rights Act your contract is with the shop, not the manufacturer.", [
             when,
             "Take it back (or write to them) with the receipt or bank statement, say it's faulty, and ask for "
             + ("a refund." if days <= 30 else "a repair or replacement."),

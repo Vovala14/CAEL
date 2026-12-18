@@ -96,9 +96,10 @@ def _request_core(text):
     they lost my bag" -> "write a complaint to an airline saying they lost my bag"; "ask a shop for a refund, the kettle
     broke" -> "write a message to a shop asking for a refund. The kettle broke"."""
     t = _WRAP.sub('', text.strip()).strip()
-    m = re.match(rf"(?i)(?:write|send\s+something|reply|respond)\s+(?:back\s+)?to\s+({_PARTY}?)(?:\s*[?:,.;!-]+\s*|\s+(?:about|saying|that|to\s+say|asking)\s+)(.+)$", t, re.S)
+    m = re.match(rf"(?i)(?:write|send\s+something|reply|respond)\s+(?:back\s+)?to\s+({_PARTY}?)(?:\s*[?:,.;!-]+\s*|\s+(?:about|saying|that|to\s+say|(?P<ask>asking))\s+)(.+)$", t, re.S)
     if m and not re.match(rf"(?i)(?:an?|the)\s+{FORM}\b", m[1]):
-        return f"write a message to {m[1]} saying {m[2]}"
+        # "asking him to fix the tap" stays a request: the reader is asked to do it
+        return f"write a message to {m[1]} {'asking' if m['ask'] else 'saying'} {m[3]}"
     m = re.match(rf"(?i)(?:complain|write\s+a\s+complaint)\s+(?:to|at)\s+({_PARTY}?)(?:\s*[,:;.!-]+\s*|\s+(?:about|that|because)\s+)(.+)$", t, re.S)
     if m:
         return f"write a complaint to {m[1]} saying {m[2]}"
@@ -918,6 +919,9 @@ def _read_edit_core(goal, edit):
     """The typed edits in one follow-up turn."""
     ops = []
     text = edit.strip()
+    back = _BACK_TO.match(text)
+    if back and text[back.end():].strip():
+        text = text[back.end():].strip()        # "ok back to the message, make it Tuesdays": the edit is what follows
     low = text.casefold().replace('’', "'")
     used = []                                   # spans of the edit already read
 
@@ -1049,7 +1053,8 @@ def _read_edit_core(goal, edit):
             continue
         if any(s0 <= m.start() < e0 for s0, e0 in used) or re.match(r"(?i)(?:don'?t|do not|no need to|never)\s+$", text[max(0, m.start() - 8):m.start()]):
             continue
-        if re.fullmatch(r"(?i)(?:that|it|this|those|them)", m[1].strip()):
+        if re.fullmatch(r"(?i)(?:that|it|this|those|them)(?:\s+(?:too|as\s+well|also|in\s+too|in))?", m[1].strip()) or \
+                (re.fullmatch(r"(?i)too|as\s+well|also", m[1].strip()) and re.search(r"(?i)\b(?:that|it|this)\s+(?:too|as\s+well|also)\b", m[0])):
             # "she loves gardening, mention that": what to mention is the rest of the turn
             other = DISCOURSE.sub('', (text[:m.start()] + ' ' + text[m.end():])).strip(' ,;.!-')
             if other and not any(s0 <= m.start() < e0 for s0, e0 in used):
@@ -1080,7 +1085,7 @@ def _read_edit_core(goal, edit):
     # "actually make that Tuesdays and Fridays": a list of days replaces the task's list of days as one fact
     day_list = rf"(?:{DAY})s?(?:\s*(?:,|and|or|&)\s*(?:{DAY})s?)*"
     new_days = re.search(rf"(?i)\b{day_list}", text)
-    if new_days and kind_of(goal) == 'plan' and re.search(r"(?i)\b(?:actually|instead|make\s+(?:that|it|them)|change|switch|now|rather|not)\b", text):
+    if new_days and kind_of(goal) in ('plan', 'draft') and re.search(r"(?i)\b(?:actually|instead|make\s+(?:that|it|them)|change|switch|now|rather|not)\b", text):
         old_days = [m for m in re.finditer(rf"(?i)\b{day_list}", goal) if len(re.findall(DAY, m[0], re.I)) >= 1]
         if old_days and old_days[-1][0].casefold() != new_days[0].casefold() and \
                 (len(re.findall(DAY, new_days[0], re.I)) > 1 or len(re.findall(DAY, old_days[-1][0], re.I)) > 1):

@@ -2048,8 +2048,9 @@ def _sole_feature(record, request):
     for sentence in getattr(record, 'user_sentences', []):
         for o in request.options:
             m = re.search(rf"(?i)\b{re.escape(o.name)}\b[^.;]*?\b(?:has|have|comes\s+with|offers|includes|with)\s+((?:an?\s+|its\s+own\s+|free\s+|fast\s+)?"
-                          rf"[a-z][a-z-]+(?:\s+[a-z][a-z-]+)?)", sentence)
-            if m and not re.search(r"(?i)[$£€]\d|\d", m[1]):
+                          rf"(?:\d+(?:\.\d+)?[\s-]?[a-z]+\s+)?[a-z][a-z-]+(?:\s+[a-z][a-z-]+)?)", sentence)
+            # "has a 12 hour battery": a measured feature; a price is not one
+            if m and not re.search(r"(?i)[$£€]\d", m[1]) and not re.search(r"(?i)\d+(?:\.\d+)?\s*(?:pounds|quid|dollars|euros|p)\b", m[1]):
                 nxt = [x.name for x in request.options if x.name != o.name and x.name in sentence[m.start():m.end()]]
                 if not nxt:
                     found[o.name] = m[1].strip()

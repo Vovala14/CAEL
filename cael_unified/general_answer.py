@@ -892,6 +892,15 @@ def urgent_check(messages, answer):
     card = next(c for c in _cards.deck() if c.id == next(iter(hazards)))
     if card is None or not card.urgent:
         return None
+    try:
+        from .deliverable import kind_of, goal_and_edits
+        goal = goal_and_edits(messages) if isinstance(messages, list) else None
+        writing = kind_of(turns[-1]) == 'draft' or 'draft' in str(answer.get('route', '')) or \
+            bool(goal and goal.get('kind') == 'draft' and len(turns) > 1)
+    except Exception:
+        writing = False
+    if writing:
+        return None                                    # "email the school, she's off with a temperature": the message is the task
     resp = answer['response']
     if any(p[:40] in resp for p in card.points):
         return None

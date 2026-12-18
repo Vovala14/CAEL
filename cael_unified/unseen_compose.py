@@ -427,8 +427,9 @@ PROBLEMS = [
                  # "said he'd come on Monday and he's not answering his phone": promised, then can't be reached
                  r"\b(?:said|promised|was\s+(?:supposed|meant|due))\b[^.?!]*\b(?:not|isn'?t|won'?t|doesn'?t|stopped)\s+(?:answering|replying|picking\s+up|returning)\b|"
                  # paid up front, then silence: "took a deposit and now won't answer my calls"
-                 r"\b(?:took|taken|has|got)\s+(?:a|my|the|our)\s+(?:deposit|money|payment)\b[^.?!]*\b(?:won'?t|not|isn'?t|doesn'?t|stopped|never)\s+"
-                 r"(?:answer(?:ing)?|repl(?:y|ying)|respond(?:ing)?|pick(?:ing)?\s+up|return(?:ing)?|get(?:ting)?\s+back)\b"),
+                 r"\b(?:took|taken|has|got|had)\s+(?:(?:a|my|the|our)\s+|(?:half|some|most|all|part)\s+(?:of\s+)?(?:the|my|our)\s+)(?:deposit|money|payment|cash)\b"
+                 r"[^.?!]*\b(?:won'?t|not|isn'?t|doesn'?t|hasn'?t|haven'?t|stopped|never)\s+(?:been\s+)?"
+                 r"(?:answer(?:ing)?|repl(?:y|ying)|respond(?:ing)?|pick(?:ing)?\s+up|return(?:ing)?|get(?:ting)?\s+back|back|seen|heard|turn(?:ed)?\s+up|show(?:n|ed)?\s+up)\b"),
     ('deposit', r"\bdeposit\b[^.?!]*\b(?:back|returned|return|kept|keeping|withheld|refund)|\b(?:returned|return|kept|keeping|withheld|back)\b[^.?!]*\bdeposit\b"),
     ('moved', r"\b(?:rebooked|moved|cancell?ed|delayed|bumped)\b.*\b(?:flight|train|ferry|coach)\b|\b(?:flight|train|ferry|coach)\b.*\b(?:cancell?ed|delayed|moved|rebooked)\b"),
     ('stick', r"\bstick(?:s|ing|y)?\b|\bjamm(?:ed|ing)\b|\bwon'?t\s+(?:open|close|shut|slide)\b"),
@@ -841,6 +842,9 @@ AHEAD = re.compile(r"(?i)\b(?:about|before|for)\s+(?P<np>(?:my|our|the|his|her|t
                    r"(?:tomorrow|tonight|today|next\s+\w+|this\s+\w+|on\s+\w+day|in\s+\w+\s+(?:days?|weeks?))\b|"
                    r"\babout\s+(?P<act>(?:going|getting|starting|moving|going\s+back)\b[^.?!,]{3,60})")
 DIED = re.compile(r"(?i)\b(?:died|passed\s+away|was\s+put\s+down|had\s+to\s+be\s+put\s+down|we\s+lost|"
+                  # the causative shape: "had to have our dog put down", "had him put to sleep", "were put to sleep"
+                  r"(?:have|had|having|get|got)\s+(?:(?:our|my|his|her|their|the)\s+(?:\w+\s+){0,2}?\w+|him|her|them|it)\s+put\s+(?:down|to\s+sleep)|"
+                  r"(?:was|were|been|be)\s+put\s+to\s+sleep|"
                   r"(?:was|got)\s+(?:run\s+over|hit\s+by\s+a\s+(?:car|van|lorry|bus)|killed))\b")
 LEAVING = re.compile(r"(?i)\b(?:is|are|'s|'re)\s+(?:moving|emigrating|relocating)\s+(?:abroad|away|to|overseas|next)\b|"
                      r"\b(?:is|are|'s|'re)\s+(?:retiring|leaving\s+(?:work|the\s+company|the\s+job|for)|going\s+travelling)\b")
@@ -1213,6 +1217,21 @@ def _statement(text, low, feels, found, probs):
                   re.match(r"(?i)\s*(?:i'?m\s+|i\s+am\s+|feeling\s+|so\s+|really\s+|absolutely\s+)*[a-z]+(?:\s+[a-z]+){0,2}\s+(?:about|before)\b", text)):
         x = _you(ahead['np']) if ahead['np'] else _you(ahead['act']).strip()
         return dict(kind='ahead', response=_bulleted('', _points(('event', 'ahead'), x)))
+    from .tone import ALONE
+    if ALONE.search(text) and not re.search(r"\?\s*$", text):
+        moved = re.search(r"(?i)\b(?:moved|relocated|new\s+(?:city|town|area|country|job|school|uni))\b", text)
+        return dict(kind='lonely', response=_bulleted(
+            ("That's really hard. Being somewhere new where you don't know anyone yet is lonely, and it's very common; "
+             "it usually takes a few months to build a circle, so it isn't a sign anything's wrong with you." if moved else
+             "That sounds really lonely, and I'm glad you said it. It's more common than people admit, and it can change."), [
+            "Pick one or two things that meet every week (a club, class, run group, choir, volunteering): seeing the same faces "
+            "again is what turns strangers into friends.",
+            "Say yes to small invitations, and make a few yourself: a coffee after work or a walk is enough.",
+            "Apps like Meetup, or local Facebook groups, list regular events for people new to an area." if moved else
+            "Get back in touch with one person you've drifted from; a short message is enough to start.",
+            "Keep in touch with people back home by call or video meanwhile; it helps while the new circle grows." if moved else
+            "If the loneliness is weighing on your mood or sleep, talking to your GP is worth it too.",
+        ]))
     if re.search(r"(?i)\b(?:i|i'?ve|we|my\s+\w+|he|she|they)\b[^.?!]{0,30}\b(?:made\s+redundant|laid\s+off|let\s+go|sacked|fired|lost\s+(?:my|his|her|their)\s+job)\b", text) \
             and not re.search(r"(?i)\?\s*$", text):
         return dict(kind='jobloss', response=_bulleted("I'm really sorry, that's a horrible shock, and it's fine to feel knocked sideways by it.", [

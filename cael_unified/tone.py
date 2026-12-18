@@ -107,6 +107,8 @@ def read(text):
                 return None                            # "I'm so stressed": a feeling to support, not a mishap to quip about
         except Exception:
             pass
+    if ALONE.search(t):
+        return None                                    # "I don't really know anyone here": loneliness, not a mishap
     score, first, last = valence.sentence(t)
     if HABIT.search(t) and score < -STRONG / 2:
         return 'annoyed'
@@ -127,6 +129,12 @@ def read(text):
             #                                            usually a complaint unless it clearly praises it
         return 'pleasant'
     return None
+
+
+# being without people, said as a state of one's life: no one to know, talk to or go out with
+ALONE = re.compile(r"(?i)\b(?:i|we)\s+(?:don'?t|do\s+not|still\s+don'?t|hardly|barely)\s+(?:really\s+)?(?:know|have|see|talk\s+to)\s+"
+                   r"(?:anyone|anybody|any\s+friends|many\s+(?:friends|people)|a\s+soul)\b|\b(?:no\s+one|nobody)\s+to\s+(?:talk|go|hang|turn|spend)\b|"
+                   r"\b(?:i'?ve|i\s+have|we'?ve)\s+(?:got\s+)?no\s+(?:friends|one)\b|\b(?:i'?m|i\s+am|i\s+feel|feeling)\s+(?:so\s+|really\s+|quite\s+|a\s+bit\s+)?(?:lonely|isolated|alone)\b")
 
 
 def react(text, kind=None):

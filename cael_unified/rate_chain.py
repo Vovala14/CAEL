@@ -38,6 +38,7 @@ WHOLE = re.compile(r"^(?:tin|can|pot|pack|packet|bag|box|roll|bottle|jar|sheet|t
                    r"table|tray|batch|load|carton|tub|sack|pallet|ticket|pizza|cake)$")
 CALENDAR = [('week', 'day', 7), ('year', 'day', 365), ('year', 'month', 12), ('year', 'week', 52), ('month', 'week', Fraction(52, 12)),
             ('day', 'hour', 24)]
+CONVERT = [('litre', 'ml', 1000), ('kg', 'g', 1000), ('m', 'cm', 100), ('km', 'm', 1000), ('hour', 'minute', 60)]
 TIME_PER = {'week': {'day': 7}, 'month': {'week': Fraction(52, 12), 'day': Fraction(365, 12)}, 'year': {'month': 12, 'week': 52, 'day': 365}}
 
 
@@ -105,7 +106,7 @@ def quantities(text):
         out.append(Q(number(m['n']), {unit_name(m['u']): 1, unit_name(m['thing']): -1}, m[0], m.start()))
         used.append(m.span())
     # "panels are £32 each", "tickets cost £12 each": a price per thing
-    for m in re.finditer(rf"\b(?P<thing>[a-z]+)\s+(?:are|is|cost|costs|at)\s+(?P<cur>{MONEY})\s?(?P<n>\d[\d,]*(?:\.\d+)?)\s+(?:each|apiece|a\s+piece)\b", text, re.I):
+    for m in re.finditer(rf"\b(?P<thing>[a-z]+)\s+(?:are|is|cost|costs|at)\s+(?P<cur>{MONEY})\s?(?P<n>\d[\d,]*(?:\.\d+)?)\s+(?:each|apiece|a\s+piece)\b(?!\s+(?!and\b|but\b|or\b|so\b|for\b|if\b|with\b|plus\b)[a-z])", text, re.I):
         if taken(*m.span()):
             continue
         out.append(Q(number(m['n']), {'money': 1, unit_name(m['thing'].lower()): -1}, m[0], m.start()))
@@ -254,15 +255,18 @@ def chain(text):
             found.setdefault(value, powers)
     if not found:
         # one calendar step the user didn't say ("3 miles a day" -> a week): the calendar's own, and said as assumed
-        for big, small, n in CALENDAR:
-            extra = Q(n, {small: 1, big: -1}, f"assuming {_fmt(n)} {small}s a {big}", 10 ** 6)
-            for powers in product((1, -1), repeat=len(qs) + 1):
+        steps = [Q(n, {small: 1, big: -1}, f"assuming {_fmt(n)} {small}s a {big}", 10 ** 6) for big, small, n in CALENDAR] + \
+                [Q(n, {small: 1, big: -1}, f"{_fmt(n)} {small} = 1 {big}", 10 ** 6 + 1) for big, small, n in CONVERT]
+        tries = [[e] for e in steps] + [[a, b] for i, a in enumerate(steps) for b in steps[i + 1:]
+                                        if (a.start == 10 ** 6) != (b.start == 10 ** 6)]   # one calendar + one measure step
+        for extra in tries:
+            for powers in product((1, -1), repeat=len(qs) + len(extra)):
                 if any(p < 0 and not q.units for q, p in zip(qs, powers)):
                     continue
-                value, units = _combine(qs + [extra], powers)
+                value, units = _combine(qs + extra, powers)
                 if units == target:
                     found.setdefault(value, powers)
-                    qs_ext = qs + [extra]
+                    qs_ext = qs + extra
             if found:
                 if len(found) != 1:
                     return None
@@ -329,9 +333,9 @@ def chain_reply(text):
 _HEADS = re.compile(rf"\b(?P<n>{NUM})\s+(?:of\s+us|people|persons|friends|adults|ways)\b|\bbetween\s+(?P<b>{NUM})\b|\bsplit\s+(?P<w>{NUM})\s+ways\b", re.I)
 
 
-def split_reply(text):
+def split_reply(text, asked=True):
     low = text.lower()
-    if not re.search(r"\b(?:each|per\s+person|a\s+head|per\s+head|apiece|each\s+person)\b", low):
+    if asked and not re.search(r"\b(?:each|per\s+person|a\s+head|per\s+head|apiece|each\s+person)\b", low):
         return None
     heads = _HEADS.search(low)
     money = [m for m in re.finditer(rf"{MONEY}\s?(\d[\d,]*(?:\.\d+)?)", text)]
@@ -356,7 +360,8 @@ def split_reply(text):
 def split_followup(previous, text):
     """"one person had already paid £20 towards it": that person owes their share less what they paid. "two more
     friends want to come": the same total over more people."""
-    got = split_reply(previous)
+    got = split_reply(previous) or (split_reply(previous, asked=False)
+                                    if re.search(r"(?i)\beach\b|\bper\s+(?:person|head)\b|\bsplit\b", text) else None)
     more = re.search(rf"\b(?P<n>{NUM})\s+(?:more|extra|other)\s+(?:people|friends|of\s+us|guests|adults)?|\b(?P<l>{NUM})\s+(?:people|friends|of\s+us)\s+(?:dropped|can'?t|aren'?t|pulled)", text, re.I)
     now = re.search(rf"\b(?:just|only|now|so)\s+(?P<k>{NUM})\s+(?:paying|of\s+us|people|left|splitting|sharing)\b|\b(?P<j>{NUM})\s+(?:paying|splitting\s+it|sharing\s+it)\b", text, re.I)
     if got and now and not more:
@@ -386,7 +391,7 @@ def split_followup(previous, text):
 
 
 # ------------------------------------------------------------------ scaling a recipe
-_SERVES = re.compile(rf"\b(?:recipe\s+(?:for|that\s+serves|serving)|serves|for)\s+(?P<n>{NUM})\b(?:\s+(?:people|servings|portions))?", re.I)
+_SERVES = re.compile(rf"\b(?:recipe\s+(?:for|that\s+serves|serving)|serves|makes|for)\s+(?P<n>{NUM})\b(?:\s+(?:people|servings|portions))?", re.I)
 
 
 def _ingredients(text):
@@ -402,7 +407,7 @@ def recipe_reply(text, previous=None):
     base_text = previous or text
     serves = _SERVES.search(base_text)
     items = _ingredients(base_text.replace(serves[0], ' ') if serves else base_text)
-    if not serves or not items or not re.search(r"\brecipe\b|\bserves\b", base_text, re.I):
+    if not serves or not items or not re.search(r"\brecipe\b|\bserves\b|\bmakes\b", base_text, re.I):
         return None
     base = number(serves['n'])
     if previous:
@@ -418,8 +423,8 @@ def recipe_reply(text, previous=None):
                  for n, u, w, _ in items]
         return (f"With {_fmt(have)} {short['u']} you can make it for **{_fmt(base * factor)}** (the {hit[3]} is what limits it), "
                 f"so scale everything by {_fmt(factor)}:\n" + '\n'.join(lines))
-    want = re.search(rf"\b(?:for|feed|serve|make\s+it\s+for)\s+(?P<n>{NUM})\b(?![^?]*\brecipe\b)", text[serves.end():], re.I)
-    if not want or not re.search(r"\bhow\s+much|\bhow\s+many|\bscale|\bwhat\s+(?:do|would)\s+i\s+need", text, re.I):
+    want = re.search(rf"\b(?:for|feed|serve|make\s+it\s+for|need|want|make|making)\s+(?P<n>{NUM})\b(?![^?]*\brecipe\b)", text[serves.end():], re.I)
+    if not want or not re.search(r"\bhow\s+much|\bhow\s+many|\bscale|\bwhat\s+(?:do|would)\s+i\s+need|\bof\s+each\b", text, re.I):
         return None
     m = number(want['n'])
     if m == base:
@@ -433,6 +438,27 @@ def recipe_reply(text, previous=None):
         tail = f" of {w}" if w and not re.match(r"eggs?|onions?", u, re.I) else (f" {w}" if w else '')
         lines.append(f"- {_fmt(v)}{sep}{unit}{tail}")
     return (f"For {_fmt(m)} instead of {_fmt(base)}, multiply everything by {_fmt(factor)}:\n" + '\n'.join(lines))
+
+
+def save_reply(text):
+    """"£35 a month or £360 for the year. How much do I save paying yearly?": both over the longer period."""
+    if not re.search(r"(?i)\bsav(?:e|ing)\b|\bcheaper\b|\bworth\s+it\b|\bbetter\b", text):
+        return None
+    rate = re.search(rf"(?P<cur>{MONEY})\s?(?P<p>\d[\d,]*(?:\.\d+)?)\s*(?:a|an|per|each)\s+(?P<u>week|month)\b", text, re.I)
+    whole = re.search(rf"(?P<cur>{MONEY})\s?(?P<p>\d[\d,]*(?:\.\d+)?)\s*(?:for\s+(?:the|a|the\s+whole)|a|per|each)\s+(?P<u>year|month)\b", text[rate.end():] if rate else '', re.I) \
+        or (re.search(rf"(?P<cur>{MONEY})\s?(?P<p>\d[\d,]*(?:\.\d+)?)\s*(?:for\s+(?:the|a|the\s+whole)|a|per|each)\s+(?P<u>year|month)\b", text[:rate.start()], re.I) if rate else None)
+    if not rate or not whole or not re.search(r"(?i)\bor\b", text):
+        return None
+    small, big = rate['u'].lower(), whole['u'].lower()
+    n = TIME_PER.get(big, {}).get(small)
+    if not n:
+        return None
+    a, b = number(rate['p']) * n, number(whole['p'])
+    cur = rate['cur']
+    cheaper = f"paying for the {big} up front" if b < a else f"paying by the {small}"
+    return (f"**{cur}{float(abs(a - b)):,.2f} a {big}** saved by {cheaper}.\n\n"
+            f"Working: {cur}{rate['p']} × {_fmt(n)} = {cur}{float(a):,.2f} a {big}, against {cur}{float(b):,.2f} "
+            f"paid once; {cur}{float(max(a, b)):,.2f} − {cur}{float(min(a, b)):,.2f} = {cur}{float(abs(a - b)):,.2f}.")
 
 
 # ------------------------------------------------------------------ totals over a contract term
@@ -572,7 +598,7 @@ def reply(messages):
         out = split_followup(previous, text) or recipe_reply(text, previous)
         if out:
             return dict(route='chat/rate-chain', response=out, sources=[], independent_checked=True)
-    for f in (term_reply, job_reply, split_reply, recipe_reply, chain_reply):
+    for f in (save_reply, term_reply, job_reply, split_reply, recipe_reply, chain_reply):
         got = f(text)
         if isinstance(got, dict):
             got = got['text']

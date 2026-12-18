@@ -96,3 +96,71 @@ Sol's own checkout stops with "Model bundle missing", so it is left untouched. T
 | test31 | 3/24 | 6/24 | 6/24 | P31: 11/24 |
 
 **Not ready for a blind test:** C2 is still below the 12-of-18 screen on my own fresh sets.
+
+## C3: third combined candidate
+
+**Frozen worktree for Dot:** `C:\Users\vlavrik\PycharmProjects\CAEL_046_dot_c3` at `2a0a26d` (detached, models junction to `CAEL_046_claude\models`). It holds Passes 32 to 36 on top of C2. The run command is the same as above:
+
+```powershell
+cd C:\Users\vlavrik\PycharmProjects\CAEL_046_dot_c3; $env:CAEL_WEB_SEARCH='0'; $env:CAEL_ONLINE='0'; $env:PYTHONUTF8='1'; python -X utf8 -m cael_unified
+```
+
+The previous independently testable builds stay in place for comparison:
+- C2 at `CAEL_046_dot_c2` (`b36882d`);
+- Sol original at `CAEL_046_dot_sol` (`9dcc721`);
+- Claude original at `CAEL_046_claude` (`b5c9eb4`).
+
+**New in C3:**
+- **Sums:**
+  - per-item against flat prices ("£12 a walk, 5 walks a week" vs "£55 a week flat");
+  - hourly × hours against a flat job price;
+  - totals over a contract term with upfront, joining and exit fees, over the user's own horizon ("we might move in 6 months");
+  - monthly against yearly savings;
+  - "each way" return trips;
+  - unit steps the user didn't say (ml/litres, g/kg, days a week), said as assumptions;
+  - count and cost asked together;
+  - re-splits ("just 3 now", "2 more joining").
+- **Choices with a deadline:** "the 8:05 gets in at 10:40 … I need to be there by 11", "my shift starts at 9:30", "a meeting at 11".
+- **Rotas:** a rota for N people and tasks; "X is away the first week" shares that week; people added.
+- **Drafts:**
+  - reminders, notices and flyers are written forms;
+  - "asking him to fix …" stays a request;
+  - "say that too" points back;
+  - "go back to the message …" after a side question edits the last draft;
+  - day lists replace day lists;
+  - a turned-down value ("Monday's no good") is the old one;
+  - "Monday morning" → "Wednesday afternoon" replaces the whole value;
+  - welcome messages say welcome;
+  - a safety card no longer replaces a message the user is writing.
+- **News and feelings:**
+  - job loss is never congratulated ("made X" is a step up only for a role noun);
+  - pet deaths include "had to have our dog put down";
+  - loneliness gets support, not a quip;
+  - milestones still to come;
+  - serious diagnoses for self or someone close;
+  - burnout;
+  - paid work not done, and deposits taken then silence.
+
+**Checks:**
+- **Suite:** 1037 passed.
+- **Guards:** 374 of 382 (the 8 misses are Sol's deliberate electrical-safety wording and 2 tie picks).
+- **Sealed fresh sets** (first runs, graded by hand, whole task completed):
+
+| set | Sol | Claude P29 | C2 | latest pass |
+|---|---|---|---|---|
+| test33 | 10/24 | 10/24 | 12/24 | P33: 12/24 |
+| test34 | 6/24 | 6/24 | 7/24 | P34: 9/24 |
+| test35 | 3/24 | 4/24 | 6/24 | P35: 11/24 |
+| test36 | 4/24 | 4/24 | 5/24 | P36 = C3: 9/24 |
+
+**Still failing (recurring kinds):**
+- side questions that need facts CAEL doesn't hold offline;
+- condolence and sympathy cards;
+- news about other people's pregnancies and hospital stays;
+- reasons given with a correction ("he has football") copied into drafts;
+- tone of bad-news posts;
+- plans that ignore the user's own constraints (subjects, evenings only, a vegan guest);
+- feature choices that need a link the words don't share ("friends staying over" → pull-out bed);
+- returns when the wrong item was sent.
+
+**Not ready for a blind test:** C3 is still well below the 12-of-18 screen on my own fresh sets.

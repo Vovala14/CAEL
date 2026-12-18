@@ -98,6 +98,18 @@ def quantities(text):
         units[unit_name(m['thing'])] = units.get(unit_name(m['thing']), 0) - 1
         out.append(Q(number(m['n']), units, m[0], m.start()))
         used.append(m.span())
+    # "each panel is 1.8 metres wide": a size per thing
+    for m in re.finditer(rf"\b(?:each|every|one|a)\s+(?P<thing>[a-z]+)\s+(?:is|measures|covers|weighs|holds)\s+(?:about\s+)?(?P<n>{NUM})\s*(?P<u>[a-z]+)\b", low):
+        if taken(*m.span()) or unit_name(m['u']) not in MEASURES:
+            continue
+        out.append(Q(number(m['n']), {unit_name(m['u']): 1, unit_name(m['thing']): -1}, m[0], m.start()))
+        used.append(m.span())
+    # "panels are £32 each", "tickets cost £12 each": a price per thing
+    for m in re.finditer(rf"\b(?P<thing>[a-z]+)\s+(?:are|is|cost|costs|at)\s+(?P<cur>{MONEY})\s?(?P<n>\d[\d,]*(?:\.\d+)?)\s+(?:each|apiece|a\s+piece)\b", text, re.I):
+        if taken(*m.span()):
+            continue
+        out.append(Q(number(m['n']), {'money': 1, unit_name(m['thing'].lower()): -1}, m[0], m.start()))
+        used.append(m.span())
     # money: "£6.80 a gallon", "£148"
     for m in re.finditer(rf"(?P<cur>{MONEY})\s?(?P<n>\d[\d,]*(?:\.\d+)?){_PER}", text, re.I):
         if taken(*m.span()):
@@ -317,8 +329,17 @@ def split_reply(text):
 
 
 def split_followup(previous, text):
-    """"one person had already paid £20 towards it": that person owes their share less what they paid."""
+    """"one person had already paid £20 towards it": that person owes their share less what they paid. "two more
+    friends want to come": the same total over more people."""
     got = split_reply(previous)
+    more = re.search(rf"\b(?P<n>{NUM})\s+(?:more|extra|other)\s+(?:people|friends|of\s+us|guests|adults)?|\b(?P<l>{NUM})\s+(?:people|friends|of\s+us)\s+(?:dropped|can'?t|aren'?t|pulled)", text, re.I)
+    if got and more:
+        n = got['heads'] + number(more['n']) if more['n'] else got['heads'] - number(more['l'])
+        if n > 0:
+            each = got['total'] / n
+            cur = got['cur']
+            return (f"**{cur}{float(each):,.2f} each** with {_fmt(n)} people (it was {cur}{float(got['value']):,.2f} with {_fmt(got['heads'])}).\n\n"
+                    f"Working: {cur}{float(got['total']):,.2f} ÷ {_fmt(n)} = {cur}{float(each):,.2f}.")
     paid = re.search(rf"\b(?P<who>one|1|a)\s+(?:person|of\s+us|friend)\s+(?:had\s+|has\s+)?(?:already\s+)?(?:paid|put\s+in|put|chipped\s+in|covered)\s+"
                      rf"{MONEY}\s?(?P<n>\d[\d,]*(?:\.\d+)?)", text, re.I)
     if not got or not paid:
@@ -413,6 +434,36 @@ def term_reply(text):
     return (f"**{cheap[0]}** is cheaper overall, by {cur}{float(other[3] - cheap[3]):,.2f}{month_note}:\n" + '\n'.join(lines))
 
 
+def job_reply(text):
+    """"Sparkle charge £16 an hour and need 3 hours, Gleam charge £45 flat. Which is cheaper?": each option's total."""
+    if not re.search(r"\b(?:cheaper|cheapest|less|best\s+value|which)\b", text, re.I):
+        return None
+    parts = re.split(r"(?<=[.;,])\s+(?=(?-i:[A-Z]))", text)
+    rows = []
+    for part in parts:
+        name = re.match(r"\s*(?:[A-Za-z ]+:\s*)?(?P<n>(?-i:[A-Z])[\w-]+)", part)
+        rate = re.search(rf"(?P<cur>{MONEY})\s?(?P<p>\d[\d,]*(?:\.\d+)?)\s*(?:an?|per)\s+(?P<u>hour|day|night)\b", part, re.I)
+        flat = re.search(rf"(?P<cur>{MONEY})\s?(?P<p>\d[\d,]*(?:\.\d+)?)\s*(?:flat|in\s+total|total|all\s+in|for\s+the\s+(?:job|lot|whole\s+thing))\b", part, re.I)
+        if not name or not (rate or flat):
+            continue
+        if rate:
+            hours = re.search(rf"\b(?P<h>{NUM})\s+{rate['u']}s?\b", part[rate.end():], re.I)
+            if not hours:
+                return None
+            total = number(rate['p']) * number(hours['h'])
+            rows.append((name['n'], total, f"{rate['cur']}{rate['p']} × {hours['h']} {rate['u']}s = {rate['cur']}{float(total):,.2f}"))
+        else:
+            rows.append((name['n'], number(flat['p']), f"{flat['cur']}{float(number(flat['p'])):,.2f} flat"))
+    if len(rows) != 2 or not any('×' in r[2] for r in rows):
+        return None
+    rows_sorted = sorted(rows, key=lambda r: r[1])
+    lines = '\n'.join(f"- {r[0]}: {r[2]}" for r in rows)
+    if rows_sorted[0][1] == rows_sorted[1][1]:
+        return f"They come to the same:\n{lines}"
+    cur = (re.search(MONEY, text) or ['£'])[0]
+    return f"**{rows_sorted[0][0]}** is cheaper, by {cur}{float(rows_sorted[1][1] - rows_sorted[0][1]):,.2f}:\n{lines}"
+
+
 def reply(messages):
     """The whole calculation for the latest turn, or None."""
     users = [str(m.get('content', '')) for m in messages if isinstance(m, dict) and m.get('role') == 'user']
@@ -427,7 +478,7 @@ def reply(messages):
         out = split_followup(previous, text) or recipe_reply(text, previous)
         if out:
             return dict(route='chat/rate-chain', response=out, sources=[], independent_checked=True)
-    for f in (term_reply, split_reply, recipe_reply, chain_reply):
+    for f in (term_reply, job_reply, split_reply, recipe_reply, chain_reply):
         got = f(text)
         if isinstance(got, dict):
             got = got['text']

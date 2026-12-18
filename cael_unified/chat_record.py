@@ -851,7 +851,8 @@ def _read_user_clause(record, clause, turn, proposal):
     else:
         # "We expect 70 guests", "70 people are coming": a head count the user gives is the size to fit
         count = re.search(r"(?i)\b(\d+)\s+(?:guests|people|persons|attendees|adults|visitors|passengers|diners|delegates)\b", clause) \
-            or next((m for m in re.finditer(r"(?i)\b(\d+)\s+([a-z]+s)\b", clause) if _people_word(m[2])), None)
+            or next((m for m in re.finditer(r"(?i)\b(\d+)\s+([a-z]+s)\b", clause) if _people_word(m[2])), None) \
+            or re.search(r"(?i)\b(\d+)\s+(?:coming|attending|expected|joining|confirmed|signed\s+up|turning\s+up)\b", clause)
         # ...and once a head count is on the record, a later bare one ("it's grown to 12 people") replaces it
         if count and not summed and (_USER.search(clause) or re.search(r"(?i)\b(?:coming|attending|expected|invited|joining|booked)\b", clause)
                       or re.match(r"(?i)\s*(?:booking|planning|organi[sz]ing|hosting|throwing|choosing|picking|finding|hiring|renting)\b", clause)

@@ -610,14 +610,42 @@ OFF_SHAPE = re.compile(r"(?i)(?:'s|\bis|\bare)\s+(?:out|off|no\s+good|not\s+good
 
 
 _BACK_TO = re.compile(r"(?i)^\s*(?:(?:ok|okay|right|anyway|so)[,\s]+)?(?:(?:go|going|come|coming|get|getting)\s+back\s+to|back\s+to|about|re)\s+(?:the|my|that|your)\s+"
-                      r"(?:note|text|message|email|letter|invite|invitation|reply|card|draft|post)\s*[,:;-]?\s*(?:and\s+|please\s+|can\s+you\s+)?")
+                      r"(?:note|text|message|email|letter|invite|invitation|reply|card|draft|post|reminder|notice|rota|plan|list|schedule|timetable|"
+                      r"announcement|poster|speech|toast|agenda|itinerary|menu)\s*[,:;-]?\s*(?:and\s+|please\s+|can\s+you\s+)?")
 _SO_IT_SAYS = re.compile(r"(?i)\b(?:change|edit|update|fix|alter|redo|tweak)\s+(?:the|my|that|your)\s+(?:note|text|message|email|letter|invite|"
                          r"invitation|reply|card|draft|post)\s+(?:so\s+(?:that\s+)?(?:it|that\s+it)\s+(?:says|reads)|to\s+say)\s+")
+
+
+_SPLITTING = False
+
+
+def _two_edits(goal, edit):
+    """"make it 18 and pink instead of white": two changes joined by "and", each a whole edit on its own."""
+    global _SPLITTING
+    if _SPLITTING or ' and ' not in edit:
+        return None
+    _SPLITTING = True
+    try:
+        for m in re.finditer(r"\s+and\s+", edit):
+            left, right = edit[:m.start()], edit[m.end():]
+            lead = re.match(r"(?i)\s*(?:(?:actually|ok|okay|sorry|oh)[,\s]+)*(?:make|change)\s+(?:it|that|them)\s+", left)
+            if not lead:
+                continue
+            a = [op for op in read_edit(goal, left) if op[0] == 'replace']
+            b = [op for op in (read_edit(goal, right) or read_edit(goal, lead[0] + right)) if op[0] == 'replace']
+            if a and b and not {op[1] for op in a} & {op[1] for op in b}:
+                return a + b
+        return None
+    finally:
+        _SPLITTING = False
 
 
 def read_edit(goal, edit):
     # "go back to the note, make it Thursday", "change the text so it says half 11": the edit itself
     edit = _SO_IT_SAYS.sub('make it ', _BACK_TO.sub('', edit)) or edit
+    both = _two_edits(goal, edit)
+    if both:
+        return both
     """The typed edits in one follow-up turn: limits on when and how first, then everything else; a remark about the
     user's own slip ("I got that wrong") is not a fact of the task."""
     pre, rest = _limits_in(goal, edit)
@@ -821,7 +849,7 @@ def _supersedes(goal, edit):
                           r"not\s+available|booked\s+up|fully\s+booked|no\s+longer)\b", edit)
     # "we'll use the Old Bakery instead", "we've booked the Crown now": any verb, the place it now acts on, and "instead"
     acted = re.search(r"(?i)\b(?!(?:send|address|write|email|text|message)\b)[a-z]+\s+(?:it\s+|them\s+)?(?:(?P<prep>at|in|from|to)\s+)?"
-                      r"(?P<np>(?:the|my|our|(?-i:[A-Z])[\w-]+['’]s)\s+[^,.;!?]+?)\s+(?:instead|now)\b", edit)
+                      r"(?P<np>(?:the|my|our|(?-i:[A-Z])[\w-]+['’]s)\s+[^,.;!?]+?|mine|ours|yours|(?:my|our)\s+(?:place|house|flat))\s+(?:instead|now)\b", edit)
     # "actually pick me up from the cinema car park" for "I'll get picked up outside the station": the request's own
     # verb said again with a new place replaces the old place
     echoed = re.search(r"(?i)^\s*(?:(?:actually|no|sorry|oh|wait)[,\s]+)*(?:can\s+you\s+|could\s+you\s+|please\s+)?(?P<v>[a-z]{3,})\s+"
@@ -1642,7 +1670,10 @@ def _compose_message(req, ops=(), missing=None):
         sentences = _content_sentences(req)
         if req['purpose'] == 'apology' and sentences:
             s = sentences[0]
-            sentences[0] = "I'm so sorry " + (s[:1].lower() + s[1:] if not s.startswith('I') else s)
+            if not re.search(r"(?i)\b(?:sorry|apologi[sz]e)\b", s):     # "I'm sorry for the noise" already says it
+                sentences[0] = "I'm so sorry " + (s[:1].lower() + s[1:] if not s.startswith('I') else s)
+            else:
+                sentences[0] = re.sub(r"(?i)^I'?m\s+sorry\b", "I'm so sorry", s)
             if not re.search(r"(?i)\bsorry\b", ' '.join(sentences[1:])):
                 sentences.append("Thank you for your patience, and please let me know if there's anything I can do to put this right."
                                  if req['role'] in ('customer', 'client', 'guests', 'guest') else "I hope I can make it up to you.")

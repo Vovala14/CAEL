@@ -807,6 +807,7 @@ ADVICE[('trip', 'bring')] = [
 
 
 def _points(key, x):
+    x = re.sub(r"['’]s$", '', x) if isinstance(x, str) else x      # "the boiler's making a noise": the thing is "boiler"
     return [p.format(x=x) for p in ADVICE[key]]
 
 
@@ -869,6 +870,37 @@ def _absence_state(phrase):
         if re.match(r"(?i)\s*(?:not\b|free\s+(?:from|of)\b|without\b|abstaining\b)", sense[1]):
             return True
     return False
+
+
+def _heats(word):
+    """A device the dictionary says heats water or a building, or burns fuel ("boiler", "furnace", "storage heater")."""
+    word = re.sub(r"['’]s$", '', word or '')
+    for form in dict.fromkeys([word.lower(), *dictionary.bases(word.lower())]):
+        if any(re.search(r"(?i)\b(?:heated|heats|heating|heat\s+is\s+produced|to\s+steam|hot\s+water|furnace|burns?\s+(?:gas|oil|fuel))\b", s_[1]) for s_ in _noun_senses(form)[:2]):
+            return True
+    return False
+
+
+ADVICE_HEATER = {
+    'noise': [
+        "Banging or kettling when the heating comes on is common, and usually air, low pressure or limescale in the system.",
+        "Check the pressure gauge on the {x}: most sit around 1 to 1.5 bar when cold; if it's low, top it up as the manual shows.",
+        "Bleed the radiators (heating off, a radiator key, a cloth to catch drips), starting downstairs, then recheck the pressure.",
+        "If it keeps banging, get a Gas Safe registered engineer to look at it (often a pump, a valve or a system flush); "
+        "if you ever smell gas or see the flame go yellow, turn it off, open windows and call the gas emergency line."],
+    'leak': [
+        "Turn the {x} off and put a tray or towels under the drip; if water is near electrics, switch those off at the fuse box.",
+        "Check the pressure gauge: a leak usually makes it drop, and the {x} may lock out until it's topped up.",
+        "A drip from the small pipe outside is often the pressure relief valve: it means the pressure went too high.",
+        "Book a Gas Safe registered engineer; don't open the casing yourself. If you smell gas, call the gas emergency line."],
+    'broken': [
+        "Check the basics first: power to the {x}, the thermostat and timer settings, and the pressure gauge (about 1 to 1.5 bar).",
+        "Try a reset (the button or dial in the manual), once; if it locks out again, leave it.",
+        "In cold weather a frozen condensate pipe outside is a common cause: pour warm (not boiling) water over it.",
+        "If it still won't fire, call a Gas Safe registered engineer; if you smell gas, turn it off and call the gas emergency line."],
+}
+for _p, _lines in ADVICE_HEATER.items():
+    ADVICE[('heater', _p)] = _lines
 
 
 def _sent_thing(word):
@@ -995,6 +1027,9 @@ def good_news_reply(text, how):
     person = None
     for who in re.finditer(r"(?i)\b(?:my|our)\s+((?:[a-z]+\s+)?[a-z]+)\b", text):
         words = who[1].lower().split()          # "my best mate", "my little sister": the person word, with its describer
+        if len(words) == 2 and _is_person(words[-1]) and dictionary.senses(words[0], 'adjective')[0]:
+            person = ' '.join(words)             # "my best mate": a describer, then the person
+            break
         if _is_person(words[0]):                 # "my sister had": the person is the first word
             person = words[0]
             break
@@ -1025,7 +1060,8 @@ def good_news_reply(text, how):
 
 def _is_person(word):
     try:
-        for sense in [x for x in (dictionary.senses(word.lower())[0] or []) if x[0] == 'noun'][:1]:
+        # the first two noun senses: "mum" is a chrysanthemum first and "informal terms for a mother" second
+        for sense in [x for x in (dictionary.senses(word.lower())[0] or []) if x[0] == 'noun'][:2]:
             if sense[0] == 'noun' and _reaches(sense, {'person', 'relative', 'kin', 'family', 'friend', 'kinsman', 'kinswoman',
                                                          'child', 'offspring', 'spouse', 'partner', 'sibling', 'parent'}):
                 return True
@@ -1152,6 +1188,21 @@ def _statement(text, low, feels, found, probs):
                   re.match(r"(?i)\s*(?:i'?m\s+|i\s+am\s+|feeling\s+|so\s+|really\s+|absolutely\s+)*[a-z]+(?:\s+[a-z]+){0,2}\s+(?:about|before)\b", text)):
         x = _you(ahead['np']) if ahead['np'] else _you(ahead['act']).strip()
         return dict(kind='ahead', response=_bulleted('', _points(('event', 'ahead'), x)))
+    own_feel = re.search(r"(?i)\b(?:i'?m|i\s+am|i\s+feel|i'?ve\s+been|feeling)\s+(?:so\s+|really\s+|very\s+|totally\s+|a\s+bit\s+)?([a-z]+)", text)
+    load = re.search(r"(?i)\b(?:\d+|two|three|four|five|six|several|loads\s+of|so\s+many|too\s+many)\s+[a-z]+s\b|\b(?:so|too)\s+much\s+(?:on|to\s+do|work)\b|"
+                     r"\bcan'?t\s+(?:sleep|switch\s+off|cope|keep\s+up|focus|concentrate)\b|\bnot\s+sleeping\b|\boverwhelm", text)
+    if own_feel and feeling_of(own_feel[1].lower()) in ('fear', 'tired') and load and not ahead:
+        sleep = re.search(r"(?i)\bsleep", text)
+        return dict(kind='pressure', response=_bulleted("That's a lot at once, and it makes sense you're feeling it.", [
+            "Write everything down, then pick the one deadline that's soonest or matters most and do the next small step on it; "
+            "a list gets it out of your head.",
+            "Ask early if anything can move or be shared: a short, honest message ('I can do A by Thursday, can B wait till "
+            "Monday?') usually goes down better than a late miss.",
+            ("Protect sleep: stop work an hour before bed, jot tomorrow's first task down so you don't lie there rehearsing it, "
+             "and if you can't sleep after 20 minutes, get up and do something dull until you're drowsy." if sleep else
+             "Take short breaks away from the screen; a ten-minute walk resets more than another coffee."),
+            "If it's like this most weeks, or you feel it in your body (chest, stomach, headaches), talk to your GP or someone "
+            "you trust; it's common and there's help."]))
     if re.search(r"(?i)\b(?:didn'?t|did\s+not|failed\s+to)\s+(?:get|pass|make|win)\b|\b(?:got\s+)?(?:rejected|turned\s+down|knocked\s+back)\b|"
                  r"\bfailed\s+(?:my|the|our)\b", text) and not re.search(r"(?i)\?\s*$", text):
         return dict(kind='setback', response=_bulleted("I'm sorry, that's really disappointing, especially when you got close.", [
@@ -1333,6 +1384,10 @@ def compose(text):
             key = (c, p)
             if c is None:
                 continue
+            if c == 'device' and ('heater', p) in ADVICE and _heats(first(c)):
+                word = first(c)                       # "boiler": a vessel where water is heated, not a plug-in gadget
+                found = [(w, 'heater' if w == word else cl, sc, pos) for w, cl, sc, pos in found]
+                key, c = ('heater', p), 'heater'
             if key not in ADVICE and ('post', p) in ADVICE and _sent_thing(first(c)):
                 word = first(c)                       # "letters": a written thing addressed and sent is post
                 found = [(w, 'post' if w == word else cl, sc, pos) for w, cl, sc, pos in found]

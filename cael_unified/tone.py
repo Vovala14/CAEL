@@ -99,6 +99,14 @@ def read(text):
     if not t or '?' in t:
         return None
     from . import valence
+    own = re.search(r"(?i)\b(?:i'?m|i\s+am|i\s+feel|i'?ve\s+been|feeling)\s+(?:so\s+|really\s+|very\s+|totally\s+|completely\s+|a\s+bit\s+)?([a-z]+)", t)
+    if own:
+        try:
+            from .unseen_compose import feeling_of
+            if feeling_of(own[1].lower()) in ('fear', 'sad', 'tired', 'anger', 'shame'):
+                return None                            # "I'm so stressed": a feeling to support, not a mishap to quip about
+        except Exception:
+            pass
     score, first, last = valence.sentence(t)
     if HABIT.search(t) and score < -STRONG / 2:
         return 'annoyed'

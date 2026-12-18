@@ -408,6 +408,14 @@ class Assistant:
         return None
 
     def respond(self, messages, n=2, seed=None, mode='auto', _agents=True, _improve=None):
+        if mode in ('auto', 'chat'):
+            try:
+                from .rate_chain import reply as _rate_chain
+                worked = _rate_chain(messages)        # a sum read by its units: exact, or nothing
+            except Exception:
+                worked = None
+            if worked:
+                return worked
         answer = self._respond_outer(messages, n=n, seed=seed, mode=mode, _agents=_agents, _improve=_improve)
         if isinstance(answer, dict) and (answer.get('hazards') or answer.get('electrical_status') or answer.get('contract_checked') or answer.get('independent_checked') or
                                          (answer.get('route') == 'chat/structured-message-tasks' and

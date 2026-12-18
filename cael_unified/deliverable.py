@@ -293,6 +293,8 @@ def goal_and_edits(messages):
         if kind and k > 0 and re.match(r"(?i)\s*(?:\w+[,!.]?\s+)?(?:please\s+)?(?:make|turn|put|change|rewrite|redo|do|give)\s+(?:me\s+)?(?:it|that|this|them)\b", users[k][1]) \
                 and any(kind_of(t) for _, t in users[:k]):
             continue                              # "Make it a checklist": an edit to the task, not a new one
+        if kind and k > 0 and (_BACK_TO.match(users[k][1]) or _SO_IT_SAYS.search(users[k][1])) and any(kind_of(t) for _, t in users[:k]):
+            continue                              # "go back to the note, make it Thursday": an edit to the earlier draft
         if kind:
             later = [text for _, text in users[k + 1:]]
             if any(len(t.split()) > 45 for t in later):
@@ -300,8 +302,23 @@ def goal_and_edits(messages):
             # A separate question starts its own task unless it refers to
             # the active artifact or supplies one of the artifact's edits.
             if later:
-                last=later[-1]
                 from . import request_reading
+                _ref = r"(?i)\b(?:it|this|that|them|those|these|the previous|the draft|the plan|your answer|the\s+(?:note|text|message|email|letter|invite|invitation|reply|card|post))\b"
+
+                def _aside(t):
+                    # a question on another subject in between ("is it normal for a 7 year old to ..."): not an edit
+                    if not request_reading._is_ask(t) or re.search(_ref, t) and not re.match(r"(?i)\s*(?:is|are)\s+it\b", t):
+                        return False
+                    if not (t.rstrip().endswith('?') or re.match(r"(?i)\s*(?:how|what|why|when|where|which|who|is|are|do|does|can|could|should|would|will)\b", t)):
+                        return False                  # "move the bake to Sunday": an instruction, not a question on the side
+                    old = {request_reading.stem(w) for w in request_reading.content(users[k][1])}
+                    # a style word inside a question ("is it normal ...") or a bare fact is not an edit to the draft
+                    ops = [op for op in read_edit(users[k][1], t) if op[0] not in ('simple', 'fact', 'situation', 'formal', 'casual', 'short')]
+                    return not (old & {request_reading.stem(w) for w in request_reading.content(t)}) and not ops
+                later = [t for t in later[:-1] if not _aside(t)] + later[-1:]
+                last=later[-1]
+                if _aside(last):
+                    return None
                 reference=re.search(r"(?i)\b(?:it|this|that|them|those|these|the previous|the draft|the plan|your answer)\b",last)
                 if request_reading._is_ask(last) and not reference:
                     old={request_reading.stem(w) for w in request_reading.content(users[k][1])}
@@ -321,7 +338,7 @@ def _values(text):
         ('daytime', rf"\b(?:next\s+)?(?:{DAY}|tomorrow|today|tonight)(?:\s+{PART})?\b|\b(?:this|next)\s+(?:{PART}|week(?:end)?|month)\b|"
                     r"\b(?:the\s+)?\d{1,2}(?:st|nd|rd|th)\b"),
         ('clock', r"\b\d{1,2}(?::\d{2})?\s*(?:am|pm|a\.m\.|p\.m\.)(?!\w)|\b\d{1,2}:\d{2}\b|(?<=\bat )\d{1,2}\b(?![:\d%])|"
-                  r"\b(?:midnight|midday|noon)\b"),
+                  r"\b(?:midnight|midday|noon)\b|\b(?:half|quarter)\s+(?:past\s+|to\s+)?\d{1,2}\b"),
         ('count', rf"\b{NUM}(?:[- ](?:to|or)[- ]{NUM})?[- ]{UNITS}\b"),
         ('name', r"\b(?:Mr|Mrs|Ms|Miss|Dr|Prof)\.?\s+[A-Z][a-z]+(?:[- ][A-Z][a-z]+)?"),
         ('money', r"[$£€]\s?\d[\d,]*(?:\.\d+)?"),
@@ -592,7 +609,15 @@ OFF_SHAPE = re.compile(r"(?i)(?:'s|\bis|\bare)\s+(?:out|off|no\s+good|not\s+good
                        r"\b(?:doesn'?t|does\s+not|won'?t|will\s+not|no\s+longer)\s+(?:work|suit)|\b(?:can'?t|cannot)\s+(?:do|make)\b")
 
 
+_BACK_TO = re.compile(r"(?i)^\s*(?:(?:ok|okay|right|anyway|so)[,\s]+)?(?:(?:go|going|come|coming|get|getting)\s+back\s+to|back\s+to|about|re)\s+(?:the|my|that|your)\s+"
+                      r"(?:note|text|message|email|letter|invite|invitation|reply|card|draft|post)\s*[,:;-]?\s*(?:and\s+|please\s+|can\s+you\s+)?")
+_SO_IT_SAYS = re.compile(r"(?i)\b(?:change|edit|update|fix|alter|redo|tweak)\s+(?:the|my|that|your)\s+(?:note|text|message|email|letter|invite|"
+                         r"invitation|reply|card|draft|post)\s+(?:so\s+(?:that\s+)?(?:it|that\s+it)\s+(?:says|reads)|to\s+say)\s+")
+
+
 def read_edit(goal, edit):
+    # "go back to the note, make it Thursday", "change the text so it says half 11": the edit itself
+    edit = _SO_IT_SAYS.sub('make it ', _BACK_TO.sub('', edit)) or edit
     """The typed edits in one follow-up turn: limits on when and how first, then everything else; a remark about the
     user's own slip ("I got that wrong") is not a fact of the task."""
     pre, rest = _limits_in(goal, edit)
@@ -786,13 +811,13 @@ def _supersedes(goal, edit):
     stop = r"\s*(?:\bnow\b|\binstead\b|\bthat\s+(?:day|night|week)\b|\b(?:because|as|since|so|if|for)\b|[,.;!?]|$)"
     place = re.search(r"(?i)\b(?:it'?s|it\s+is|it'?ll\s+be|we'?re|we\s+are|they'?re|now|moved|changed|switched|(?:will|'ll|is|are)\s+be(?:ing)?|"
                       r"(?:meeting|starting|finishing|going|held|happening|taking\s+place|being\s+held|meet|start|leaving|leave|departing|depart|"
-                      r"setting\s+off|set\s+off|setting\s+out|heading\s+off|meeting\s+up|meet\s+up))\s+(?:now\s+|been\s+moved\s+|moved\s+|"
+                      r"setting\s+off|set\s+off|setting\s+out|heading\s+off|meeting\s+up|meet\s+up))\s+(?:(?:actually|really|definitely|in\s+fact)\s+)?(?:now\s+|been\s+moved\s+|moved\s+|"
                       r"(?:meeting|starting|finishing|going|held|happening|taking\s+place|being\s+held|meet|start)\s+)?(?:to\s+|from\s+)?(?P<prep>at|in|from)\s+"
                       + np_ + stop, edit)
     moving = re.search(r"(?i)\b(?:moved|moving|move|changed|change|switched|switch|relocated|swapped|go|going|head(?:ing)?)\s+(?:it\s+|things\s+|"
                        r"(?:the|her|his|their|your|our|my)\s+(?!(?:venue|place|location|meeting|meet(?:ing)?|spot|start)\b)[a-z]+\s+(?=to\b)|"
                        r"(?:the\s+)?(?:venue|place|location|meeting\s+point|meet(?:ing)?\s+point|spot|start)\s+)?(?:over\s+|back\s+)?to\s+" + np_ + stop, edit)
-    said_move = re.search(r"(?i)\b(?:now|instead|moved|move|changed|change|switched|switch|relocated|fell\s+through|cancelled|closed|shut|"
+    said_move = re.search(r"(?i)\b(?:now|instead|actually|in\s+fact|moved|move|changed|change|switched|switch|relocated|fell\s+through|cancelled|closed|shut|"
                           r"not\s+available|booked\s+up|fully\s+booked|no\s+longer)\b", edit)
     # "we'll use the Old Bakery instead", "we've booked the Crown now": any verb, the place it now acts on, and "instead"
     acted = re.search(r"(?i)\b(?!(?:send|address|write|email|text|message)\b)[a-z]+\s+(?:it\s+|them\s+)?(?:(?P<prep>at|in|from|to)\s+)?"

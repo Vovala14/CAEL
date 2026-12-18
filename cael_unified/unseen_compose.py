@@ -416,7 +416,9 @@ PROBLEMS = [
     ('delivery', r"\b(?:says?|marked|shows?)\s+(?:as\s+)?delivered\b|\bnever\s+(?:arrived|came|turned\s+up|showed(?:\s+up)?|sent|delivered)\b|"
                  r"\b(?:didn'?t|did\s+not)\s+(?:turn\s+up|show(?:\s+up)?|come|arrive)\b|\bno[\s-]show\b|\bparcel\s+(?:is\s+)?missing\b|"
                  # "was supposed to start today and hasn't shown up"
-                 r"\b(?:hasn'?t|haven'?t|has\s+not|have\s+not|still\s+(?:hasn'?t|haven'?t))\s+(?:shown(?:\s+up)?|turned\s+up|come|arrived|appeared)\b"),
+                 r"\b(?:hasn'?t|haven'?t|has\s+not|have\s+not|still\s+(?:hasn'?t|haven'?t))\s+(?:shown(?:\s+up)?|turned\s+up|come|arrived|appeared)\b|"
+                 # "said he'd come on Monday and he's not answering his phone": promised, then can't be reached
+                 r"\b(?:said|promised|was\s+(?:supposed|meant|due))\b[^.?!]*\b(?:not|isn'?t|won'?t|doesn'?t|stopped)\s+(?:answering|replying|picking\s+up|returning)\b"),
     ('deposit', r"\bdeposit\b[^.?!]*\b(?:back|returned|return|kept|keeping|withheld|refund)|\b(?:returned|return|kept|keeping|withheld|back)\b[^.?!]*\bdeposit\b"),
     ('moved', r"\b(?:rebooked|moved|cancell?ed|delayed|bumped)\b.*\b(?:flight|train|ferry|coach)\b|\b(?:flight|train|ferry|coach)\b.*\b(?:cancell?ed|delayed|moved|rebooked)\b"),
     ('stick', r"\bstick(?:s|ing|y)?\b|\bjamm(?:ed|ing)\b|\bwon'?t\s+(?:open|close|shut|slide)\b"),
@@ -434,7 +436,10 @@ PROBLEMS = [
               # meant for someone else, and it ended up here: "addressed to someone down the road got left at mine"
               r"\b(?:to|for)\s+(?:someone|somebody|a\s+neighbou?r|next\s+door|the\s+(?:house|people|family|flat)|number\s+\d+|no\.?\s*\d+)\b"
               r"[^.?!]*?\b(?:left|delivered|dropped|posted|put|pushed|came|arrived|ended\s+up)\b[^.?!]*?"
-              r"\b(?:at\s+(?:mine|ours|my|our)|here|to\s+(?:me|us|my|our)|through\s+(?:my|our)|on\s+(?:my|our))\b"),
+              r"\b(?:at\s+(?:mine|ours|my|our)|here|to\s+(?:me|us|my|our)|through\s+(?:my|our)|on\s+(?:my|our))\b|"
+              # the other order: "the courier left a parcel for number 12 on my doorstep"
+              r"\b(?:left|delivered|dropped|posted|put|pushed)\b[^.?!]*?\b(?:to|for)\s+(?:someone|somebody|a\s+neighbou?r|next\s+door|"
+              r"number\s+\d+|no\.?\s*\d+|the\s+(?:house|flat|people|family)\s+(?:next\s+door|opposite|across|over\s+the\s+road))\b"),
     ('noise', r"\b(?:grinding|rattl(?:e|es|ing)|squeak(?:s|ing|y)?|bang(?:s|ing)|clunk(?:s|ing)?|buzz(?:es|ing)?|whin(?:e|es|ing)|"
               r"bark(?:s|ing)?|howl(?:s|ing)?|yap(?:s|ping)?|"
               r"(?:horrible|weird|strange|loud|funny)\s+(?:noise|sound))\b"),
@@ -920,6 +925,15 @@ def given(text):
     return 'other' if who and _is_person(who[1]) else 'self'
 
 
+# a round or big birthday: "my grandad turned 90 yesterday", "I'm 40 today", "her 18th birthday"
+AGE_TURNED = re.compile(r"(?i)\b(?:turned|turns\s+(?=\d+\s+today))\s*(?P<n>\d{2,3})\b(?!\s*(?:%|pounds|quid|miles|minutes|degrees|mph|kmh))|"
+                        r"\b(?:i'?m|i\s+am|she'?s|he'?s|they'?re)\s+(?P<m>\d{2,3})\s+today\b|\b(?P<o>\d{2,3})(?:st|nd|rd|th)\s+birthday\b")
+
+
+def _ordinal(n):
+    return f"{n}{'th' if 10 <= n % 100 <= 20 else {1: 'st', 2: 'nd', 3: 'rd'}.get(n % 10, 'th')}"
+
+
 def achieved(text):
     """'birth', 'self' or 'other' when the message tells of a success or a birth (the speaker's, or someone close to
     them: "my son just got his offer"), from the verb's dictionary sense and the sentence shape; None otherwise."""
@@ -927,6 +941,8 @@ def achieved(text):
         return None
     if BIRTH.search(text):
         return 'birth'
+    if AGE_TURNED.search(text) and '?' not in text:
+        return 'birthday'                         # said as news, not a question about planning one
     had = re.search(r"(?i)\b(?:had|has\s+had|have\s+had|'ve\s+had|welcomed)\s+(?:(?:a|her|his|their|our|the|my|healthy|beautiful|baby|little)\s+)*([a-z]+)\b", text)
     if had and _born_word(had[1]):
         return 'birth'
@@ -985,6 +1001,15 @@ def good_news_reply(text, how):
         if _is_person(words[-1]):                # "my best mate": a describer, then the person
             person = ' '.join(words)
             break
+    if how == 'birthday':
+        m = AGE_TURNED.search(text)
+        n = int(m['n'] or m['m'] or m['o'])
+        party = re.search(r"(?i)\b(?:party|do|celebration|meal|surprise)\b", text)
+        extra = " And a surprise party, that's lovely; how did they take it?" if party and re.search(r"(?i)surprise", text) else \
+            (" How did the celebration go?" if party else " How are you celebrating?")
+        if person:
+            return f"Happy {_ordinal(n)} to your {person}! That's a real milestone.{extra}"
+        return f"Happy {_ordinal(n)} birthday! That's a real milestone.{extra}"
     if how == 'birth':
         many = re.search(r"(?i)\b(?:twins|triplets|quads|quadruplets|babies)\b", text)
         baby = 'two new babies' if many and many[0].lower() == 'twins' else ('new babies' if many else 'a new baby')
@@ -1239,7 +1264,8 @@ def compose(text):
         return None
     from . import spelling
     try:
-        text = spelling.correct(text.replace('’', "'"))[0]      # the shared corrector first ("plumer" -> "plumber")
+        # a doer's slot first ("the electrican said ..." -> electrician, not "electrical"), then the shared corrector
+        text = spelling.correct(_fix_person_word(text.replace('’', "'")))[0]
     except Exception:
         text = text.replace('’', "'")
     text = _fix_spelling(text)

@@ -289,6 +289,15 @@ def _concept_question(text):
 
 def goal_and_edits(messages):
     users = [(i, m['content']) for i, m in enumerate(messages) if m.get('role') == 'user' and isinstance(m.get('content'), str)]
+    if len(users) > 1 and (_BACK_TO.match(users[-1][1]) or _SO_IT_SAYS.search(users[-1][1])):
+        # "go back to the message and change it to half 12": the latest draft, whatever was asked in between
+        k = next((k for k in range(len(users) - 2, -1, -1) if kind_of(users[k][1]) == 'draft'), None)
+        if k is not None:
+            between = [t for _, t in users[k + 1:-1]]
+            from . import request_reading
+            keep = [t for t in between if not (request_reading._is_ask(t) and (t.rstrip().endswith('?') or
+                    re.match(r"(?i)\s*(?:how|what|why|when|where|which|who|is|are|do|does|can|could|should)\b", t)))]
+            return dict(kind='draft', text=users[k][1], edits=keep + [users[-1][1]])
     for k in range(len(users) - 1, -1, -1):
         kind = kind_of(users[k][1])
         if kind and k > 0 and re.match(r"(?i)\s*(?:\w+[,!.]?\s+)?(?:please\s+)?(?:make|turn|put|change|rewrite|redo|do|give)\s+(?:me\s+)?(?:it|that|this|them)\b", users[k][1]) \

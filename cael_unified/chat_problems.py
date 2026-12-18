@@ -1428,7 +1428,7 @@ PROBLEMS += [
 PROBLEMS += [
     dict(
         name='expecting',
-        stmt=r"\b(?:my )?(?:wife|partner|girlfriend|fianc[eé]e) is (?:pregnant|expecting)\b|\bwe(?:'re| are) (?:pregnant|expecting)\b|\bi(?:'m| am) going to be a (?:dad|father|mum|mom|mother|parent)\b",
+        stmt=r"\b(?:my )?(?:wife|partner|girlfriend|fianc[eé]e) is (?:pregnant|expecting)\b|\bwe(?:'re| are) (?:pregnant|expecting(?!\s+(?:about|around|roughly|maybe|up\s+to|over|nearly|some)?\s*\d))\b|\bi(?:'m| am) going to be a (?:dad|father|mum|mom|mother|parent)\b",
         react=("Congratulations, that's wonderful news! How are you feeling about it: mostly excited, or a mix of everything?"),
         causes=[(r"terrified|scared|worried|nervous|bad (?:dad|father|parent|mum|mom)|not ready|anxious",
                  "That fear is completely normal, and honestly a sign you'll care a lot, which is most of what makes a good parent. Nobody knows how to do it before they start; you learn on the job, together.")],

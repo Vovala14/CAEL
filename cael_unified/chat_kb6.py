@@ -306,7 +306,7 @@ T.update({
         slots=[], slot_default="That's understandable.",
         advice={'whatdo': "Some steps for the next week or two, at your own pace:\n\n1. **Let yourself react**: a few days to absorb it is fine.\n2. **Check the practical side**: final pay, holiday pay owed, notice and redundancy pay, references; get anything agreed in writing.\n3. **Claim support** you're entitled to (unemployment benefits) straight away; there's often a waiting period.\n4. **Make a simple budget** for the next three months.\n5. **Tell your network**: most jobs are found through people.\n6. **Update your CV and LinkedIn**, focusing on results.\n7. **Keep a routine**: getting up at a set time, exercise and seeing people help a lot.\n\nIt's often not a reflection of you; layoffs are usually about money and restructuring."}),
     'pregnant': dict(
-        match=r"\bi(?:'m| am) pregnant\b|\bwe(?:'re| are) (?:expecting|having a baby)\b|\bexpecting a baby\b",
+        match=r"\bi(?:'m| am) pregnant\b|\bwe(?:'re| are) (?:expecting(?!\s+(?:about|around|roughly|maybe|up\s+to|over|nearly|some)?\s*\d)|having a baby)\b|\bexpecting a baby\b",
         ack="Congratulations! That's wonderful news.",
         ask="How are you feeling?", offer="Would you like a few tips for the first weeks?",
         slots=[('sick', r'sick|nause|tired|exhaust', "That's very common in the first trimester; it usually eases around weeks 12 to 14.")],

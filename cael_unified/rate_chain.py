@@ -91,7 +91,7 @@ def quantities(text):
         out.append(Q(number(m['a']) * number(m['b']), units, m[0], m.start()))
         used.append(m.span())
     # "one tin covers 12 square metres", "a tank does 400 miles": so much per one thing
-    for m in re.finditer(rf"\b(?:one|a|an|each|every|1)\s+(?P<thing>[a-z]+)\s+(?:covers|does|makes|serves|lasts|holds|feeds|fills|gives|gets\s+you)\s+"
+    for m in re.finditer(rf"\b(?:one|a|an|each|every|1)\s+(?P<thing>[a-z]+)(?:\s+of\s+[a-z]+)?\s+(?:covers|does|makes|serves|lasts|holds|feeds|fills|gives|gets\s+you)\s+"
                          rf"(?:about\s+|around\s+|roughly\s+)?(?P<n>{NUM})\s*(?P<u>{_UNIT})", low):
         u = 'm2' if re.match(r"square|sq|m2|m²", m['u']) else unit_name(m['u'].split()[0])
         units = {'m': 2} if u == 'm2' else {u: 1}
@@ -155,6 +155,8 @@ def quantities(text):
         out.append(Q(number(m['n']) / 100, units, m[0], m.start()))
         used.append(m.span())
     out = [q for q in out if not (len(q.units) == 1 and list(q.units)[0] in ('need', 'p'))]
+    if re.search(r"\beach\s+way\b", low) and re.search(r"\b(?:return|round)\s+trip\b|\bthere\s+and\s+back\b|\bboth\s+ways\b", low):
+        out.append(Q(2, {'way': 1}, 'there and back = 2 ways', 10 ** 6 - 1))   # "240 miles each way", a return trip
     out.sort(key=lambda q: q.start)
     for q in out:
         _text_before[id(q)] = low[:q.start]
@@ -232,6 +234,10 @@ def chain(text):
     target = asked_units(text, qs)
     if not target or not any(v < 0 for q in qs for v in q.units.values()):
         return None                                   # no rate anywhere: plain counting, not a chain of units
+    if 'money' not in target:
+        qs = [q for q in qs if 'money' not in q.units]     # a price takes no part in a count; the cost line uses it
+        if not qs:
+            return None
     # a count said once and nowhere else ("two coats") multiplies: it is a number of times, not a unit to cancel
     every = [u for q in qs for u in q.units]
     for q in qs:
@@ -268,6 +274,16 @@ def chain(text):
     return value, target, powers, qs
 
 
+def _plural_of(word, n):
+    if n == 1:
+        return word
+    if re.search(r"(?:s|x|z|ch|sh)$", word):
+        return word + 'es'
+    if re.search(r"[^aeiou]y$", word):
+        return word[:-1] + 'ies'
+    return word + 's'
+
+
 def _fmt(x, money=False):
     if money:
         return f"£{float(x):,.2f}"
@@ -289,15 +305,24 @@ def chain_reply(text):
     thing = next((u for u in target if target[u] > 0 and u != 'money'), None)
     shown = _fmt(value, money).replace('£', cur)
     note = ''
+    cost_line = ''
     if thing and WHOLE.match(thing) and value != int(value):
         whole = math.ceil(value)
         note = f" ({_fmt(value)} worked out, rounded up because you can't buy part of a {thing})"
-        shown = f"{whole} {thing}{'s' if whole != 1 else ''}"
+        shown = f"{whole} {_plural_of(thing, whole)}"
     elif thing:
-        shown = f"{shown} {thing}{'s' if value != 1 else ''}"
+        shown = f"{shown} {_plural_of(thing, value)}"
+    if thing and re.search(r"(?i)\bhow\s+much\b|\bcost\b|\bprice\b", text):
+        price = next((q for q in qs if q.units == {'money': 1, thing: -1}), None)
+        if price is None:
+            m = re.search(rf"(?i)\b(?:costs?|is|at|for)\s+(?P<cur>{MONEY})\s?(?P<p>\d[\d,]*(?:\.\d+)?)", text)
+            price = Q(number(m['p']), {'money': 1, thing: -1}, m[0], 0) if m else None
+        if price is not None:
+            n = math.ceil(value) if WHOLE.match(thing) else value
+            cost_line = f"\n\nCost: {_fmt(n)} × {cur}{float(price.value):,.2f} = **{cur}{float(n * price.value):,.2f}**."
     used = '; '.join(q.text for q in qs)
     return (f"**{shown}{per}**{note}.\n\nWorking: {steps}{divs} = {_fmt(value)}"
-            f"\n(from {used})")
+            f"\n(from {used}){cost_line}")
 
 
 # ------------------------------------------------------------------ splitting a bill
@@ -333,6 +358,13 @@ def split_followup(previous, text):
     friends want to come": the same total over more people."""
     got = split_reply(previous)
     more = re.search(rf"\b(?P<n>{NUM})\s+(?:more|extra|other)\s+(?:people|friends|of\s+us|guests|adults)?|\b(?P<l>{NUM})\s+(?:people|friends|of\s+us)\s+(?:dropped|can'?t|aren'?t|pulled)", text, re.I)
+    now = re.search(rf"\b(?:just|only|now|so)\s+(?P<k>{NUM})\s+(?:paying|of\s+us|people|left|splitting|sharing)\b|\b(?P<j>{NUM})\s+(?:paying|splitting\s+it|sharing\s+it)\b", text, re.I)
+    if got and now and not more:
+        n = number(now['k'] or now['j'])          # "it's just 4 paying": the new head count itself
+        each = got['total'] / n
+        cur = got['cur']
+        return (f"**{cur}{float(each):,.2f} each** with {_fmt(n)} paying (it was {cur}{float(got['value']):,.2f} with {_fmt(got['heads'])}).\n\n"
+                f"Working: {cur}{float(got['total']):,.2f} ÷ {_fmt(n)} = {cur}{float(each):,.2f}.")
     if got and more:
         n = got['heads'] + number(more['n']) if more['n'] else got['heads'] - number(more['l'])
         if n > 0:
@@ -442,18 +474,23 @@ def job_reply(text):
     rows = []
     for part in parts:
         name = re.match(r"\s*(?:[A-Za-z ]+:\s*)?(?P<n>(?-i:[A-Z])[\w-]+)", part)
-        rate = re.search(rf"(?P<cur>{MONEY})\s?(?P<p>\d[\d,]*(?:\.\d+)?)\s*(?:an?|per)\s+(?P<u>hour|day|night)\b", part, re.I)
-        flat = re.search(rf"(?P<cur>{MONEY})\s?(?P<p>\d[\d,]*(?:\.\d+)?)\s*(?:flat|in\s+total|total|all\s+in|for\s+the\s+(?:job|lot|whole\s+thing))\b", part, re.I)
+        rate = re.search(rf"(?P<cur>{MONEY})\s?(?P<p>\d[\d,]*(?:\.\d+)?)\s*(?:an?|per)\s+(?P<u>[a-z]+)\b(?!\s+flat)", part, re.I)
+        flat = re.search(rf"(?P<cur>{MONEY})\s?(?P<p>\d[\d,]*(?:\.\d+)?)\s*(?:(?:an?|per)\s+(?P<per>week|month|day|visit|job)\s+)?"
+                         rf"(?:flat|in\s+total|total|all\s+in|for\s+the\s+(?:job|lot|whole\s+thing))\b", part, re.I)
+        if flat:
+            rate = None
         if not name or not (rate or flat):
             continue
         if rate:
-            hours = re.search(rf"\b(?P<h>{NUM})\s+{rate['u']}s?\b", part[rate.end():], re.I)
+            hours = re.search(rf"\b(?P<h>{NUM})\s+(?P<w>{rate['u']}(?:s|es)?)\b(?:\s+(?:a|an|per|each)\s+(?P<per>week|month|day))?", text[text.find(part) + rate.end():], re.I)
             if not hours:
                 return None
             total = number(rate['p']) * number(hours['h'])
-            rows.append((name['n'], total, f"{rate['cur']}{rate['p']} × {hours['h']} {rate['u']}s = {rate['cur']}{float(total):,.2f}"))
+            per = f" a {hours['per']}" if hours['per'] else ''
+            rows.append((name['n'], total, f"{rate['cur']}{rate['p']} × {hours['h']} {hours['w']} = {rate['cur']}{float(total):,.2f}{per}"))
         else:
-            rows.append((name['n'], number(flat['p']), f"{flat['cur']}{float(number(flat['p'])):,.2f} flat"))
+            per = f" a {flat['per']}" if flat['per'] else ''
+            rows.append((name['n'], number(flat['p']), f"{flat['cur']}{float(number(flat['p'])):,.2f}{per} flat"))
     if len(rows) != 2 or not any('×' in r[2] for r in rows):
         return None
     rows_sorted = sorted(rows, key=lambda r: r[1])
@@ -461,7 +498,7 @@ def job_reply(text):
     if rows_sorted[0][1] == rows_sorted[1][1]:
         return f"They come to the same:\n{lines}"
     cur = (re.search(MONEY, text) or ['£'])[0]
-    return f"**{rows_sorted[0][0]}** is cheaper, by {cur}{float(rows_sorted[1][1] - rows_sorted[0][1]):,.2f}:\n{lines}"
+    return f"I'd choose {rows_sorted[0][0]}: it's cheaper, by {cur}{float(rows_sorted[1][1] - rows_sorted[0][1]):,.2f}.\n{lines}"
 
 
 _CLOCK = r"(?P<h>\d{1,2})(?::(?P<m>\d{2}))?\s*(?P<ap>am|pm)?"
@@ -485,7 +522,10 @@ def deadline_reply(said):
     """"the 8:05 is £42 and gets in at 10:40, the 8:35 is £29 and gets in at 11:15. I need to be there by 11":
     the options that arrive (or finish, or are ready) in time, and the cheapest of those."""
     by = re.search(r"(?i)\b(?:need\s+to\s+be\s+(?:there|in|at\s+\w+)|have\s+to\s+be\s+(?:there|in)|must\s+(?:be\s+there|arrive)|arrive|"
-                   r"get\s+there|be\s+there|be\s+in)\s+(?:by|before)\s+" + _CLOCK, said)
+                   r"get\s+there|be\s+there|be\s+in)\s+(?:by|before)\s+" + _CLOCK + r"|"
+                   # "I've got a meeting at 11", "my interview starts at 2": something fixed the option must arrive before
+                   r"\b(?:i'?ve\s+got|i\s+have|there'?s)\s+(?:a|an|my)\s+[a-z]+\s+(?:at|starting\s+at)\s+(?P<h2>\d{1,2})(?::(?P<m2>\d{2}))?\s*(?P<ap2>am|pm)?|"
+                   r"\bmy\s+[a-z]+\s+(?:starts|is)\s+at\s+(?P<h3>\d{1,2})(?::(?P<m3>\d{2}))?\s*(?P<ap3>am|pm)?", said)
     if not by:
         return None
     opts = list(re.finditer(r"(?i)\b(?:the\s+)?(?P<name>\d{1,2}[:.]\d{2}|(?-i:[A-Z])[\w-]+)\s+(?:is|costs|at|=)\s+(?P<cur>[£$€])\s?(?P<p>\d[\d,]*(?:\.\d+)?)"
@@ -496,7 +536,8 @@ def deadline_reply(said):
     for o in opts:
         rows.append((o['name'], number(o['p']), o['cur'], o))
     first = _minutes(rows[0][3]['h'], rows[0][3]['m'], rows[0][3]['ap'])
-    limit = _minutes(by['h'], by['m'], by['ap'], ref=first)
+    h, mm, ap = (by['h'], by['m'], by['ap']) if by['h'] else ((by['h2'], by['m2'], by['ap2']) if by['h2'] else (by['h3'], by['m3'], by['ap3']))
+    limit = _minutes(h, mm, ap, ref=first)
     timed = [(name, price, cur, _minutes(o['h'], o['m'], o['ap'], ref=first)) for name, price, cur, o in rows]
     ok = [r for r in timed if r[3] <= limit]
     late = [r for r in timed if r[3] > limit]

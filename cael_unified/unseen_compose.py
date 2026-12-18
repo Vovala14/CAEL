@@ -327,7 +327,8 @@ def _fix_spelling(text):
 
 
 _PERSON_ROLE = re.compile(r"(?i)\b(?P<det>the|my|our|a|an|his|her|their)\s+(?P<w>[a-z]{4,})\s+(?=(?:was|were|is|has|had|hasn'?t|"
-                          r"didn'?t|never|still|said|says|promised|agreed|cancelled|left|came|turned|showed|forgot|wont|won'?t)\b)")
+                          r"didn'?t|never|still|said|says|promised|agreed|cancelled|left|came|turned|showed|forgot|wont|won'?t|took|takes|charged|quoted|"
+                          r"keeps|kept|isn'?t|is|wasn'?t|went|did)\b)")
 
 
 def _one_slip(word):
@@ -346,6 +347,12 @@ def _one_slip(word):
 def _person_for(word):
     """The one dictionary word a slip away that names a person ("joyner" -> "joiner"), or None."""
     found = [w for w in sorted(_one_slip(word)) if len(w) >= 4 and _noun_senses(w) and _is_person(w)]
+    if len(found) > 1:
+        found = [w for w in found if w[0] == word[0]]     # a slip rarely changes the first letter ("rofer": roofer, not gofer)
+    if len(found) > 1:
+        # the commonest slip is a doubled letter typed once ("rofer" -> roofer): prefer the one that restores it
+        doubled = [w for w in found if len(w) == len(word) + 1 and any(w[i] == w[i + 1] and w[:i] + w[i + 1:] == word for i in range(len(w) - 1))]
+        found = doubled or found
     return found[0] if len(found) == 1 else None
 
 
@@ -418,7 +425,10 @@ PROBLEMS = [
                  # "was supposed to start today and hasn't shown up"
                  r"\b(?:hasn'?t|haven'?t|has\s+not|have\s+not|still\s+(?:hasn'?t|haven'?t))\s+(?:shown(?:\s+up)?|turned\s+up|come|arrived|appeared)\b|"
                  # "said he'd come on Monday and he's not answering his phone": promised, then can't be reached
-                 r"\b(?:said|promised|was\s+(?:supposed|meant|due))\b[^.?!]*\b(?:not|isn'?t|won'?t|doesn'?t|stopped)\s+(?:answering|replying|picking\s+up|returning)\b"),
+                 r"\b(?:said|promised|was\s+(?:supposed|meant|due))\b[^.?!]*\b(?:not|isn'?t|won'?t|doesn'?t|stopped)\s+(?:answering|replying|picking\s+up|returning)\b|"
+                 # paid up front, then silence: "took a deposit and now won't answer my calls"
+                 r"\b(?:took|taken|has|got)\s+(?:a|my|the|our)\s+(?:deposit|money|payment)\b[^.?!]*\b(?:won'?t|not|isn'?t|doesn'?t|stopped|never)\s+"
+                 r"(?:answer(?:ing)?|repl(?:y|ying)|respond(?:ing)?|pick(?:ing)?\s+up|return(?:ing)?|get(?:ting)?\s+back)\b"),
     ('deposit', r"\bdeposit\b[^.?!]*\b(?:back|returned|return|kept|keeping|withheld|refund)|\b(?:returned|return|kept|keeping|withheld|back)\b[^.?!]*\bdeposit\b"),
     ('moved', r"\b(?:rebooked|moved|cancell?ed|delayed|bumped)\b.*\b(?:flight|train|ferry|coach)\b|\b(?:flight|train|ferry|coach)\b.*\b(?:cancell?ed|delayed|moved|rebooked)\b"),
     ('stick', r"\bstick(?:s|ing|y)?\b|\bjamm(?:ed|ing)\b|\bwon'?t\s+(?:open|close|shut|slide)\b"),
@@ -928,7 +938,7 @@ _GIVEN_GLOSS = re.compile(r"(?i)\b(?:promotion|higher\s+position|grant\s+entry|r
                           r"promise\s+of\s+marriage|engaged\s+to\s+be\s+married|recogni[sz]\w*\s+(?:for|of)\s+merit)\b")
 _GIVEN = re.compile(r"(?i)(?:^|\b(?:i|we|i'?ve|we'?ve|i'?m|we'?re|my\s+[a-z]+|our\s+[a-z]+|he|she|they|just|finally)\s+)"
                     r"(?:(?:just|finally|now|officially|actually)\s+)*(?:got|get|been|was|were|have\s+been|has\s+been|'ve\s+been|'s\s+been)\s+"
-                    r"(?:(?:just|finally|officially)\s+)?(?:(?P<made>made|named|appointed|voted)\s+(?:the\s+|a\s+|an\s+)?[a-z]+|(?P<part>[a-z]+(?:ed|en)))\b")
+                    r"(?:(?:just|finally|officially)\s+)?(?:(?P<made>made|named|appointed|voted)\s+(?:the\s+|a\s+|an\s+)?(?P<role>[a-z]+)|(?P<part>[a-z]+(?:ed|en)))\b")
 
 
 @functools.lru_cache(maxsize=2048)
@@ -945,14 +955,29 @@ def _given_verb(participle):
     return False
 
 
+def _role_word(word):
+    """A noun for a role someone holds ("captain", "head", "partner", "manager"), not an adjective state."""
+    w = (word or '').lower()
+    if dictionary.senses(w, 'adjective')[0] and not _noun_senses(w):
+        return False
+    first = (dictionary.senses(w)[0] or [None])[0]
+    if first and first[0] != 'noun':
+        return False                              # "redundant", "homeless": a state first
+    senses = _noun_senses(w)
+    if any(re.search(r"(?i)\b(?:unfortunate|without|lack(?:ing|s)?|poor|deprived|victim|unemployed|out\s+of\s+work)\b", s_[1]) for s_ in senses[:2]):
+        return False                              # "homeless": a person, but a hardship, not a role given
+    return _is_person(w) or any(re.search(r"(?i)\b(?:in\s+charge|leader|officer|position|office|title|member|chief|head\s+of)\b", s_[1])
+                                for s_ in senses[:8])
+
+
 def given(text):
     """'self' or 'other' when the message says someone was given a place or a step up ("got promoted", "my sister got
     accepted onto the course", "been made captain"); None otherwise."""
     if re.search(r"(?i)\b(?:not|didn'?t|never|failed|wasn'?t|haven'?t|hasn'?t)\b", text):
         return None
     m = _GIVEN.search(text)
-    if not m or not (m['made'] or _given_verb(m['part'])):
-        return None
+    if not m or not ((m['made'] and _role_word(m['role'])) or (m['part'] and _given_verb(m['part']))):
+        return None                               # "made captain" is a role; "made redundant" is a state, not a step up
     who = re.search(r"(?i)\b(?:my|our)\s+([a-z]+)\s+(?:(?:just|finally|now)\s+)*(?:got|get|has|have|was|were|'s)\b", text[:m.end()])
     return 'other' if who and _is_person(who[1]) else 'self'
 
@@ -1188,6 +1213,16 @@ def _statement(text, low, feels, found, probs):
                   re.match(r"(?i)\s*(?:i'?m\s+|i\s+am\s+|feeling\s+|so\s+|really\s+|absolutely\s+)*[a-z]+(?:\s+[a-z]+){0,2}\s+(?:about|before)\b", text)):
         x = _you(ahead['np']) if ahead['np'] else _you(ahead['act']).strip()
         return dict(kind='ahead', response=_bulleted('', _points(('event', 'ahead'), x)))
+    if re.search(r"(?i)\b(?:i|i'?ve|we|my\s+\w+|he|she|they)\b[^.?!]{0,30}\b(?:made\s+redundant|laid\s+off|let\s+go|sacked|fired|lost\s+(?:my|his|her|their)\s+job)\b", text) \
+            and not re.search(r"(?i)\?\s*$", text):
+        return dict(kind='jobloss', response=_bulleted("I'm really sorry, that's a horrible shock, and it's fine to feel knocked sideways by it.", [
+            "Don't sign anything today: ask for the terms in writing (redundancy pay, notice, holiday owed, pension, reference).",
+            "Check you've been treated fairly: in the UK, with 2+ years' service you're usually due statutory redundancy pay, and "
+            "Acas gives free advice on whether the process was fair.",
+            "Sort money next: a rough budget for the next three months, and check what you can claim (Universal Credit, "
+            "New Style JSA) as soon as your job ends.",
+            "Then, when you're ready, update your CV and tell people you're looking; most jobs come through someone you know. "
+            "Be kind to yourself in the meantime."]))
     own_feel = re.search(r"(?i)\b(?:i'?m|i\s+am|i\s+feel|i'?ve\s+been|feeling)\s+(?:so\s+|really\s+|very\s+|totally\s+|a\s+bit\s+)?([a-z]+)", text)
     load = re.search(r"(?i)\b(?:\d+|two|three|four|five|six|several|loads\s+of|so\s+many|too\s+many)\s+[a-z]+s\b|\b(?:so|too)\s+much\s+(?:on|to\s+do|work)\b|"
                      r"\bcan'?t\s+(?:sleep|switch\s+off|cope|keep\s+up|focus|concentrate)\b|\bnot\s+sleeping\b|\boverwhelm", text)

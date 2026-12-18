@@ -852,7 +852,8 @@ def _read_user_clause(record, clause, turn, proposal):
         # "We expect 70 guests", "70 people are coming": a head count the user gives is the size to fit
         count = re.search(r"(?i)\b(\d+)\s+(?:guests|people|persons|attendees|adults|visitors|passengers|diners|delegates)\b", clause) \
             or next((m for m in re.finditer(r"(?i)\b(\d+)\s+([a-z]+s)\b", clause) if _people_word(m[2])), None) \
-            or re.search(r"(?i)\b(\d+)\s+(?:coming|attending|expected|joining|confirmed|signed\s+up|turning\s+up)\b", clause)
+            or re.search(r"(?i)\b(\d+)\s+(?:coming|attending|expected|joining|confirmed|signed\s+up|turning\s+up)\b|"
+                         r"\bexpecting\s+(?:about\s+|around\s+|roughly\s+|maybe\s+|up\s+to\s+|over\s+|nearly\s+)?(\d+)\b", clause)
         # ...and once a head count is on the record, a later bare one ("it's grown to 12 people") replaces it
         if count and not summed and (_USER.search(clause) or re.search(r"(?i)\b(?:coming|attending|expected|invited|joining|booked)\b", clause)
                       or re.match(r"(?i)\s*(?:booking|planning|organi[sz]ing|hosting|throwing|choosing|picking|finding|hiring|renting)\b", clause)
@@ -861,7 +862,7 @@ def _read_user_clause(record, clause, turn, proposal):
                                    r"[a-z]+\s*\)?\s*[.!]?\s*$", clause) and _people_word(count[2] if count.lastindex and count.lastindex >= 2 else 'people')
                       or record.facts.get(('user', 'seats')) is not None) \
                 and not _SEATS.search(clause) and not _mentions(record, clause):
-            _user_fact(record, 'seats', int(count[1]), turn, clause, status)
+            _user_fact(record, 'seats', int(count[1] or count[2]), turn, clause, status)
         elif not summed and record.facts.get(('user', 'seats')) is not None and not _SEATS.search(clause) and not _mentions(record, clause):
             # "only 55 can make it now", "62 have signed up": once a head count is on the record, a bare number of
             # people doing what guests do (coming, making it, signing up) is the new head count
@@ -1981,7 +1982,9 @@ def _unread_need(record):
             if not re.search(r"(?i)\b(?:only|need|needs|must|have\s+to|has\s+to|can'?t|cannot|require[sd]?|allergic|"
                              r"(?:i|we)\s+(?:have|own)\s+an?\s+\w+)\b|"
                              # how they'll use it: "I'll be on video calls all day", "we work from home"
-                             r"\b(?:i|we)(?:'ll|\s+will)\s+be\s+(?:on|doing|working|using|running|making)\b|\b(?:i|we)\s+(?:work|rely)\s+(?:on|from)\b", part):
+                             r"\b(?:i|we)(?:'ll|\s+will)\s+be\s+(?:on|doing|working|using|running|making)\b|\b(?:i|we)\s+(?:work|rely)\s+(?:on|from)\b|"
+                             # where and how they live or travel: "I live somewhere really hilly", "we commute 20 miles"
+                             r"\b(?:i|we)\s+(?:live|commute|cycle|ride|drive|walk|travel)\b", part):
                 continue
             heads = {w.casefold().rstrip('s') for n in record.options for w in re.findall(r"[A-Za-z]{4,}", n)}
             if heads & {w.casefold().rstrip('s') for w in re.findall(r"[A-Za-z]{4,}", part)}:
@@ -2071,7 +2074,8 @@ def _difference_question(record, request):
             cost = next((o.cost for o in request.options if o.name == name), None)
             price = f" ({'$'}{cost:,})" if cost is not None else ''
             return (f"You said {need_text}. {name} is the one with {feature}, and {others} isn't said to have anything "
-                    f"like that, so if {feature} covers it, I'd choose {name}{price}. If not, which of them fits?"), name
+                    f"like that, so if {feature} {'cover' if re.search(r'[^s]s$', feature) and not feature.startswith(('a ', 'an ')) else 'covers'} it, "
+                    f"I'd choose {name}{price}. If not, which of them fits?"), name
         return (f"I can't yet check {names} against one thing you said: {need_text}. Which of them fits that? "
                 f"Then I'll pick."), None
     record_ = current.get() or record

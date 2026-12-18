@@ -363,7 +363,7 @@ def split_followup(previous, text):
     got = split_reply(previous) or (split_reply(previous, asked=False)
                                     if re.search(r"(?i)\beach\b|\bper\s+(?:person|head)\b|\bsplit\b", text) else None)
     more = re.search(rf"\b(?P<n>{NUM})\s+(?:more|extra|other)\s+(?:people|friends|of\s+us|guests|adults)?|\b(?P<l>{NUM})\s+(?:people|friends|of\s+us)\s+(?:dropped|can'?t|aren'?t|pulled)", text, re.I)
-    now = re.search(rf"\b(?:just|only|now|so)\s+(?P<k>{NUM})\s+(?:paying|of\s+us|people|left|splitting|sharing)\b|\b(?P<j>{NUM})\s+(?:paying|splitting\s+it|sharing\s+it)\b", text, re.I)
+    now = re.search(rf"\b(?:just|only|now|so)\s+(?P<k>{NUM})\s+(?:paying|of\s+us|people|left|splitting|sharing|now\b|(?=[,.;?!]|$))|\b(?P<j>{NUM})\s+(?:paying|splitting\s+it|sharing\s+it)\b", text, re.I)
     if got and now and not more:
         n = number(now['k'] or now['j'])          # "it's just 4 paying": the new head count itself
         each = got['total'] / n
@@ -461,6 +461,111 @@ def save_reply(text):
             f"paid once; {cur}{float(max(a, b)):,.2f} − {cur}{float(min(a, b)):,.2f} = {cur}{float(abs(a - b)):,.2f}.")
 
 
+# ------------------------------------------------------------------ an option's cost over time: upfront + recurring + fees
+_AMT = rf"(?P<cur>{MONEY})\s?(?P<p>\d[\d,]*(?:\.\d+)?)"
+
+
+def _option_parts(part):
+    """{'up': upfront, 'rate': per-period price, 'per': period, 'term': periods, 'fee': exit fee} from one option's words."""
+    o = dict(up=Fraction(0), rate=None, per=None, term=None, fee=Fraction(0), cur=None)
+    for m in re.finditer(_AMT + r"\s*(?P<what>up\s*front|upfront|now|deposit|one[-\s]off|to\s+start|set[-\s]?up(?:\s+fee)?|"
+                         r"(?:exit|cancellation|early\s+(?:exit|termination))\s+fee|(?:joining|joiner'?s|activation|admin|membership|installation|delivery)\s+fee|"
+                         r"(?:a|per|/|each)\s*(?:month|week|year))?", part, re.I):
+        v, what = number(m['p']), (m['what'] or '').lower()
+        o['cur'] = o['cur'] or m['cur']
+        if re.search(r"exit|cancellation|termination", what):
+            o['fee'] += v
+        elif re.search(r"month|week|year", what):
+            if o['rate'] is not None:
+                return None                                  # two running prices in one option: not read
+            o['rate'], o['per'] = v, unit_name(what.split()[-1].lstrip('/'))
+        elif what or re.search(r"(?i)\bplus\b", part[m.end():m.end() + 8]):
+            o['up'] += v
+        else:
+            return None                                      # an amount with no role
+    fee = re.search(r"(?i)\b(?:an?\s+)?(?:exit|cancellation|early\s+(?:exit|termination))\s+fee\s+(?:of\s+)?" + _AMT, part)
+    if fee:
+        o['fee'] += number(fee['p'])
+    term = re.search(rf"(?i)\b(?:for|over|on\s+an?|on)\s+(?P<n>{NUM})[-\s](?P<u>months?|weeks?|years?)\b", part)
+    if term:
+        o['term'] = number(term['n']) * (TIME_PER.get(unit_name(term['u']), {}).get(o['per'] or '', 1) if o['per'] and unit_name(term['u']) != o['per'] else 1)
+    if o['rate'] is None and not o['up']:
+        return None
+    return o
+
+
+def over_time_reply(text):
+    """"Bright is £95 a month fixed for 12 months, Volt is £88 a month but has a £60 exit fee. We might move in 6
+    months." / "£30 a month for 24 months, or £600 upfront plus £10 a month for 24 months": each option's real cost."""
+    if not re.search(r"(?i)\b(?:cheaper|cheapest|better|best|overall|worth|which|save)\b", text):
+        return None
+    if not re.search(r"(?i)\bup\s*front\b|\bupfront\b|\bexit\s+fee\b|\bcancellation\s+fee\b|\bset[-\s]?up\s+fee\b|"
+                     r"\b(?:might|may|could|will|going\s+to|plan\s+to)\s+(?:move|leave|switch|cancel)\b|\bonly\s+need\s+it\s+for\b", text):
+        return None
+    named = list(re.finditer(r"(?:^|[.,;:]\s+|\band\s+|\bor\s+)(?P<name>(?-i:[A-Z])[a-z][\w-]*)\s+(?:is|are|costs?|charges?|at)\s+(?=[£$€])", text))
+    if len(named) >= 2:
+        spans = [(m['name'], m.start('name'), named[i + 1].start('name') if i + 1 < len(named) else len(text)) for i, m in enumerate(named)]
+    else:
+        pieces = re.split(r"(?i),?\s+\bor\b\s+", re.split(r"[?]", text)[0])
+        if len(pieces) != 2:
+            return None
+        start = 0
+        spans = []
+        for k, piece in enumerate(pieces):
+            i = text.find(piece, start)
+            spans.append((None, i, i + len(piece)))
+            start = i + len(piece)
+    # what the user expects: "we might move in 6 months", "I only need it for 8 months"
+    horizon = re.search(rf"(?i)\b(?:might|may|could|will|going\s+to|plan\s+to)\s+(?:move|leave|switch|cancel)\s+(?:out\s+|house\s+)?(?:in|after|within)\s+(?P<n>{NUM})\s+(?P<u>months?|weeks?|years?)|"
+                        rf"\bonly\s+need\s+it\s+for\s+(?P<n2>{NUM})\s+(?P<u2>months?|weeks?|years?)", text)
+    opts = []
+    for name, a0, a1 in spans:
+        part = text[a0:a1]
+        if horizon and a0 <= horizon.start() < a1:
+            part = text[a0:horizon.start()]
+        o = _option_parts(part)
+        if not o:
+            return None
+        o['name'] = name
+        o['desc'] = ' + '.join(x for x in [f"{o['cur']}{_fmt(o['up'])} up front" if o['up'] else '',
+                                           f"{o['cur']}{_fmt(o['rate'])} a {o['per']}" if o['rate'] is not None else ''] if x)
+        opts.append(o)
+    if len(opts) != 2 or len({o['cur'] for o in opts}) != 1:
+        return None
+    if horizon:
+        hn, hu = number(horizon['n'] or horizon['n2']), unit_name(horizon['u'] or horizon['u2'])
+    rows = []
+    for o in opts:
+        periods = o['term']
+        note = ''
+        if horizon and o['rate'] is not None:
+            h = hn * (TIME_PER.get(hu, {}).get(o['per'], 1) if hu != o['per'] else 1)
+            if periods is None or h < periods:
+                note = f" for the {_fmt(h)} {o['per']}s you expect"
+                fee = o['fee'] if o['fee'] else 0
+                periods = h
+            else:
+                fee = 0
+        else:
+            fee = 0
+        if o['rate'] is not None and periods is None:
+            return None
+        total = o['up'] + (o['rate'] or 0) * (periods or 0) + fee
+        working = ' + '.join(x for x in [f"{o['cur']}{_fmt(o['up'])}" if o['up'] else '',
+                                         f"{o['cur']}{_fmt(o['rate'])} × {_fmt(periods)}" if o['rate'] is not None else '',
+                                         f"{o['cur']}{_fmt(fee)} exit fee" if fee else ''] if x)
+        rows.append((o, total, f"{working} = {o['cur']}{float(total):,.2f}{note}"))
+    cur = opts[0]['cur']
+    label = lambda o: o['name'] or o['desc']
+    lines = '\n'.join(f"- {label(o)}: {w}" for o, t, w in rows)
+    if rows[0][1] == rows[1][1]:
+        return "They come to the same:\n" + lines
+    best, other = sorted(rows, key=lambda r: r[1])
+    if best[0]['name']:
+        return f"I'd choose {best[0]['name']}: it's cheaper, by {cur}{float(other[1] - best[1]):,.2f}{' over the time you expect' if horizon else ' overall'}.\n{lines}"
+    return f"**{best[0]['desc']}** works out cheaper, by {cur}{float(other[1] - best[1]):,.2f}{' over the time you expect' if horizon else ' overall'}.\n{lines}"
+
+
 # ------------------------------------------------------------------ totals over a contract term
 def term_reply(text):
     """"Swift is £28 a month for 18 months, Beam is £24 a month for 24 months. Which is cheaper overall?\""""
@@ -501,7 +606,7 @@ def job_reply(text):
     for part in parts:
         name = re.match(r"\s*(?:[A-Za-z ]+:\s*)?(?P<n>(?-i:[A-Z])[\w-]+)", part)
         rate = re.search(rf"(?P<cur>{MONEY})\s?(?P<p>\d[\d,]*(?:\.\d+)?)\s*(?:an?|per)\s+(?P<u>[a-z]+)\b(?!\s+flat)", part, re.I)
-        flat = re.search(rf"(?P<cur>{MONEY})\s?(?P<p>\d[\d,]*(?:\.\d+)?)\s*(?:(?:an?|per)\s+(?P<per>week|month|day|visit|job)\s+)?"
+        flat = re.search(rf"(?P<cur>{MONEY})\s?(?P<p>\d[\d,]*(?:\.\d+)?)\s*(?:(?:an?|per|for\s+the|for\s+a)\s+(?P<per>week|month|day|visit|job|weekend|fortnight)\s+)?"
                          rf"(?:flat|in\s+total|total|all\s+in|for\s+the\s+(?:job|lot|whole\s+thing))\b", part, re.I)
         if flat:
             rate = None
@@ -598,7 +703,7 @@ def reply(messages):
         out = split_followup(previous, text) or recipe_reply(text, previous)
         if out:
             return dict(route='chat/rate-chain', response=out, sources=[], independent_checked=True)
-    for f in (save_reply, term_reply, job_reply, split_reply, recipe_reply, chain_reply):
+    for f in (over_time_reply, save_reply, term_reply, job_reply, split_reply, recipe_reply, chain_reply):
         got = f(text)
         if isinstance(got, dict):
             got = got['text']

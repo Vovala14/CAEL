@@ -987,7 +987,7 @@ def given(text):
 
 
 # a round or big birthday: "my grandad turned 90 yesterday", "I'm 40 today", "her 18th birthday"
-AGE_TURNED = re.compile(r"(?i)\b(?:turned|turns\s+(?=\d+\s+today))\s*(?P<n>\d{2,3})\b(?!\s*(?:%|pounds|quid|miles|minutes|degrees|mph|kmh))|"
+AGE_TURNED = re.compile(r"(?i)\b(?:turned|turns\s+(?=\d+\s+(?:today|tomorrow|next|this|on)\b)|(?:is|'s|are|'re|am|'m)\s+turning\s+(?=\d+\b))\s*(?P<n>\d{2,3})\b(?!\s*(?:%|pounds|quid|miles|minutes|degrees|mph|kmh))|"
                         r"\b(?:i'?m|i\s+am|she'?s|he'?s|they'?re)\s+(?P<m>\d{2,3})\s+today\b|\b(?P<o>\d{2,3})(?:st|nd|rd|th)\s+birthday\b")
 
 
@@ -1068,6 +1068,12 @@ def good_news_reply(text, how):
     if how == 'birthday':
         m = AGE_TURNED.search(text)
         n = int(m['n'] or m['m'] or m['o'])
+        ahead = re.search(r"(?i)\b(?:turns|turning)\b", text) and not re.search(r"(?i)\btoday\b", text)
+        if ahead:                                 # "my grandad turns 100 next week": still to come
+            who = f"your {person}" if person else 'you'
+            return (f"Wow, {n}! That's a huge milestone, and lovely that {who} {'gets' if person else 'get'} to celebrate it. "
+                    f"Are you planning something special for the day?" + (" A card from the King is worth arranging for a 100th, if "
+                    "it isn't already." if n == 100 else ''))
         party = re.search(r"(?i)\b(?:party|do|celebration|meal|surprise)\b", text)
         extra = " And a surprise party, that's lovely; how did they take it?" if party and re.search(r"(?i)surprise", text) else \
             (" How did the celebration go?" if party else " How are you celebrating?")
@@ -1218,6 +1224,42 @@ def _statement(text, low, feels, found, probs):
         x = _you(ahead['np']) if ahead['np'] else _you(ahead['act']).strip()
         return dict(kind='ahead', response=_bulleted('', _points(('event', 'ahead'), x)))
     from .tone import ALONE
+    diag = re.search(r"(?i)\b(?:diagnosed\s+with|found\s+out\s+(?:i|he|she|they)\s+(?:have|has|had)|told\s+(?:i|he|she|they)\s+(?:have|has))\s+"
+                     r"(?:an?\s+|early\s+|stage\s+\w+\s+|(?:breast|bowel|lung|prostate|skin|blood)\s+)*(?P<x>[a-z']+)", text)
+    if diag and not re.search(r"\?\s*$", text):
+        gloss = ' '.join(g[1] for g in _noun_senses(diag['x'].lower())[:2])
+        if re.search(r"(?i)\b(?:disease|disorder|malignant|tumou?r|neoplasm|infection|syndrome|deterioration|illness|cancer)\b", gloss) \
+                and not re.search(r"(?i)\b(?:acute|contagious|viral|common\s+cold)\b", gloss):   # a passing bug is not life-changing news
+            serious = re.search(r"(?i)malignant|tumou?r|neoplasm|chronic|progressive|deterioration|cancer", gloss) or \
+                re.search(r"(?i)\b(?:cancer|tumou?r|dementia|motor\s+neurone|parkinson)", diag['x'])
+            other = re.search(r"(?i)\b(?:my|our|his|her|their)\s+(?:\w+\s+)?(?P<who>[a-z]+)\s+(?:has|have|had|was|were|'s)\b", text[:diag.start()])
+            cancer = re.search(r"(?i)malignant|cancer|neoplasm", gloss + ' ' + diag['x'])
+            line = " Macmillan's support line (0808 808 00 00) is there for family and friends too, not just patients." if cancer else ''
+            if other:
+                who = other['who'].lower()
+                return dict(kind='diagnosis:other', response=_bulleted(
+                    f"I'm so sorry. That's {'frightening' if serious else 'hard'} news to hear about your {who}, and it's a lot to take in.", [
+                    "You don't need the perfect words: 'I'm here, and I'm not going anywhere' means a lot. Let them lead on how much they want to talk about it.",
+                    "Offer specific help rather than 'let me know': a lift to an appointment, a meal dropped round, sitting with them at a hospital visit.",
+                    "Keep treating them as them: normal chat, jokes and plans still matter.",
+                    "Look after yourself as well; it's hard on the people close by too." + line]))
+            return dict(kind='diagnosis:self', response=_bulleted(
+                "I'm really sorry. That's a lot to take in, and whatever you're feeling right now (shock, numb, scared, even relieved to know) is normal.", [
+                "Write your questions down before the next appointment, and take someone with you to listen and take notes.",
+                "Ask who your named contact is (often a specialist nurse) so you have someone to call between appointments.",
+                "Tell people at your own pace; you don't owe anyone the details." + line,
+                "Go easy on searching online: your own team knows your case far better than general figures do."]))
+    if re.search(r"(?i)\bcharged\s+(?:me|us|my\s+\w+)?\s*(?:£\d+\s+)?for\b[^.?!]*\bbut\b[^.?!]*\b(?:still|never|wasn'?t|weren'?t|didn'?t|hasn'?t|haven'?t|isn'?t|not)\b", text) \
+            and not re.search(r"\?\s*$", text):
+        return dict(kind='charged-not-done', response=_bulleted(
+            "That's not on: you've paid for work that wasn't done.", [
+            "Keep the evidence: the invoice, a photo of the part still fitted, and any messages or quotes.",
+            "Go back to them in writing first: say what you were charged for, that it wasn't done, and ask for the work to be done "
+            "properly or a refund within a set time (say 14 days). Under the Consumer Rights Act a service must be done with "
+            "reasonable care and as agreed.",
+            "If you paid by card, ask your bank about a chargeback (or a Section 75 claim on a credit card for £100 to £30,000).",
+            "If they won't put it right, Citizens Advice can help, and many garages belong to a code of practice (such as the Motor "
+            "Ombudsman) you can complain to; small claims court is the last step."]))
     if ALONE.search(text) and not re.search(r"\?\s*$", text):
         moved = re.search(r"(?i)\b(?:moved|relocated|new\s+(?:city|town|area|country|job|school|uni))\b", text)
         return dict(kind='lonely', response=_bulleted(
@@ -1243,9 +1285,15 @@ def _statement(text, low, feels, found, probs):
             "Then, when you're ready, update your CV and tell people you're looking; most jobs come through someone you know. "
             "Be kind to yourself in the meantime."]))
     own_feel = re.search(r"(?i)\b(?:i'?m|i\s+am|i\s+feel|i'?ve\s+been|feeling)\s+(?:so\s+|really\s+|very\s+|totally\s+|a\s+bit\s+)?([a-z]+)", text)
-    load = re.search(r"(?i)\b(?:\d+|two|three|four|five|six|several|loads\s+of|so\s+many|too\s+many)\s+[a-z]+s\b|\b(?:so|too)\s+much\s+(?:on|to\s+do|work)\b|"
+    if own_feel and not feeling_of(own_feel[1].lower()):
+        nxt = re.match(r"\s*-?\s*(out|down|up)\b", text[own_feel.end():], re.I)
+        if nxt and feeling_of(f"{own_feel[1].lower()}-{nxt[1].lower()}"):
+            own_feel = re.search(r"(?i)\b(?:i'?m|i\s+am|i\s+feel|i'?ve\s+been|feeling)\s+(?:so\s+|really\s+|very\s+|totally\s+|a\s+bit\s+)?([a-z]+-?\s*(?:out|down|up))", text)
+            own_feel = own_feel if own_feel else None
+    load = re.search(r"(?i)\b\d+[\s-]?hour\s+(?:weeks?|days?|shifts?)\b|\bfor\s+(?:weeks|months|years|ages)\b|"
+                     r"\b(?:\d+|two|three|four|five|six|several|loads\s+of|so\s+many|too\s+many)\s+[a-z]+s\b|\b(?:so|too)\s+much\s+(?:on|to\s+do|work)\b|"
                      r"\bcan'?t\s+(?:sleep|switch\s+off|cope|keep\s+up|focus|concentrate)\b|\bnot\s+sleeping\b|\boverwhelm", text)
-    if own_feel and feeling_of(own_feel[1].lower()) in ('fear', 'tired') and load and not ahead:
+    if own_feel and feeling_of(re.sub(r"\s+", '-', own_feel[1].lower())) in ('fear', 'tired') and load and not ahead:
         sleep = re.search(r"(?i)\bsleep", text)
         return dict(kind='pressure', response=_bulleted("That's a lot at once, and it makes sense you're feeling it.", [
             "Write everything down, then pick the one deadline that's soonest or matters most and do the next small step on it; "

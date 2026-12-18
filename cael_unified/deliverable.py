@@ -651,17 +651,32 @@ def _two_edits(goal, edit):
         _SPLITTING = False
 
 
+def _whole_daytime(goal, ops):
+    """"Monday morning" -> "Wednesday afternoon": a new day with its own part of the day replaces the whole old value;
+    a turned-down value alone ("Monday's no good") is not a fact to say."""
+    part_day = r"(?i)\b(?:morning|afternoon|evening|night|lunchtime|teatime)\b"
+    whole = [v[3] for v in _values(goal) if v[0] == 'daytime']
+    ops = [('replace', next((w for w in whole if str(op[1]).casefold() in w.casefold() and re.search(part_day, w)), op[1]), op[2])
+           if op[0] == 'replace' and isinstance(op[2], str) and re.search(part_day, op[2]) else op for op in ops]
+    return [op for op in ops if not (op[0] == 'fact' and _TURNED_DOWN.fullmatch(str(op[1]).strip(' .,!?')))]
+
+
 def read_edit(goal, edit):
+    return _whole_daytime(goal, _read_edit_inner(goal, edit))
+
+
+def _read_edit_inner(goal, edit):
     # "go back to the note, make it Thursday", "change the text so it says half 11": the edit itself
     edit = _SO_IT_SAYS.sub('make it ', _BACK_TO.sub('', edit)) or edit
     both = _two_edits(goal, edit)
     if both:
-        return both
+        return _whole_daytime(goal, both)
     """The typed edits in one follow-up turn: limits on when and how first, then everything else; a remark about the
     user's own slip ("I got that wrong") is not a fact of the task."""
     pre, rest = _limits_in(goal, edit)
     ops = pre + (_read_edit_core(goal, rest) if rest.strip(' ,.;!?') else [])
     ops = [op for op in ops if not (op[0] in ('fact', 'situation', 'add') and SELF_FIX.fullmatch(str(op[1]).strip(' .!')))]
+    ops = _whole_daytime(goal, ops)
     if any(op[0] == 'replace' for op in ops):
         # "we'll be later, more like midnight": the bare comparison only says which way the value moved; the new value says it
         ops = [op for op in ops if not (op[0] in ('fact', 'situation') and re.fullmatch(
@@ -915,6 +930,12 @@ def _supersedes(goal, edit):
     return []
 
 
+_TURNED_DOWN = re.compile(r"(?i)\b(\w+(?:\s+(?:morning|afternoon|evening|night))?)(?:'s|\s+is|\s+isn'?t)\s+(?:no\s+good|out|bad|not\s+good|"
+                          r"not\s+(?:possible|ok|okay)|a\s+no|tricky|difficult|awkward|impossible)\b|"
+                          r"\b(?:can'?t|cannot|can\s+no\s+longer)\s+(?:do|make)\s+(\w+(?:\s+(?:morning|afternoon|evening|night))?)\b|"
+                          r"\b(\w+)\s+(?:doesn'?t|won'?t)\s+work\b")
+
+
 def _read_edit_core(goal, edit):
     """The typed edits in one follow-up turn."""
     ops = []
@@ -1085,6 +1106,9 @@ def _read_edit_core(goal, edit):
     # "actually make that Tuesdays and Fridays": a list of days replaces the task's list of days as one fact
     day_list = rf"(?:{DAY})s?(?:\s*(?:,|and|or|&)\s*(?:{DAY})s?)*"
     new_days = re.search(rf"(?i)\b{day_list}", text)
+    down = [m for m in _TURNED_DOWN.finditer(text) if re.search(DAY, next(g for g in m.groups() if g), re.I)]
+    if down:
+        new_days = None                          # "can't do Monday, Thursday instead": one day for another, read below
     if new_days and kind_of(goal) in ('plan', 'draft') and re.search(r"(?i)\b(?:actually|instead|make\s+(?:that|it|them)|change|switch|now|rather|not)\b", text):
         old_days = [m for m in re.finditer(rf"(?i)\b{day_list}", goal) if len(re.findall(DAY, m[0], re.I)) >= 1]
         if old_days and old_days[-1][0].casefold() != new_days[0].casefold() and \
@@ -1095,6 +1119,11 @@ def _read_edit_core(goal, edit):
     rest = text
     for s, e in used:
         rest = rest[:s] + ' ' * (e - s) + rest[e:]
+    # a value turned down ("Monday's no good", "can't do Monday") names the old one, not the new one
+    for m in _TURNED_DOWN.finditer(rest):
+        g = next(i for i in (1, 2, 3) if m[i])
+        if _values(m[g]):
+            rest = rest[:m.start(g)] + ' ' * (m.end(g) - m.start(g)) + rest[m.end(g):]
     goal_values = _values(goal)
     edit_values = _values(rest)
     # a value replaces one in the task only when the turn corrects it ("actually Monday", "make it 3pm", "Thursday
@@ -1243,6 +1272,7 @@ def _read_edit_core(goal, edit):
             ops.append(('fact', clause))
     elif not ops and building and _plain_fact(DISCOURSE.sub('', text)):
         ops.append(('fact', DISCOURSE.sub('', text).strip(' .!')))     # any other plain statement is a fact of the task
+    ops = [op for op in ops if not (op[0] == 'fact' and _TURNED_DOWN.fullmatch(op[1].strip(' .,!?')))]
     return ops
 
 
@@ -1444,11 +1474,12 @@ def parse_message(text):
     rest = m['rest'].strip().rstrip('.?!')
     purpose = ('thanks' if re.search(r"thank", mods + form) else 'apology' if re.search(r"apolog|sorry", mods + form) else
                'invitation' if re.search(r"invit", mods + form) else 'congratulations' if re.search(r"congrat", mods + form) else
-               'announcement' if re.search(r"announc", mods + form + rest[:20]) else '')
+               'announcement' if re.search(r"announc", mods + form + rest[:20]) else
+               'welcome' if re.search(r"welcom", mods + form) else '')
     platform = re.search(r"(?i)\b(linkedin|facebook|instagram|twitter|x|slack|whatsapp)\b", mods)
     name, role = '', ''
     who = re.match(rf"(?i)\s*(?:to|for)\s+(?:my\s+|our\s+|the\s+|a\s+|an\s+)?(?:\w+['’]s\s+(?=(?:{PERSON_ROLE})\b))?"
-                   rf"(?:(?P<role>{PERSON_ROLE})\b(?!['’]s),?\s*)?"
+                   rf"(?:(?P<role>{PERSON_ROLE})\b(?!['’]s|['’](?=\s)),?\s*)?"
                    r"(?P<name>(?-i:(?:(?:Mr|Mrs|Ms|Miss|Dr|Prof|Professor)\.?\s+)?[A-Z][a-z]+\b(?:\s+(?!(?:Is|Was)\b)[A-Z][a-z]+\b)?)(?!['’]s))?,?", rest)
     if who and who['name'] and not who['role'] and re.match(r"(?i)\s*(?:to|for)\s+the\s", rest) \
             and re.match(rf"\s*(?!(?:{STOP_WORDS}|to)\b)[a-z]{{3,}}\b", rest[who.end():]):
@@ -1579,6 +1610,15 @@ def _agree_you(text):
 
 def _content_sentences(req):
     """The things to say, as sentences addressed to the recipient: the main point, then each further instruction."""
+    if req.get('purpose') == 'welcome':
+        # "a welcome message for a new neighbour who moved in next door": a welcome, not a report of the move
+        role = (req.get('role') or '').casefold()
+        where = ('the street' if re.search(r"neighbou?r", role) else 'the team' if re.search(r"colleague|starter|team|staff|hire|joiner", role)
+                 else 'the club' if re.search(r"member|club|player", role) else 'the class' if re.search(r"pupil|student|class", role) else '')
+        near = re.search(r"(?i)\b(next\s+door|across\s+the\s+(?:road|street|way)|upstairs|downstairs|over\s+the\s+road)\b", req.get('content', ''))
+        return [f"Welcome to {where}!" if where else "A warm welcome!",
+                f"It's lovely to have you {near[1].lower()}." if near else "It's lovely to have you here.",
+                "I hope the settling in is going well."]
     pieces = [p for p in re.split(r"(?<=[.!?])\s+|,?\s+and\s+(?=(?:also\s+)?(?:say|ask|mention|tell (?:them|him|her)|let (?:them|him|her) know)\b)",
                                   req['content'].strip()) if p and p.strip(' .')]
     if not pieces:

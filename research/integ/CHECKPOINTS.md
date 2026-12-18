@@ -164,3 +164,78 @@ The previous independently testable builds stay in place for comparison:
 - returns when the wrong item was sent.
 
 **Not ready for a blind test:** C3 is still well below the 12-of-18 screen on my own fresh sets.
+
+
+## C4: fourth combined candidate (ready for Dot)
+
+**Frozen worktree for Dot:** `C:\Users\vlavrik\PycharmProjects\CAEL_046_dot_c4` at `b917f7f` (detached, models junction to `CAEL_046_claude\models`). It holds Passes 37 to 40 on top of C3. Run it with the usual command:
+
+```powershell
+cd C:\Users\vlavrik\PycharmProjects\CAEL_046_dot_c4; $env:CAEL_WEB_SEARCH='0'; $env:CAEL_ONLINE='0'; $env:PYTHONUTF8='1'; python -X utf8 -m cael_unified
+```
+
+The CLI takes a prompt as an argument or reads turns interactively; `--json` prints the route of each reply.
+Comparison builds stay runnable: C3 `CAEL_046_dot_c3` (`2a0a26d`), C2 `CAEL_046_dot_c2` (`b36882d`),
+Sol original `CAEL_046_dot_sol` (`9dcc721`), Claude original `CAEL_046_claude` (`b5c9eb4`).
+
+**New in C4:**
+- **Cards:** sympathy and condolence (says sorry for the loss, never reports it back), get-well, thank-you for a
+  year's care, leaving and retirement, wedding, engagement, new baby, and achievements (graduating, passing a
+  test, a promotion, a move); congratulations on a life event never say "you've worked hard for this".
+- **Drafts:**
+  - a bad-news post opens "Just a heads-up:", not "I'm happy to share";
+  - the writer's reason becomes its own sentence ("I moved out 6 weeks ago. Could I ask for my deposit back?");
+  - a reason given with a correction ("Thursday's out, he has football") isn't put in the message;
+  - a letter "about" a problem to a landlord, agent or council asks for it to be fixed;
+  - "more formal" spells out contractions;
+  - "my daughter" stays the third party in a note to the school;
+  - "for Jo and Sam" greets both;
+  - a reply with no greeting or sign-off no longer counts as the draft.
+- **Sums:**
+  - prices with how often ("every weekday / workday / school day");
+  - amounts per thing ("each panel needs 0.5 litres", "each cup is 120g") and container sizes ("a 2.5 litre tin is £19");
+  - lump sums "in one go / outright";
+  - yearly cost of options priced per visit ("£8 a visit every 4 weeks") against monthly or yearly prices;
+  - the user's horizon however it is said ("we're moving in 4 months", "leaving the area in 5 months"), applied to every option, with exit fees.
+- **Choices:**
+  - deadlines from "the wedding starts at 1" and "we have to check in by 1pm";
+  - times given with am/pm;
+  - "I need X and only Pulse is" picks Pulse and says what the cheaper one costs.
+- **News:**
+  - other people's pregnancies (including "my best mate's wife");
+  - someone taken into hospital (a stroke line when it is a stroke);
+  - broken nights with a baby.
+- **Consumer problems:**
+  - faulty within 30 days or 6 months: the contract is with the shop, not the manufacturer;
+  - a wrong item sent;
+  - a refund still missing;
+  - a deposit taken while the start keeps being put off;
+  - misspelt trades ("gardner", "rofer", "bilder", "decorater").
+
+**Checks:**
+- **Suite:** 1037 passed.
+- **Guards:** 374 of 382.
+- **C4 copy:** gives the same replies as P40 on all 24 test40 rows.
+- **Sealed fresh sets** (each written and sha256-sealed before any build ran on it, run once, graded by hand, whole task completed):
+
+| set | Sol | C2 | C3 | latest pass |
+|---|---|---|---|---|
+| test37 | 3/24 | 4/24 | 10/24 | P37: 13/24 |
+| test38 | 4/24 | 5/24 | 10/24 | P38: 15/24 |
+| test39 | 6/24 | – | 12/24 | P39: 19/24 |
+| test40 | 3/24 | – | 8/24 | **P40 = C4: 18/24, no major failures** |
+
+- **Major failures in the older builds:**
+  - Sol and C3 report a death back ("Your mum passed away. Thanks");
+  - C3 costs a contract over its full term when the user is leaving sooner.
+- Grades are in `research/integ/results37..40/GRADES.md`.
+
+**Still failing in C4 (recurring kinds):**
+- side questions that need facts CAEL doesn't hold offline (marinating times, dentist visits, tyre claims) — the draft resumes correctly after them;
+- a flyer asked for alongside a side question;
+- per-visit prices with a count per week ("£15 a basket, 2 baskets a week");
+- the sole-option choice when the need isn't said with "need" ("we're bringing the dog and Ivy is the only one that allows dogs");
+- re-splits worded "one person paid separately";
+- some appliance complaints get small talk ("the shower keeps going cold").
+
+**Status:** C4 clears my own release screen on its sealed first run (18/24 = 75%, at least 12/18), with green suite and guards and no major correctness or safety failures. It's ready for Dot's independent test; only Dot's result counts.

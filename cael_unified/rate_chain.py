@@ -116,7 +116,7 @@ def quantities(text):
         out.append(Q(number(m['n']), {'money': 1, unit_name(m['thing'].lower()): -1}, m[0], m.start()))
         used.append(m.span())
     # a price said with how often: "a £3.40 coffee every weekday", "£6 on lunch every workday", "£2 a day"
-    for m in re.finditer(rf"(?P<cur>{MONEY})\s?(?P<n>\d[\d,]*(?:\.\d+)?)\b(?:\s+(?:on\s+)?[a-z]+){{0,2}}?\s+(?:every|each)\s+"
+    for m in re.finditer(rf"(?P<cur>{MONEY})\s?(?P<n>\d[\d,]*(?:\.\d+)?)\b(?:\s+(?:on\s+)?[a-z]+){{0,4}}?\s+(?:every|each)\s+"
                          rf"(?P<p>weekday|workday|working\s+day|school\s+day|day|morning|night|evening|week|month|year)\b", text, re.I):
         if taken(*m.span()):
             continue
@@ -462,11 +462,12 @@ def save_reply(text):
     if not re.search(r"(?i)\bsav(?:e|ing)\b|\bcheaper\b|\bworth\s+it\b|\bbetter\b", text):
         return None
     rate = re.search(rf"(?P<cur>{MONEY})\s?(?P<p>\d[\d,]*(?:\.\d+)?)\s*(?:a|an|per|each)\s+(?P<u>week|month)\b", text, re.I)
-    whole = re.search(rf"(?P<cur>{MONEY})\s?(?P<p>\d[\d,]*(?:\.\d+)?)\s*(?:for\s+(?:the|a|the\s+whole)|a|per|each)\s+(?P<u>year|month)\b", text[rate.end():] if rate else '', re.I) \
+    whole = re.search(rf"(?P<cur>{MONEY})\s?(?P<p>\d[\d,]*(?:\.\d+)?)\s*(?:(?:for\s+(?:the|a|the\s+whole)|a|per|each)\s+(?P<u>year|month)\b|"
+                      rf"(?:paid\s+)?(?:in\s+one\s+go|all\s+at\s+once|up\s*front|in\s+full|annually|yearly|as\s+a\s+lump\s+sum))", text[rate.end():] if rate else '', re.I) \
         or (re.search(rf"(?P<cur>{MONEY})\s?(?P<p>\d[\d,]*(?:\.\d+)?)\s*(?:for\s+(?:the|a|the\s+whole)|a|per|each)\s+(?P<u>year|month)\b", text[:rate.start()], re.I) if rate else None)
     if not rate or not whole or not re.search(r"(?i)\bor\b", text):
         return None
-    small, big = rate['u'].lower(), whole['u'].lower()
+    small, big = rate['u'].lower(), (whole['u'] or ('year' if rate['u'].lower() in ('month', 'week') else 'month')).lower()
     n = TIME_PER.get(big, {}).get(small)
     if not n:
         return None
@@ -509,6 +510,62 @@ def _option_parts(part):
     if o['rate'] is None and not o['up']:
         return None
     return o
+
+
+_EVERY = {'week': 52, 'fortnight': 26, 'month': 12, 'year': 1, 'day': 365, 'quarter': 4}
+
+
+def _yearly(span):
+    """What one option costs over a year, from how its price is said: "£90 a year flat", "£8 a visit and come every 4
+    weeks", "£25 a month", "£15 a clean, 6 times a year". (total, working) or None."""
+    m = re.search(r"(?i)(?P<cur>[£$€])\s?(?P<p>\d[\d,]*(?:\.\d+)?)\s*(?:a|per|each)\s+(?P<u>[a-z]+)", span)
+    if not m:
+        return None
+    p, u, cur = number(m['p']), m['u'].lower(), m['cur']
+    if u in _EVERY:
+        n = _EVERY[u]
+        return (p * n, f"{cur}{p:,.2f} × {n}" if n > 1 else f"{cur}{p:,.2f}")
+    # a price per visit, clean, session or delivery: how often it happens
+    often = re.search(r"(?i)\bevery\s+(?:(?P<n>\d+|two|three|four|six|eight)\s+)?(?P<u>week|fortnight|month|day|quarter)s?\b", span)
+    times = re.search(r"(?i)\b(?P<n>\d+|once|twice|two|three|four|six|ten|twelve)\s*(?:times\s+)?(?:a|per)\s+(?P<u>year|month|week)\b", span)
+    words = {'two': 2, 'three': 3, 'four': 4, 'six': 6, 'eight': 8, 'ten': 10, 'twelve': 12, 'once': 1, 'twice': 2}
+    if often:
+        k = int(words.get((often['n'] or '1').lower(), often['n'] or 1))
+        n = _EVERY[often['u'].lower()] / k
+    elif times:
+        k = int(words.get(times['n'].lower(), times['n']))
+        n = k * _EVERY[times['u'].lower()]
+    else:
+        return None
+    n = round(n, 2)
+    return (p * n, f"{cur}{p:,.2f} × {n:g} {u}s")
+
+
+def yearly_reply(text):
+    """"Shine charge £8 a visit and come every 4 weeks, Clear charge £90 a year flat. Which is cheaper over a year?":
+    each option's cost over a year, said the way its price was said."""
+    if not re.search(r"(?i)\b(?:cheaper|cheapest|better\s+value|best\s+value|which)\b", text) or not re.search(r"(?i)\b(?:a|per|over\s+a|in\s+a|each)\s+year\b|\byearly\b|\bannual", text):
+        return None
+    named = list(re.finditer(r"(?:^|[.,;:]\s+|\band\s+|\bor\s+)(?P<name>(?-i:[A-Z])[a-z][\w-]*)\s+(?:is|are|costs?|charges?|charge|at|do|does)\s+(?=[£$€]|(?:it\s+)?for\s+[£$€])", text))
+    if len(named) < 2:
+        return None
+    rows = []
+    for i, m in enumerate(named):
+        end = named[i + 1].start('name') if i + 1 < len(named) else len(text)
+        span = re.split(r"[?]", text[m.start('name'):end])[0]
+        got = _yearly(span)
+        if not got:
+            return None
+        rows.append((m['name'], got[0], got[1]))
+    if len({r[2].split('×')[-1] for r in rows}) == 1 and all('×' in r[2] for r in rows):
+        return None                                  # all priced the same way: the plain rate chain says it
+    rows.sort(key=lambda r: r[1])
+    cur = re.search(r"[£$€]", text)[0]
+    best, nxt = rows[0], rows[1]
+    lines = [f"- {n}: {w} = {cur}{t:,.2f} a year" if '×' in w else f"- {n}: {cur}{t:,.2f} a year" for n, t, w in rows]
+    if abs(best[1] - nxt[1]) < 0.005:
+        return "They come to the same over a year:\n" + '\n'.join(lines)
+    return f"**{best[0]}** is cheaper over a year, by {cur}{nxt[1] - best[1]:,.2f}.\n" + '\n'.join(lines)
 
 
 def over_time_reply(text):
@@ -676,7 +733,7 @@ def deadline_reply(said):
                    r"(?:have|need|must|got)\s+to\s+(?:[a-z]+\s+){1,6}?)\s*(?:by|before)\s+" + _CLOCK + r"|"
                    # "I've got a meeting at 11", "my interview starts at 2": something fixed the option must arrive before
                    r"\b(?:i'?ve\s+got|i\s+have|there'?s)\s+(?:a|an|my)\s+[a-z]+\s+(?:at|starting\s+at)\s+(?P<h2>\d{1,2})(?::(?P<m2>\d{2}))?\s*(?P<ap2>am|pm)?|"
-                   r"\bmy\s+[a-z]+\s+(?:starts|is)\s+at\s+(?P<h3>\d{1,2})(?::(?P<m3>\d{2}))?\s*(?P<ap3>am|pm)?", said)
+                   r"\b(?:my|the|our)\s+[a-z]+\s+(?:starts|begins|kicks\s+off|is)\s+at\s+(?P<h3>\d{1,2})(?::(?P<m3>\d{2}))?\s*(?P<ap3>am|pm)?", said)
     if not by:
         return None
     opts = list(re.finditer(r"(?i)\b(?:the\s+)?(?P<name>\d{1,2}[:.]\d{2}|(?-i:[A-Z])[\w-]+)\s+(?:is|costs|at|=)\s+(?P<cur>[£$€])\s?(?P<p>\d[\d,]*(?:\.\d+)?)"
@@ -705,6 +762,35 @@ def deadline_reply(said):
     return f"I'd take **{label(pick[0])}** ({pick[2]}{float(pick[1]):,.2f}): {why}." + (" " + "; ".join(rest)[:1].upper() + "; ".join(rest)[1:] + "." if rest else '')
 
 
+def sole_option_reply(users):
+    """"Gyms: Pulse is £30 a month, Core is £24 a month." … "I need somewhere open 24 hours, and only Pulse is": the
+    need rules the others out, so the one that meets it is the answer, whatever the price."""
+    text = users[-1]
+    only = re.search(r"(?i)\bonly\s+(?P<name>(?-i:[A-Z])[\w-]+)\s+(?:is|does|has|can|do|offers|will)\b|"
+                     r"\b(?P<name2>(?-i:[A-Z])[\w-]+)\s+is\s+the\s+only\s+one\b", text)
+    need = re.search(r"(?i)\b(?:need|needs|have\s+to\s+have|must\s+have|has\s+to\s+be|want)\s+(?:somewhere|something|one|a\s+place|it\s+to\s+be|it\s+to)?\s*"
+                     r"(?P<what>[^,.;]+?)(?=,|\.|;|\s+and\s+only\b|\s+and\s+\w+\s+is\s+the\s+only\b|$)", text)
+    if not only or not need:
+        return None
+    name = only['name'] or only['name2']
+    said = ' '.join(users)
+    opts = {m['name']: m for m in re.finditer(r"(?P<name>(?-i:[A-Z])[\w-]+)\s+(?:is|costs?|charges?|at)\s+(?P<cur>[£$€])\s?(?P<p>\d[\d,]*(?:\.\d+)?)"
+                                              r"(?P<per>\s*(?:a|per|each)\s+[a-z]+)?", said)}
+    if name not in opts or len(opts) < 2:
+        return None
+    pick = opts[name]
+    what = need['what'].strip()
+    others = [o for n, o in opts.items() if n != name]
+    cheaper = [o for o in others if number(o['p']) < number(pick['p'])]
+    price = lambda o: f"{o['cur']}{o['p']}{o['per'] or ''}"
+    what = re.sub(r"(?i)^(?:that|which|who)\s+", '', what)
+    verb = re.match(r"(?i)(?:does|has|have|can|offers|takes|lets|allows|delivers|includes|opens)\b", what)
+    out = f"Then **{name}** ({price(pick)}): it's the only one that {what if verb else 'is ' + what}, and you need that."
+    if cheaper:
+        out += " " + ', '.join(f"{o['name']} is cheaper at {price(o)}" for o in cheaper) + ", but that doesn't help if it doesn't do what you need."
+    return out
+
+
 def reply(messages):
     """The whole calculation for the latest turn, or None."""
     users = [str(m.get('content', '')) for m in messages if isinstance(m, dict) and m.get('role') == 'user']
@@ -714,6 +800,9 @@ def reply(messages):
     previous = users[-2] if len(users) > 1 else None
     if re.match(r"(?i)\s*(?:(?:please|can\s+you|could\s+you)\s+)?(?:write|draft|email|e-mail|message|text|send|reply|compose|tell|ask)\b", text):
         return None                                   # a message to write, not a sum to do
+    out = sole_option_reply(users[-3:])
+    if out:
+        return dict(route='chat/rate-chain', response=out, sources=[], independent_checked=True)
     out = deadline_reply(' '.join(users[-3:]))
     if out and (re.search(r"(?i)\b(?:which|what|should|pick|choose|best|one)\b", text) or text.rstrip().endswith('?')
                 or deadline_reply(text)):          # the options and the deadline in one message: which one is the question
@@ -723,7 +812,7 @@ def reply(messages):
         out = split_followup(previous, text) or recipe_reply(text, previous)
         if out:
             return dict(route='chat/rate-chain', response=out, sources=[], independent_checked=True)
-    for f in (over_time_reply, save_reply, term_reply, job_reply, split_reply, recipe_reply, chain_reply):
+    for f in (over_time_reply, yearly_reply, save_reply, term_reply, job_reply, split_reply, recipe_reply, chain_reply):
         got = f(text)
         if isinstance(got, dict):
             got = got['text']

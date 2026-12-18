@@ -1489,7 +1489,10 @@ def parse_message(text):
                'welcome' if re.search(r"welcom", mods + form) else
                'sympathy' if re.search(r"sympath|condolen|bereave", mods + form + rest[:40]) or
                              re.search(r"(?i)\b(?:died|passed\s+away|lost\s+(?:his|her|their)\s+(?:mum|mom|dad|father|mother|wife|husband|partner|son|daughter|brother|sister|nan|gran|grandad|grandma|grandpa)|funeral)\b", rest) else
-               'getwell' if re.search(r"get[-\s]well", mods + form) else '')
+               'getwell' if re.search(r"get[-\s]well", mods + form) else
+               # "a leaving card for my colleague who's retiring after 30 years": a goodbye, with what they are leaving for
+               'leaving' if re.search(r"leaving|retire|retirement|farewell|good-?bye", mods + form) or
+                            re.search(r"(?i)\b(?:retir(?:ing|es|ed)|leaving\s+(?:the\s+)?(?:company|team|school|job|us|work)|moving\s+on)\b", rest) else '')
     platform = re.search(r"(?i)\b(linkedin|facebook|instagram|twitter|x|slack|whatsapp)\b", mods)
     name, role = '', ''
     who = re.match(rf"(?i)\s*(?:to|for)\s+(?:my\s+|our\s+|the\s+|a\s+|an\s+)?(?:\w+['’]s\s+(?=(?:{PERSON_ROLE})\b))?"
@@ -1645,6 +1648,16 @@ def _content_sentences(req):
         return ["I was sorry to hear you're " + ('in hospital' if where and 'hospital' in where[1].lower() else 'not well') + ".",
                 "Take all the time you need to rest and get your strength back.",
                 "Thinking of you, and hoping you're back on your feet very soon."]
+    if req.get('purpose') == 'leaving':
+        content = req.get('content', '')
+        years = re.search(r"(?i)\b(?:after|of)\s+(\d+|\w+)\s+years\b", content)
+        if re.search(r"(?i)\bretir", content + ' ' + req.get('text', '')):
+            return [f"Congratulations on your retirement{' after ' + years[1] + ' brilliant years' if years else ''}!",
+                    "It's been a real pleasure working with you, and you'll be hugely missed.",
+                    "Enjoy every minute of the next chapter: you've more than earned it."]
+        return ["I'm sorry to see you go, but so pleased for you.",
+                "It's been a real pleasure working with you, and you'll be missed.",
+                "Good luck with everything that comes next, and do keep in touch."]
     if req.get('purpose') == 'welcome':
         # "a welcome message for a new neighbour who moved in next door": a welcome, not a report of the move
         role = (req.get('role') or '').casefold()
@@ -1832,7 +1845,7 @@ def _compose_message(req, ops=(), missing=None):
     elif signer:
         close = ('Kind regards,' if formal else 'Thanks,') + '\n' + re.sub(r",\s*", '\n', signer, count=1)
     else:
-        close = ({'wish': 'Best wishes,', 'sympathy': 'Thinking of you,', 'getwell': 'Get well soon,', 'welcome': 'Best wishes,'}.get(req['purpose'])
+        close = ({'wish': 'Best wishes,', 'sympathy': 'Thinking of you,', 'getwell': 'Get well soon,', 'welcome': 'Best wishes,', 'leaving': 'All the best,'}.get(req['purpose'])
                  or ('Kind regards,' if formal else 'Thanks,')) + '\n[Your name]'
     if req['purpose'] == 'thanks' and not post:
         # time given (an interview, a meeting, help) or a thing given (a gift): the thanks fits what was given

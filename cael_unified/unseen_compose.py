@@ -1226,6 +1226,16 @@ def _statement(text, low, feels, found, probs):
         x = _you(ahead['np']) if ahead['np'] else _you(ahead['act']).strip()
         return dict(kind='ahead', response=_bulleted('', _points(('event', 'ahead'), x)))
     from .tone import ALONE
+    late = re.search(r"(?i)\b(?:returned|sent\s+back|posted\s+back|cancelled|took\s+back)\b[^.?!]{0,60}?\b(?P<n>\d+|a|two|three|four|five|six)\s+(?P<u>days?|weeks?|months?)\s+ago\b"
+                     r"[^.?!]{0,60}?\b(?:still|haven'?t|hasn'?t|no\s+sign|not\s+(?:had|got|received)|never\s+(?:got|had|received))\b[^.?!]{0,30}\brefund", text)
+    if late and not re.search(r"\?\s*$", text):
+        return dict(kind='refund-late', response=_bulleted("That's too long; you're entitled to that money.", [
+            "For an online order you cancelled, the seller must refund within 14 days of getting the item back (or of your "
+            "proof of posting); for a faulty item, the refund should come within 14 days of them agreeing it.",
+            "Send a written chase today with your order number, the date you returned it and your proof of postage, and "
+            "give a deadline (say 7 days) before you take it further.",
+            "If it was paid by card, ask your bank for a chargeback (or a Section 75 claim on a credit card over £100).",
+            "Citizens Advice can help if they still don't pay; small claims court is the last step."]))
     wrong = re.search(r"(?i)\b(?:(?:was|were|got|been)\s+sent|(?:they|it|the\s+\w+)\s+sent\s+(?:me|us)|delivered|arrived(?:\s+as)?|received|came)\s+"
                       r"(?:the\s+|a\s+)?wrong\s+(?:size|colour|color|item|one|thing|model|order|product|shoes|\w+)\b|"
                       r"\b(?:arrived|came|was|is)\s+(?:damaged|broken|faulty|smashed|cracked|not\s+working)\b", text)
@@ -1239,14 +1249,15 @@ def _statement(text, low, feels, found, probs):
             "right item or a full refund (including your original delivery charge).",
             "Online orders also give you 14 days to cancel for any reason, but then you may pay the return postage; this isn't that.",
             "If they won't budge, a card payment can be disputed with your bank (chargeback), and Citizens Advice can help."]))
-    preg = re.search(r"(?i)\b(?:my|our)\s+(?P<who>[a-z]+)(?:\s+(?:and\s+(?:her|his)\s+\w+))?\b[^.?!]{0,40}?\b(?:she'?s|she\s+is|is|they'?re|they\s+are|are)\s+"
+    preg = re.search(r"(?i)\b(?:my|our)\s+(?P<who>(?:(?:best|old|oldest|eldest|little|big|younger|older)\s+)?[a-z]+(?:'s\s+(?:wife|partner|girlfriend|husband|daughter|son|sister))?)(?:\s+(?:and\s+(?:her|his)\s+\w+))?\b[^.?!]{0,40}?\b(?:she'?s|she\s+is|is|they'?re|they\s+are|are)\s+"
                      r"(?:pregnant|expecting(?:\s+(?:a\s+baby|twins|their\s+first|her\s+first))?(?![^.?!]*\d))\b", text)
-    if preg and _is_person(preg['who'].lower()) and not re.search(r"\?\s*$", text) and not re.search(r"(?i)\b(?:worried|scared|unplanned|not\s+happy|miscarr)", text):
+    if preg and _is_person(preg['who'].lower().split("'")[0].split()[-1]) and not re.search(r"\?\s*$", text) and not re.search(r"(?i)\b(?:worried|scared|unplanned|not\s+happy|miscarr)", text):
         who = preg['who'].lower()
-        sib = re.match(r"(?:sister|brother|sis|bro)$", who)
-        child = re.match(r"(?:daughter|son)$", who)
+        sib = re.match(r"(?:(?:little|big|younger|older)\s+)?(?:sister|brother|sis|bro)$", who)
+        child = re.match(r"(?:(?:eldest|oldest)\s+)?(?:daughter|son)$", who)
         extra = (" You're going to be an auntie or uncle!" if sib else " You're going to be a grandparent!" if child else '')
-        return dict(kind='pregnant:other', response=f"That's wonderful news, congratulations to your {who}!{extra} How are they feeling, "
+        to = f"to them both" if "'s " in who else f"to your {who}"
+        return dict(kind='pregnant:other', response=f"That's wonderful news, congratulations {to}!{extra} How are they feeling, "
                                                    f"and do you know when the baby's due?")
     hosp = re.search(r"(?i)\b(?:my|our)\s+(?P<who>[a-z]+)(?:'s|\s+has|\s+was|\s+is|\s+'s)?\s+(?:been\s+)?(?:taken|rushed|admitted|gone|went|ended\s+up|is|was|'s)\s+"
                      r"(?:in(?:to)?|to)\s+hospital\b(?:\s+(?:with|after|for)\s+(?:a\s+|an\s+|suspected\s+)?(?P<what>[a-z]+))?", text)
@@ -1386,6 +1397,19 @@ def _statement(text, low, feels, found, probs):
             "Say yes to invites, even small ones, and suggest the next thing yourself.",
             "Keep in touch with people back home, but don't let it replace building something where you are.",
             "Give it months, not weeks."]))
+    if 'tired' in kinds and re.search(r"(?i)\b(?:baby|newborn|little\s+one|twins)\b", text) and re.search(
+            r"(?i)\b(?:night|nights|every\s+(?:\w+\s+)?hours?|feeds?|feeding|waking|wakes|up\s+(?:all|every|at))\b", text):
+        # broken nights with a baby: not a day to get through, a stretch of weeks to share and survive
+        return dict(kind='tired:baby', response=_bulleted(
+            "That level of tiredness is brutal, and it's one of the hardest parts of the early months; it isn't a sign "
+            "you're doing anything wrong.", [
+            "Sleep when the baby sleeps at least once a day, even if the house is a mess; rest beats chores.",
+            "If there's a partner or family member, split the night: one does the late feed or the early shift so the "
+            "other gets one long block (expressed milk or formula makes this possible).",
+            "Say yes to help with meals, washing or an hour's walk with the pram while you nap.",
+            "Frequent waking is normal in the first months; if feeding seems hard, the baby isn't gaining weight, or "
+            "you feel low or can't cope, talk to your health visitor or GP.",
+            "Never fall asleep with the baby on a sofa or armchair; if you're nodding off while feeding, move to a safe spot."]))
     if 'tired' in kinds and CARE.search(text):
         return dict(kind='tired', response=_bulleted(
             "That's a tough combination; aim to get through the day, not to make it a great one.",

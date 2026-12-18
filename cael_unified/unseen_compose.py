@@ -361,7 +361,9 @@ def _fix_person_word(text):
     one known word a slip away that names a person."""
     def fix(m):
         w = m['w']
-        if dictionary.senses(w.lower())[0]:
+        senses = dictionary.senses(w.lower())[0]
+        # "gardner" is only a surname in the dictionary: lowercase in a person's place, it is a slip for a common word
+        if senses and any(not s_[3] or any(l == l.lower() for l in s_[3]) for s_ in senses):
             return m[0]
         got = _person_for(w.lower())
         return m[0].replace(w, got, 1) if got else m[0]
@@ -1224,6 +1226,44 @@ def _statement(text, low, feels, found, probs):
         x = _you(ahead['np']) if ahead['np'] else _you(ahead['act']).strip()
         return dict(kind='ahead', response=_bulleted('', _points(('event', 'ahead'), x)))
     from .tone import ALONE
+    wrong = re.search(r"(?i)\b(?:(?:was|were|got|been)\s+sent|(?:they|it|the\s+\w+)\s+sent\s+(?:me|us)|delivered|arrived(?:\s+as)?|received|came)\s+"
+                      r"(?:the\s+|a\s+)?wrong\s+(?:size|colour|color|item|one|thing|model|order|product|shoes|\w+)\b|"
+                      r"\b(?:arrived|came|was|is)\s+(?:damaged|broken|faulty|smashed|cracked|not\s+working)\b", text)
+    if wrong and not re.search(r"\?\s*$", text):
+        charge = re.search(r"(?i)\bpay\s+(?:to\s+)?(?:send|post|return)|\breturn\s+(?:postage|cost|fee|shipping)|\bwon'?t\s+(?:refund|replace|take)", text)
+        return dict(kind='wrong-item', response=_bulleted(
+            "That's annoying" + (", and you shouldn't be the one paying for their mistake." if charge else "."), [
+            "If they sent the wrong item (or it arrived damaged or faulty), it isn't what you ordered: under the Consumer Rights Act "
+            "the seller has to put it right, and they should cover the cost of returning it.",
+            "Reply in writing with your order number and a photo of what arrived, and ask for a prepaid returns label and either the "
+            "right item or a full refund (including your original delivery charge).",
+            "Online orders also give you 14 days to cancel for any reason, but then you may pay the return postage; this isn't that.",
+            "If they won't budge, a card payment can be disputed with your bank (chargeback), and Citizens Advice can help."]))
+    preg = re.search(r"(?i)\b(?:my|our)\s+(?P<who>[a-z]+)(?:\s+(?:and\s+(?:her|his)\s+\w+))?\b[^.?!]{0,40}?\b(?:she'?s|she\s+is|is|they'?re|they\s+are|are)\s+"
+                     r"(?:pregnant|expecting(?:\s+(?:a\s+baby|twins|their\s+first|her\s+first))?(?![^.?!]*\d))\b", text)
+    if preg and _is_person(preg['who'].lower()) and not re.search(r"\?\s*$", text) and not re.search(r"(?i)\b(?:worried|scared|unplanned|not\s+happy|miscarr)", text):
+        who = preg['who'].lower()
+        sib = re.match(r"(?:sister|brother|sis|bro)$", who)
+        child = re.match(r"(?:daughter|son)$", who)
+        extra = (" You're going to be an auntie or uncle!" if sib else " You're going to be a grandparent!" if child else '')
+        return dict(kind='pregnant:other', response=f"That's wonderful news, congratulations to your {who}!{extra} How are they feeling, "
+                                                   f"and do you know when the baby's due?")
+    hosp = re.search(r"(?i)\b(?:my|our)\s+(?P<who>[a-z]+)(?:'s|\s+has|\s+was|\s+is|\s+'s)?\s+(?:been\s+)?(?:taken|rushed|admitted|gone|went|ended\s+up|is|was|'s)\s+"
+                     r"(?:in(?:to)?|to)\s+hospital\b(?:\s+(?:with|after|for)\s+(?:a\s+|an\s+|suspected\s+)?(?P<what>[a-z]+))?", text)
+    if hosp and _is_person(hosp['who'].lower()) and not re.search(r"\?\s*$", text):
+        who = hosp['who'].lower()
+        what = (hosp['what'] or '').lower()
+        stroke = what == 'stroke'
+        return dict(kind='hospital:other', response=_bulleted(
+            f"I'm so sorry, that's really frightening. I hope your {who} is in good hands and comfortable.", [
+            "Ask the ward who the named nurse or doctor is, and agree one family member to call for updates so the news reaches "
+            "everyone without the ward being swamped.",
+            "Write questions down before you visit or call, and note the answers; it's a lot to take in at once.",
+            "Bring small comforts if they're allowed: glasses, hearing aids, phone and charger, a familiar cardigan.",
+            ("After a stroke the first days matter most and recovery often carries on for months; the Stroke Association "
+             "(0303 3033 100) helps families too." if stroke else
+             "Look after yourself too: eat, sleep when you can, and let others help with the driving and the waiting."),
+        ]))
     diag = re.search(r"(?i)\b(?:diagnosed\s+with|found\s+out\s+(?:i|he|she|they)\s+(?:have|has|had)|told\s+(?:i|he|she|they)\s+(?:have|has))\s+"
                      r"(?:an?\s+|early\s+|stage\s+\w+\s+|(?:breast|bowel|lung|prostate|skin|blood)\s+)*(?P<x>[a-z']+)", text)
     if diag and not re.search(r"\?\s*$", text):

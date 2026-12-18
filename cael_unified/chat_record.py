@@ -1984,7 +1984,10 @@ def _unread_need(record):
                              # how they'll use it: "I'll be on video calls all day", "we work from home"
                              r"\b(?:i|we)(?:'ll|\s+will)\s+be\s+(?:on|doing|working|using|running|making)\b|\b(?:i|we)\s+(?:work|rely)\s+(?:on|from)\b|"
                              # where and how they live or travel: "I live somewhere really hilly", "we commute 20 miles"
-                             r"\b(?:i|we)\s+(?:live|commute|cycle|ride|drive|walk|travel)\b", part):
+                             r"\b(?:i|we)\s+(?:live|commute|cycle|ride|drive|walk|travel)\b|"
+                             # how they use things: "we often have friends staying over", "I usually cook for six"
+                             r"\b(?:i|we)\s+(?:often|usually|always|regularly|sometimes|tend\s+to|a\s+lot\s+of\s+the\s+time)\s+(?:have|host|get|do|go|use|need|work|cook|travel|"
+                             r"take|carry|walk|drive|entertain|sleep|store|keep)\b", part):
                 continue
             heads = {w.casefold().rstrip('s') for n in record.options for w in re.findall(r"[A-Za-z]{4,}", n)}
             if heads & {w.casefold().rstrip('s') for w in re.findall(r"[A-Za-z]{4,}", part)}:

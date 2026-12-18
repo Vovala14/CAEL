@@ -651,18 +651,26 @@ def _two_edits(goal, edit):
         _SPLITTING = False
 
 
-def _whole_daytime(goal, ops):
+def _whole_daytime(goal, ops, edit=''):
     """"Monday morning" -> "Wednesday afternoon": a new day with its own part of the day replaces the whole old value;
     a turned-down value alone ("Monday's no good") is not a fact to say."""
     part_day = r"(?i)\b(?:morning|afternoon|evening|night|lunchtime|teatime)\b"
     whole = [v[3] for v in _values(goal) if v[0] == 'daytime']
-    ops = [('replace', next((w for w in whole if str(op[1]).casefold() in w.casefold() and re.search(part_day, w)), op[1]), op[2])
+    # "Thursday after school": the part of the day can be said as a time of the day's routine
+    whole = [(lambda m: w + m[0] if m else w)(re.search(r"^\s+(?:after|before)\s+(?:school|work|lunch|dinner|tea|nursery)\b",
+                                                         goal[goal.find(w) + len(w):] if w in goal else '')) for w in whole]
+    ops = [('replace', next((w for w in whole if str(op[1]).casefold() in w.casefold()
+                             and re.search(part_day + r"|\b(?:after|before)\s+(?:school|work|lunch|dinner|tea|nursery)\b", w)), op[1]), op[2])
            if op[0] == 'replace' and isinstance(op[2], str) and re.search(part_day, op[2]) else op for op in ops]
-    return [op for op in ops if not (op[0] == 'fact' and _TURNED_DOWN.fullmatch(str(op[1]).strip(' .,!?')))]
+    ops = [op for op in ops if not (op[0] == 'fact' and _TURNED_DOWN.fullmatch(str(op[1]).strip(' .,!?')))]
+    if edit and _TURNED_DOWN.search(edit) and any(op[0] == 'replace' for op in ops):
+        # "Thursday's out, he has football": why the old value is turned down, not something the message says
+        ops = [op for op in ops if not (op[0] == 'fact' and re.match(r"(?i)\s*(?:he|she|they|i|we|it)(?:'s|'re|'m|\s+(?:has|have|is|are|am|was|were|'ve\s+got|got))\b", str(op[1])))]
+    return ops
 
 
 def read_edit(goal, edit):
-    return _whole_daytime(goal, _read_edit_inner(goal, edit))
+    return _whole_daytime(goal, _read_edit_inner(goal, edit), edit)
 
 
 def _read_edit_inner(goal, edit):
@@ -1085,7 +1093,10 @@ def _read_edit_core(goal, edit):
         if not re.match(r"(?i)(?:an?\s+)?(?:example|sentence|line)\b", m[1]):
             ops.append(('add', m[1].strip()))
             used.append(m.span())
-    for m in re.finditer(r"(?i)\b(?:his|her|their|my)(?:\s+\w+['’]s)?\s+name\s+is\s+([A-Z][a-z]+)", text):
+    for m in re.finditer(r"(?i)\b(my|our)\s+([a-z]+)\s+(?:is|'s)\s+(?:called|named)\s+((?-i:[A-Z][a-z]+))\b", text):
+        ops.append(('alias', f"{m[1].lower()} {m[2].lower()}", m[3]))   # "my son is called Leo": a person the message names
+        used.append(m.span())
+    for m in re.finditer(r"(?i)\b(?:his|her|their|my)(?:\s+\w+['’]s)?\s+name\s+is\s+((?-i:(?:Mr|Mrs|Ms|Miss|Dr|Prof)\.?\s+)?(?-i:[A-Z][a-z]+)(?:\s+(?-i:[A-Z][a-z]+))?)", text):
         if any(s0 <= m.start() < e0 for s0, e0 in used):
             continue                              # already read as a correction of a name in the task
         ops.append(('add', m[0]))
@@ -1471,14 +1482,18 @@ def parse_message(text):
                  rest=' to ' + m['rest'], direct=True)
     mods = m['mods'].casefold()
     form = m['form'].casefold()
-    rest = m['rest'].strip().rstrip('.?!')
+    rest = re.sub(r"(?i)^(?:message|note|text)\s+(?=(?:to|for)\b)", '', m['rest'].strip().rstrip('.?!'))   # "a thank you card message for …"
     purpose = ('thanks' if re.search(r"thank", mods + form) else 'apology' if re.search(r"apolog|sorry", mods + form) else
                'invitation' if re.search(r"invit", mods + form) else 'congratulations' if re.search(r"congrat", mods + form) else
                'announcement' if re.search(r"announc", mods + form + rest[:20]) else
-               'welcome' if re.search(r"welcom", mods + form) else '')
+               'welcome' if re.search(r"welcom", mods + form) else
+               'sympathy' if re.search(r"sympath|condolen|bereave", mods + form + rest[:40]) or
+                             re.search(r"(?i)\b(?:died|passed\s+away|lost\s+(?:his|her|their)\s+(?:mum|mom|dad|father|mother|wife|husband|partner|son|daughter|brother|sister|nan|gran|grandad|grandma|grandpa)|funeral)\b", rest) else
+               'getwell' if re.search(r"get[-\s]well", mods + form) else '')
     platform = re.search(r"(?i)\b(linkedin|facebook|instagram|twitter|x|slack|whatsapp)\b", mods)
     name, role = '', ''
     who = re.match(rf"(?i)\s*(?:to|for)\s+(?:my\s+|our\s+|the\s+|a\s+|an\s+)?(?:\w+['’]s\s+(?=(?:{PERSON_ROLE})\b))?"
+                   rf"(?:(?:old|new|former|current|previous|ex|local|usual|regular)\s+(?=(?:[a-z]+\s+)?(?:{PERSON_ROLE})\b))?"
                    rf"(?:(?P<role>{PERSON_ROLE})\b(?!['’]s|['’](?=\s)),?\s*)?"
                    r"(?P<name>(?-i:(?:(?:Mr|Mrs|Ms|Miss|Dr|Prof|Professor)\.?\s+)?[A-Z][a-z]+\b(?:\s+(?!(?:Is|Was)\b)[A-Z][a-z]+\b)?)(?!['’]s))?,?", rest)
     if who and who['name'] and not who['role'] and re.match(r"(?i)\s*(?:to|for)\s+the\s", rest) \
@@ -1610,6 +1625,26 @@ def _agree_you(text):
 
 def _content_sentences(req):
     """The things to say, as sentences addressed to the recipient: the main point, then each further instruction."""
+    if req.get('purpose') == 'sympathy':
+        # "a sympathy card for my colleague whose dad died": sorrow for their loss, never the loss as news
+        lost = re.search(r"(?i)\b(?:whose|her|his|their|your)\s+((?:\w+\s+)?(?:mum|mom|mother|dad|father|wife|husband|partner|son|daughter|brother|sister|nan|nana|"
+                         r"gran|granny|grandad|grandma|grandpa|grandmother|grandfather|aunt|uncle|friend|dog|cat|baby))\b", req.get('content', ''))
+        whom = f"your {lost[1].lower()}" if lost else 'your loss'
+        return [f"I was so sorry to hear about {whom}." if lost else "I was so sorry to hear about your loss.",
+                "I'm thinking of you and your family at this really sad time.",
+                "There's no need to reply, but if there's anything I can do, even just a coffee or a chat, I'm here."]
+    if req.get('purpose') == 'thanks' and not re.search(r"(?i)\bfor\b", req.get('content', '')) and \
+            (not req.get('content', '').strip() or re.match(r"(?i)\s*(?:at\s+the\s+end\s+of|this\s+(?:year|term)|end\s+of)\b", req.get('content', ''))):
+        # "a thank you card for my son's teacher at the end of the year": what is thanked is the year's care, said whole
+        third = req.get('third') or ''
+        when = ' this year' if re.search(r"(?i)\byear\b", req.get('content', '')) else ' this term' if re.search(r"(?i)\bterm\b", req.get('content', '')) else ''
+        return [f"Thank you so much for everything you've done{' for ' + third if third else ''}{when}.",
+                "Your kindness and patience have made a real difference."]
+    if req.get('purpose') == 'getwell':
+        where = re.search(r"(?i)\b(in\s+hospital|after\s+(?:your|her|his|their)\s+\w+|recovering)\b", req.get('content', ''))
+        return ["I was sorry to hear you're " + ('in hospital' if where and 'hospital' in where[1].lower() else 'not well') + ".",
+                "Take all the time you need to rest and get your strength back.",
+                "Thinking of you, and hoping you're back on your feet very soon."]
     if req.get('purpose') == 'welcome':
         # "a welcome message for a new neighbour who moved in next door": a welcome, not a report of the move
         role = (req.get('role') or '').casefold()
@@ -1657,6 +1692,11 @@ def _first_sentences(req):
             return [frame.format(said).replace('..', '.')]
     ask = re.match(rf"(?i)(?:asking|to ask|ask|checking|requesting)\s+(?:(?:them|him|her|you)\s+)?(.+)$", content)
     if ask:
+        # "asking for my deposit back, I moved out 6 weeks ago": the reason is its own sentence, said first
+        cut = re.search(r",\s+(?=(?:i|i'?m|i'?ve|we|we'?ve|my|our)\b)", ask[1], re.I)   # the writer's own reason; a detail of the ask stays in it
+        head, tail = (ask[1][:cut.start()], ask[1][cut.end():]) if cut else (ask[1], '')
+        if tail:
+            return [_sentence(_to_you(tail)), W.question(_to_you(head), 'neutral')]
         return [W.question(_to_you(ask[1]), 'neutral')]
     whose = re.match(r"(?i)(?:whose|who)\s+(.+)$", content)
     if whose:                                     # "a customer, Jordan, whose order arrived late"
@@ -1719,7 +1759,14 @@ def _compose_message(req, ops=(), missing=None):
         lead = _content_sentences(req)
         if lead:
             first = lead[0][:1].lower() + lead[0][1:] if not lead[0].startswith('I') else lead[0]
-            body.append("I'm happy to share that " + first)
+            try:
+                from . import valence
+                bad = valence.sentence(req['content'])[0] < 0 or re.search(
+                    r"(?i)\b(?:closed|cancell?ed|off|switched\s+off|shut|no\s+\w+|won'?t\s+be|unavailable|postponed|delayed|repairs?)\b", req['content'])
+            except Exception:
+                bad = False
+            # bad news is a heads-up, not something to be happy about ("the water troughs will be switched off")
+            body.append(("Just a heads-up: " if bad else "I'm happy to share that ") + first)
             body.extend(lead[1:])
     else:
         sentences = _content_sentences(req)
@@ -1785,7 +1832,8 @@ def _compose_message(req, ops=(), missing=None):
     elif signer:
         close = ('Kind regards,' if formal else 'Thanks,') + '\n' + re.sub(r",\s*", '\n', signer, count=1)
     else:
-        close = ('Best wishes,' if req['purpose'] == 'wish' else 'Kind regards,' if formal else 'Thanks,') + '\n[Your name]'
+        close = ({'wish': 'Best wishes,', 'sympathy': 'Thinking of you,', 'getwell': 'Get well soon,', 'welcome': 'Best wishes,'}.get(req['purpose'])
+                 or ('Kind regards,' if formal else 'Thanks,')) + '\n[Your name]'
     if req['purpose'] == 'thanks' and not post:
         # time given (an interview, a meeting, help) or a thing given (a gift): the thanks fits what was given
         given_time = re.search(r"(?i)\b(?:interview|meeting|call|help|advice|time|support|visit|watering|looking after|lift)\b", req['content'])
@@ -1990,6 +2038,11 @@ def draft(goal, ops):
             to = parse_message(f"Write a message to {op[1]}.")
             if to and (to['name'] or to['role']):
                 req = dict(req, name=to['name'], role=to['role'])
+    for op in ops:
+        if op[0] == 'alias':                      # "my son is called Leo": the message says Leo where it said "my son"
+            pat = re.compile(rf"(?i)\b{re.escape(op[1])}\b")
+            req = dict(req, third=pat.sub(op[2], req.get('third') or ''), content=pat.sub(op[2], req.get('content') or ''))
+    ops = [op for op in ops if op[0] != 'alias']
     kept = []
     for op in ops:
         named = re.search(r"(?i)\b(?:(?:his|her|their|the\s+\w+['’]s|my\s+\w+['’]s)\s+names?\s+(?:is|are)|(?:he|she|they)(?:\s+(?:is|are)|['’](?:s|re))\s+(?:called|named)|it'?s\s+(?:for|to))\s+"

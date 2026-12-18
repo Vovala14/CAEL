@@ -105,12 +105,29 @@ def quantities(text):
             continue
         out.append(Q(number(m['n']), {unit_name(m['u']): 1, unit_name(m['thing']): -1}, m[0], m.start()))
         used.append(m.span())
+    # "5 bottles a day of 150ml each": the size of each counted thing, said after it
+    for m in re.finditer(rf"\b(?P<k>{NUM})\s+(?P<thing>[a-z]+)\s+(?:a|per|each|every)\s+(?P<per>day|week|month)\s+of\s+(?P<n>{NUM})\s*(?P<u>ml|l|litres?|g|kg|oz)\s+each\b", low):
+        out.append(Q(number(m['n']), {unit_name(m['u']): 1, unit_name(m['thing']): -1}, f"{m['n']}{m['u']} each {unit_name(m['thing'])}", m.start('n')))
+        used.append((m.start('n'), m.end()))
     # "panels are £32 each", "tickets cost £12 each": a price per thing
     for m in re.finditer(rf"\b(?P<thing>[a-z]+)\s+(?:are|is|cost|costs|at)\s+(?P<cur>{MONEY})\s?(?P<n>\d[\d,]*(?:\.\d+)?)\s+(?:each|apiece|a\s+piece)\b(?!\s+(?!and\b|but\b|or\b|so\b|for\b|if\b|with\b|plus\b)[a-z])", text, re.I):
         if taken(*m.span()):
             continue
         out.append(Q(number(m['n']), {'money': 1, unit_name(m['thing'].lower()): -1}, m[0], m.start()))
         used.append(m.span())
+    # a price said with how often: "a £3.40 coffee every weekday", "£6 on lunch every workday", "£2 a day"
+    for m in re.finditer(rf"(?P<cur>{MONEY})\s?(?P<n>\d[\d,]*(?:\.\d+)?)\b(?:\s+(?:on\s+)?[a-z]+){{0,2}}?\s+(?:every|each)\s+"
+                         rf"(?P<p>weekday|workday|working\s+day|school\s+day|day|morning|night|evening|week|month|year)\b", text, re.I):
+        if taken(*m.span()):
+            continue
+        p = m['p'].lower()
+        per = 'day' if p in ('weekday', 'workday', 'working day', 'school day', 'morning', 'night', 'evening') else p
+        out.append(Q(number(m['n']), {'money': 1, per: -1}, m[0], m.start()))
+        used.append(m.span())
+        if p in ('weekday', 'workday', 'working day'):
+            out.append(Q(5, {'day': 1, 'week': -1}, f"5 {p}s a week", m.end()))
+        elif p == 'school day':
+            out.append(Q(190, {'day': 1, 'year': -1}, "190 school days a year", m.end()))
     # money: "£6.80 a gallon", "£148"
     for m in re.finditer(rf"(?P<cur>{MONEY})\s?(?P<n>\d[\d,]*(?:\.\d+)?){_PER}", text, re.I):
         if taken(*m.span()):
@@ -646,14 +663,17 @@ def _minutes(h, m, ap, ref=None):
 
 def _clock(mins):
     h, m = divmod(mins, 60)
-    return f"{(h - 1) % 12 + 1}:{m:02d}" if m else f"{(h - 1) % 12 + 1}"
+    ap = 'pm' if h % 24 >= 12 else 'am'
+    return (f"{(h - 1) % 12 + 1}:{m:02d}" if m else f"{(h - 1) % 12 + 1}") + ap
 
 
 def deadline_reply(said):
     """"the 8:05 is £42 and gets in at 10:40, the 8:35 is £29 and gets in at 11:15. I need to be there by 11":
     the options that arrive (or finish, or are ready) in time, and the cheapest of those."""
     by = re.search(r"(?i)\b(?:need\s+to\s+be\s+(?:there|in|at\s+\w+)|have\s+to\s+be\s+(?:there|in)|must\s+(?:be\s+there|arrive)|arrive|"
-                   r"get\s+there|be\s+there|be\s+in)\s+(?:by|before)\s+" + _CLOCK + r"|"
+                   r"get\s+there|be\s+there|be\s+in|"
+                   # "we have to check in to the hotel by 1pm", "I need to collect the kids by 3"
+                   r"(?:have|need|must|got)\s+to\s+(?:[a-z]+\s+){1,6}?)\s*(?:by|before)\s+" + _CLOCK + r"|"
                    # "I've got a meeting at 11", "my interview starts at 2": something fixed the option must arrive before
                    r"\b(?:i'?ve\s+got|i\s+have|there'?s)\s+(?:a|an|my)\s+[a-z]+\s+(?:at|starting\s+at)\s+(?P<h2>\d{1,2})(?::(?P<m2>\d{2}))?\s*(?P<ap2>am|pm)?|"
                    r"\bmy\s+[a-z]+\s+(?:starts|is)\s+at\s+(?P<h3>\d{1,2})(?::(?P<m3>\d{2}))?\s*(?P<ap3>am|pm)?", said)

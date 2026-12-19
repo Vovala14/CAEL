@@ -38,7 +38,8 @@ DAYS = ('monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sun
 CORRECTING = re.compile(r"(?i)^\s*(?:(?:oh|ok|okay|sorry|oops|wait|hmm|no|nope|actually|correction|scratch\s+that|update|"
                         r"change\s+of\s+plan)\b[\s,.!:-]*)+|\bactually\b|\binstead\b|\bnot\s+\w+\s*$|\bnow\b|\bso\s+it'?s\b|"
                         r"\bit'?s\s+(?:actually|really)\b|\bsays\s+it'?s\b|\bmeant\b|\bcorrection\b|\bcan'?t\s+come\b|\bdropped\s+out\b|"
-                        r"\bpulled\s+out\b|\bonly\s+\d+\b|\bjust\s+\d+\b")
+                        r"\bpulled\s+out\b|\bonly\s+\d+\b|\bjust\s+\d+\b|\b(?:\d+|one|two|three|four|five|six)\s+(?:more|extra)\s+(?:are|is|people|friends|guests|of\s+us|coming|joining)\b|"
+                        r"\b(?:is|are)\s+(?:joining|coming\s+(?:too|as\s+well))\b")
 EDIT_VERB = re.compile(r"(?i)^\s*(?:(?:ok|okay|right|and|also|oh|actually|please|can\s+you|could\s+you)[\s,]+)*"
                        r"(?:make|change|add|swap|switch|move|remove|drop|take\s+out|cut|shorten|lengthen|put|include|say|mention|"
                        r"don'?t|do\s+not|leave\s+out|replace|use|keep|turn|rewrite|redo|tone|start|end|sign|call|spell|fix)\b")
@@ -114,6 +115,9 @@ def _turn_kind(text):
     if EDIT_VERB.match(text) and not re.match(r"(?i)\s*(?:make|give)\s+(?:me|us)\s+(?:a|an)\b", text):
         return None                                   # "make it shorter": an edit, whatever nouns it names
     kind = deliverable.kind_of(text)
+    if kind == 'plan' and len(_options_in(text)) >= 2 and re.search(r"(?i)\b(?:which|cheaper|cheapest|better|best\s+value|choose|pick)\b", text) \
+            and not re.search(r"(?i)\b(?:make|give|create|write|draw\s+up|build)\s+(?:me\s+|us\s+)?(?:a|an)\s+(?:\w+\s+){0,3}plan\b|\bplan\s+(?:a|an|my|our|the|out)\b", text):
+        return 'compare'                          # "Phone plan Lite is £12 ... which is cheaper?": plan names a product
     if kind in ('draft', 'plan', 'explain'):
         return kind
     if len(_options_in(text)) >= 2:
@@ -247,6 +251,8 @@ def _heads(text, correcting):
             r"\b(?P<n>" + NUMW + r")\s+(?:people|adults|friends|guests|sharing|paying|splitting|going)\b",
             r"\bsplit\s+(?:between|among)\s+(?P<n>" + NUMW + r")\b"]
     if correcting:
+        pats = [r"^\s*(?:(?:actually|sorry|oh|wait|no|correction|hang\s+on)[\s,:;-]+)*(?:make\s+(?:it|that)\s+|it'?s\s+|there(?:'ll|\s+will)?\s+be\s+|we'?re\s+)?(?P<n>\d+|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b"
+                r"(?!\s*(?:[£$€%:.]\d|[£$€%]|pm|am|th|st|nd|rd|minutes?|hours?|days?|weeks?|months?|years?|nights?|more|extra|fewer|less|others?|of\s+them|can'?t|won'?t|dropped|aren'?t|are\s+not)\b)"] + pats
         pats += [r"\b(?:so\s+)?it'?s\s+(?:now\s+)?(?P<n>\d+|two|three|four|five|six|seven|eight|nine|ten)\b(?!\s*(?:[£$€%:]|pm|am|th|st|nd|rd))",
                  r"\b(?:just|only)\s+(?P<n>\d+|two|three|four|five|six|seven|eight|nine|ten)\b(?!\s*(?:[£$€%]|minutes?|hours?|days?|weeks?))",
                  r"\b(?P<n>\d+|two|three|four|five|six|seven|eight|nine|ten)\s+now\b"]
@@ -317,6 +323,12 @@ def _read_facts(st):
             qs = []
         correcting = n > 0 and bool(CORRECTING.search(t))
         h = _heads(t, correcting)
+        prior = next((x for x in facts if x.kind == 'heads'), None)
+        delta = re.search(r"(?i)\b(?P<n>\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s+(?:(?P<more>more|extra|others?)\b[^.,;]*|"
+                          r"(?:people|friends|guests|of\s+them|of\s+us)?\s*(?P<less>can'?t\s+(?:come|make\s+it)|won'?t\s+be\s+(?:coming|there)|dropped\s+out|aren'?t\s+coming|pulled\s+out))", t)
+        if n > 0 and prior is not None and delta and (delta['more'] or delta['less']) and not re.search(r"(?i)\bother\s+\d", t):
+            step = _num(delta['n'])
+            h = (prior.value + step if delta['more'] else prior.value - step, delta[0])
         if h:
             old = next((x for x in facts if x.kind == 'heads'), None)
             if old is not None and old.value != h[0]:
@@ -460,7 +472,7 @@ def _options_in(text):
     for m in rx.finditer(text):
         name = re.sub(r"(?i)^the\s+", '', m['name']).strip()
         name = re.sub(r"(?i)^(?:two\s+quotes\s+for\s+\w+:\s*|quotes?:\s*|and\s+|or\s+|but\s+)", '', name)
-        if re.fullmatch(r"(?i)(?:it|that|this|which|each|total|budget|price|cost|i|we|they|there|max|maximum|limit|petrol|fuel|parking|"
+        if not re.fullmatch(r"(?-i:Max|Plus|Pro|Lite|Basic|Premium)", name) and re.fullmatch(r"(?i)(?:it|that|this|which|each|total|budget|price|cost|i|we|they|there|max|maximum|limit|petrol|fuel|parking|"
                         r"(?:a|an|the)\s+(?:month|week|year|night|day|total|budget|price|cost|deposit|fee|bill)|"
                         r"car\s+insurance|car\s+tax|streaming|insurance|energy|broadband|gyms?|hotels?|cleaners?)", name):
             continue
@@ -481,11 +493,23 @@ def _options_in(text):
                 k = _num(times['k2']) if times['k2'] else Fraction(1)
                 t = (Fraction(1, 1) / k, times['p2'].lower())
         o = Option(name=name, text=span.strip(' ,.;'), amount=_num(m['n']), per=(m['per'] or '').lower(), times=t)
+        bundle = None if o.per else re.match(r"(?i)\s*for\s+(?:a\s+block\s+of\s+|a\s+pack\s+of\s+|every\s+)?(?P<k>\d+(?:\.\d+)?|two|three|four|five|six|eight|ten|twelve)\s+(?P<u>hours?|lessons?|sessions?|classes|visits?|nights?|days?|weeks?|tickets?|items?|kilos?|kg|litres?|metres?)\b", after)
+        if bundle and _num(bundle['k']):
+            o.amount, o.per = o.amount / _num(bundle['k']), re.sub(r"(?i)(?:e?s)$", '', bundle['u'].lower()) if not bundle['u'].lower().endswith('ss') else bundle['u'].lower()
+            o.per = {'classe': 'class', 'kilo': 'kilo'}.get(o.per, o.per)
+            o.bundle = (o.amount * _num(bundle['k']), _num(bundle['k']))
+        o.addon = bool(re.match(r"(?i)\s*(?:extra|more|on\s+top|to\s+(?:fit|install|deliver|set\s*up|join)|for\s+(?:fitting|installation|delivery|set-?up|the\s+[\w -]{0,20}?set-?up))\b", after))
         # what else this option costs: a one-off ("plus £150 upfront"), a running extra ("petrol is about £15 a month")
         o.once, o.extra = Fraction(0), []
         for x in re.finditer(r"(?i)[£$€]\s?(\d[\d,]*(?:\.\d+)?)(\s*(?:a|an|per|each|/)\s*(week|fortnight|month|year))?(\s+(?:upfront|up\s+front|one-?off|"
-                             r"set-?up|deposit|joining|to\s+join|for\s+the\s+handset|installation))?", after):
-            if x[4] or re.search(r"(?i)\b(?:upfront|up\s+front|one-?off|set-?up|deposit|joining|installation)\b[^£$€]{0,12}$", after[:x.start()]):
+                             r"set-?up|deposit|joining|to\s+join|for\s+the\s+handset|installation|extra\s+for\s+(?:the\s+|a\s+|an\s+)?(?P<item>[a-z]+)|extra|to\s+fit|for\s+fitting|"
+                             r"to\s+install|for\s+delivery|to\s+deliver|for\s+(?:the\s+)?[\w -]{0,15}?set-?up))?", after):
+            item = x['item']
+            if re.search(r"(?i)(?:more\s+than|over|up\s+to|under|below|budget(?:\s+is|\s+of)?|limit(?:\s+is|\s+of)?|max(?:imum)?|cap|ceiling|afford|spend|than|beyond)\s*$", after[:x.start()]):
+                continue                          # "I don't want to pay more than $35 a month": a limit, not a cost
+            if item and re.search(rf"(?i)\b(?:no|don'?t\s+have\s+(?:a|an|any)?|haven'?t\s+got\s+(?:a|an|any)?)\s*{re.escape(item)}", text):
+                continue                          # "£80 extra for the piano", and there is no piano
+            if (x[4] and not x[3]) or re.search(r"(?i)\b(?:upfront|up\s+front|one-?off|set-?up|deposit|joining|installation|plus)\b[^£$€]{0,12}$", after[:x.start()]) and not x[3]:
                 o.once += _num(x[1])
             elif x[3]:
                 o.extra.append((_num(x[1]), x[3].lower()))
@@ -495,13 +519,22 @@ def _options_in(text):
         if o.name.casefold() not in seen:
             seen.add(o.name.casefold())
             uniq.append(o)
-    return uniq
+        elif getattr(o, 'addon', False):
+            first = next(u for u in uniq if u.name.casefold() == o.name.casefold())
+            first.once = (first.once or 0) + o.amount           # "carpet X charges £90 to fit": a cost on top, not a new price
+    return [o for o in uniq if not (getattr(o, 'addon', False) and o.name.casefold() in seen and o.amount is None)]
 
 
 PERIOD = {'week': Fraction(52), 'fortnight': Fraction(26), 'month': Fraction(12), 'year': Fraction(1), 'day': Fraction(365)}
 
 
 def _term_months(said):
+    both = re.search(r"(?i)\b(?:both|each|all)\s+(?:on\s+|for\s+)?(\d+)[- ]?(month|year)s?\b|\b(?:on\s+)?the\s+same\s+(\d+)[- ]?(month|year)s?\b", said)
+    if both:
+        n, u = (both[1], both[2]) if both[1] else (both[3], both[4])
+        return int(n) * (12 if u.lower() == 'year' else 1)
+    if re.search(r"(?i)\bover\s+(?:the|a|one|1)\s+year\b|\bin\s+a\s+year\b|\bfor\s+the\s+year\b", said) and not re.search(r"(?i)\b\d+[- ]?months?\s+(?:contract|deal|term)", said):
+        return 12
     m = re.search(r"(?i)\b(\d+)[- ]?(month|year)s?(?:[- ]long)?\s+(?:contracts?|deals?|terms?|plans?|tie-?ins?)\b|\b(?:over|for)\s+(\d+)\s+(month|year)s?\b", said)
     if not m:
         return None
@@ -509,13 +542,34 @@ def _term_months(said):
     return int(n) * (12 if u.lower() == 'year' else 1)
 
 
+def st_turn_of(said, pos):
+    """Which turn of the joined text ("goal \x1f edit \x1f edit") a position falls in."""
+    return said[:pos].count('\x1f')
+
+
 def _count_of(o, said):
     """How many of the option's unit are needed: "the room is 18 square metres", "for 8 seats", "6 kilos"."""
     if not o.per or o.per in PERIOD:
         return None
     stem = o.per[:max(3, len(o.per) - 1)]
-    m = re.search(rf"(?i)\b(\d+(?:\.\d+)?|{'|'.join(w for w in WORDN if w not in ('a', 'an'))})\s+(?:{re.escape(o.per)}|{re.escape(stem)}\w*)", said)
-    return _num(m[1]) if m else None
+    nums = r"\d+(?:\.\d+)?|" + '|'.join(w for w in WORDN if w not in ('a', 'an'))
+    unit = rf"(?:{re.escape(o.per)}|{re.escape(stem)}\w*)"
+    lead = r"(?:about\s+|around\s+|roughly\s+)?"
+    last = lambda rx: ([None] + list(re.finditer(rx, said)))[-1]     # a later turn's count replaces an earlier one
+    m = last(rf"(?i)\b({nums})\s+{unit}")
+    later = m is not None and st_turn_of(said, m.start()) > 0
+    need = None if later else (
+        last(rf"(?i)\b(?:need|needs|needed|want|wants|takes?|lasting|book(?:ing)?|away(?:\s+for)?|staying(?:\s+for)?)\s+(?:for\s+)?{lead}({nums})\s+{unit}") or
+        last(rf"(?i)\b(?:over|is|are|of)\s+{lead}({nums})\s+{unit}") or
+        last(rf"(?i)(?<![£$€\d.,]\d)(?<![£$€])\bfor\s+{lead}({nums})\s+{unit}(?![^.]*\b(?:need|needs|want)\b)"))
+    m = need or m
+    if m:
+        return _num(m[1])
+    if re.fullmatch(r"(?i)head|person|people|guest|adult|pupil|kid|child|seat|ticket|attendee|player|member", o.per):
+        h = _heads(said, correcting=False) or re.search(rf"(?i)\b(?:we'?re|we\s+are|there'?s|there\s+are|for)\s+({nums})\b(?!\s*[£$€%:])", said)
+        if h:
+            return h[0] if isinstance(h, tuple) else _num(h[1])
+    return None
 
 
 def basis(st):
@@ -525,7 +579,7 @@ def basis(st):
     opts = [o for o in st.options if o.amount is not None]
     if len(opts) < 2:
         return None
-    said = ' '.join([st.goal] + st.edits)
+    said = ' \x1f '.join([st.goal] + st.edits)
     cur = (re.search(r"[£$€]", said) or ['£'])[0]
     money = lambda x: _gbp(cur, x)
     terms = re.findall(r"(?i)\b(\d+)[- ]?months?\b", said)
@@ -533,7 +587,11 @@ def basis(st):
                                          r"\bin\s+(?:about\s+)?\d+\s+months|\bfor\s+(?:about\s+|only\s+)?\d+\s+months\b(?![^.]*contract)", said):
         return None
     term = _term_months(said)
-    if any(o.once for o in opts):
+    if any(o.once for o in opts) and all(not o.per and not o.times for o in opts):
+        return ('in total', [(o, o.amount + o.once, f"{money(o.amount)}" + (f" + {money(o.once)} extra" if o.once else '')) for o in opts])
+    if any(o.once for o in opts) and not any(o.per in PERIOD or o.times for o in opts):
+        pass                                          # per-thing prices with a one-off: totalled below
+    elif any(o.once for o in opts):
         if not term or any(yearly(o) is None for o in opts):
             return None
         rows = []
@@ -542,6 +600,8 @@ def basis(st):
             cost = monthly * term + o.once
             rows.append((o, cost, f"{money(monthly)} a month × {term}" + (f" + {money(o.once)} upfront" if o.once else '')))
         return (f"over {term} months", rows)
+    if not any(o.once for o in opts) or any(o.per in PERIOD or o.times for o in opts):
+        pass
     per_thing = [o for o in opts if o.per and o.per not in PERIOD and not o.times]
     if per_thing and len(per_thing) == len(opts) and len({o.per for o in opts}) == 1 and _count_of(opts[0], said) is None:
         return (f"a {opts[0].per}", [(o, o.amount, money(o.amount)) for o in opts])     # "£95 a night" vs "£80 a night"
@@ -552,9 +612,12 @@ def basis(st):
                 k = _count_of(o, said)
                 if k is None:
                     return None
-                rows.append((o, o.amount * k, f"{money(o.amount)} per {o.per} × {float(k):g}"))
+                b = getattr(o, 'bundle', None)
+                how = (f"{money(b[0])} per {float(b[1]):g} {o.per}s × {float(k / b[1]):g}" if b and (k / b[1]).denominator == 1
+                       else f"{money(o.amount)} per {o.per} × {float(k):g}")
+                rows.append((o, o.amount * k + (o.once or 0), how + (f" + {money(o.once)}" if o.once else '')))
             elif not o.per:
-                rows.append((o, o.amount, f"{money(o.amount)} for the job"))
+                rows.append((o, o.amount + (o.once or 0), f"{money(o.amount)} for the job" + (f" + {money(o.once)}" if o.once else '')))
             else:
                 return None
         return ('in total', rows)
@@ -673,6 +736,8 @@ def delivers(st, reply):
         return len(LIST_LINE.findall(r)) >= 2 or len(re.findall(r"(?m)^\s*\d+[.)]", r)) >= 2
     if st.kind == 'compare':
         names = [o.name for o in st.options] + [o.name.split()[-1] for o in st.options if len(o.name.split()[-1]) > 2]
+        if re.search(r"(?i)\bcomes\s+down\s+to\b|\bboth\s+(?:meet|fit|work)\b", r) and not picked(st, r) and not re.search(r"[£$€]\s?\d", r):
+            return False                          # names both, chooses neither, and gives no figure
         return any(re.search(rf"(?i)\b{re.escape(n)}\b", r) for n in names) or bool(re.search(r"[£$€]\s?\d", r))
     if st.kind == 'calc':
         # a sum gives a figure of its own: a reply that only repeats the user's numbers hasn't worked anything out
@@ -760,7 +825,12 @@ def problems(st, reply, route=''):
             out.append(f'includes "{bad}", ruled out by "{c.text}"')
     if st.kind == 'compare':
         out += _compare_problems(st, r)
-    if not own and r.rstrip().endswith('?') and st.kind in ('draft', 'compare', 'calc', 'plan') and len(re.split(r"(?<=[.!?])\s+", r.strip())) <= 2 \
+    if st.kind == 'compare' and own and re.search(r"(?i)\bcomes\s+down\s+to\b|\bboth\s+(?:meet|fit|work)\b", r) and not picked(st, r) \
+            and not re.search(r"[£$€]\s?\d", r) and basis(st):
+        out.append('does not say which to choose')
+    if (not own or (st.kind == 'compare' and basis(st) and re.search(r"(?i)\b(?:cheap\w*|cost\w*|price|less|save|value|afford)\b", ' '.join([st.goal] + st.edits)))) \
+            and r.rstrip().endswith('?') and st.kind in ('draft', 'compare', 'calc', 'plan') \
+            and len(re.split(r"(?<=[.!?])\s+", r.strip())) <= 2 \
             and not re.search(r"[£$€]?\d", r) and not missing(st):
         out.append('asks a question though nothing blocks the answer')
     return out
@@ -772,6 +842,12 @@ def _compare_problems(st, r):
     if not st.constraint('max_money') and invented and invented[1].replace(' ', '') not in ' '.join(st.users).replace(' ', ''):
         out.append('works to a budget the user never set')
     pick = picked(st, r)
+    b = basis(st) if pick else None
+    if b:
+        row = next((x for x in b[1] if x[0].name == pick), None)
+        shown = {_num(x.replace(',', '')) for x in re.findall(r"[£$€]\s?(\d[\d,]*(?:\.\d+)?)", r)}
+        if row is not None and row[0].amount is not None and row[1] != row[0].amount and row[0].amount in shown and row[1] not in shown:
+            out.append(f"rests on part of {pick}'s price ({float(row[0].amount):g}) instead of its whole cost ({float(row[1]):.2f})")
     got = best_option(st) if pick else None
     if got and got[2] is not None and re.search(r"(?i)\b(?:cheap|cheaper|cheapest|less|least|cost|costs|price|value|which|choose|pick|afford|works\s+out|overall)\b", ' '.join([st.goal] + st.edits)):
         label, marked, best, ok = got
@@ -857,9 +933,8 @@ def missing(st):
     if st.kind in ('compare', 'calc') and st.options:
         # a price per counted thing against a flat price: the count decides, and it hasn't been given
         per_thing = [o for o in st.options if o.per and o.per not in PERIOD and not o.times]
-        said = ' '.join([st.goal] + st.edits)
-        if per_thing and len(per_thing) < len(st.options) and not re.search(
-                rf"(?i)\b(?:\d+|{'|'.join(WORDN)})\s+(?:{'|'.join(re.escape(o.per) for o in per_thing)})", said):
+        said = ' \x1f '.join([st.goal] + st.edits)
+        if per_thing and len(per_thing) < len(st.options) and any(_count_of(o, said) is None for o in per_thing):
             return 'count'
     return ''
 
@@ -912,6 +987,11 @@ def _fits(st, o, cost, label):
         if re.search(rf"(?i)\b{key}\b", sent) and re.search(r"(?i)\b(?:fully\s+booked|booked\s+up|sold\s+out|unavailable|not\s+available|"
                                                            r"no\s+longer\s+(?:available|an\s+option|doing)|out\s+of\s+stock|closed|can'?t\s+(?:do|make)\s+(?:it|that|the))\b", sent):
             return 'not available'
+        only = re.search(rf"(?i)\b{key}\b[^.;]*?\b(?:can|does|do|is|are)?\s*only\s+(?:do(?:es)?\s+|work(?:s)?\s+|available\s+|free\s+|open\s+)?(?:on\s+|at\s+|in\s+the\s+)?(?P<w>[a-z]+)", sent)
+        need = re.search(r"(?i)\b(?:we|i)\s+(?:need|want|can\s+only\s+do)\s+(?:it\s+|them\s+|someone\s+|lessons\s+|sessions\s+)?(?:on\s+|for\s+|at\s+|in\s+the\s+)?(?P<w>[a-z]+)", said)
+        if only and need and only['w'].casefold().rstrip('s') != need['w'].casefold().rstrip('s') and \
+                re.search(r"(?i)week|day|morning|afternoon|evening|night", only['w'] + need['w']):
+            return f"only does {only['w']}; you need {need['w']}"
 
     cur = (re.search(r"[£$€]", said) or ['£'])[0]
     for c in st.constraint('max_money'):
@@ -1057,11 +1137,68 @@ def candidates(st, assistant, messages):
     return [(r, t) for r, t in out if t]
 
 
+_SIDE_LEAD = r"(?i)^\s*(?:(?:unrelated|random(?:\s+question)?|quick\s+question|different\s+question|off\s+topic|by\s+the\s+way|btw|side\s+note|also|oh|and|ok|okay)[\s,:;.!-]+)+"
+_STOP = set('what whats what\'s when where which while with would could should about after again also been being before from have just like make many much more most only other over some than that their them then there these they this those very will your yours good best long quick does into minute minutes hour hours days week weeks month months year years pound pounds today tomorrow tonight people keep make take give need want help sort work know think look come find tell done start stop using thing things sure right well really still even back'.split())
+
+
+def _content_words(text):
+    return {w for w in re.findall(r"[a-z]{4,}", text.casefold()) if w not in _STOP}
+
+
+def _side_question(messages):
+    """The latest turn is a question of its own: asked as a question, pointing back at nothing said before, and
+    sharing no content with the earlier turns ("what's a good quick dinner I can make in 15 minutes?" after a text)."""
+    users = [m.get('content') or '' for m in messages if isinstance(m, dict) and m.get('role') == 'user']
+    if len(users) < 2:
+        return None
+    latest = users[-1]
+    lead = re.match(_SIDE_LEAD, latest)
+    q = latest[lead.end():] if lead else latest
+    if not re.search(r"\?\s*$", q) and not (lead and re.search(r"(?i)unrelated|random|different|off\s+topic|by\s+the\s+way|btw", lead[0])):
+        return None
+    if not re.match(r"(?i)\s*(?:what|what's|whats|how|why|when|where|who|which|is|are|do|does|can|could|should|would|any)\b", q):
+        return None
+    if re.match(r"(?i)\s*(?:what|and|so)\s+(?:if|about)\b|\s*(?:how|what)\s+about\b|\s*(?:suppose|say)\b|\s*(?:which|how\s+much|how\s+many)\b", q):
+        return None                               # "what if we take 7 rides?": the earlier sum with one thing changed
+    if len(_content_words(q)) < 2:
+        return None                               # "Why?": about what was just said
+    if re.search(r"(?i)\b(?:the|that|this|my|our|your)\s+(?:message|text|email|note|letter|plan|list|draft|invite|post|card|reply|bill|total|"
+                 r"split|option|options|quote|quotes|one|ones|price|cost)\b|\b(?:it|them|those|these|each|instead|either|both|now|then|that)\b", q):
+        return None
+    earlier = ' '.join(users[:-1])
+    if len(_content_words(q) & _content_words(earlier)) >= 1:
+        return None
+    return q.strip()
+
+
+def _reworks(reply, messages, q):
+    """The reply only redoes earlier work: the previous reply with small changes, or a sum built from earlier numbers."""
+    prev = next((m.get('content') or '' for m in reversed(messages[:-1]) if isinstance(m, dict) and m.get('role') == 'assistant'), '')
+    toks = lambda t: set(re.findall(r"[a-z']+", t.casefold()))
+    a, b = toks(reply), toks(prev)
+    if a and b and len(a & b) / len(a | b) >= 0.6:
+        return True
+    nums = re.findall(r"\d+(?:\.\d+)?", re.sub(r"(?im)^\s*\d+[.)]\s", '', reply))
+    earlier = ' '.join(m.get('content') or '' for m in messages[:-1] if isinstance(m, dict) and m.get('role') == 'user')
+    if re.search(r"(?i)\bworking\b", reply) and nums and all(n not in q for n in nums) and any(re.search(rf"(?<![\d.]){re.escape(n)}(?![\d.])", earlier) for n in nums):
+        return True
+    return False
+
+
 def select(assistant, messages, answer):
     """The reply to send: the one in hand when it has no problems against the state, else the rebuilt reply with the
     fewest problems (the one in hand wins ties)."""
     if not isinstance(answer, dict) or answer.get('hazards') or re.search(r"urgent|crisis|safety|emergency|electrical", str(answer.get('route', ''))):
         return answer
+    side = _side_question(messages)
+    if side and _reworks(answer.get('response', ''), messages, side):
+        try:
+            alone = assistant._respond_unchecked([{'role': 'user', 'content': side}])
+        except Exception:
+            alone = None
+        if isinstance(alone, dict) and alone.get('response') and not _reworks(alone['response'], messages, side):
+            return dict(alone, replaced_route=answer.get('route'), state_problems=[], state_checked=True,
+                        route=alone.get('route', 'chat') + '+side-question')
     st = build(messages)
     if st.kind == 'chat':
         return answer
@@ -1312,12 +1449,56 @@ def draft_edit_problems(st, messages, reply):
     return out
 
 
+_VALUE_KINDS = [
+    ('duration', r"(?:\d+(?:\.\d+)?|an?|one|two|three|four|five|six|seven|eight|nine|ten|twelve|a\s+couple\s+of|a\s+few)\s+(?:minutes?|mins?|hours?|days?|nights?|weeks?|fortnights?|months?|years?)"),
+    ('money', r"[£$€]\s?\d[\d,]*(?:\.\d+)?(?:\s*(?:k|m|bn))?|\d[\d,]*(?:\.\d+)?\s?(?:p|pence|pounds?|dollars?|euros?)"),
+    ('date', r"\d{1,2}(?:st|nd|rd|th)(?:\s+of\s+[A-Z][a-z]+)?"),
+    ('day', r"(?:mon|tues|wednes|thurs|fri|satur|sun)day"),
+    ('month', r"(?:january|february|march|april|may|june|july|august|september|october|november|december)"),
+    ('time', r"\d{1,2}(?:[:.]\d{2})?\s*(?:am|pm)?|noon|midday|midnight"),
+    ('count', r"\d+(?:\.\d+)?"),
+    ('name', r"(?-i:[A-Z][a-z'-]+)(?:\s+(?-i:[A-Z][a-z'-]+))?"),
+]
+_FILLER = r"(?:now|then|instead|please|actually|really|it|it's|its|is|was|make|that|this|one|ok|okay|sorry|oh|so|just|the|a|an|on|at|for|by|to|in|we're|i'm|back)"
+
+
+def _value_kind(v):
+    for kind, rx in _VALUE_KINDS:
+        if re.fullmatch(rx, v.strip(), re.I):
+            return kind, rx
+    return None, None
+
+
 def _plain_correction(edit):
-    """ "training is at 5:30 not 6", "it's Leo, not Theo": (old, new) said in one breath, or None."""
-    e = re.sub(r"(?i)^\s*(?:ok|okay|right|sorry|oh|actually|back\s+to\s+the\s+\w+|for\s+the\s+\w+)[\s,:;-]*", '', edit)
+    """ "training is at 5:30 not 6", "it's Leo, not Theo", "Friday afternoon, not Thursday", "it's £6 now, not £5",
+    "6 weeks, not a month": (old, new) said in one breath, or None. The new value is the one of the same kind as the
+    old one (a day for a day, money for money), so words around it ("afternoon", "now") are never taken for it."""
+    e = re.sub(r"(?i)^\s*(?:ok|okay|right|sorry|oh|oops|whoops|hmm|wait|actually|back\s+to\s+the\s+\w+|for\s+the\s+\w+)[\s,:;-]*", '', edit)
     e = re.sub(r"(?i)^\s*(?:ok|okay|right|sorry|oh|actually)[\s,:;-]*", '', e)
-    m = re.search(r"(?i)(?P<new>[\w:.£$€'-]+)\s*,?\s+(?:not|instead\s+of|rather\s+than)\s+(?P<old>[\w:.£$€'-]+)\s*[.!]?\s*$", e)
+    m = re.search(r"(?i)^(?P<pre>.*?)\s*,?\s+(?:not|instead\s+of|rather\s+than)\s+(?:the\s+)?(?P<old>[^,.;!?]+?)\s*[.!]?\s*$", e)
     if m:
-        return m['old'], m['new']
+        old, pre = m['old'].strip(), m['pre']
+        kind, rx = _value_kind(old)
+        if kind:
+            hits = list(re.finditer(rf"(?<![\w£$€]){rx}(?![\w])", pre, re.I))
+            if kind == 'name':
+                title = r"(?:Mr|Mrs|Ms|Miss|Mx|Dr|Prof)\.?"
+                if re.fullmatch(title, old):
+                    t = list(re.finditer(rf"(?<![\w]){title}(?![\w])", pre))
+                    if t:
+                        return old, t[-1][0]
+                run = re.search(r"((?:(?-i:[A-Z][a-z'-]+)\s+){0,2}(?-i:[A-Z][a-z'-]+))\s*$", pre.rstrip(' ,'))
+                if run:
+                    words = [w for w in run[1].split() if not re.fullmatch(r"(?i)" + _FILLER + r"|oops|whoops|hmm|wait|no|sorry|actually", w)]
+                    if words:
+                        return old, ' '.join(words)
+                return None
+            if hits:
+                return old, hits[-1][0].strip()
+        words = [w for w in re.findall(r"[\w:.£$€'-]+", pre) if not re.fullmatch(r"(?i)" + _FILLER, w)]
+        if words and len(old.split()) == 1:
+            return old, words[-1]
+        return None
     m = re.search(r"(?i)\b(?:not|no\s+longer)\s+(?P<old>[\w:.£$€'-]+)\s*,?\s+(?:but|it'?s|now)\s+(?P<new>[\w:.£$€'-]+)\s*[.!]?\s*$", e)
     return (m['old'], m['new']) if m else None
+

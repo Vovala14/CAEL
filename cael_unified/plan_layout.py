@@ -33,20 +33,75 @@ def days_of(goal, ops):
 
 # ------------------------------------------------------------------------------------------------ meals
 
-DISHES = {  # dish: what it contains (for includes and exclusions)
-    'dinner': [('Chicken and vegetable tray bake with potatoes', 'chicken'), ('Lentil bolognese with pasta', 'lentils pasta'),
-               ('Salmon, rice and greens', 'salmon fish'), ('Chicken fajitas with peppers', 'chicken peppers tortilla'),
-               ('Black bean chilli with rice', 'beans'), ('Egg fried rice with peas', 'egg rice'),
-               ('Beef and broccoli stir-fry with noodles', 'beef noodles'), ('Tomato and mozzarella baked gnocchi', 'cheese pasta'),
-               ('Chickpea and spinach curry with rice', 'chickpeas'), ('Turkey burgers with salad', 'turkey bread'),
-               ('Peanut noodle stir-fry with tofu', 'peanut tofu noodles')],
-    'lunch': [('Cheese and cucumber wrap, apple slices', 'cheese wheat'), ('Pasta salad with sweetcorn and tuna', 'tuna fish pasta'),
-              ('Hummus and veggie sticks with pitta', 'chickpeas sesame wheat'), ('Ham and cheese sandwich, grapes', 'ham pork cheese wheat'),
-              ('Chicken and rice box with peas', 'chicken rice'), ('Peanut butter and banana sandwich', 'peanut wheat'),
-              ('Cold pizza pinwheels and cherry tomatoes', 'cheese wheat'), ('Egg muffin bites and a yoghurt', 'egg dairy')],
-    'breakfast': [('Overnight oats with berries', 'oats dairy'), ('Scrambled eggs on toast', 'egg wheat'),
-                  ('Yoghurt with granola and fruit', 'dairy nuts'), ('Banana pancakes', 'egg wheat'), ('Porridge with honey', 'oats')],
+DISHES = {  # dish: what it contains (for includes and exclusions), then how it is cooked (oven, hob, grill, microwave, kettle, nocook)
+    'dinner': [('Chicken and vegetable tray bake with potatoes', 'chicken meat | oven'), ('Lentil bolognese with pasta', 'lentils pasta wheat | hob'),
+               ('Salmon, rice and greens', 'salmon fish | oven hob'), ('Chicken fajitas with peppers', 'chicken meat peppers tortilla wheat | hob'),
+               ('Black bean chilli with rice', 'beans | hob'), ('Egg fried rice with peas', 'egg rice | hob'),
+               ('Beef and broccoli stir-fry with noodles', 'beef meat noodles wheat | hob'), ('Tomato and mozzarella baked gnocchi', 'cheese dairy pasta wheat | oven'),
+               ('Chickpea and spinach curry with rice', 'chickpeas | hob'), ('Turkey burgers with salad', 'turkey meat bread wheat | grill hob'),
+               ('Peanut noodle stir-fry with tofu', 'peanut nuts tofu soy noodles wheat | hob'),
+               ('Jacket potato with baked beans and salad', 'potato beans | microwave'),
+               ('Microwave rice with chickpea and spinach curry from a tin', 'rice chickpeas | microwave'),
+               ('Couscous with chickpeas, peppers and lemon', 'couscous wheat chickpeas peppers | kettle'),
+               ('Bean and sweetcorn burrito bowl with microwave rice', 'beans rice sweetcorn | microwave'),
+               ('Lentil and vegetable soup with a jacket potato', 'lentils potato | microwave'),
+               ('Rice noodles with tofu, greens and soy', 'rice noodles tofu soy | kettle')],
+    'lunch': [('Cheese and cucumber wrap, apple slices', 'cheese dairy wheat | nocook'), ('Pasta salad with sweetcorn and tuna', 'tuna fish pasta wheat | nocook'),
+              ('Hummus and veggie sticks with pitta', 'chickpeas sesame wheat | nocook'), ('Ham and cheese sandwich, grapes', 'ham pork meat cheese dairy wheat | nocook'),
+              ('Chicken and rice box with peas', 'chicken meat rice | microwave'), ('Peanut butter and banana sandwich', 'peanut nuts wheat | nocook'),
+              ('Cold pizza pinwheels and cherry tomatoes', 'cheese dairy wheat | nocook'), ('Egg muffin bites and a yoghurt', 'egg dairy | nocook'),
+              ('Lentil soup heated in the microwave, with an apple', 'lentils | microwave'),
+              ('Rice, black bean and salsa bowl', 'rice beans | microwave'),
+              ('Jacket potato with beans', 'potato beans | microwave'),
+              ('Chickpea, cucumber and tomato salad', 'chickpeas | nocook')],
+    'breakfast': [('Overnight oats with berries', 'oats dairy | nocook'), ('Scrambled eggs on toast', 'egg wheat | hob'),
+                  ('Yoghurt with granola and fruit', 'dairy nuts | nocook'), ('Banana pancakes', 'egg wheat | hob'), ('Porridge with honey', 'oats honey | microwave hob'),
+                  ('Oats with plant milk and banana', 'oats | microwave')],
 }
+KIT = ('oven', 'hob', 'grill', 'microwave', 'kettle')
+# what a diet rules out, by what a dish contains
+DIET_OUT = {'vegan': 'meat chicken beef turkey ham pork salmon tuna fish egg cheese dairy honey',
+            'vegetarian': 'meat chicken beef turkey ham pork salmon tuna fish',
+            'pescatarian': 'meat chicken beef turkey ham pork',
+            'dairy-free': 'cheese dairy', 'gluten-free': 'wheat pasta noodles bread tortilla couscous',
+            'nut-free': 'nuts peanut', 'egg-free': 'egg', 'halal': 'pork ham', 'kosher': 'pork ham'}
+
+
+def _contains(dish):
+    return dish[1].split('|')[0]
+
+
+def _cooked_by(dish):
+    return set((dish[1].split('|') + [''])[1].split()) or {'hob'}
+
+
+def kitchen(text):
+    """The cooking kit the user has: "I only have a microwave and a kettle" keeps those; "no oven" drops one."""
+    have = set(KIT)
+    only = re.search(r"(?i)\b(?:only|just)\s+(?:have|got|has|a|an)\b[^.;]*|\b(?:there'?s|there\s+is)\s+only\b[^.;]*|\bonly\s+(?:a|an)\s+\w+[^.;]*", text)
+    if only:
+        named = {k for k in KIT if re.search(rf"(?i)\b{k}s?\b", only[0])}
+        if named:
+            have = named
+    for m in re.finditer(r"(?i)\b(?:no|without|don'?t\s+have\s+(?:a|an|any)?|haven'?t\s+got\s+(?:a|an|any)?)\s*(?:\w+\s+or\s+)?(oven|hob|stove|grill|microwave|kettle)s?\b", text):
+        have.discard({'stove': 'hob'}.get(m[1].casefold(), m[1].casefold()))
+    for m in re.finditer(r"(?i)\bno\s+(oven|hob|stove|grill|microwave)\s+or\s+(oven|hob|stove|grill|microwave)\b", text):
+        for k in (m[1], m[2]):
+            have.discard({'stove': 'hob'}.get(k.casefold(), k.casefold()))
+    return have
+
+
+def diet_words(text):
+    """What the user's own diet or intolerance rules out ("I'm vegan", "I can't have dairy")."""
+    out = set()
+    from .plan_frame import read, DIETS
+    for n, diet in read(text)['diets']:
+        if n is None:
+            out |= set(DIET_OUT.get(diet, '').split())
+    for m in re.finditer(r"(?i)\b(?:i|we)\s+(?:can'?t|cannot|don'?t|do\s+not)\s+(?:have|eat)\s+(?:any\s+)?([a-z]+)", text):
+        word = m[1].casefold()
+        out |= set(DIET_OUT.get({'dairy': 'dairy-free', 'gluten': 'gluten-free', 'nuts': 'nut-free', 'eggs': 'egg-free', 'meat': 'vegetarian'}.get(word, ''), word).split())
+    return out
 
 
 def meal_shopping(text):
@@ -129,15 +184,22 @@ def meals(goal, ops, banned=()):
     slot = 'dinner' if word.startswith(('dinner', 'supper', 'meal')) else 'lunch' if word.startswith('lunch') else 'breakfast'
     days = days_of(goal, ops)
     excluded = set(b.casefold() for b in banned) | {op[1].casefold() for op in ops if op[0] in ('exclude', 'removed')}
+    diet_out = diet_words(goal)
+    have = kitchen(goal)
+    excluded -= set(KIT) | {'stove', 'cooker', 'slow'}
     words = lambda x: set(re.findall(r"[a-z]+", x.casefold()))
-    ok = [d for d in DISHES[slot] if not any(words(e) & (words(d[0]) | set(d[1].split())) or
-                                             any(w.rstrip('s') in d[1] or w.rstrip('s') in d[0].casefold() for w in words(e))
-                                             for e in excluded)]
+    ok = [d for d in DISHES[slot] if not any(words(e) & (words(d[0]) | set(_contains(d).split())) or
+                                             any(w.rstrip('s') in _contains(d) or w.rstrip('s') in d[0].casefold() for w in words(e))
+                                             for e in excluded)
+          and not (set(_contains(d).split()) & diet_out)
+          and (_cooked_by(d) & (have | {'nocook'}))]
+    if not ok:
+        return None
     wanted = [(op[1].casefold(), op[2]) for op in ops if op[0] == 'include']
     order = []
     for item, how in wanted:
         times = 2 if re.search(r"(?i)\btwice|two\b", how) else 3 if re.search(r"(?i)\bthree|3\b", how) else 1
-        with_item = [d for d in ok if item.rstrip('s') in d[0].casefold() or item.rstrip('s') in d[1]]
+        with_item = [d for d in ok if item.rstrip('s') in d[0].casefold() or item.rstrip('s') in _contains(d)]
         order += (with_item * times)[:times]
     rest = [d for d in ok if d not in order]
     order += rest
@@ -149,13 +211,13 @@ def meals(goal, ops, banned=()):
         plan.append(pick)
     for item, how in wanted:                   # the include holds even after spreading
         need = 2 if re.search(r"(?i)\btwice|two\b", how) else 1
-        have = [k for k, d in enumerate(plan) if item.rstrip('s') in d[0].casefold() or item.rstrip('s') in d[1]]
-        spare = [d for d in ok if item.rstrip('s') in d[0].casefold() or item.rstrip('s') in d[1]]
+        have_it = [k for k, d in enumerate(plan) if item.rstrip('s') in d[0].casefold() or item.rstrip('s') in _contains(d)]
+        spare = [d for d in ok if item.rstrip('s') in d[0].casefold() or item.rstrip('s') in _contains(d)]
         k = len(plan) - 1
-        while len(have) < need and spare and k >= 0:
-            if k not in have:
-                plan[k] = spare[len(have) % len(spare)]
-                have.append(k)
+        while len(have_it) < need and spare and k >= 0:
+            if k not in have_it:
+                plan[k] = spare[len(have_it) % len(spare)]
+                have_it.append(k)
             k -= 2
     title = {'dinner': 'Dinner plan', 'lunch': 'Lunch plan', 'breakfast': 'Breakfast plan'}[slot]
     span = f"{days[0]} to {days[-1]}" if len(days) > 1 else days[0]
@@ -169,6 +231,13 @@ def meals(goal, ops, banned=()):
         note.append(f"Nothing here contains {', '.join(shown)}; still check labels on bought items.")
     if wanted:
         note.append(f"{wanted[0][0].capitalize()} is in {sum(wanted[0][0].rstrip('s') in d[0].casefold() for d in plan)} of the {len(days)} days.")
+    if diet_out:
+        from .plan_frame import read
+        diets = [d for n, d in read(goal)['diets'] if n is None]
+        note.append(f"Every meal here is {' and '.join(diets)}." if diets else f"Nothing here contains {', '.join(sorted(diet_out)[:4])}.")
+    if have != set(KIT):
+        kit = sorted(have & set(KIT))
+        note.append(f"Everything can be made with {' and '.join('a ' + k for k in kit)}." if kit else "Nothing here needs cooking.")
     note.append("Shop once from this list and cook anything that keeps poorly early in the week.")
     return '\n'.join(lines + [''] + [' '.join(note)])
 

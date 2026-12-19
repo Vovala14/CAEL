@@ -1741,12 +1741,14 @@ def _content_sentences(req):
         return [f"Welcome to {where}!" if where else "A warm welcome!",
                 f"It's lovely to have you {near[1].lower()}." if near else "It's lovely to have you here.",
                 "I hope the settling in is going well."]
-    pieces = [p for p in re.split(r"(?<=[.!?])\s+|,?\s+and\s+(?=(?:also\s+)?(?:say|ask|mention|tell (?:them|him|her)|let (?:them|him|her) know)\b)",
+    pieces = [p for p in re.split(r"(?<=[.!?])\s+|,?\s+and\s+(?=(?:also\s+)?(?:say|ask|asking|checking|requesting|mention|tell (?:them|him|her)|let (?:them|him|her) know)\b)",
                                   req['content'].strip()) if p and p.strip(' .')]
     if not pieces:
         return []
     first = _first_sentences(dict(req, content=pieces[0].rstrip('.')))
-    return first + [_say(p) for p in pieces[1:]]
+    asked = lambda p: re.match(r"(?i)(?:also\s+)?(?:asking|ask|checking|requesting)\b", p)
+    return first + [x for p in pieces[1:] for x in (_first_sentences(dict(req, content=re.sub(r"(?i)^also\s+", '', p).rstrip('.')))
+                                                     if asked(p) else [_say(p)])]
 
 
 def _first_sentences(req):
@@ -1785,6 +1787,13 @@ def _first_sentences(req):
             if frame.startswith('Congrat'):
                 said = re.sub(r"(?i)^(?:your|her|his|their)\s+", 'your ', said)
             return [frame.format(said).replace('..', '.')]
+    suggest = re.match(r"(?i)(?:suggesting|to suggest|proposing|to propose)\s+(?:that\s+)?(?P<who>we|us|i|you|they)\s+(?P<rest>.+)$", content)
+    if suggest:
+        who = suggest['who'].casefold()
+        rest = _to_you(suggest['rest'].strip().rstrip('.'))
+        if who in ('we', 'us'):
+            return [f"How about we {rest}?", "Let me know what you think."]
+        return [_sentence(f"I'd suggest {'you' if who in ('you', 'they') else 'I'} {rest}"), "Let me know what you think."]
     ask = re.match(rf"(?i)(?:asking|to ask|ask|checking|requesting)\s+(?:(?:them|him|her|you)\s+)?(.+)$", content)
     if ask:
         # "asking for my deposit back, I moved out 6 weeks ago": the reason is its own sentence, said first
@@ -1891,6 +1900,12 @@ def _compose_message(req, ops=(), missing=None):
             and not re.search(r"(?i)\b(?:miss(?:ed|ing)?|forgot|forgetting|sorry|apolog\w*|late for|cancel\w*)\b[^.]*\bbirthday", req['text'])
         if birthday and _errand_for(req['text']):
             birthday = None                        # "to order a birthday cake": an errand for the occasion, not a wish to the reader
+        owner = re.search(r"(?i)\b(\w+)'s\s+birthday\b|\b(his|her|their|our)\s+birthday\b", req['text'])
+        reader = {x.casefold() for x in (req.get('name') or '', req.get('role') or '') if x}
+        if birthday and owner and owner[1] and owner[1].casefold() not in reader:
+            birthday = None                        # "splitting the cost of mum's birthday present", to a brother: someone else's birthday
+        if birthday and re.match(r"(?i)\s*(?:suggesting|asking|checking|reminding|to\s+(?:ask|suggest|remind))\b", req.get('content') or ''):
+            birthday = None
         if birthday:
             age = re.search(r"(?i)\bturn(?:s|ing)?\s+(\d{1,3})\b|\b(\d{1,3})(?:st|nd|rd|th)\s+birthday", req['text'] + ' ' + req['content'])
             n = int(age[1] or age[2]) if age else None
@@ -3055,7 +3070,7 @@ def finish(assistant, messages, answer, n=1, seed=None, mode='chat'):
         return None                                   # a choice and a draft in one request: the shared decision record owns it
     # a reply to feelings keeps the turn unless the turn is an edit to the task ("Shorter, under 40 words") or the
     # request plainly asks for a plan ("I start a new job on Monday, help me plan my first week")
-    asked_plan = kind == 'plan' and re.search(r"(?i)(?:help me plan|plan (?:my|our|a|an|the)|make (?:me |us )?an? (?:plan|list|to-?do|schedule|routine)|to-?do list)", goal)
+    asked_plan = kind == 'plan' and re.search(r"(?i)\b(?:help me plan|plan (?:my|our|a|an|the)|make (?:me |us )?an? (?:plan|list|to-?do|schedule|routine)|to-?do list)\b", goal)
     if kind == 'plan' and not edits and re.search(r"plan-", route):
         from . import plan_layout as L
         # a generic plan for a goal that has its own shape (a menu, a road trip, a care routine, a spending cut) is rebuilt

@@ -169,7 +169,7 @@ def fit(text, frame, food_words=None):
         if n == 1:
             who = f"the {diet} {(frame['who'] or 'guests').rstrip('s')}"
         note = f"include a {diet} option for {who} ({DIET_NOTE.get(diet, 'check labels')})"
-        if any(diet in ln.casefold() and ('option' in ln.casefold() or 'for' in ln.casefold()) for ln in lines):
+        if any(diet in ln.casefold() and ('option' in ln.casefold() or 'for' in ln.casefold() or 'every meal' in ln.casefold()) for ln in lines):
             kept.append(f"{diet} option")
             continue
         at = next((i for i, ln in enumerate(lines) if ITEM.match(ln) and FOOD_LINE.search(ln)), None)

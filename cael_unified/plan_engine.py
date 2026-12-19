@@ -547,8 +547,8 @@ def check(text, c):
     # 8. what the user lacks is got before the first step that needs it
     for lack in c['lacks']:
         need = next((i for i, x in enumerate(lines) if _mention(x, lack) and x.strip().startswith(('-', '*', '1', '2', '3'))), None)
-        art = 'any' if lack.endswith('s') and not lack.endswith('ss') else 'a'
-        how = F.WITHOUT.get(lack, f"borrow, hire or buy {'some' if art == 'any' else 'a'} {lack}")
+        art = 'any' if lack.endswith('s') and not lack.endswith('ss') else 'an' if lack[:1].lower() in 'aeio' else 'a'
+        how = F.WITHOUT.get(lack, f"borrow, hire or buy {'some' if art == 'any' else art} {lack}")
         line = f"- First: you said you don't have {art} {lack}, so {how}."
         lines.insert(_first_item(lines) if need is None else min(need, _first_item(lines)), line)
         held.append(f"get {'' if art == 'any' else 'a '}{lack} first" if lack not in F.WITHOUT else f"no {lack}")

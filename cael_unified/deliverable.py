@@ -670,7 +670,16 @@ def _whole_daytime(goal, ops, edit=''):
 
 
 def read_edit(goal, edit):
-    return _whole_daytime(goal, _read_edit_inner(goal, edit), edit)
+    ops = _whole_daytime(goal, _read_edit_inner(goal, edit), edit)
+    out = []
+    for op in ops:
+        if op[0] == 'replace' and len(op) >= 3 and isinstance(op[1], str) and isinstance(op[2], str):
+            parts = [p for p in re.split(r"\s*,\s*|\s+and\s+", op[2]) if p]
+            keep = [p for p in parts if p.casefold() != op[1].casefold()]
+            if len(parts) > 1 and len(keep) < len(parts) and keep:
+                op = (op[0], op[1], ', '.join(keep)) + tuple(op[3:])
+        out.append(op)
+    return out
 
 
 def _read_edit_inner(goal, edit):
@@ -1497,8 +1506,8 @@ def parse_message(text):
                                                                    r"been\s+promoted|finished|completed|retrained|bought|moved)\b", rest_after_who(rest)) else
                'newbaby' if form == 'card' and re.search(r"(?i)\b(?:new\s+baby|had\s+(?:a|their|her|his)\s+(?:baby|little)|baby\s+(?:girl|boy)|newborn|new\s+arrival|twins)\b", mods + ' ' + rest) else
                # "a leaving card for my colleague who's retiring after 30 years": a goodbye, with what they are leaving for
-               'leaving' if re.search(r"leaving|retire|retirement|farewell|good-?bye", mods + form) or
-                            re.search(r"(?i)\b(?:retir(?:ing|es|ed)|leaving\s+(?:the\s+)?(?:company|team|school|job|us|work)|moving\s+on)\b", rest) else '')
+               'leaving' if form not in ('bio', 'profile', 'cv', 'about') and (re.search(r"leaving|retire|retirement|farewell|good-?bye", mods + form) or
+                            re.search(r"(?i)\b(?:retir(?:ing|es|ement)|(?:who'?s|who\s+is|is)\s+retired|leaving\s+(?:the\s+)?(?:company|team|school|job|us|work)|moving\s+on)\b", rest)) else '')
     platform = re.search(r"(?i)\b(linkedin|facebook|instagram|twitter|x|slack|whatsapp)\b", mods)
     name, role = '', ''
     who = re.match(rf"(?i)\s*(?:to|for)\s+(?:my\s+|our\s+|the\s+|a\s+|an\s+)?(?:\w+['’]s\s+(?=(?:{PERSON_ROLE})\b))?"
@@ -1537,6 +1546,9 @@ def parse_message(text):
     if about:
         content = 'about ' + content              # what the message is about: "I'm writing about ..."
     content = re.sub(r"^[\s?:;,.!–—-]+", '', content)     # "write a message to my landlord? The boiler ...": the question mark ends the request
+    # "Under 40 words.", "keep it short", "make it friendly": how to write it, not what it says
+    content = re.sub(r"(?i)(?:^|[.;,]\s*|\s+)(?:(?:keep\s+it|make\s+it|in|under|no\s+more\s+than|max(?:imum)?|at\s+most|less\s+than|within)\s+"
+                     r"(?:\d+\s+words|short|brief|formal|friendly|casual|polite|professional|simple)|\d+\s+words\s+(?:max|or\s+less))\s*[.!]?\s*$", '', content).strip()
     if not purpose:
         verb = re.match(r"(?i)(thanking|apologi[sz]ing|inviting|congratulating)\b", content)
         purpose = {'thanking': 'thanks', 'apologising': 'apology', 'apologizing': 'apology', 'inviting': 'invitation',
@@ -1838,7 +1850,10 @@ def _compose_message(req, ops=(), missing=None):
     body = []
     if tones & {'apologetic', 'sorry'} or req['purpose'] == 'apology':
         body.append("I'm really sorry." if not req['purpose'] == 'apology' else '')
-    if req['purpose'] == 'announcement' or (post and req['content']):
+    bio = req['form'] in ('bio', 'profile', 'about') and _bio(req['content'])
+    if bio:
+        body.append(bio)                          # a bio describes the writer; it isn't news to announce
+    elif req['purpose'] == 'announcement' or (post and req['content']):
         lead = _content_sentences(req)
         if lead:
             first = lead[0][:1].lower() + lead[0][1:] if not lead[0].startswith('I') else lead[0]
@@ -1863,7 +1878,14 @@ def _compose_message(req, ops=(), missing=None):
                 sentences.append("Thank you for your patience, and please let me know if there's anything I can do to put this right."
                                  if req['role'] in ('customer', 'client', 'guests', 'guest') else "I hope I can make it up to you.")
         if req['form'] == 'complaint' and sentences:
-            sentences.insert(0, "I'm writing to make a complaint.")
+            first = sentences[0]
+            if re.match(r"(?i)(?:about\s+)?(?:the|my|our|a|an)\s+\w+(?:\s+\w+)?\s+(?:not\s+)?(?:being|having|getting|\w+ing)\b", first) \
+                    or re.match(r"(?i)about\b", first):
+                # "the bins not being collected for 4 weeks" names what the complaint is about; it isn't a sentence
+                about = re.sub(r"(?i)^about\s+", '', first).rstrip(' .')
+                sentences[0] = f"I'm writing to complain about {about[:1].lower() + about[1:]}."
+            else:
+                sentences.insert(0, "I'm writing to make a complaint.")
         birthday = re.search(r"(?i)\bbirthday\b", req['text']) and not re.search(r"(?i)\b(?:invit\w*|party|parties|celebration|do)\b", req['text']) \
             and req['purpose'] not in ('apology', 'thanks', 'invitation', 'cancel') \
             and not re.search(r"(?i)\b(?:miss(?:ed|ing)?|forgot|forgetting|sorry|apolog\w*|late for|cancel\w*)\b[^.]*\bbirthday", req['text'])
@@ -1924,7 +1946,7 @@ def _compose_message(req, ops=(), missing=None):
                     else "It was really kind of you.")
     if req['purpose'] == 'invitation':
         body.append("Please let me know if you can come.")
-    if req['form'] == 'complaint' and not any(re.search(r"(?i)\b(?:refund|pay|compensat|replace|reimburs)", b) for b in body):
+    if req['form'] == 'complaint' and not any(re.search(r"(?i)\b(?:refund|pay|compensat|replace|reimburs|resolve|put\s+(?:this|it)\s+right)", b) for b in body):
         body.append("Please let me know how you will put this right.")
     if tones & {'warm', 'warmer'} and not formal and not signer:
         close = 'Lots of love,\n[Your name]'
@@ -2078,11 +2100,70 @@ OCCASIONS = [
 ]
 
 
+def _bio(content):
+    """Notes about the writer as first-person sentences: "I'm Ann, retired nurse, love gardening and run the knitting
+    group" -> "I'm Ann, a retired nurse. I love gardening and run the knitting group." A note that starts with a verb
+    gets "I"; a noun phrase after a name is the writer's role."""
+    from . import dictionary
+    content = re.sub(r"^[^:]{0,40}:\s*", '', content or '') if ':' in (content or '')[:42] else content
+    parts = [p.strip(' .') for p in re.split(r"\s*[,;]\s*|\.\s+", content or '') if p.strip(' .')]
+    if not parts:
+        return ''
+
+    def pos(w):
+        try:
+            found = dictionary.senses(w.casefold())
+            return [x[0] for x in (found[0] if found else [])]
+        except Exception:
+            return []
+    out = []
+    for p in parts:
+        first = p.split()[0]
+        low = first.casefold()
+        if re.match(r"(?i)(?:i|i'm|i've|i'd|my|we|we're|our)\b", p):
+            out.append(p[:1].upper() + p[1:])
+        elif not out and re.fullmatch(r"(?-i:[A-Z])[a-z]+(?:\s+(?-i:[A-Z])[a-z]+)?", p):
+            out.append(f"I'm {p}")                        # "Tom, keen cyclist": the name the bio is for
+        elif re.match(r"(?i)(?:two|three|four|five|\d+|a\s+(?:dog|cat|son|daughter))\b", p):
+            out.append('I have ' + p)                      # "two kids", "a dog called Max"
+        elif out and low not in ('and', 'but') and 'verb' not in pos(first)[:1] and _plain_verb_start(p, pos) == p and \
+                not re.match(r"(?i)(?:love|like|enjoy|run|work|live|have|help)\b", p):
+            art = '' if re.match(r"(?i)(?:a|an|the|mum|dad|mother|father|grandmother|grandfather|\d)\b", p) or p.split()[-1].endswith('s') else \
+                ('an ' if p[:1].lower() in 'aeiou' else 'a ')
+            out[-1] = out[-1] + ', ' + art + p             # "I'm Ann" + "retired nurse" -> "I'm Ann, a retired nurse"
+        else:
+            p = re.sub(r"(?i)^(?:and|but)\s+", '', p)
+            plain = _plain_verb_start(p, pos)
+            if plain == p and 'verb' not in pos(p.split()[0])[:1] and not re.match(r"(?i)(?:love|like|enjoy|run|work|live|have|help)\b", p):
+                out.append("I'm " + ('an ' if p[:1].lower() in 'aeiou' else 'a ') + p)    # "dog mum" -> "I'm a dog mum"
+                continue
+            p = plain
+            out.append('I ' + p[:1].lower() + p[1:])     # "works in IT" -> "I work in IT"
+    return ' '.join(x.rstrip('.') + '.' for x in out)
+
+
+def _plain_verb_start(p, pos):
+    """ "works in IT" -> "work in IT", "teaches yoga" -> "teach yoga": a third-person verb at the start, made plain."""
+    m = re.match(r"([a-z]+?)(es|s)\b", p)
+    if not m or p.split()[0].endswith('ss'):
+        return p
+    for stem in ((m[1] + 'e', m[1]) if m[2] == 's' else (m[1], m[1] + 'e')):
+        if stem.endswith('ie') and m[2] == 's':
+            continue
+        if 'verb' in pos(stem):
+            return stem + p[m.end():]
+    return p
+
+
 def _errand_for(text):
     """The occasion word names what an errand is for ("to order a birthday cake", "book a room for a retirement do"):
     the occasion word sits before a thing (a noun the dictionary knows) after an errand verb."""
     m = re.search(r"(?i)\b(?:to\s+)?(?:order|book|buy|get|reserve|hire|arrange|ask\s+(?:about|for)|pick\s+up|collect|deliver|make)\b[^.?!]{0,30}?"
                   r"\b(?:birthday|retirement|anniversary|wedding|leaving)\s+([a-z]+)", text)
+    # "booking a table for 6 on Saturday for my mum's birthday": the errand's object comes first, the occasion is what it is for
+    if re.search(r"(?i)\b(?:order|book|buy|reserv|hir|arrang|collect|deliver)(?:e|es|ed|ing|s)?\s+(?:a|an|the|some|two|three|\d+)?\s*[a-z]+"
+                 r"\b[^.?!]{0,40}?\bfor\s+(?:my|our|the|his|her|their|(?-i:[A-Z])[a-z]+'s)\s+(?:[a-z']+\s+){0,3}?(?:birthday|retirement|anniversary|wedding|leaving)\b", text):
+        return True
     if not m or m[1].casefold() in ('message', 'wish', 'wishes', 'note', 'greeting', 'greetings'):
         return False
     try:
@@ -2516,7 +2597,49 @@ def _user_items(goal):
     return out
 
 
+def _subjects(goal):
+    """ "for maths, English and science, science is my weakest" -> (['maths', 'English', 'science'], 'science')."""
+    m = re.search(r"(?i)\b(?:for|in|on)\s+((?:[A-Za-z]+\s*,\s*)+[A-Za-z]+\s*,?\s+and\s+[A-Za-z]+|[A-Za-z]+\s+and\s+[A-Za-z]+)\b(?=\s*(?:[,.;]|$|\s+(?:in|over|before|by|with)\b))", goal)
+    if not m:
+        return [], None
+    items = [x.strip() for x in re.split(r"\s*,\s*(?:and\s+)?|\s+and\s+", m[1]) if x.strip()]
+    if len(items) < 2 or any(len(x.split()) > 2 or x.casefold() in ('me', 'my', 'us', 'the', 'a') for x in items):
+        return [], None
+    weak = re.search(r"(?i)\b([A-Za-z]+)\s+is\s+my\s+(?:weakest|worst|hardest|weak\s+spot)\b|\bstruggl\w*\s+(?:most\s+)?with\s+([A-Za-z]+)|"
+                     r"\bweakest\s+(?:subject\s+)?is\s+([A-Za-z]+)|\bworst\s+at\s+([A-Za-z]+)", goal)
+    weak = next((g for g in (weak.groups() if weak else ()) if g), None)
+    weak = next((x for x in items if weak and x.casefold() == weak.casefold()), None)
+    return items, weak
+
+
+def _multi_study(goal, items, weak, units, unit):
+    n = units or 5
+    label = (unit or 'day').capitalize()
+    amount = _amount(goal) or 'two sessions a day'
+    phases = ['learn or re-read the main topics and make short notes', 'practice questions on each topic',
+              'a timed past paper or test, then mark it', 'redo the questions you got wrong', 'a last light review of your notes']
+    order = []
+    others = [x for x in items if x != weak]
+    k = 0
+    for i in range(n):
+        pair = [weak, others[k % len(others)]] if weak else [items[(2 * i) % len(items)], items[(2 * i + 1) % len(items)]]
+        k += 1
+        order.append(pair)
+    lines = [f"**{n}-{unit or 'day'} revision plan: {', '.join(items[:-1])} and {items[-1]}** ({amount})" +
+             (f", with extra time on {weak}" if weak else '') + ':', '']
+    for i, pair in enumerate(order):
+        phase = phases[min(len(phases) - 1, i * len(phases) // n)]
+        first = f"{pair[0]} (longer session)" if weak and pair[0] == weak else pair[0]
+        lines.append(f"{i + 1}. **{label} {i + 1}**: {first}: {phase}; {pair[1]}: {phase}.")
+    lines += ['', (f"{weak[:1].upper() + weak[1:]} gets a session every {unit or 'day'}; the others take turns. " if weak else '') +
+              "Keep a list of every question you get wrong and start each session by redoing two of them."]
+    return '\n'.join(lines)
+
+
 def _study_plan(goal, units, unit):
+    items, weak = _subjects(goal)
+    if len(items) >= 2:
+        return _multi_study(goal, items, weak, units, unit)
     subject = re.search(r"(?i)\b(?:to learn|learn|to prepare for|prepare for|to pass|pass|for)\s+(?:a|an|the|my|some)?\s*(.+?)(?:,|\s+in\s+\d|\s+\d+\s+(?:minutes|hours)|$)", goal)
     subject = re.sub(rf"(?i)^(?:(?:{NUM}[- ](?:weeks?|days?|months?)|plan|to|prepare\s+for|learn|pass|revise\s+for|for|a|an|the|my|some)\s+)+", '',
                      (subject[1] if subject else 'the test')).strip(' .')
@@ -2824,6 +2947,15 @@ def _meal_plan(goal, units, situation=''):
               and not any(re.search(rf"(?i)\b{re.escape(b)}s?\b", d[0] + ' ' + d[2]) for b in banned)]
     if vegan:
         dishes = [d for d in dishes if not re.search(r"(?i)halloumi|egg|cheese|feta|yoghurt", d[0])]
+    lacks = [m[1].casefold() for m in re.finditer(r"(?i)\b(?:don'?t|do\s+not|doesn'?t|haven'?t\s+got)\s+(?:have\s+)?(?:got\s+)?(?:an?\s+|any\s+)?"
+                                                 r"(oven|hob|stove|microwave|freezer|fridge|blender|grill)\b|\bno\s+(oven|hob|stove|microwave|freezer|blender|grill)\b",
+                                                 goal + ' ' + situation) if m[1]] + \
+            [m[2].casefold() for m in re.finditer(r"(?i)\bno\s+(oven|hob|stove|microwave|freezer|blender|grill)\b", goal + ' ' + situation)]
+    from .request_state import forbidden_in
+    kit_ok = lambda text: not any(forbidden_in(k, text) for k in lacks)
+    dishes = [d for d in dishes if kit_ok(d[0])] or dishes
+    lunches = [x for x in LUNCHES if kit_ok(x)] or LUNCHES
+    breakfasts = [x for x in BREAKFASTS if kit_ok(x)] or BREAKFASTS
     days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][:max(5, min(7, units or 5))]
     first, second = dishes[0], dishes[1]
     third = dishes[2] if len(dishes) > 2 else dishes[0]
@@ -2831,12 +2963,13 @@ def _meal_plan(goal, units, situation=''):
     serves = f" Cook {_int(people[1] or people[2])} portions of each dinner, plus extra for lunches." if people else ''
     lines = ['**Weekly meal prep plan**' + (' (vegetarian)' if no_meat and not vegan else ' (vegan)' if vegan else ''), '',
              f"**Prep day (Sunday, about 2 hours)**: cook {first[0].lower()} and {second[0].lower()}; "
-             f"prep {LUNCHES[0].lower()} and {BREAKFASTS[0].lower()} for the first few days.", '']
+             f"prep {lunches[0].lower()} and {breakfasts[0].lower()} for the first few days.", '']
     plan = [first, first, second, second, third, third, first]
     for day, dish in zip(days, plan):
         lines.append(f"- **{day}**: dinner: {dish[0]}")
-    lines += ['', f"**Breakfasts**: {', '.join(b for b in BREAKFASTS if not (vegan and re.search('(?i)egg|yoghurt|cheese', b)))}.",
-              f"**Lunches**: {', '.join(l for l in LUNCHES if not (vegan and re.search('(?i)feta', l)))}.", '',
+    lines += ['', f"**Breakfasts**: {', '.join(b for b in breakfasts if not (vegan and re.search('(?i)egg|yoghurt|cheese', b)))}.",
+              f"**Lunches**: {', '.join(l for l in lunches if not (vegan and re.search('(?i)feta', l)))}.", '',
+              *([f"No {'/'.join(lacks)} needed: everything here cooks on the hob or needs no cooking."] if lacks and 'hob' not in lacks else []),
               "Cook the third dinner mid-week (Wednesday) so nothing sits in the fridge for more than 3-4 days; freeze a portion if plans change." + serves]
     return '\n'.join(lines)
 

@@ -131,6 +131,10 @@ def quantities(text):
             continue
         out.append(Q(number(m['n']), {'money': 1, unit_name(m['thing'].lower()): -1}, m[0], m.start()))
         used.append(m.span())
+        k = re.search(rf"\b(?P<k>{NUM})\s+$", text[:m.start()], re.I)
+        if k and not taken(k.start(), m.start()):
+            out.append(Q(number(k['k']), {unit_name(m['thing'].lower()): 1}, f"{k['k']} {m['thing']}", k.start()))
+            used.append((k.start(), m.start()))
     # a price said with how often: "a £3.40 coffee every weekday", "£6 on lunch every workday", "£2 a day"
     for m in re.finditer(rf"(?P<cur>{MONEY})\s?(?P<n>\d[\d,]*(?:\.\d+)?)\b(?:\s+(?:on\s+)?[a-z]+){{0,4}}?\s+(?:every|each)\s+"
                          rf"(?P<p>weekday|workday|working\s+day|school\s+day|day|morning|night|evening|week|month|year)\b", text, re.I):

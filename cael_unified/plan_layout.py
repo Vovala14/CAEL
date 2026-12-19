@@ -579,6 +579,11 @@ def _clock(text):
     return h
 
 
+# things to do sitting down, for someone who can't walk far
+_SEATED = ['a bus or boat tour of the main sights', 'a long lunch somewhere with a view', 'a matinee show or concert',
+           'afternoon tea in a café near the centre', 'one museum with lifts and benches (ask for a wheelchair if it helps)']
+
+
 def trip(goal, situation='', excluded=()):
     """A short trip to a named place ("a weekend in Edinburgh"), laid out from the arrival to the departure the user gave,
     leaving out what they dislike."""
@@ -599,7 +604,16 @@ def trip(goal, situation='', excluded=()):
     for m in re.finditer(r"(?i)\b(?:hates?|doesn'?t like|don'?t like|not into|no|avoid|skip|can'?t stand)\s+([a-z]+)", both):
         hated.add(m[1].casefold().rstrip('s'))
     hated |= {'museum'} if hated & {'gallery', 'galleries', 'galler'} else set()
-    sights = [(k, t) for k, t in _SIGHTS if not any(h in (k + ' ' + t).casefold() for h in hated)]
+    unable = {m[1].casefold() for m in re.finditer(r"(?i)\b(?:can'?t|cannot|can\s+not|unable\s+to|struggles?\s+to|doesn'?t|don'?t)\s+"
+                                                   r"(walk|climb|stand|hike)\b(?:\s+(?:far|much|long|well|for\s+long|up\s+\w+))?", both)}
+    from .request_state import forbidden_in
+    sights = [(k, t) for k, t in _SIGHTS if not any(h in (k + ' ' + t).casefold() for h in hated)
+              and not any(u in t.casefold() or forbidden_in(u, t) for u in unable)
+              and not (unable & {'walk', 'climb', 'hike'} and re.search(r"(?i)\b(?:hill|tower|rooftop|climb|hike)\b", t))]
+    if unable:
+        day_sights = [x for x in sights if x[0] not in ('night', 'food')]
+        rest = [x for x in sights if x[0] in ('night', 'food')]
+        sights = [x for pair in zip(day_sights + [None] * len(_SEATED), [('sit', t) for t in _SEATED]) for x in pair if x] + rest
     weekend = re.search(r"(?i)\bweekend\b", goal)
     m = re.search(rf"(?i)\b({NUM})[- ](?:day|night)s?\b", goal)
     n = min(_n(m[1]) or 2, 5) if m else (2 if weekend else 1 if re.search(r"(?i)\bday\b", goal) else 3)
@@ -641,6 +655,8 @@ def trip(goal, situation='', excluded=()):
     tail = []
     if hated:
         tail.append(f"No {', '.join(sorted(h + 's' for h in hated))} in this plan.")
+    if unable:
+        tail.append(f"Kept to little {'/'.join(sorted(unable))}ing: take a taxi or bus between stops and book seats where you can.")
     tail.append("Book anything with timed tickets ahead, and keep one slot loose in case you find somewhere you love.")
     return '\n'.join(lines + [''] + tail)
 

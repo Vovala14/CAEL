@@ -145,6 +145,9 @@ def picture_follow_up(messages):
     return len(messages) >= 3 and picture_reply(messages[-2]) and is_edit(text) and not new_picture_request(text)
 
 
+import contextvars as _cv
+_STATE_ACTIVE = _cv.ContextVar("cael_state_active", default=False)
+
 class Assistant:
     def __init__(self, bundle=None, output_root=None, language_checkpoint=None, learning_memory=None):
         from .runtime_policy import install
@@ -408,6 +411,22 @@ class Assistant:
         return None
 
     def respond(self, messages, n=2, seed=None, mode='auto', _agents=True, _improve=None):
+        answer = self._respond_unchecked(messages, n=n, seed=seed, mode=mode, _agents=_agents, _improve=_improve)
+        if (mode in ('auto', 'chat') and _agents and os.environ.get('CAEL_STATE', '1') != '0' and not _STATE_ACTIVE.get()
+                and isinstance(messages, list) and messages):
+            # one reading of the request for every kind of reply: the reply is checked against it, and rebuilt from it
+            # when it misses (request_state.py)
+            from . import request_state
+            token = _STATE_ACTIVE.set(True)
+            try:
+                answer = request_state.select(self, messages, answer)
+            except Exception:
+                pass
+            finally:
+                _STATE_ACTIVE.reset(token)
+        return answer
+
+    def _respond_unchecked(self, messages, n=2, seed=None, mode='auto', _agents=True, _improve=None):
         if mode in ('auto', 'chat'):
             try:
                 from .rate_chain import reply as _rate_chain

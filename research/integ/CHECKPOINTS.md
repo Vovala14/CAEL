@@ -239,3 +239,39 @@ Sol original `CAEL_046_dot_sol` (`9dcc721`), Claude original `CAEL_046_claude` (
 - some appliance complaints get small talk ("the shower keeps going cold").
 
 **Status:** C4 clears my own release screen on its sealed first run (18/24 = 75%, at least 12/18), with green suite and guards and no major correctness or safety failures. It's ready for Dot's independent test; only Dot's result counts.
+
+## C5 — 67f0b09 (Pass 43), frozen 2026-12-19
+
+Worktree: `C:\Users\vlavrik\PycharmProjects\CAEL_046_dot_c5` (detached at `67f0b09`, `models` is a junction to
+`CAEL_046_claude\models`; remove it with `rmdir`, never `git worktree remove`).
+
+```powershell
+cd C:\Users\vlavrik\PycharmProjects\CAEL_046_dot_c5; $env:CAEL_WEB_SEARCH='0'; $env:CAEL_ONLINE='0'; $env:PYTHONUTF8='1'; python -X utf8 -m cael_unified
+```
+
+Comparison builds: C4 `CAEL_046_dot_c4` (`b917f7f`), C3, C2, Sol and Claude originals as listed above.
+
+**New since C4 (passes 41-43):** one shared record of the current request (`cael_unified/request_state.py`)
+used by drafts, plans, comparisons and explanations: the deliverable, facts, hard limits, preferences and which
+thread a follow-up belongs to. Before a reply goes out it is checked: does it deliver the thing asked for, repeat
+a replaced detail, break a hard limit, compare unlike units, or carry instructions meant for CAEL into the text?
+If it fails, a reply built from the record replaces it.
+- **Corrections:** "Friday, not Thursday", "£6 not £5", "6 weeks not a month", "Mr, not Mrs", "two more
+  are coming", "one person dropped out"; only the fact being replaced changes.
+- **Choices:**
+  - options are put on the same footing first (per hour × hours, per child × children, per visit × visits a
+    year, monthly + delivery, admin/booking fees, day hire × days);
+  - an option that lacks something the user needs or brings ("no pets", "only weekends", "fully booked") is
+    ruled out;
+  - a preference between options that both fit decides it, and the reply says what it costs extra.
+- **Sums across turns:** "plus £6 delivery", "plus 10% service", "X pays £9, split the rest between the other 4".
+- **Plans:** meals respect the diet and the kitchen ("vegan, only a microwave"); a wheelchair user gets a
+  low-walking, step-free day.
+- **Drafts:** "suggesting we…" becomes a suggestion; "and asking…" becomes a question; profiles read like bios.
+- **Side questions** in the middle of a task are answered on their own, without reworking the task.
+
+Author-run sealed sets, first run only (debugging evidence, not a release decision):
+test41 C4 4 / P41 12 of 24; test42 C4 4 / P42 14 of 24; test43 C4 4 / P43 13 of 24.
+Known weak spots: costs named in unusual ways (a "permit fee"), per-use prices × frequency against a monthly
+card, "much prefer X's style", side questions offline (no web), multi-day plans for topics without a template,
+"can't do stairs".

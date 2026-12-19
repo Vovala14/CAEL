@@ -195,7 +195,8 @@ def build(messages):
             continue
         if EDIT_VERB.match(t) or CORRECTING.search(t) or re.match(r"(?i)\s*(?:and|also|plus)\b", t) or \
                 (not ASK.search(t) and _shares_words(t, users[cur[1]])) or \
-                (cur[0] in ('calc', 'compare') and re.search(r"(?i)\b(?:which|how\s+much|each|cheaper|what\s+if|and\s+if)\b", t)):
+                (cur[0] in ('calc', 'compare') and re.search(r"(?i)\b(?:which|how\s+much|each|cheaper|what\s+if|and\s+if|split|divide|share|between|the\s+rest|"
+                                                             r"pay(?:ing|s)?|tip|service|delivery|discount|add)\b", t)):
             cur[2].append(i)                          # an edit, a correction, or more facts for the same task
             continue
         asides.append(i)                              # a question on another subject
@@ -325,7 +326,7 @@ def _read_facts(st):
         h = _heads(t, correcting)
         prior = next((x for x in facts if x.kind == 'heads'), None)
         delta = re.search(r"(?i)\b(?P<n>\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s+(?:(?P<more>more|extra|others?)\b[^.,;]*|"
-                          r"(?:people|friends|guests|of\s+them|of\s+us)?\s*(?P<less>can'?t\s+(?:come|make\s+it)|won'?t\s+be\s+(?:coming|there)|dropped\s+out|aren'?t\s+coming|pulled\s+out))", t)
+                          r"(?:people|person|friends?|guests?|of\s+them|of\s+us)?\s*(?P<less>can'?t\s+(?:come|make\s+it)|won'?t\s+be\s+(?:coming|there)|dropped\s+out|aren'?t\s+coming|pulled\s+out))", t)
         if n > 0 and prior is not None and delta and (delta['more'] or delta['less']) and not re.search(r"(?i)\bother\s+\d", t):
             step = _num(delta['n'])
             h = (prior.value + step if delta['more'] else prior.value - step, delta[0])
@@ -498,12 +499,16 @@ def _options_in(text):
             o.amount, o.per = o.amount / _num(bundle['k']), re.sub(r"(?i)(?:e?s)$", '', bundle['u'].lower()) if not bundle['u'].lower().endswith('ss') else bundle['u'].lower()
             o.per = {'classe': 'class', 'kilo': 'kilo'}.get(o.per, o.per)
             o.bundle = (o.amount * _num(bundle['k']), _num(bundle['k']))
+        if not o.per and not o.times:
+            every = re.search(r"(?i)\b(yearly|annual|monthly|weekly)\b", name + ' ' + text[max(0, m.start() - 30):m.start()] + ' ' + after[:25])
+            if every:
+                o.per = {'yearly': 'year', 'annual': 'year', 'monthly': 'month', 'weekly': 'week'}[every[1].casefold()]
         o.addon = bool(re.match(r"(?i)\s*(?:extra|more|on\s+top|to\s+(?:fit|install|deliver|set\s*up|join)|for\s+(?:fitting|installation|delivery|set-?up|the\s+[\w -]{0,20}?set-?up))\b", after))
         # what else this option costs: a one-off ("plus £150 upfront"), a running extra ("petrol is about £15 a month")
         o.once, o.extra = Fraction(0), []
         for x in re.finditer(r"(?i)[£$€]\s?(\d[\d,]*(?:\.\d+)?)(\s*(?:a|an|per|each|/)\s*(week|fortnight|month|year))?(\s+(?:upfront|up\s+front|one-?off|"
                              r"set-?up|deposit|joining|to\s+join|for\s+the\s+handset|installation|extra\s+for\s+(?:the\s+|a\s+|an\s+)?(?P<item>[a-z]+)|extra|to\s+fit|for\s+fitting|"
-                             r"to\s+install|for\s+delivery|to\s+deliver|for\s+(?:the\s+)?[\w -]{0,15}?set-?up))?", after):
+                             r"to\s+install|for\s+delivery|to\s+deliver|for\s+(?:the\s+)?[\w -]{0,15}?set-?up|(?:admin|administration|booking|arrangement|registration|activation|connection|joining|set-?up)\s+fee))?", after):
             item = x['item']
             if re.search(r"(?i)(?:more\s+than|over|up\s+to|under|below|budget(?:\s+is|\s+of)?|limit(?:\s+is|\s+of)?|max(?:imum)?|cap|ceiling|afford|spend|than|beyond)\s*$", after[:x.start()]):
                 continue                          # "I don't want to pay more than $35 a month": a limit, not a cost
@@ -549,7 +554,7 @@ def st_turn_of(said, pos):
 
 def _count_of(o, said):
     """How many of the option's unit are needed: "the room is 18 square metres", "for 8 seats", "6 kilos"."""
-    if not o.per or o.per in PERIOD:
+    if not o.per or (o.per in PERIOD and o.per != 'day'):
         return None
     stem = o.per[:max(3, len(o.per) - 1)]
     nums = r"\d+(?:\.\d+)?|" + '|'.join(w for w in WORDN if w not in ('a', 'an'))
@@ -559,7 +564,7 @@ def _count_of(o, said):
     m = last(rf"(?i)\b({nums})\s+{unit}")
     later = m is not None and st_turn_of(said, m.start()) > 0
     need = None if later else (
-        last(rf"(?i)\b(?:need|needs|needed|want|wants|takes?|lasting|book(?:ing)?|away(?:\s+for)?|staying(?:\s+for)?)\s+(?:for\s+)?{lead}({nums})\s+{unit}") or
+        last(rf"(?i)\b(?:need|needs|needed|want|wants|takes?|lasting|book(?:ing)?|hire|hiring|away(?:\s+for)?|staying(?:\s+for)?)\s+(?:(?:it|them|one|the\s+\w+)\s+)?(?:for\s+)?{lead}({nums})\s+{unit}") or
         last(rf"(?i)\b(?:over|is|are|of)\s+{lead}({nums})\s+{unit}") or
         last(rf"(?i)(?<![£$€\d.,]\d)(?<![£$€])\bfor\s+{lead}({nums})\s+{unit}(?![^.]*\b(?:need|needs|want)\b)"))
     m = need or m
@@ -587,9 +592,11 @@ def basis(st):
                                          r"\bin\s+(?:about\s+)?\d+\s+months|\bfor\s+(?:about\s+|only\s+)?\d+\s+months\b(?![^.]*contract)", said):
         return None
     term = _term_months(said)
+    counted = lambda o: o.per == 'day' and not o.times and _count_of(o, said) is not None    # "£60 a day", "we need it for 2 days"
+    timed = lambda o: (o.per in PERIOD and not counted(o)) or o.times
     if any(o.once for o in opts) and all(not o.per and not o.times for o in opts):
         return ('in total', [(o, o.amount + o.once, f"{money(o.amount)}" + (f" + {money(o.once)} extra" if o.once else '')) for o in opts])
-    if any(o.once for o in opts) and not any(o.per in PERIOD or o.times for o in opts):
+    if any(o.once for o in opts) and not any(timed(o) for o in opts):
         pass                                          # per-thing prices with a one-off: totalled below
     elif any(o.once for o in opts):
         if not term or any(yearly(o) is None for o in opts):
@@ -600,9 +607,7 @@ def basis(st):
             cost = monthly * term + o.once
             rows.append((o, cost, f"{money(monthly)} a month × {term}" + (f" + {money(o.once)} upfront" if o.once else '')))
         return (f"over {term} months", rows)
-    if not any(o.once for o in opts) or any(o.per in PERIOD or o.times for o in opts):
-        pass
-    per_thing = [o for o in opts if o.per and o.per not in PERIOD and not o.times]
+    per_thing = [o for o in opts if o.per and (o.per not in PERIOD or counted(o)) and not o.times]
     if per_thing and len(per_thing) == len(opts) and len({o.per for o in opts}) == 1 and _count_of(opts[0], said) is None:
         return (f"a {opts[0].per}", [(o, o.amount, money(o.amount)) for o in opts])     # "£95 a night" vs "£80 a night"
     if per_thing:
@@ -799,7 +804,8 @@ def problems(st, reply, route=''):
         if g.kind == 'have' or (g.kind in ('quantity', 'money') and (st.kind == 'plan' or said.count(str(val)) > 1)) or \
                 (st.kind == 'plan' and re.search(r"\d", str(val))):
             continue
-        if _mentions(val, r) and not re.search(rf"(?i)\b(?:instead\s+of|not|rather\s+than|was|from)\s+(?:the\s+)?{re.escape(str(val))}", r):
+        if _mentions(val, r) and not re.search(rf"(?i)\b(?:instead\s+of|not|rather\s+than|was|from)\s+(?:the\s+)?{re.escape(str(val))}", r) \
+                and _mentions(val, re.sub(r"(?i)\((?:it\s+)?was\b[^)]*\)", ' ', r)):
             out.append(f'repeats the superseded "{val}"')
     if st.kind == 'draft':
         body = _body(r)
@@ -820,6 +826,8 @@ def problems(st, reply, route=''):
             if re.search(rf"(?im)^\s*(?:[-*•]\s*|\d+[.)]\s*)?\**{c.value}\**\s*[:–-]", r):
                 out.append(f'schedules {c.value.title()}, which the user can\'t do')
     for c in st.constraint('exclude'):
+        if st.kind == 'compare' and any(c.text.casefold() in (o.text or '').casefold() for o in st.options):
+            continue                              # "Hotel Cliff ... no pets": what an option lacks, not what the user rules out
         bad = forbidden_in(c.value, r)
         if bad:
             out.append(f'includes "{bad}", ruled out by "{c.text}"')
@@ -858,6 +866,11 @@ def _compare_problems(st, r):
         if mine is not None and mine[0] is not best[0] and (mine[3] or mine[1] > best[1]) and on_price and not said_more:
             out.append(f"picks {pick}, but {best[0].name} is the better fit on the same footing ({label or 'total'})")
             return out
+    if pick and got and got[3]:
+        fit_names = [r_[0] for r_ in got[3]]
+        liked = _liked(st, fit_names)
+        if liked is not None and liked.name != pick and any(x.name == pick for x in fit_names):
+            out.append(f"picks {pick}, though both fit and the user prefers {liked.name}")
     for c in st.constraint('max_money'):
         cap, per = c.value
         o = next((o for o in st.options if o.name == pick), None)
@@ -882,6 +895,14 @@ def picked(st, reply):
         for o in st.options:
             n = o.name.casefold()
             if n in said or said.split()[0] == n.split()[-1] or said.startswith(n.split()[-1]) and len(n.split()[-1]) > 1:
+                return o.name
+    lean = re.search(r"(?i)\b(?:i'?d\s+)?lean\s+(?:that\s+way|towards?\s+(?:the\s+)?([\w'-]+))", reply or '')
+    if lean:
+        before = (reply or '')[:lean.start()]
+        named = [(before.casefold().rfind(o.name.casefold().split()[-1]), o.name) for o in st.options]
+        target = lean[1] or (max(named)[1] if named and max(named)[0] >= 0 else None)
+        for o in st.options:
+            if target and (o.name.casefold() == target.casefold() or o.name.casefold().split()[-1] == target.casefold().split()[-1]):
                 return o.name
     m = re.search(r"\*\*(?:the\s+)?([^*]+?)\*\*\s+(?:is|works\s+out)\s+cheaper", reply or '')
     if m:
@@ -987,6 +1008,13 @@ def _fits(st, o, cost, label):
         if re.search(rf"(?i)\b{key}\b", sent) and re.search(r"(?i)\b(?:fully\s+booked|booked\s+up|sold\s+out|unavailable|not\s+available|"
                                                            r"no\s+longer\s+(?:available|an\s+option|doing)|out\s+of\s+stock|closed|can'?t\s+(?:do|make)\s+(?:it|that|the))\b", sent):
             return 'not available'
+        brings = set()
+        for m in re.finditer(r"(?i)\b(?:we'?re|we\s+are|i'?m|i\s+am|we'?ll\s+be|i'?ll\s+be)\s+(?:bringing|taking|travelling\s+with|coming\s+with)\s+(?:our|my|a|an|the|two|2)\s+([a-z]+)|"
+                             r"\b(?:we|i)\s+(?:have|'ve\s+got|have\s+got|own)\s+(?:a|an|two|2)\s+([a-z]+)(?=\s+(?:and|so|too|with|who)\b|[.,;!?]|$)", said):
+            brings.add((m[1] or m[2]).casefold().rstrip('s'))
+        for x in brings | ({'pet'} if brings & {'dog', 'cat', 'puppy', 'kitten', 'rabbit', 'hamster', 'ferret', 'parrot', 'pup'} else set()):
+            if re.search(rf"(?i)\b(?:no\s+{x}s?|(?:doesn'?t|does\s+not|won'?t)\s+(?:allow|take|accept)\s+{x}s?|{x}s?\s+(?:not\s+allowed|aren'?t\s+allowed|banned))\b", o.text):
+                return f"doesn't allow {x}s"
         only = re.search(rf"(?i)\b{key}\b[^.;]*?\b(?:can|does|do|is|are)?\s*only\s+(?:do(?:es)?\s+|work(?:s)?\s+|available\s+|free\s+|open\s+)?(?:on\s+|at\s+|in\s+the\s+)?(?P<w>[a-z]+)", sent)
         need = re.search(r"(?i)\b(?:we|i)\s+(?:need|want|can\s+only\s+do)\s+(?:it\s+|them\s+|someone\s+|lessons\s+|sessions\s+)?(?:on\s+|for\s+|at\s+|in\s+the\s+)?(?P<w>[a-z]+)", said)
         if only and need and only['w'].casefold().rstrip('s') != need['w'].casefold().rstrip('s') and \
@@ -1014,7 +1042,7 @@ def _liked(st, fitting):
     said = ' '.join([st.goal] + st.edits)
     for o in fitting:
         k = re.escape(o.name.split()[-1])
-        if re.search(rf"(?i)\b{k}\b\s+(?:is|'s|feels|looks|seems)\s+(?:a\s+lot\s+|much\s+|far\s+|way\s+|so\s+much\s+)?(?:\w+er|more\s+\w+|nicer|better)\b", said) \
+        if re.search(rf"(?i)\b{k}(?:'s\s+[a-z]+(?:\s+[a-z]+)?)?\b\s+(?:is|are|'s|feels|looks|seems|tastes)\s+(?:a\s+lot\s+|much\s+|far\s+|way\s+|so\s+much\s+)?(?:\w+er|more\s+\w+|nicer|better)\b", said) \
                 or re.search(rf"(?i)\b(?:we|i)\s+(?:prefer|like|love)\s+(?:the\s+)?{k}\b", said):
             return o
     want = re.search(r"(?i)\b(?:which|what)\b[^?]*\b(?:more|most|longer|bigger|larger|faster|better)\s+(\w+)", said)
@@ -1061,6 +1089,11 @@ def compare_reply(st):
         reason = f"it's the only one that fits ({out[0][0].name} {out[0][3].replace('over', 'is over', 1) if out[0][3].startswith('over') else out[0][3]})"
     elif len(ok) > 1 and ok[1][1] == best[1]:
         reason = "they cost the same, so either works"
+    elif len(ok) > 1 and best[1] > ok[1][1]:
+        key = re.escape(best[0].name.split()[-1])
+        why = re.search(rf"(?i)\b{key}(?:'s\s+[a-z]+(?:\s+[a-z]+)?)?\s+(?:is|are|'s|feels|looks|seems|tastes)\s+[^.,;!?]+|\b(?:we|i)\s+(?:prefer|like|love)\s+(?:the\s+)?{key}\b[^.,;!?]*", said)
+        reason = (f"both fit, and you said {why[0].strip()}" if why else "both fit, and it suits what you said better") + \
+                 f"; it costs {_gbp(cur, best[1] - ok[1][1])}{unit} more than {ok[1][0].name}"
     else:
         reason = "it's cheaper" + (f", by {_gbp(cur, ok[1][1] - best[1])}{unit}" if len(ok) > 1 else '')
     pref = ''

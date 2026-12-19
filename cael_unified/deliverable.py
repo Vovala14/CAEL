@@ -36,7 +36,7 @@ NUM = r"(?:\d+|" + '|'.join(sorted(NUM_WORDS, key=len, reverse=True)) + ")"
 DAY = r"(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)"
 PART = r"(?:morning|afternoon|evening|night)"
 FORM = (r"(?:message|text|note|e-?mail|letter|complaint|invitation|invite|post|card|reply|memo|announcement|toast|speech|update|apology(?!\s+(?:message|text|note|e-?mail|letter|card))|"
-        r"tweet|caption|bio|cover letter|reminder|notice|flyer|poster|newsletter|advert|blurb|"
+        r"tweet|caption|bio|profile|cover letter|reminder|notice|flyer|poster|newsletter|advert|blurb|"
         r"thank[- ]you(?: note| card| email| message)?)")
 PLAN_NOUN = r"(?:plan|routine|workout|schedule|itinerary|timetable|list|checklist|menu|agenda|programme|program|chart|rota|roster|regime|regimen)"
 MAKE = (r"(?:write|draft|compose|put together|create|make|give|prepare|plan|come up with|help me (?:write|draft|plan|make|put together)|"
@@ -1851,7 +1851,7 @@ def _compose_message(req, ops=(), missing=None):
     group = re.search(r"(?i)\b(?:chat|club|committee|group|class|parents|members|everyone|guests|team chat)$", req['role'])
     who = req['name'] or ('everyone' if group and req['role'] != 'team' else '') or ({'team': 'team', 'neighbours': 'neighbours', 'neighbors': 'neighbors', 'class': 'everyone', 'group': 'everyone',
                            'family': 'everyone', 'staff': 'everyone', 'parents': 'everyone', 'guests': 'everyone'}.get(req['role'], ''))
-    post = req['form'] in ('post', 'tweet', 'caption', 'bio', 'update') or req['platform'] in ('linkedin', 'facebook', 'instagram', 'twitter', 'x')
+    post = req['form'] in ('post', 'tweet', 'caption', 'bio', 'profile', 'update') or req['platform'] in ('linkedin', 'facebook', 'instagram', 'twitter', 'x')
     title = {'professor': 'Professor', 'doctor': 'Dr', 'dentist': 'Dr'}.get(req['role'], '')
     if title and req['name'] and not re.match(r"(?:Mr|Mrs|Ms|Miss|Dr|Prof)", req['name']):
         who = f"{title} {req['name']}"
@@ -2141,6 +2141,9 @@ def _bio(content):
             out.append(f"I'm {p}")                        # "Tom, keen cyclist": the name the bio is for
         elif re.match(r"(?i)(?:two|three|four|five|\d+|a\s+(?:dog|cat|son|daughter))\b", p):
             out.append('I have ' + p)                      # "two kids", "a dog called Max"
+        elif low.endswith('ed') and any('verb' in pos(b) for b in (low[:-2], low[:-1], low[:-3]) if len(b) > 2) and \
+                re.match(r"(?i)[a-z]+ed\s+(?:in|to|at|from|on|for|with|as|the|a|an|my|our|this|last|after|before|over|back|\d)\b", p):
+            out.append('I ' + p[:1].lower() + p[1:])       # "joined in 2021" -> "I joined in 2021"
         elif out and low not in ('and', 'but') and 'verb' not in pos(first)[:1] and _plain_verb_start(p, pos) == p and \
                 not re.match(r"(?i)(?:love|like|enjoy|run|work|live|have|help)\b", p):
             art = '' if re.match(r"(?i)(?:a|an|the|mum|dad|mother|father|grandmother|grandfather|\d)\b", p) or p.split()[-1].endswith('s') else \

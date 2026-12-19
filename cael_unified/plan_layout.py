@@ -675,6 +675,8 @@ def trip(goal, situation='', excluded=()):
     hated |= {'museum'} if hated & {'gallery', 'galleries', 'galler'} else set()
     unable = {m[1].casefold() for m in re.finditer(r"(?i)\b(?:can'?t|cannot|can\s+not|unable\s+to|struggles?\s+to|doesn'?t|don'?t)\s+"
                                                    r"(walk|climb|stand|hike)\b(?:\s+(?:far|much|long|well|for\s+long|up\s+\w+))?", both)}
+    if re.search(r"(?i)\b(?:wheelchair|mobility\s+scooter|walking\s+frame|zimmer|crutches|walking\s+stick)\b", both):
+        unable |= {'walk', 'climb'}                # a wheelchair user: the same low-walking day, step-free
     from .request_state import forbidden_in
     sights = [(k, t) for k, t in _SIGHTS if not any(h in (k + ' ' + t).casefold() for h in hated)
               and not any(u in t.casefold() or forbidden_in(u, t) for u in unable)
@@ -725,7 +727,9 @@ def trip(goal, situation='', excluded=()):
     if hated:
         tail.append(f"No {', '.join(sorted(h + 's' for h in hated))} in this plan.")
     if unable:
-        tail.append(f"Kept to little {'/'.join(sorted(unable))}ing: take a taxi or bus between stops and book seats where you can.")
+        wheels = re.search(r"(?i)\b(?:wheelchair|mobility\s+scooter)\b", both)
+        tail.append("Kept to little walking: take a taxi or bus between stops and book seats where you can."
+                    + (" Check step-free access and accessible toilets before you go, and book wheelchair spaces on tours." if wheels else ''))
     tail.append("Book anything with timed tickets ahead, and keep one slot loose in case you find somewhere you love.")
     return '\n'.join(lines + [''] + tail)
 

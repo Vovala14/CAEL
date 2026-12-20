@@ -2624,7 +2624,7 @@ def _subjects(goal):
     if len(items) < 2 or any(len(x.split()) > 2 or x.casefold() in ('me', 'my', 'us', 'the', 'a') for x in items):
         return [], None
     weak = re.search(r"(?i)\b([A-Za-z]+)\s+is\s+my\s+(?:weakest|worst|hardest|weak\s+spot)\b|\bstruggl\w*\s+(?:most\s+)?with\s+([A-Za-z]+)|"
-                     r"\bweakest\s+(?:subject\s+)?is\s+([A-Za-z]+)|\bworst\s+at\s+([A-Za-z]+)", goal)
+                     r"\bweakest\s+(?:subject\s+)?is\s+([A-Za-z]+)|\b(?:worst|weakest|weak|least\s+confident)\s+(?:at|in|with)\s+([A-Za-z]+)", goal)
     weak = next((g for g in (weak.groups() if weak else ()) if g), None)
     weak = next((x for x in items if weak and x.casefold() == weak.casefold()), None)
     return items, weak
@@ -2786,6 +2786,8 @@ def plan(assistant, goal, ops, seed=None):
             or _meal_plan(goal, units, situation) or L.meals(goal, layout_ops, banned)
             or L.money_plan(goal) or L.rota(goal, layout_ops) or _run_plan(goal, units) or L.sessions(goal, layout_ops)
             or _cleaning(goal, skip) or _timeline(goal) or _task_reader(goal))
+    if text is None and re.search(r"(?i)\b(?:study|revision|revise|exam|test|homework)\b", goal) and len(_subjects(goal)[0]) >= 2:
+        text = _study_plan(goal, units, unit or 'day')     # several subjects to fit around each other: their own layout
     subject = _plan_subject(goal)
     if text is not None and subject and not _about(subject[1], text, goal):
         text = None                               # a plan about something else is not this plan

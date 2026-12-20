@@ -38,7 +38,7 @@ DAYS = ('monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sun
 CORRECTING = re.compile(r"(?i)^\s*(?:(?:oh|ok|okay|sorry|oops|wait|hmm|no|nope|actually|correction|scratch\s+that|update|"
                         r"change\s+of\s+plan)\b[\s,.!:-]*)+|\bactually\b|\binstead\b|\bnot\s+\w+\s*$|\bnow\b|\bso\s+it'?s\b|"
                         r"\bit'?s\s+(?:actually|really)\b|\bsays\s+it'?s\b|\bmeant\b|\bcorrection\b|\bcan'?t\s+come\b|\bdropped\s+out\b|"
-                        r"\bpulled\s+out\b|\bonly\s+\d+\b|\bjust\s+\d+\b|\b(?:\d+|one|two|three|four|five|six)\s+(?:more|extra)\s+(?:are|is|people|friends|guests|of\s+us|coming|joining)\b|"
+                        r"\bpulled\s+out\b|\bonly\s+\d+\b|\bjust\s+\d+\b|\b(?:\d+|one|two|three|four|five|six)\s+(?:more|extra)\s+(?:are|is|people|person|friends?|guests?|kids?|children|adults?|of\s+us|coming|joining)\b|"
                         r"\b(?:is|are)\s+(?:joining|coming\s+(?:too|as\s+well))\b")
 EDIT_VERB = re.compile(r"(?i)^\s*(?:(?:ok|okay|right|and|also|oh|actually|please|can\s+you|could\s+you)[\s,]+)*"
                        r"(?:make|change|add|swap|switch|move|remove|drop|take\s+out|cut|shorten|lengthen|put|include|say|mention|"
@@ -89,6 +89,7 @@ class State:
     goal: str = ''
     edits: list = field(default_factory=list)
     asides: list = field(default_factory=list)
+    told: bool = False           # a sum's facts told, nothing asked yet
     facts: list = field(default_factory=list)
     superseded: list = field(default_factory=list)
     removed: list = field(default_factory=list)
@@ -208,6 +209,10 @@ def build(messages):
         return st
     if home[0] in ('calc', 'compare') and not any(_asks(users[k]) for k in [home[1]] + home[2]):
         st.kind = 'chat'                              # prices or amounts told, nothing asked yet: no sum, no pick
+        if home[0] == 'calc':
+            st.told, st.thread, st.goal = True, home[1], users[home[1]]
+            st.edits = [users[k] for k in home[2]]
+            _read_facts(st)
         return st
     st.kind, st.thread = home[0], home[1]
     st.goal = users[home[1]]
@@ -421,7 +426,7 @@ def _read_constraints(st):
     said = ' '.join([st.goal] + st.edits)
     said = re.sub(r"[\"“][^\"”]{0,80}[\"”]", ' ', said)                         # quoted text is someone else's words
     said = re.sub(r"(?i)\bif\s+[^.?!]{0,60}?\b(?:were|was|had\s+been)\b[^.?!]*[.?!]?", ' ', said)   # "if the cap were $60"
-    for m in re.finditer(r"(?i)\b(?:budget(?:\s+is|\s+of|\s+to|\s*:)?|(?:limit|cap|ceiling)(?:\s+is|\s+of|\s+to|\s*:)?|max(?:imum)?|up\s+to|no\s+more\s+than|under|less\s+than|at\s+most|"
+    for m in re.finditer(r"(?i)\b(?:(?:budget|limit|cap|ceiling)(?:'s|\s+is|\s+of|\s+to|\s+has\s+gone\s+up\s+to|\s+went\s+up\s+to|\s*:)?(?:\s+(?:now|actually|only|still|just|(?:been\s+)?(?:raised|increased|lowered|cut|dropped)\s+to))?|max(?:imum)?|up\s+to|no\s+more\s+than|under|less\s+than|at\s+most|"
                          r"can'?t\s+(?:spend|pay|afford|go)\s+(?:more\s+than|over|above)|(?:won'?t|don'?t\s+want\s+to)\s+(?:spend|pay)\s+(?:more\s+than|over))"
                          r"\s*(?P<cur>[£$€])\s?(?P<n>\d[\d,]*(?:\.\d+)?)(?P<per>\s*(?:a|per|each)\s+(?:month|week|year|night|day))?|"
                          r"\b(?:nothing|not|no\s+more|never)\s+(?:over|above|beyond|more\s+than)\s+(?P<cur3>[£$€])\s?(?P<n3>\d[\d,]*(?:\.\d+)?)|"
@@ -467,7 +472,7 @@ def _options_in(text):
     """Options with a price: "Fit is £22 a month", "a cleaner at £14 an hour for 3 hours a week, or an agency at £170
     a month", "Option A is £449", "the Grand is £120 a night"."""
     out = []
-    rx = re.compile(r"(?:(?P<name>\b(?:[a-zA-Z]+\s+)?[a-zA-Z]+\s+(?-i:[A-Z0-9])\b(?![\w'])|(?:[Tt]he\s+)?(?-i:[A-Z])[\w'-]+(?:\s+(?-i:[A-Z])[\w'-]+)?|"
+    rx = re.compile(r"(?:(?P<name>\b(?:[a-zA-Z]+\s+)?[a-zA-Z]+\s+(?-i:[A-Z0-9])\b(?![\w'])|(?:[Tt]he\s+)?(?-i:[A-Z])[\w'-]+(?:\s+(?-i:[A-Z])[\w'-]+)?(?:\s+(?:pass|card|plan|deal|package|membership|subscription|ticket|option|tariff|bundle|kit|box))?|"
                     r"(?:[Aa]n?|[Tt]he)\s+[a-z]+(?:\s+[a-z]+){0,2})\s*(?:,\s*)?(?:now\s+|also\s+|only\s+|just\s+)?(?:(?:is|are|'s)(?:\s+(?:actually|now|really|only))?|at|costs?|charges?|charge|for|=|:|quoted|quotes|wants|asks\s+for|(?:has\s+)?(?:dropped|fell|rose|gone\s+(?:up|down)|went\s+(?:up|down)|came\s+down|is\s+down|is\s+up)\s+to)\s+(?:about\s+|around\s+|just\s+|only\s+)?)"
                     r"(?P<cur>[£$€])\s?(?P<n>\d[\d,]*(?:\.\d+)?)(?:\s*(?:a|an|per|each|/)\s*(?P<per>" + _UNIT + r"|[a-z]{3,12}?)(?:e?s)?\b)?")
     for m in rx.finditer(text):
@@ -508,7 +513,7 @@ def _options_in(text):
         o.once, o.extra = Fraction(0), []
         for x in re.finditer(r"(?i)[£$€]\s?(\d[\d,]*(?:\.\d+)?)(\s*(?:a|an|per|each|/)\s*(week|fortnight|month|year))?(\s+(?:upfront|up\s+front|one-?off|"
                              r"set-?up|deposit|joining|to\s+join|for\s+the\s+handset|installation|extra\s+for\s+(?:the\s+|a\s+|an\s+)?(?P<item>[a-z]+)|extra|to\s+fit|for\s+fitting|"
-                             r"to\s+install|for\s+delivery|to\s+deliver|for\s+(?:the\s+)?[\w -]{0,15}?set-?up|(?:admin|administration|booking|arrangement|registration|activation|connection|joining|set-?up)\s+fee))?", after):
+                             r"to\s+install|for\s+delivery|to\s+deliver|for\s+(?:the\s+)?[\w -]{0,15}?set-?up|(?:[a-z]+\s+)?(?:fee|surcharge)))?", after):
             item = x['item']
             if re.search(r"(?i)(?:more\s+than|over|up\s+to|under|below|budget(?:\s+is|\s+of)?|limit(?:\s+is|\s+of)?|max(?:imum)?|cap|ceiling|afford|spend|than|beyond)\s*$", after[:x.start()]):
                 continue                          # "I don't want to pay more than $35 a month": a limit, not a cost
@@ -972,7 +977,7 @@ def share_reply(st):
     heads = next((f for f in reversed(st.facts) if f.kind == 'heads'), None)
     money = [f for f in st.facts if f.kind == 'money']
     said = ' '.join([st.goal] + st.edits)
-    if not heads or not money or not re.search(r"(?i)\b(?:each|per\s+(?:person|head)|split|share|sharing|between|how\s+much)\b", said):
+    if not heads or not money or not (getattr(st, 'told', False) or re.search(r"(?i)\b(?:each|per\s+(?:person|head)|split|share|sharing|between|how\s+much)\b", said)):
         return None
     cur = re.search(r"[£$€]", said)[0]
     g = lambda x: _gbp(cur, x)
@@ -1043,7 +1048,8 @@ def _liked(st, fitting):
     for o in fitting:
         k = re.escape(o.name.split()[-1])
         if re.search(rf"(?i)\b{k}(?:'s\s+[a-z]+(?:\s+[a-z]+)?)?\b\s+(?:is|are|'s|feels|looks|seems|tastes)\s+(?:a\s+lot\s+|much\s+|far\s+|way\s+|so\s+much\s+)?(?:\w+er|more\s+\w+|nicer|better)\b", said) \
-                or re.search(rf"(?i)\b(?:we|i)\s+(?:prefer|like|love)\s+(?:the\s+)?{k}\b", said):
+                or re.search(rf"(?i)\b(?:we|i|we'?d|i'?d)\s+(?:(?:really|much|far|definitely|strongly|both|all|still|would|rather)\s+)*(?:prefer|like|love|rather\s+(?:have|go\s+with))\s+(?:the\s+)?{k}\b", said) \
+                or re.search(rf"(?i)\b{k}(?:'s\s+[a-z]+)?\s+(?:is|are)\s+(?:our|my|the)\s+(?:favourite|favorite|preference|first\s+choice)\b", said):
             return o
     want = re.search(r"(?i)\b(?:which|what)\b[^?]*\b(?:more|most|longer|bigger|larger|faster|better)\s+(\w+)", said)
     if want:
@@ -1070,6 +1076,14 @@ def best_option(st):
     return label, marked, (ok[0] if ok else None), ok
 
 
+def _as_you(words):
+    """The user's words said back to them: "we really prefer Ann's menu" -> "you really prefer Ann's menu"."""
+    swap = {'i': 'you', 'we': 'you', 'my': 'your', 'our': 'your', "i'm": "you're", "we're": "you're", 'me': 'you', 'us': 'you',
+            "i've": "you've", "we've": "you've", "i'd": "you'd", "we'd": "you'd", 'am': 'are', 'ours': 'yours', 'mine': 'yours'}
+    return re.sub(r"(?i)\b(?:i'm|we're|i've|we've|i'd|we'd|i|we|my|our|me|us|ours|mine)\b(?!')",
+                  lambda m: swap[m[0].casefold()], words)
+
+
 def compare_reply(st):
     """Options put on the same footing before they are compared; hard limits and needs rule options out, preferences
     only break ties or are said."""
@@ -1091,8 +1105,8 @@ def compare_reply(st):
         reason = "they cost the same, so either works"
     elif len(ok) > 1 and best[1] > ok[1][1]:
         key = re.escape(best[0].name.split()[-1])
-        why = re.search(rf"(?i)\b{key}(?:'s\s+[a-z]+(?:\s+[a-z]+)?)?\s+(?:is|are|'s|feels|looks|seems|tastes)\s+[^.,;!?]+|\b(?:we|i)\s+(?:prefer|like|love)\s+(?:the\s+)?{key}\b[^.,;!?]*", said)
-        reason = (f"both fit, and you said {why[0].strip()}" if why else "both fit, and it suits what you said better") + \
+        why = re.search(rf"(?i)\b{key}(?:'s\s+[a-z]+(?:\s+[a-z]+)?)?\s+(?:is|are|'s|feels|looks|seems|tastes)\s+[^.,;!?]+|\b(?:we|i|we'?d|i'?d)\s+(?:(?:really|much|far|definitely|strongly|both|all|still|would|rather)\s+)*(?:prefer|like|love)\s+(?:the\s+)?{key}\b[^.,;!?]*", said)
+        reason = (f"both fit, and you said {_as_you(why[0].strip())}" if why else "both fit, and it suits what you said better") + \
                  f"; it costs {_gbp(cur, best[1] - ok[1][1])}{unit} more than {ok[1][0].name}"
     else:
         reason = "it's cheaper" + (f", by {_gbp(cur, ok[1][1] - best[1])}{unit}" if len(ok) > 1 else '')
@@ -1204,6 +1218,27 @@ def _side_question(messages):
     return q.strip()
 
 
+def _on_topic(reply, q):
+    """The reply is about what was asked: it shares at least two of the question's content words (by stem), or the
+    only one there is."""
+    stem = lambda w: w[:4]
+    want = {stem(w) for w in _content_words(q) if not w[:1].isdigit()}
+    got = {stem(w) for w in re.findall(r"[a-z]+", (reply or '').casefold())}
+    nums = re.findall(r"\d+(?:\.\d+)?", re.sub(r"(?im)^\s*\d+[.)]\s", '', reply or ''))
+    if re.search(r"(?i)\bworking\b", reply or '') and nums and not any(n in q for n in nums):
+        return False                              # a sum made from nothing in the question
+    return len(want & got) >= min(2, len(want))
+
+
+def _non_answer(answer):
+    """A reply that gives nothing: it says it can't answer, won't guess, or only asks for more."""
+    route, text = str(answer.get('route', '')), answer.get('response', '') or ''
+    if re.search(r"unavailable|unsure|not-answered|refus", route):
+        return True
+    return bool(re.search(r"(?i)\b(?:i\s+couldn'?t\s+(?:work|produce|find)|i'?m\s+not\s+sure\s+of|so\s+i\s+won'?t\s+guess|i\s+don'?t\s+have\s+reliable|"
+                          r"i\s+could\s+not\s+verify|can'?t\s+explain\s+it\s+without)\b", text[:300]))
+
+
 def _reworks(reply, messages, q):
     """The reply only redoes earlier work: the previous reply with small changes, or a sum built from earlier numbers."""
     prev = next((m.get('content') or '' for m in reversed(messages[:-1]) if isinstance(m, dict) and m.get('role') == 'assistant'), '')
@@ -1224,16 +1259,32 @@ def select(assistant, messages, answer):
     if not isinstance(answer, dict) or answer.get('hazards') or re.search(r"urgent|crisis|safety|emergency|electrical", str(answer.get('route', ''))):
         return answer
     side = _side_question(messages)
-    if side and _reworks(answer.get('response', ''), messages, side):
+    if side and (_reworks(answer.get('response', ''), messages, side) or _non_answer(answer)):
         try:
             alone = assistant._respond_unchecked([{'role': 'user', 'content': side}])
         except Exception:
             alone = None
-        if isinstance(alone, dict) and alone.get('response') and not _reworks(alone['response'], messages, side):
+        redo = _reworks(answer.get('response', ''), messages, side)
+        if isinstance(alone, dict) and alone.get('response') and not _reworks(alone['response'], messages, side) and \
+                ((not _non_answer(alone) and _on_topic(alone['response'], side)) or (redo and _non_answer(alone))):
             return dict(alone, replaced_route=answer.get('route'), state_problems=[], state_checked=True,
                         route=alone.get('route', 'chat') + '+side-question')
     st = build(messages)
     if st.kind == 'chat':
+        if st.told:
+            # "£90 for 5 of us", "plus a 10% service charge": a sum being told, not a thing to look up or talk through
+            said = answer.get('response', '')
+            figures = [f for f in st.facts if f.kind == 'money']
+            if figures and not any(_mentions(f.value, said) for f in figures) and not re.search(r"plan|draft|layout|budget", str(answer.get('route', ''))) \
+                    and not any(k in ('plan', 'draft') for k in (_turn_kind(u) for u in st.users[:st.thread])) \
+                    and len(_options_in(st.goal)) < 2 and len(re.findall(r"[£$€]\s?\d", st.goal)) == 1 \
+                    and not re.search(r"(?i)\b(?:holds?|seats?|sleeps?|fits?|takes?)\s+\d", ' '.join([st.goal] + st.edits)):
+                share = share_reply(st)
+                if share:
+                    head = share.split('\n')[0]
+                    return dict(route='chat/state-told', response=f"Noted: {head[0].lower() + head[1:] if head.startswith('**') is False else head} "
+                                f"Tell me if anyone else pays a set amount or anything is added.", sources=[], state_checked=True,
+                                replaced_route=answer.get('route'), state_problems=[])
         return answer
     mine = problems(st, answer.get('response', ''), answer.get('route', ''))
     if st.kind == 'plan' and st.edits and not edit_applied(st, messages, answer.get('response', '')):
@@ -1418,7 +1469,12 @@ def draft_edit(st, messages):
         hit = re.search(rf"(?i)\b(?:an?\s+|the\s+)?{re.escape(x)}\b", out)
         if not hit:
             return None
-        return out[:hit.start()] + y + out[hit.end():]
+        rest = out[hit.end():]
+        when = r"(?:tonight|today|tomorrow|this\s+(?:morning|afternoon|evening|weekend|week)|(?:on\s+)?(?:" + '|'.join(DAYS) + r")s?)"
+        if re.search(rf"(?i)\b{when}\b", y):
+            # "postponed to Thursday" in place of "cancelled tonight": the new time replaces the old one in that sentence
+            rest = re.sub(rf"(?i)^([^.!?\n]*?)\s*\b{when}\b", r"\1", rest, count=1)
+        return out[:hit.start()] + y + rest
     # "add that two are gluten free", "and say it's bring a bottle", "also mention parking is free"
     m = re.match(r"(?i)\s*(?:(?:and|also|oh|ok|okay|please|can\s+you|could\s+you)[\s,]+)*(?:add|say|mention|include|put\s+in|tell\s+them)\s+(?:that\s+)?(?P<x>.+)$", edit)
     if m and not re.match(r"(?i)(?:a|an|the|some|more)\s+(?:bit|line|sentence|detail|thanks|emoji|joke|greeting|sign-?off)\b", m['x']):

@@ -4,7 +4,7 @@ from decimal import Decimal
 import re
 
 DRAFT = re.compile(r"\b(?:write|rewrite|revise|draft|compose)\s+(?:(?:me|a|an|the|short|brief|quick|polite)\s+)*(?:message|text|note|email|invite|invitation)\b", re.I)
-CHOOSE = re.compile(r"\b(?:pick|choose|select)\s+(?:between\s+)?([^.!?;\n]+)", re.I)
+CHOOSE = re.compile(r"\b(?:pick(?!\s+(?:[\w']+\s+){0,3}?up\b)(?!\s+up\b)|choose|select)\s+(?:between\s+)?([^.!?;\n]+)", re.I)   # "pick him up" is collecting, not choosing
 SHOP_CHOICE = re.compile(
     r"\bwhich\s+(?:[\w-]+\s+){0,5}(?:should|would|can)\s+(?:I|we)\s+(?:buy|order|get|pick|choose)\b"
     r"|\bwhich\s+(?:one|option|[\w-]+)\s+fits?\s+(?:my|our|the)\s+budget\b", re.I)

@@ -1855,6 +1855,8 @@ def _compose_message(req, ops=(), missing=None):
     title = {'professor': 'Professor', 'doctor': 'Dr', 'dentist': 'Dr'}.get(req['role'], '')
     if title and req['name'] and not re.match(r"(?:Mr|Mrs|Ms|Miss|Dr|Prof)", req['name']):
         who = f"{title} {req['name']}"
+    if re.match(r"(?:the|my|our|a|an|his|her|their|your)\s+[a-z]", who or ''):
+        who = ''                                  # "the piano teacher" is a role, not a name to greet
     hello = '' if post else (f"Dear {who}," if formal and who else f"Hi {who}," if who else 'Hello,' if formal else 'Hi,')
     body = []
     if tones & {'apologetic', 'sorry'} or req['purpose'] == 'apology':
@@ -2142,7 +2144,7 @@ def _bio(content):
         elif re.match(r"(?i)(?:two|three|four|five|\d+|a\s+(?:dog|cat|son|daughter))\b", p):
             out.append('I have ' + p)                      # "two kids", "a dog called Max"
         elif low.endswith('ed') and any('verb' in pos(b) for b in (low[:-2], low[:-1], low[:-3]) if len(b) > 2) and \
-                re.match(r"(?i)[a-z]+ed\s+(?:in|to|at|from|on|for|with|as|the|a|an|my|our|this|last|after|before|over|back|\d)\b", p):
+                re.match(r"(?i)[a-z]+ed\s+(?:in|to|at|from|on|for|with|as|the|a|an|my|our|this|last|after|before|over|back|here|there|home|abroad|away|out|up|down|into|\d)\b", p):
             out.append('I ' + p[:1].lower() + p[1:])       # "joined in 2021" -> "I joined in 2021"
         elif out and low not in ('and', 'but') and 'verb' not in pos(first)[:1] and _plain_verb_start(p, pos) == p and \
                 not re.match(r"(?i)(?:love|like|enjoy|run|work|live|have|help)\b", p):

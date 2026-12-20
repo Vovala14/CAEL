@@ -255,7 +255,8 @@ def _heads(text, correcting):
     """A head count: "6 of us", "there are 6", "8 people", "just 4 paying"; in a correction also "so it's 5"."""
     pats = [r"\b(?P<n>" + NUMW + r")\s+of\s+us\b", r"\bthere(?:'ll|\s+will)?\s+(?:be|are)\s+(?P<n>" + NUMW + r")\b(?!\s*[£$€%])",
             r"\b(?P<n>" + NUMW + r")\s+(?:people|adults|friends|guests|sharing|paying|splitting|going)\b",
-            r"\bsplit\s+(?:between|among)\s+(?P<n>" + NUMW + r")\b"]
+            r"\bsplit\s+(?:between|among)\s+(?P<n>" + NUMW + r")\b",
+            r"\b(?:team|group|party|table|family|household|crew|squad|class)\s+of\s+(?P<n>" + NUMW + r")\b(?!\s*(?:[£$€%]|minutes?|hours?|days?|weeks?))"]
     if correcting:
         pats = [r"^\s*(?:(?:actually|sorry|oh|wait|no|correction|hang\s+on)[\s,:;-]+)*(?:make\s+(?:it|that)\s+|it'?s\s+|there(?:'ll|\s+will)?\s+be\s+|we'?re\s+)?(?P<n>\d+|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b"
                 r"(?!\s*(?:[£$€%:.]\d|[£$€%]|pm|am|th|st|nd|rd|minutes?|hours?|days?|weeks?|months?|years?|nights?|more|extra|fewer|less|others?|of\s+them|can'?t|won'?t|dropped|aren'?t|are\s+not)\b)"] + pats
@@ -473,7 +474,7 @@ def _options_in(text):
     a month", "Option A is £449", "the Grand is £120 a night"."""
     out = []
     rx = re.compile(r"(?:(?P<name>\b(?:[a-zA-Z]+\s+)?[a-zA-Z]+\s+(?-i:[A-Z0-9])\b(?![\w'])|(?:[Tt]he\s+)?(?-i:[A-Z])[\w'-]+(?:\s+(?-i:[A-Z])[\w'-]+)?(?:\s+(?:pass|card|plan|deal|package|membership|subscription|ticket|option|tariff|bundle|kit|box))?|"
-                    r"(?:[Aa]n?|[Tt]he)\s+[a-z]+(?:\s+[a-z]+){0,2})\s*(?:,\s*)?(?:now\s+|also\s+|only\s+|just\s+)?(?:(?:is|are|'s)(?:\s+(?:actually|now|really|only))?|at|costs?|charges?|charge|for|=|:|quoted|quotes|wants|asks\s+for|(?:has\s+)?(?:dropped|fell|rose|gone\s+(?:up|down)|went\s+(?:up|down)|came\s+down|is\s+down|is\s+up)\s+to)\s+(?:about\s+|around\s+|just\s+|only\s+)?)"
+                    r"(?:[Aa]n?|[Tt]he)\s+[a-z]+(?:\s+[a-z]+){0,2})\s*(?:,\s*)?(?:now\s+|also\s+|only\s+|just\s+)?(?:(?:is|are|'s)(?:\s+(?:actually|now|really|only))?|at|costs?|charges?|charge|for|=|:|quoted|quotes|wants|asks\s+for|(?:does|do|offers?|gives?|sells?|has)\s+(?:[a-z]+\s+){0,3}?(?:for|at)|(?:has\s+)?(?:dropped|fell|rose|gone\s+(?:up|down)|went\s+(?:up|down)|came\s+down|is\s+down|is\s+up)\s+to)\s+(?:about\s+|around\s+|just\s+|only\s+)?)"
                     r"(?P<cur>[£$€])\s?(?P<n>\d[\d,]*(?:\.\d+)?)(?:\s*(?:a|an|per|each|/)\s*(?P<per>" + _UNIT + r"|[a-z]{3,12}?)(?:e?s)?\b)?")
     for m in rx.finditer(text):
         name = re.sub(r"(?i)^the\s+", '', m['name']).strip()
@@ -504,6 +505,10 @@ def _options_in(text):
             o.amount, o.per = o.amount / _num(bundle['k']), re.sub(r"(?i)(?:e?s)$", '', bundle['u'].lower()) if not bundle['u'].lower().endswith('ss') else bundle['u'].lower()
             o.per = {'classe': 'class', 'kilo': 'kilo'}.get(o.per, o.per)
             o.bundle = (o.amount * _num(bundle['k']), _num(bundle['k']))
+        span_of = re.match(r"(?i)\s*(?:of|\(|,)\s*(?P<k>\d+|two|three|four|five|six|eight|ten|twelve)\s+(?P<u>weeks?|months?)\b", after) if o.per else None
+        if span_of and _num(span_of['k']):
+            # "£150 a term of 12 weeks": the price per week (or month) of that span
+            o.amount, o.per = o.amount / _num(span_of['k']), span_of['u'].lower().rstrip('s')
         if not o.per and not o.times:
             every = re.search(r"(?i)\b(yearly|annual|monthly|weekly)\b", name + ' ' + text[max(0, m.start() - 30):m.start()] + ' ' + after[:25])
             if every:
@@ -539,7 +544,7 @@ PERIOD = {'week': Fraction(52), 'fortnight': Fraction(26), 'month': Fraction(12)
 
 
 def _term_months(said):
-    both = re.search(r"(?i)\b(?:both|each|all)\s+(?:on\s+|for\s+)?(\d+)[- ]?(month|year)s?\b|\b(?:on\s+)?the\s+same\s+(\d+)[- ]?(month|year)s?\b", said)
+    both = re.search(r"(?i)\b(?:both|each|all)\s+(?:(?:are|is|run|last|lasts|go)\s+)?(?:on\s+|for\s+)?(\d+)[- ]?(month|year)s?\b|\b(?:on\s+)?the\s+same\s+(\d+)[- ]?(month|year)s?\b", said)
     if both:
         n, u = (both[1], both[2]) if both[1] else (both[3], both[4])
         return int(n) * (12 if u.lower() == 'year' else 1)
@@ -643,10 +648,14 @@ def basis(st):
     for o, y in zip(opts, ys):
         y = y + sum(a * PERIOD[p] for a, p in o.extra)
         if not o.times:
-            how = f"{money(o.amount)} a {o.per}" + (f" × {float(PERIOD[o.per] / div):.4g}" if o.per != asked else '')
+            how = f"{money(o.amount)} a {o.per}" + (f" × {float(PERIOD[o.per]):g} a year" + (f" ÷ {div}" if div != 1 else '') if o.per != asked else '')
         else:
             k, p_ = o.times
-            how = f"{money(o.amount)} a {o.per or 'time'} × {float(k):g} a {p_}" + (f" × {float(PERIOD[p_] / div):.4g}" if p_ != asked else '')
+            often = f"{float(k):g} a {p_}" if k >= 1 else f"one every {float(1 / k):g} {p_}s"
+            if p_ == asked:
+                how = f"{money(o.amount)} a {o.per or 'time'} × {often}"
+            else:
+                how = f"{money(o.amount)} a {o.per or 'time'} × {float(k * PERIOD[p_]):.4g} a year ({often})" + (f" ÷ {div}" if div != 1 else '')
         how += ''.join(f" + {money(a)} a {p_} extra" for a, p_ in o.extra)
         rows.append((o, y / div, how))
     return (f"a {asked}", rows)
@@ -1017,9 +1026,14 @@ def _fits(st, o, cost, label):
         for m in re.finditer(r"(?i)\b(?:we'?re|we\s+are|i'?m|i\s+am|we'?ll\s+be|i'?ll\s+be)\s+(?:bringing|taking|travelling\s+with|coming\s+with)\s+(?:our|my|a|an|the|two|2)\s+([a-z]+)|"
                              r"\b(?:we|i)\s+(?:have|'ve\s+got|have\s+got|own)\s+(?:a|an|two|2)\s+([a-z]+)(?=\s+(?:and|so|too|with|who)\b|[.,;!?]|$)", said):
             brings.add((m[1] or m[2]).casefold().rstrip('s'))
+        if re.search(r"(?i)\b(?:we'?re|we\s+are|i'?m|i\s+am|we'?ll\s+be|i'?ll\s+be|we'?ll|i'?ll)\s+(?:driving|drive)\b|\b(?:taking|bringing)\s+(?:the|our|my)\s+car\b|\bby\s+car\b|\b(?:we|i)\s+(?:have|'ve\s+got)\s+(?:a|two|2)\s+cars?\b", said):
+            brings.add('parking')                 # "we're driving there": somewhere to park
+        if re.search(r"(?i)\b(?:wheelchair|mobility\s+scooter|can'?t\s+(?:do|manage|use|climb)\s+(?:the\s+)?(?:stairs|steps))\b", said):
+            brings.add('lift')
+            brings.add('step-free access')
         for x in brings | ({'pet'} if brings & {'dog', 'cat', 'puppy', 'kitten', 'rabbit', 'hamster', 'ferret', 'parrot', 'pup'} else set()):
             if re.search(rf"(?i)\b(?:no\s+{x}s?|(?:doesn'?t|does\s+not|won'?t)\s+(?:allow|take|accept)\s+{x}s?|{x}s?\s+(?:not\s+allowed|aren'?t\s+allowed|banned))\b", o.text):
-                return f"doesn't allow {x}s"
+                return f"doesn't allow {x}s" if x in ('dog', 'cat', 'pet', 'puppy', 'kitten', 'rabbit', 'child', 'kid', 'baby') else f"has no {x}"
         only = re.search(rf"(?i)\b{key}\b[^.;]*?\b(?:can|does|do|is|are)?\s*only\s+(?:do(?:es)?\s+|work(?:s)?\s+|available\s+|free\s+|open\s+)?(?:on\s+|at\s+|in\s+the\s+)?(?P<w>[a-z]+)", sent)
         need = re.search(r"(?i)\b(?:we|i)\s+(?:need|want|can\s+only\s+do)\s+(?:it\s+|them\s+|someone\s+|lessons\s+|sessions\s+)?(?:on\s+|for\s+|at\s+|in\s+the\s+)?(?P<w>[a-z]+)", said)
         if only and need and only['w'].casefold().rstrip('s') != need['w'].casefold().rstrip('s') and \

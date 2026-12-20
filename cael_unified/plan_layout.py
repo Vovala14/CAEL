@@ -23,7 +23,7 @@ def days_of(goal, ops):
     picked = next((op[1] for op in ops if op[0] == 'days'), None)
     if picked:
         return picked
-    if re.search(r"(?i)\b(?:weeknights|weekdays|school (?:days|week|lunches)|work(?:ing)? days|for school)\b", goal):
+    if re.search(r"(?i)\b(?:weeknights|weekdays|school (?:days|week|lunches)|work(?:ing)?\s+(?:days|week)|for (?:school|work)|at (?:the\s+)?(?:office|work))\b", goal):
         return DAYS[:5]
     m = re.search(rf"(?i)\b({NUM})[- ]days?\b", goal)
     if m and _n(m[1]) and _n(m[1]) <= 7:
@@ -53,7 +53,11 @@ DISHES = {  # dish: what it contains (for includes and exclusions), then how it 
               ('Lentil soup heated in the microwave, with an apple', 'lentils | microwave'),
               ('Rice, black bean and salsa bowl', 'rice beans | microwave'),
               ('Jacket potato with beans', 'potato beans | microwave'),
-              ('Chickpea, cucumber and tomato salad', 'chickpeas | nocook')],
+              ('Chickpea, cucumber and tomato salad', 'chickpeas | nocook'),
+              ('Cold pasta salad with peppers, sweetcorn and olive oil', 'pasta wheat | nocook'),
+              ('Bean and salsa wrap with a banana', 'beans wheat tortilla | nocook'),
+              ('Couscous with roasted vegetables and raisins', 'couscous wheat | nocook'),
+              ('Crackers, oatcakes and a jam sandwich with an apple', 'wheat | nocook')],
     'breakfast': [('Overnight oats with berries', 'oats dairy | nocook'), ('Scrambled eggs on toast', 'egg wheat | hob'),
                   ('Yoghurt with granola and fruit', 'dairy nuts | nocook'), ('Banana pancakes', 'egg wheat | hob'), ('Porridge with honey', 'oats honey | microwave hob'),
                   ('Oats with plant milk and banana', 'oats | microwave')],
@@ -65,6 +69,9 @@ DIET_OUT = {'vegan': 'meat chicken beef turkey ham pork salmon tuna fish egg che
             'pescatarian': 'meat chicken beef turkey ham pork',
             'dairy-free': 'cheese dairy', 'gluten-free': 'wheat pasta noodles bread tortilla couscous',
             'nut-free': 'nuts peanut', 'egg-free': 'egg', 'halal': 'pork ham', 'kosher': 'pork ham'}
+
+
+PERISHABLE = 'cheese dairy egg meat chicken ham turkey tuna salmon fish yoghurt'
 
 
 def _contains(dish):
@@ -186,13 +193,18 @@ def meals(goal, ops, banned=()):
     excluded = set(b.casefold() for b in banned) | {op[1].casefold() for op in ops if op[0] in ('exclude', 'removed')}
     diet_out = diet_words(goal)
     have = kitchen(goal)
-    excluded -= set(KIT) | {'stove', 'cooker', 'slow'}
+    packed = slot == 'lunch' and re.search(r"(?i)\b(?:packed|lunch\s*box(?:es)?)\b", request)
+    if packed:
+        have = have & {k for k in KIT if re.search(rf"(?i)\b{k}\b", goal)}    # a packed lunch is eaten away from the kitchen
+    excluded -= set(KIT) | {'stove', 'cooker', 'slow', 'fridge', 'freezer'}
+    cold = not re.search(r"(?i)\b(?:no|without|(?:don'?t|doesn'?t)\s+have\s+(?:a|an|any)?|haven'?t\s+got\s+(?:a|an|any)?|there'?s\s+no)\s*fridge\b", goal)
+    keeps = lambda d: cold or not (set(_contains(d).split()) & set(PERISHABLE.split()))
     words = lambda x: set(re.findall(r"[a-z]+", x.casefold()))
     ok = [d for d in DISHES[slot] if not any(words(e) & (words(d[0]) | set(_contains(d).split())) or
                                              any(w.rstrip('s') in _contains(d) or w.rstrip('s') in d[0].casefold() for w in words(e))
                                              for e in excluded)
           and not (set(_contains(d).split()) & diet_out)
-          and (_cooked_by(d) & (have | {'nocook'}))]
+          and (_cooked_by(d) & (have | {'nocook'})) and keeps(d)]
     if not ok:
         return None
     wanted = [(op[1].casefold(), op[2]) for op in ops if op[0] == 'include']
@@ -220,6 +232,8 @@ def meals(goal, ops, banned=()):
                 have_it.append(k)
             k -= 2
     title = {'dinner': 'Dinner plan', 'lunch': 'Lunch plan', 'breakfast': 'Breakfast plan'}[slot]
+    if packed:
+        title = 'Packed lunch plan'
     span = f"{days[0]} to {days[-1]}" if len(days) > 1 else days[0]
     lines = [f"**{title}, {span}**", '']
     lines += [f"- **{day}**: {dish[0]}" for day, dish in zip(days, plan)]
@@ -235,7 +249,9 @@ def meals(goal, ops, banned=()):
         from .plan_frame import read
         diets = [d for n, d in read(goal)['diets'] if n is None]
         note.append(f"Every meal here is {' and '.join(diets)}." if diets else f"Nothing here contains {', '.join(sorted(diet_out)[:4])}.")
-    if have != set(KIT):
+    if not cold:
+        note.append("Everything here keeps without a fridge until lunchtime; an ice pack in the bag still helps on warm days.")
+    if have != set(KIT) and not (packed and not have):
         kit = sorted(have & set(KIT))
         note.append(f"Everything can be made with {' and '.join('a ' + k for k in kit)}." if kit else "Nothing here needs cooking.")
     note.append("Shop once from this list and cook anything that keeps poorly early in the week.")

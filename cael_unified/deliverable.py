@@ -1470,7 +1470,7 @@ def _person_parts(np_):
     described = re.match(r"(?i)\s*the\s+((?-i:[A-Z])[a-z]+)\s+((?-i:[a-z])[a-z]+(?:\s+(?-i:[a-z])[a-z]+)?)\s*$", np_)
     if described:
         return '', f"{described[1]} {described[2]}"     # "the Italian place": who it is, described, not a name
-    caps = re.findall(r"(?:(?:Mr|Mrs|Ms|Miss|Dr|Prof|Professor)\.?\s+)?[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?", np_)
+    caps = re.findall(r"(?<![A-Za-z])(?:(?:Mr|Mrs|Ms|Miss|Dr|Prof|Professor)\.?\s+)?[A-Z][a-z]+(?![A-Za-z])(?:\s+[A-Z][a-z]+(?![A-Za-z]))?", np_)   # not "App" in "WhatsApp"
     name = caps[-1] if caps else ''
     lower = [w for w in words if w.islower() and w not in ('my', 'our', 'the', 'his', 'her', 'their', 'a', 'an', 'all', 'local', 'new', 'old')]
     role = ' '.join(lower[-2:]) if lower else ''
@@ -1513,7 +1513,7 @@ def parse_message(text):
     who = re.match(rf"(?i)\s*(?:to|for)\s+(?:my\s+|our\s+|the\s+|a\s+|an\s+)?(?:\w+['’]s\s+(?=(?:{PERSON_ROLE})\b))?"
                    rf"(?:(?:old|new|former|current|previous|ex|local|usual|regular)\s+(?=(?:[a-z]+\s+)?(?:{PERSON_ROLE})\b))?"
                    rf"(?:(?P<role>{PERSON_ROLE})\b(?!['’]s|['’](?=\s)),?\s*)?"
-                   r"(?P<name>(?-i:(?:(?:Mr|Mrs|Ms|Miss|Dr|Prof|Professor)\.?\s+)?[A-Z][a-z]+\b(?:\s+(?!(?:Is|Was)\b)[A-Z][a-z]+\b)?"
+                   r"(?P<name>(?-i:(?<![A-Za-z])(?:(?:Mr|Mrs|Ms|Miss|Dr|Prof|Professor)\.?\s+)?[A-Z][a-z]+\b(?:\s+(?!(?:Is|Was)\b)[A-Z][a-z]+\b)?"
                    r"(?:\s+(?:and|&)\s+[A-Z][a-z]+\b)?)(?!['’]s))?,?", rest)   # "for Jo and Sam": two people, one message
     if who and who['name'] and not who['role'] and re.match(r"(?i)\s*(?:to|for)\s+the\s", rest) \
             and re.match(rf"\s*(?!(?:{STOP_WORDS}|to)\b)[a-z]{{3,}}\b", rest[who.end():]):
@@ -2146,6 +2146,8 @@ def _bio(content):
         elif low.endswith('ed') and any('verb' in pos(b) for b in (low[:-2], low[:-1], low[:-3]) if len(b) > 2) and \
                 re.match(r"(?i)[a-z]+ed\s+(?:in|to|at|from|on|for|with|as|the|a|an|my|our|this|last|after|before|over|back|here|there|home|abroad|away|out|up|down|into|\d)\b", p):
             out.append('I ' + p[:1].lower() + p[1:])       # "joined in 2021" -> "I joined in 2021"
+        elif out and len(p.split()) == 1 and 'noun' in pos(low) and not low.endswith(('s', 'ing', 'ed')) and len(out) == 1 and out[0].startswith("I'm ") and ',' not in out[0]:
+            out[-1] = out[-1] + ', ' + ('an ' if low[:1] in 'aeiou' else 'a ') + p     # "Sam, nurse" -> "I'm Sam, a nurse"
         elif out and low not in ('and', 'but') and 'verb' not in pos(first)[:1] and _plain_verb_start(p, pos) == p and \
                 not re.match(r"(?i)(?:love|like|enjoy|run|work|live|have|help)\b", p):
             art = '' if re.match(r"(?i)(?:a|an|the|mum|dad|mother|father|grandmother|grandfather|\d)\b", p) or p.split()[-1].endswith('s') else \
@@ -2167,11 +2169,11 @@ def _plain_verb_start(p, pos):
     m = re.match(r"([a-z]+?)(es|s)\b", p)
     if not m or p.split()[0].endswith('ss'):
         return p
-    for stem in ((m[1] + 'e', m[1]) if m[2] == 's' else (m[1], m[1] + 'e')):
-        if stem.endswith('ie') and m[2] == 's':
-            continue
-        if 'verb' in pos(stem):
-            return stem + p[m.end():]
+    word = m[0]
+    third = lambda st: st[:-1] + 'ies' if re.search(r"[^aeiou]y$", st) else st + 'es' if re.search(r"(?:s|x|z|ch|sh|o)$", st) else st + 's'
+    for stem in (m[1], m[1] + 'e', word[:-1], word[:-2], word[:-3] + 'y' if word.endswith('ies') else ''):
+        if stem and third(stem) == word and 'verb' in pos(stem):
+            return stem + p[m.end():]                # "rides" -> "ride", "sings" -> "sing", "teaches" -> "teach"
     return p
 
 
@@ -2608,6 +2610,8 @@ def _user_items(goal):
     m = re.search(r"(?i)(?::|\bwith\b|\bincluding\b)\s*(.+?)\s*[.?!]?\s*$", goal)
     if not m:
         return []
+    if re.match(rf"(?i)\s*(?:my|our|his|her|their)\s+(?:{FAMILY}|aunt|uncle|auntie|cousin|nan|nana|gran|granny|grandad|grandparents|parents|in-laws|friends?|partner|colleagues?|kids|children|boyfriend|girlfriend|family|team|class|group)\b|\s*(?-i:[A-Z][a-z]+)\s*(?:,|$|\s+and\b)", m[1]):
+        return []                                 # "with my aunt, she walks with a stick": who is coming, not things to fit in
     items = re.split(r",\s*(?:and\s+)?|\s+and\s+", m[1])
     out = []
     for item in items:

@@ -57,7 +57,11 @@ DISHES = {  # dish: what it contains (for includes and exclusions), then how it 
               ('Cold pasta salad with peppers, sweetcorn and olive oil', 'pasta wheat | nocook'),
               ('Bean and salsa wrap with a banana', 'beans wheat tortilla | nocook'),
               ('Couscous with roasted vegetables and raisins', 'couscous wheat | nocook'),
-              ('Crackers, oatcakes and a jam sandwich with an apple', 'wheat | nocook')],
+              ('Crackers, oatcakes and a jam sandwich with an apple', 'wheat | nocook'),
+              ('Rice salad with beans, peppers and sweetcorn', 'rice beans | nocook'),
+              ('Rice cakes with peanut butter, a banana and a handful of nuts', 'rice peanut nuts | nocook'),
+              ('Potato salad with peas, spring onion and an olive oil dressing', 'potato | nocook'),
+              ('Quinoa salad with chickpeas, cucumber and lemon', 'quinoa chickpeas | nocook')],
     'breakfast': [('Overnight oats with berries', 'oats dairy | nocook'), ('Scrambled eggs on toast', 'egg wheat | hob'),
                   ('Yoghurt with granola and fruit', 'dairy nuts | nocook'), ('Banana pancakes', 'egg wheat | hob'), ('Porridge with honey', 'oats honey | microwave hob'),
                   ('Oats with plant milk and banana', 'oats | microwave')],
@@ -693,7 +697,8 @@ def trip(goal, situation='', excluded=()):
                                                    r"(walk|climb|stand|hike)\b(?:\s+(?:far|much|long|well|for\s+long|up\s+\w+))?", both)}
     if re.search(r"(?i)\b(?:can'?t|cannot|can\s+not|unable\s+to|struggles?\s+(?:with|to)|doesn'?t|don'?t)\s+(?:do|manage|use|take|climb|go\s+up)?\s*(?:the\s+|any\s+|many\s+|a\s+lot\s+of\s+)?(?:stairs|steps|hills)\b|\bno\s+(?:stairs|steps)\b", both):
         unable |= {'climb'}                        # "she can't do stairs": no towers, hills or climbs
-    if re.search(r"(?i)\b(?:wheelchair|mobility\s+scooter|walking\s+frame|zimmer|crutches|walking\s+stick)\b", both):
+    if re.search(r"(?i)\b(?:wheelchair|mobility\s+scooter|walking\s+frame|zimmer|crutches|walking\s+stick|cane|"
+                 r"walks?\s+(?:with|using)\s+(?:a\s+)?(?:stick|frame|walker)|uses?\s+a\s+(?:stick|walker|frame))\b", both):
         unable |= {'walk', 'climb'}                # a wheelchair user: the same low-walking day, step-free
     from .request_state import forbidden_in
     sights = [(k, t) for k, t in _SIGHTS if not any(h in (k + ' ' + t).casefold() for h in hated)

@@ -1112,10 +1112,42 @@ def _veg_text(vs):
     return vs[0] if len(vs) == 1 else ', '.join(vs[:-1]) + ' and ' + vs[-1]
 
 
+# dish shapes by what kind of ingredient it is: "{x}" is the ingredient
+_ONE = {
+    'carb': {'rice': ['Egg fried rice with peas and spring onion', 'Rice and bean bowl with salsa and cheese', 'Stuffed peppers baked with rice, tomato and cheese'],
+             'pasta': ['Pasta with garlic, olive oil and cheese', 'Pasta bake with tomato sauce and cheese', 'Cold pasta salad with peppers and sweetcorn'],
+             'potatoes': ['Jacket potatoes with beans and cheese', 'Potato and onion hash with a fried egg', 'Roast potatoes with whatever meat or veg you have'],
+             'bread': ['Cheese on toast or a toastie', 'Bread and butter pudding', 'Croutons or breadcrumbs for soup and pasta'],
+             '*': ['{X} bowl with fried veg and an egg', '{X} salad with chopped veg and a dressing', '{X} as a side with a simple stew']},
+    'protein': {'eggs': ['Omelette or frittata with any veg you have', 'Egg fried rice', 'Shakshuka: eggs poached in a spiced tomato sauce'],
+                'chickpeas': ['Chickpea curry with tomato and spinach', 'Hummus with pitta and veg sticks', 'Roasted chickpeas with spices as a snack or salad topping'],
+                'beans': ['Beans on toast or in a jacket potato', 'Bean chilli with rice', 'Bean and veg soup'],
+                'lentils': ['Red lentil dal with rice', 'Lentil bolognese with pasta', 'Lentil and vegetable soup'],
+                '*': ['{X} stir-fry with rice or noodles', '{X} and vegetable tray bake', '{X} wraps with salad']},
+    'veg': {'*': ['{X} soup', '{X} stir-fry with rice or noodles', 'Roasted {x} as a side or in a pasta']},
+    'dairy': {'*': ['Pasta or a bake with {x}', 'Toasties with {x}', 'An omelette with {x}']},
+}
+
+
+def _one_ingredient(item, text):
+    kind = next((c for c in ING if item in ING[c]), None)
+    if kind not in _ONE:
+        return None
+    ideas = _ONE[kind].get(item) or _ONE[kind]['*']
+    one = re.sub(r"oes$", 'o', item) if item.endswith('oes') else item[:-1] if kind in ('veg', 'protein') and re.search(r"[^su]s$", item) else item
+    ideas = [d.replace('{X}', one[:1].upper() + one[1:]).replace('{x}', item) for d in ideas]     # "Mushroom soup", "roasted mushrooms"
+    lines = [f"A few things you can make with {item}:", ''] + [f"- {d}" for d in ideas]
+    if item == 'rice' and re.search(r"(?i)\bleftover|cooked\b", text):
+        lines += ['', "Leftover rice: keep it in the fridge, use it within a day, and reheat it until piping hot all the way through."]
+    return out('\n'.join(lines), 'chat/task-cook', 'ideas by ingredient kind')
+
+
 def cooking(text, messages):
     if len(text) > 240 or not COOK_Q.search(text):
         return None
     found, unknown = _ingredients(text)
+    if found and len(found) == 1 and not unknown:
+        return _one_ingredient(found[0], text)
     if not found or len(found) < 2 or len(unknown) > len(found):
         return None
     kinds = {c: [i for i in found if i in ING[c]] for c in ING}

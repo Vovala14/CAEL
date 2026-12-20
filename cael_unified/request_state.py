@@ -186,6 +186,12 @@ def build(messages):
                 not re.search(r"(?i)\bhow\s+(?:much|many)\b", t) and cur[0] in ('draft', 'plan', 'explain'):
             cur[2].append(i)                          # "it's actually the 4th to the 11th", "I can't do Wednesday": the task in hand
             continue
+        more_of_sum = cur and own == 'calc' and cur[0] == 'calc' and \
+            re.search(r"(?i)\b(?:the\s+rest|(?:between|among)\s+the\s+other|split|paying|pays|covering|covers|chipping\s+in|tip|service|delivery)\b", t) and \
+            not re.search(r"(?i)\b(?:came\s+to|in\s+total|total\s+(?:is|was)|of\s+us|(?:is|was|costs?)\s+[£$€]\s?\d)", t)
+        if more_of_sum:
+            cur[2].append(i)                          # "Kim's paying £10, split the rest between the other 7": the same sum
+            continue
         if own and not (cur and own in ('calc',) and cur[0] in ('calc', 'compare') and CORRECTING.search(t)):
             if cur and own == 'explain' and cur[0] == 'explain' and re.match(r"(?i)\s*(?:and|but|so)\b", t):
                 cur[2].append(i)                      # "and why does the fridge make it worse?": the same subject
@@ -598,6 +604,29 @@ def basis(st):
     cur = (re.search(r"[£$€]", said) or ['£'])[0]
     money = lambda x: _gbp(cur, x)
     terms = re.findall(r"(?i)\b(\d+)[- ]?months?\b", said)
+    exit_rx = r"(?i)[£$€]\s?(\d[\d,]*(?:\.\d+)?)\s+(?:exit|cancell?ation|early\s+(?:exit|termination)|leaving)\s+fee"
+    if re.search(exit_rx, said) and re.search(r"(?i)\b(?:stay(?:ing)?|keep(?:ing)?\s+it|we'?ll\s+be\s+there)\s+(?:for\s+)?(?:the\s+)?(?:whole|full|entire)\s+(?:year|term|contract|time|\d+\s+months)|"
+                                               r"\b(?:won'?t|not\s+going\s+to|don'?t\s+plan\s+to)\s+(?:leave|switch|cancel)\s+early", said):
+        # an exit fee the user won't pay: they are staying the whole term
+        for o in opts:
+            fee = re.search(exit_rx, o.text or '')
+            if fee and o.once:
+                o.once = max(Fraction(0), o.once - _num(fee[1]))
+        said = re.sub(exit_rx, ' ', said)
+        said = re.sub(r"(?i)\b(?:no|without\s+an?|with\s+no)\s+(?:exit|cancell?ation|early\s+(?:exit|termination)|leaving)\s+fees?\b", ' ', said)
+    horizon = re.search(r"(?i)\b(?:moving|leaving|relocating|selling\s+up|going\s+abroad)\b[^.?!]{0,30}?\bin\s+(?:about\s+)?(\d+|two|three|four|five|six|eight|nine|ten)\s+months\b|"
+                        r"\bonly\s+(?:need|want)\s+it\s+for\s+(?:about\s+)?(\d+|two|three|four|five|six|eight|nine|ten)\s+months\b", said)
+    if horizon and re.search(exit_rx, said) and all(o.per == 'month' and not o.times for o in opts):
+        # the user leaves after h months: each option costs h months, plus its exit fee when it has one
+        h = _num(horizon[1] or horizon[2])
+        rows = []
+        for o in opts:
+            fee = re.search(exit_rx, o.text or '')
+            fee_n = _num(fee[1]) if fee else Fraction(0)
+            other = max(Fraction(0), (o.once or 0) - fee_n)
+            rows.append((o, o.amount * h + fee_n + other, f"{money(o.amount)} a month × {float(h):g}" + (f" + {money(fee_n)} exit fee" if fee_n else '') +
+                         (f" + {money(other)} upfront" if other else '')))
+        return (f"over the {float(h):g} months you'll have it", rows)
     if len(set(terms)) > 1 or re.search(r"(?i)\b(?:exit|cancell?ation|early\s+(?:exit|termination)|leaving)\s+fee|\bno\s+contract\b|\bmoving\b|"
                                          r"\bin\s+(?:about\s+)?\d+\s+months|\bfor\s+(?:about\s+|only\s+)?\d+\s+months\b(?![^.]*contract)", said):
         return None
@@ -713,7 +742,7 @@ SIGNOFF = re.compile(r"(?im)^\s*(?:thanks|thank\s+you|cheers|best(?:\s+wishes)?|
                      r"thinking\s+of\s+you|with\s+love|get\s+well\s+soon|well\s+done|yours)\b[^\n]{0,25}$|\[your name\]")
 ABSTAIN = re.compile(r"(?i)\b(?:i\s+couldn'?t\s+(?:work\s+this\s+out|produce)|i\s+don'?t\s+have\s+tested\s+offline|i\s+don'?t\s+have\s+(?:reliable|a\s+reliable)|i'?d\s+rather\s+not\s+guess|"
                      r"i\s+cannot\s+reliably|is\s+there\s+something\s+about\s+it\s+you'?d\s+like)\b")
-INSTRUCTION = re.compile(r"(?i)(?:^|[.!?]\s+|,\s*)(?:(?:also\s+)?(?:mention|add\s+that|say\s+that|tell\s+(?:them|him|her)\s+that|make\s+it|don'?t\s+mention|"
+INSTRUCTION = re.compile(r"(?i)(?:^|[.!?]\s+|,\s*)(?:(?:also\s+)?(?:mention|add\s+that|say\s+that|and\s+(?:say|mention|add)\b|tell\s+(?:them|him|her)\s+that|make\s+it|don'?t\s+mention|"
                          r"suggesting|asking\s+(?:for|to|if)|write\s+(?:to|a|an)|draft\s+(?:a|an)|message\s+for|note\s+for|to\s+my\b|keep\s+it|"
                          r"in\s+the\s+(?:message|email|text|note))\b|(?:could|can)\s+you\s+(?:please\s+)?(?:mention|add|say|write))")
 LIST_LINE = re.compile(r"(?m)^\s*(?:[-*•]|\d+[.)]|\*\*|(?:day\s+\d+|" + '|'.join(DAYS) + r")\b)", re.I)
@@ -752,7 +781,14 @@ def delivers(st, reply):
             return False                          # advice in bullets, no message
         return True
     if st.kind == 'plan':
-        return len(LIST_LINE.findall(r)) >= 2 or len(re.findall(r"(?m)^\s*\d+[.)]", r)) >= 2
+        if not (len(LIST_LINE.findall(r)) >= 2 or len(re.findall(r"(?m)^\s*\d+[.)]", r)) >= 2):
+            return False
+        if re.search(r"(?i)\b(?:(?:work|working|school)\s+week|weekdays|week(?:ly)?\s+(?:menu|plan)|for\s+the\s+week|each\s+day|every\s+day|"
+                     r"\d+[- ]days?|(?:two|three|four|five|six|seven)[- ]days?)\b", st.goal) and \
+                re.search(r"(?i)\b(?:lunch(?:es)?|dinners?|meals?|breakfasts?|revision|study|workouts?|trip|itinerary|rota|timetable)\b", st.goal):
+            # a plan over days lays the days out
+            return bool(re.search(r"(?i)\b(?:day\s+\d+|" + '|'.join(DAYS) + r"|week\s+\d+)\b", r))
+        return True
     if st.kind == 'compare':
         names = [o.name for o in st.options] + [o.name.split()[-1] for o in st.options if len(o.name.split()[-1]) > 2]
         if re.search(r"(?i)\bcomes\s+down\s+to\b|\bboth\s+(?:meet|fit|work)\b", r) and not picked(st, r) and not re.search(r"[£$€]\s?\d", r):

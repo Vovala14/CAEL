@@ -1890,7 +1890,7 @@ def _compose_message(req, ops=(), missing=None):
                                  if req['role'] in ('customer', 'client', 'guests', 'guest') else "I hope I can make it up to you.")
         if req['form'] == 'complaint' and sentences:
             first = sentences[0]
-            if re.match(r"(?i)(?:about\s+)?(?:the|my|our|a|an)\s+\w+(?:\s+\w+)?\s+(?:not\s+)?(?:being|having|getting|\w+ing)\b", first) \
+            if re.match(r"(?i)(?:about\s+)?(?:the|my|our|a|an)\s+[\w:'-]+(?:\s+[\w:'-]+){0,2}?\s+(?:not\s+)?(?:being|having|getting|\w+ing)\b", first) \
                     or re.match(r"(?i)about\b", first):
                 # "the bins not being collected for 4 weeks" names what the complaint is about; it isn't a sentence
                 about = re.sub(r"(?i)^about\s+", '', first).rstrip(' .')

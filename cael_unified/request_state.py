@@ -440,7 +440,7 @@ def _read_constraints(st):
                          r"\b(?:can'?t|cannot|can\s+not|won'?t)\s+(?:pay|spend|go)\s+(?:beyond|above|over|past)\s+(?P<cur4>[£$€])\s?(?P<n4>\d[\d,]*(?:\.\d+)?)|"
                          r"(?P<cur5>[£$€])\s?(?P<n5>\d[\d,]*(?:\.\d+)?)\s+is\s+(?:my|our|the)\s+(?:ceiling|limit|cap|budget|max(?:imum)?)\b|"
                          r"\b(?:(?:i|we)\s+(?:(?:only|actually|now|still|really)\s+)?(?:have|'ve\s+got|have\s+got|can\s+spend|could\s+spend|can\s+afford|set\s+aside|put\s+aside|saved)|"
-                         r"(?:can|could)\s+(?:now\s+)?spend|set\s+aside|have\s+(?:about\s+)?)\s+(?:up\s+to\s+|about\s+|around\s+)?(?P<cur6>[£$€])\s?(?P<n6>\d[\d,]*(?:\.\d+)?)(?!\s*(?:a|per)\s+(?:head|person))|"
+                         r"(?:can|could)\s+(?:now\s+)?spend|(?:we|i)\s+(?:can|could)\s+(?:now\s+)?(?:go|stretch|run)\s+(?:up\s+)?to|set\s+aside|have\s+(?:about\s+)?)\s+(?:up\s+to\s+|about\s+|around\s+)?(?P<cur6>[£$€])\s?(?P<n6>\d[\d,]*(?:\.\d+)?)(?!\s*(?:a|per)\s+(?:head|person))|"
                          r"(?P<cur7>[£$€])\s?(?P<n7>\d[\d,]*(?:\.\d+)?)\s+(?:in\s+)?total\b(?=[^.?!]*$|[^.?!]*[.?!])|"
                          r"(?P<cur2>[£$€])\s?(?P<n2>\d[\d,]*(?:\.\d+)?)\s*(?:max(?:imum)?|tops|limit|or\s+less|at\s+most)\b", said):
         n = _num(m['n'] or m['n2'] or m['n3'] or m['n4'] or m['n5'] or m['n6'] or m['n7'])
@@ -848,6 +848,9 @@ def problems(st, reply, route=''):
         out.append('does not deliver the ' + st.kind)
     elif st.kind == 'draft' and not (GREETING.search(r) or SIGNOFF.search(r)) and re.match(r"(?i)\s*(?:with\s+that\s+correction:\s*)?\*\*[^*]*\d", r):
         out.append('answers a sum, not the message asked for')
+    if st.kind == 'draft' and st.edits and len(r) < 90 and not (GREETING.search(r) or SIGNOFF.search(r)) and \
+            re.match(r"(?i)\s*(?:got\s+it|ok(?:ay)?|done|noted|sure|updated|changed|thanks)\b", r):
+        out.append('says the change is made without giving the changed message')
     said = ' '.join([st.goal] + st.edits)
     for g in st.superseded:
         val = g.text if g.kind in ('quantity', 'money') else g.value
@@ -900,6 +903,11 @@ def _compare_problems(st, r):
     if not st.constraint('max_money') and invented and invented[1].replace(' ', '') not in ' '.join(st.users).replace(' ', ''):
         out.append('works to a budget the user never set')
     pick = picked(st, r)
+    chose = re.search(r"(?i)\bi'?d\s+(?:choose|pick|go\s+for|take|book)\s+\**(?:the\s+)?([\w'-]+)", r or '')
+    if chose and not pick and len(st.options) >= 2 and any(
+            re.search(rf"(?i)\b{re.escape(chose[1])}\b(?:\s+[a-z]+){{0,2}}\s+(?:with|from|at|by)\s+(?:the\s+)?{re.escape(o.name.split()[0])}\b", st.goal)
+            for o in st.options):
+        out.append(f'chooses "{chose[1]}", which is not one of the options')       # "I'd choose Guitar": the subject, not Riff or Chord
     b = basis(st) if pick else None
     if b:
         row = next((x for x in b[1] if x[0].name == pick), None)
@@ -1050,6 +1058,37 @@ def share_reply(st):
     return head + "\n\nWorking: " + '; '.join(steps) + '.'
 
 
+PET_KINDS = ('dog', 'cat', 'rabbit', 'hamster', 'ferret', 'parrot', 'bird', 'horse', 'guinea pig')
+
+
+def _animal_kind(word):
+    """'dog' for "spaniel", 'cat' for "tabby", 'animal' for another animal, '' otherwise: up the dictionary's is-a chain."""
+    try:
+        from . import dictionary as D
+    except Exception:
+        return ''
+    seen, layer = set(), [word]
+    for _ in range(9):
+        nxt = []
+        for w in layer:
+            for sense in (D.senses(w, "noun")[0] or [])[:2]:
+                for h in sense[5]:
+                    h = h.casefold()
+                    if h in seen:
+                        continue
+                    seen.add(h)
+                    for k in PET_KINDS:
+                        if h in (k, 'domestic ' + k, k + 's'):
+                            return k
+                    if h in ('animal', 'mammal', 'vertebrate'):
+                        return 'animal'
+                    nxt.append(h)
+        layer = nxt
+        if not layer:
+            break
+    return ''
+
+
 def _fits(st, o, cost, label):
     """Why an option is ruled out by a hard limit or need, or ''."""
     said = ' '.join([st.goal] + st.edits)
@@ -1061,13 +1100,18 @@ def _fits(st, o, cost, label):
         brings = set()
         for m in re.finditer(r"(?i)\b(?:we'?re|we\s+are|i'?m|i\s+am|we'?ll\s+be|i'?ll\s+be)\s+(?:bringing|taking|travelling\s+with|coming\s+with)\s+(?:our|my|a|an|the|two|2)\s+([a-z]+)|"
                              r"\b(?:we|i)\s+(?:have|'ve\s+got|have\s+got|own)\s+(?:a|an|two|2)\s+([a-z]+)(?=\s+(?:and|so|too|with|who)\b|[.,;!?]|$)", said):
-            brings.add((m[1] or m[2]).casefold().rstrip('s'))
+            w = (m[1] or m[2]).casefold().rstrip('s')
+            brings.add(w)
+            if w not in PET_KINDS and w not in ('puppy', 'kitten', 'pup', 'car', 'kid', 'child', 'baby'):
+                kind = _animal_kind(w)                # "our spaniel" is a dog
+                if kind:
+                    brings.add(kind if kind != 'animal' else 'pet')
         if re.search(r"(?i)\b(?:we'?re|we\s+are|i'?m|i\s+am|we'?ll\s+be|i'?ll\s+be|we'?ll|i'?ll)\s+(?:driving|drive)\b|\b(?:taking|bringing)\s+(?:the|our|my)\s+car\b|\bby\s+car\b|\b(?:we|i)\s+(?:have|'ve\s+got)\s+(?:a|two|2)\s+cars?\b", said):
             brings.add('parking')                 # "we're driving there": somewhere to park
         if re.search(r"(?i)\b(?:wheelchair|mobility\s+scooter|can'?t\s+(?:do|manage|use|climb)\s+(?:the\s+)?(?:stairs|steps))\b", said):
             brings.add('lift')
             brings.add('step-free access')
-        for x in brings | ({'pet'} if brings & {'dog', 'cat', 'puppy', 'kitten', 'rabbit', 'hamster', 'ferret', 'parrot', 'pup'} else set()):
+        for x in brings | ({'pet'} if brings & {'dog', 'cat', 'puppy', 'kitten', 'rabbit', 'hamster', 'ferret', 'parrot', 'pup', 'bird', 'horse'} else set()):
             if re.search(rf"(?i)\b(?:no\s+{x}s?|(?:doesn'?t|does\s+not|won'?t)\s+(?:allow|take|accept)\s+{x}s?|{x}s?\s+(?:not\s+allowed|aren'?t\s+allowed|banned))\b", o.text):
                 return f"doesn't allow {x}s" if x in ('dog', 'cat', 'pet', 'puppy', 'kitten', 'rabbit', 'child', 'kid', 'baby') else f"has no {x}"
         only = re.search(rf"(?i)\b{key}\b[^.;]*?\b(?:can|does|do|is|are)?\s*only\s+(?:do(?:es)?\s+|work(?:s)?\s+|available\s+|free\s+|open\s+)?(?:on\s+|at\s+|in\s+the\s+)?(?P<w>[a-z]+)", sent)
@@ -1099,7 +1143,8 @@ def _liked(st, fitting):
         k = re.escape(o.name.split()[-1])
         if re.search(rf"(?i)\b{k}(?:'s\s+[a-z]+(?:\s+[a-z]+)?)?\b\s+(?:is|are|'s|feels|looks|seems|tastes)\s+(?:a\s+lot\s+|much\s+|far\s+|way\s+|so\s+much\s+)?(?:\w+er|more\s+\w+|nicer|better)\b", said) \
                 or re.search(rf"(?i)\b(?:we|i|we'?d|i'?d)\s+(?:(?:really|much|far|definitely|strongly|both|all|still|would|rather)\s+)*(?:prefer|like|love|rather\s+(?:have|go\s+with))\s+(?:the\s+)?{k}\b", said) \
-                or re.search(rf"(?i)\b{k}(?:'s\s+[a-z]+)?\s+(?:is|are)\s+(?:our|my|the)\s+(?:favourite|favorite|preference|first\s+choice)\b", said):
+                or re.search(rf"(?i)\b{k}(?:'s\s+[a-z]+)?\s+(?:is|are)\s+(?:our|my|the)\s+(?:favourite|favorite|preference|first\s+choice)\b", said) \
+                or re.search(rf"(?i)\b(?:loved|liked|enjoyed|adored|love|loves|raved\s+about)\s+(?:the\s+)?{k}\b(?!\s+(?:less|more\s+than))", said):
             return o
     want = re.search(r"(?i)\b(?:which|what)\b[^?]*\b(?:more|most|longer|bigger|larger|faster|better)\s+(\w+)", said)
     if want:
@@ -1155,7 +1200,8 @@ def compare_reply(st):
         reason = "they cost the same, so either works"
     elif len(ok) > 1 and best[1] > ok[1][1]:
         key = re.escape(best[0].name.split()[-1])
-        why = re.search(rf"(?i)\b{key}(?:'s\s+[a-z]+(?:\s+[a-z]+)?)?\s+(?:is|are|'s|feels|looks|seems|tastes)\s+[^.,;!?]+|\b(?:we|i|we'?d|i'?d)\s+(?:(?:really|much|far|definitely|strongly|both|all|still|would|rather)\s+)*(?:prefer|like|love)\s+(?:the\s+)?{key}\b[^.,;!?]*", said)
+        why = re.search(rf"(?i)\b{key}(?:'s\s+[a-z]+(?:\s+[a-z]+)?)?\s+(?:is|are|'s|feels|looks|seems|tastes)\s+[^.,;!?]+|\b(?:we|i|we'?d|i'?d)\s+(?:(?:really|much|far|definitely|strongly|both|all|still|would|rather)\s+)*(?:prefer|like|love)\s+(?:the\s+)?{key}\b[^.,;!?]*|"
+                        rf"\b(?:(?:the|our|my)\s+)?[a-z]+\s+(?:loved|liked|enjoyed|adored|love|loves|raved\s+about)\s+(?:the\s+)?{key}\b[^.,;!?]*", said)
         reason = (f"both fit, and you said {_as_you(why[0].strip())}" if why else "both fit, and it suits what you said better") + \
                  f"; it costs {_gbp(cur, best[1] - ok[1][1])}{unit} more than {ok[1][0].name}"
     else:
@@ -1531,6 +1577,18 @@ def draft_edit(st, messages):
         x = m['x'].strip(' .!')
         x = re.sub(r"(?i)^(?:it'?s|it\s+is)\s+", "It's ", x)
         return _insert(out, _statement(x))
+    # "make it 8", "change it to 7:30pm": one bare value given for the one value of that kind in the draft
+    m = re.match(r"(?i)\s*(?:(?:ok|okay|actually|sorry|oh)[\s,]+)*(?:make|change|move|put)\s+it\s+(?:to\s+)?(?:at\s+)?"
+                 r"(?P<n>\d{1,2}(?:[:.]\d{2})?\s*(?:am|pm)?|\d+)\s*(?P<unit>[a-z]+)?\s*[.!]?\s*$", edit)
+    if m and not m['unit']:
+        new = m['n'].strip()
+        timeish = r"\d{1,2}(?:[:.]\d{2})?\s*(?:am|pm)?"
+        times = list(re.finditer(rf"(?i)\b(?:at|by|from|until|till|around|for)\s+({timeish})(?![\w:£$€%])", out))
+        nums = list(re.finditer(r"(?<![\w:.£$€])(\d+(?:[:.]\d{2})?\s*(?:am|pm)?)(?![\w:%])", out))
+        hits = times if len(times) == 1 else nums if len(nums) == 1 else []
+        if hits:
+            h = hits[0]
+            return out[:h.start(1)] + new + out[h.end(1):]
     # "training is at 5:30 not 6": the old value swapped for the new one wherever it stands as a whole value
     pair = _plain_correction(edit)
     if pair:

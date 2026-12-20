@@ -395,7 +395,7 @@
   ],
   "needs": [
    "\\b(?:glasses|spectacles|specs|lens(?:es)?|sunglasses)\\b",
-   "\\b(?:scratch\\w*|smudg\\w*|smear\\w*|cloudy|blurry|marks?|steam\\w* up|fog\\w*)\\b"
+   "\\b(?:scratch\\w*|smudg\\w*|smear\\w*|cloudy|blurry|marks?)\\b"
   ],
   "avoid": [
    "\\b(?:camera lens|contact lens\\w*|wine glasses|drinking glasses|dishwasher)\\b"
@@ -404,14 +404,42 @@
    "Scratches in a lens can't really be polished out: most lenses have coatings, and toothpaste or baking soda 'fixes' grind the coating away and make it worse.",
    "Clean them properly so fine marks show less: rinse under lukewarm water, a drop of washing-up liquid, rinse, then dry with a clean microfibre cloth (not tissue or your shirt).",
    "A deep scratch in your line of sight means a new lens; an optician can usually replace just the lenses in your frame, and some coatings come with a scratch guarantee.",
-   "To stop new scratches, keep them in a hard case, never put them lens-down, and don't wipe them dry when dusty.",
-   "Glasses that fog up with a mask: press the mask's top edge down over your nose, or use an anti-fog wipe."
+   "To stop new scratches, keep them in a hard case, never put them lens-down, and don't wipe them dry when dusty."
   ],
   "yes": [
    "How do I fix a scratched glasses lens?",
    "My glasses keep getting smudged."
   ],
   "no": [
+   "My dishwasher leaves glasses cloudy."
+  ]
+ },
+ {
+  "id": "home.glasses-fog",
+  "area": "home",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:glasses|spectacles|specs|lens(?:es)?|sunglasses|goggles|visor)\\b",
+   "\\b(?:steam\\w*(?:\\s+up)?|fog\\w*|mist\\w*(?:\\s+up)?|condensation)\\b"
+  ],
+  "avoid": [
+   "\\b(?:camera lens|wine glasses|drinking glasses|windscreen|windshield|mirror)\\b"
+  ],
+  "points": [
+   "Lenses steam up when warm, damp air meets a colder lens, so the fix is either a film that stops droplets forming or less warm air reaching the lens.",
+   "Make a thin film: wash the lenses with a drop of washing-up liquid, let it sit a few seconds, rinse lightly and let them air-dry or dab with a microfibre cloth; it lasts a day or so. Anti-fog sprays and wipes do the same job for longer.",
+   "With a face mask, the steam comes from your breath: pinch the mask's nose wire to fit, or tuck its top edge under the glasses so they sit on it.",
+   "Coming in from the cold, take them off for a minute or keep them in a pocket until they warm up; in the kitchen, lean back from steaming pans and open the oven at arm's length.",
+   "If they fog all the time, ask an optician about an anti-fog coating or nose pads that hold the frame a little further from your face."
+  ],
+  "yes": [
+   "How do I stop my glasses steaming up?",
+   "My glasses fog up when I wear a mask."
+  ],
+  "no": [
+   "How do I get scratches out of my glasses?",
    "My dishwasher leaves glasses cloudy."
   ]
  },

@@ -1123,7 +1123,10 @@ def _choice_outcome(reading, request, ask, dependent, questions):
         if len(currencies) == 1:
             currency = next(iter(currencies))
     if currency and currency != '$':
-        visible = re.sub(r'\$(\d+(?:\.\d+)?)', rf'\1 {currency}', visible)
+        if len(currency) == 1:                    # a symbol stands before the figure: "£540"
+            visible = re.sub(r'\$(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)', lambda m: currency + m[1], visible)
+        else:
+            visible = re.sub(r'\$(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)', lambda m: f'{m[1]} {currency}', visible)
     return outcome, visible
 
 

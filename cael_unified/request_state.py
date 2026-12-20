@@ -49,7 +49,7 @@ REFER = {'draft': r"message|text|email|e-mail|note|letter|invite|invitation|repl
          'plan': r"plan|schedule|itinerary|timetable|rota|list|routine|programme|program",
          'calc': r"sum|total|calculation|maths|math|split|figures?|numbers?",
          'compare': r"choice|options?|comparison"}
-BACK = re.compile(r"(?i)\b(?:back\s+to|return\s+to|for|on|in|about)\s+the\s+(?P<what>[a-z-]+)\b|^\s*(?:ok|okay|right|anyway)?[\s,]*(?:the|that)\s+(?P<what2>[a-z-]+)\s*[:,-]")
+BACK = re.compile(r"(?i)\b(?:(?:back\s+to|return\s+to|for|on|in|about)\s+the|(?:back\s+to|return\s+to)\s+(?:my|our|his|her|their|[A-Z][a-z]+'s))\s+(?P<what>[a-z-]+)\b|^\s*(?:ok|okay|right|anyway)?[\s,]*(?:the|that)\s+(?P<what2>[a-z-]+)\s*[:,-]")
 
 
 @dataclass
@@ -512,6 +512,12 @@ def _options_in(text):
             o.per = {'classe': 'class', 'kilo': 'kilo'}.get(o.per, o.per)
             o.bundle = (o.amount * _num(bundle['k']), _num(bundle['k']))
         span_of = re.match(r"(?i)\s*(?:of|\(|,)\s*(?P<k>\d+|two|three|four|five|six|eight|ten|twelve)\s+(?P<u>weeks?|months?)\b", after) if o.per else None
+        if not o.per and not o.times:
+            # "£200 for a 6-month block", "£90 for a 10-week course": the price per month (or week) of that span
+            block = re.match(r"(?i)\s*(?:for|per)\s+(?:a|an|one|the|each)\s+(?P<k>\d+|two|three|four|five|six|eight|ten|twelve)[- ](?P<u>weeks?|months?)"
+                             r"(?:\s+|-)(?:block|course|term|membership|package|pass|contract|plan|season|subscription|booking)\b", after)
+            if block and _num(block['k']):
+                o.amount, o.per = o.amount / _num(block['k']), block['u'].lower().rstrip('s')
         if span_of and _num(span_of['k']):
             # "£150 a term of 12 weeks": the price per week (or month) of that span
             o.amount, o.per = o.amount / _num(span_of['k']), span_of['u'].lower().rstrip('s')
@@ -524,7 +530,7 @@ def _options_in(text):
         o.once, o.extra = Fraction(0), []
         for x in re.finditer(r"(?i)[£$€]\s?(\d[\d,]*(?:\.\d+)?)(\s*(?:a|an|per|each|/)\s*(week|fortnight|month|year))?(\s+(?:upfront|up\s+front|one-?off|"
                              r"set-?up|deposit|joining|to\s+join|for\s+the\s+handset|installation|extra\s+for\s+(?:the\s+|a\s+|an\s+)?(?P<item>[a-z]+)|extra|to\s+fit|for\s+fitting|"
-                             r"to\s+install|for\s+delivery|to\s+deliver|for\s+(?:the\s+)?[\w -]{0,15}?set-?up|(?:[a-z]+\s+)?(?:fee|surcharge)))?", after):
+                             r"to\s+install|for\s+delivery|to\s+deliver|for\s+(?:the\s+)?[\w -]{0,15}?set-?up|(?:[a-z]+\s+){0,2}?(?:fee|surcharge|charge)))?", after):
             item = x['item']
             if re.search(r"(?i)(?:more\s+than|over|up\s+to|under|below|budget(?:\s+is|\s+of)?|limit(?:\s+is|\s+of)?|max(?:imum)?|cap|ceiling|afford|spend|than|beyond)\s*$", after[:x.start()]):
                 continue                          # "I don't want to pay more than $35 a month": a limit, not a cost
@@ -614,7 +620,7 @@ def basis(st):
                 o.once = max(Fraction(0), o.once - _num(fee[1]))
         said = re.sub(exit_rx, ' ', said)
         said = re.sub(r"(?i)\b(?:no|without\s+an?|with\s+no)\s+(?:exit|cancell?ation|early\s+(?:exit|termination)|leaving)\s+fees?\b", ' ', said)
-    horizon = re.search(r"(?i)\b(?:moving|leaving|relocating|selling\s+up|going\s+abroad)\b[^.?!]{0,30}?\bin\s+(?:about\s+)?(\d+|two|three|four|five|six|eight|nine|ten)\s+months\b|"
+    horizon = re.search(r"(?i)\b(?:moving|leaving|relocating|selling\s+up|going\s+abroad|(?:i'?m|we'?re|i\s+am|we\s+are|they'?re|she'?s|he'?s)\s+[a-z]+ing)\b[^.?!]{0,30}?\bin\s+(?:about\s+)?(\d+|two|three|four|five|six|eight|nine|ten)\s+months\b|"
                         r"\bonly\s+(?:need|want)\s+it\s+for\s+(?:about\s+)?(\d+|two|three|four|five|six|eight|nine|ten)\s+months\b", said)
     if horizon and re.search(exit_rx, said) and all(o.per == 'month' and not o.times for o in opts):
         # the user leaves after h months: each option costs h months, plus its exit fee when it has one
@@ -1512,7 +1518,7 @@ def _insert(draft, sentence):
 
 def _strip_back(edit):
     """ "back to the flyer, add that ..." -> "add that ..."."""
-    return re.sub(r"(?i)^\s*(?:ok(?:ay)?[\s,]+|right[\s,]+|anyway[\s,]+)?(?:back\s+to|for|on|in)\s+the\s+[a-z-]+\s*[,:;-]\s*", '', edit)
+    return re.sub(r"(?i)^\s*(?:ok(?:ay)?[\s,]+|right[\s,]+|anyway[\s,]+)?(?:back\s+to|for|on|in)\s+(?:the|my|our|[A-Z][a-z]+'s|his|her|their)\s+(?:[a-z-]+\s+)?[a-z-]+\s*[,:;-]\s*", '', edit)
 
 
 _SLOTS = {
@@ -1578,12 +1584,15 @@ def draft_edit(st, messages):
         x = re.sub(r"(?i)^(?:it'?s|it\s+is)\s+", "It's ", x)
         return _insert(out, _statement(x))
     # "make it 8", "change it to 7:30pm": one bare value given for the one value of that kind in the draft
-    m = re.match(r"(?i)\s*(?:(?:ok|okay|actually|sorry|oh)[\s,]+)*(?:make|change|move|put)\s+it\s+(?:to\s+)?(?:at\s+)?"
-                 r"(?P<n>\d{1,2}(?:[:.]\d{2})?\s*(?:am|pm)?|\d+)\s*(?P<unit>[a-z]+)?\s*[.!]?\s*$", edit)
+    m = re.match(r"(?i)\s*(?:(?:ok|okay|actually|sorry|oh)[\s,]+)*(?:make|change|move|put)\s+it\s+(?:to\s+)?(?P<prep>at|till|until|to|from|by|for)?\s*"
+                 r"(?P<n>\d{1,2}(?:[:.]\d{2})?\s*(?:am|pm)?|\d+|midnight|midday|noon)\s*(?P<unit>[a-z]+)?\s*[.!]?\s*$", edit)
     if m and not m['unit']:
         new = m['n'].strip()
-        timeish = r"\d{1,2}(?:[:.]\d{2})?\s*(?:am|pm)?"
-        times = list(re.finditer(rf"(?i)\b(?:at|by|from|until|till|around|for)\s+({timeish})(?![\w:£$€%])", out))
+        timeish = r"\d{1,2}(?:[:.]\d{2})?\s*(?:am|pm)?|midnight|midday|noon"
+        prep = (m['prep'] or '').casefold()
+        preps = {'till': 'until|till|to', 'until': 'until|till|to', 'to': 'until|till|to'}.get(prep, prep) if prep and prep != 'at' else \
+            'at|by|from|until|till|around|for'
+        times = list(re.finditer(rf"(?i)\b(?:{preps})\s+({timeish})(?![\w:£$€%])", out))
         nums = list(re.finditer(r"(?<![\w:.£$€])(\d+(?:[:.]\d{2})?\s*(?:am|pm)?)(?![\w:%])", out))
         hits = times if len(times) == 1 else nums if len(nums) == 1 else []
         if hits:
@@ -1670,7 +1679,7 @@ def _plain_correction(edit):
     """ "training is at 5:30 not 6", "it's Leo, not Theo", "Friday afternoon, not Thursday", "it's £6 now, not £5",
     "6 weeks, not a month": (old, new) said in one breath, or None. The new value is the one of the same kind as the
     old one (a day for a day, money for money), so words around it ("afternoon", "now") are never taken for it."""
-    e = re.sub(r"(?i)^\s*(?:ok|okay|right|sorry|oh|oops|whoops|hmm|wait|actually|back\s+to\s+the\s+\w+|for\s+the\s+\w+)[\s,:;-]*", '', edit)
+    e = re.sub(r"(?i)^\s*(?:ok|okay|right|sorry|oh|oops|whoops|hmm|wait|actually|back\s+to\s+(?:the|my|our|his|her|their|[A-Z][a-z]+'s)\s+\w+|for\s+the\s+\w+)[\s,:;-]*", '', edit)
     e = re.sub(r"(?i)^\s*(?:ok|okay|right|sorry|oh|actually)[\s,:;-]*", '', e)
     m = re.search(r"(?i)^(?P<pre>.*?)\s*,?\s+(?:not|instead\s+of|rather\s+than)\s+(?:the\s+)?(?P<old>[^,.;!?]+?)\s*[.!]?\s*$", e)
     if m:

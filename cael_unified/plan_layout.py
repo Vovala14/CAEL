@@ -201,7 +201,7 @@ def meals(goal, ops, banned=()):
     if packed:
         have = have & {k for k in KIT if re.search(rf"(?i)\b{k}\b", goal)}    # a packed lunch is eaten away from the kitchen
     excluded -= set(KIT) | {'stove', 'cooker', 'slow', 'fridge', 'freezer'}
-    cold = not re.search(r"(?i)\b(?:no|without|(?:don'?t|doesn'?t)\s+have\s+(?:a|an|any)?|haven'?t\s+got\s+(?:a|an|any)?|there'?s\s+no)\s*fridge\b", goal)
+    cold = not re.search(r"(?i)\b(?:no|without|(?:don'?t|doesn'?t)\s+have\s+(?:a|an|any)?|haven'?t\s+got\s+(?:a|an|any)?|there'?s\s+no)\s*(?:(?:a|an)\s+)?(?:[a-z]+\s*(?:,|\bor\b|\band\b|\bnor\b)\s*(?:(?:a|an)\s+)?){0,3}fridge\b", goal)
     keeps = lambda d: cold or not (set(_contains(d).split()) & set(PERISHABLE.split()))
     words = lambda x: set(re.findall(r"[a-z]+", x.casefold()))
     ok = [d for d in DISHES[slot] if not any(words(e) & (words(d[0]) | set(_contains(d).split())) or

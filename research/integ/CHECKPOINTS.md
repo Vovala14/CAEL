@@ -275,3 +275,53 @@ test41 C4 4 / P41 12 of 24; test42 C4 4 / P42 14 of 24; test43 C4 4 / P43 13 of 
 Known weak spots: costs named in unusual ways (a "permit fee"), per-use prices × frequency against a monthly
 card, "much prefer X's style", side questions offline (no web), multi-day plans for topics without a template,
 "can't do stairs".
+
+## C6 — 044de37 (Pass 46), frozen 2026-12-20
+
+Worktree: `C:\Users\vlavrik\PycharmProjects\CAEL_046_dot_c6` (detached at `044de37`, `models` is a junction to
+`CAEL_046_claude\models`; remove it with `rmdir`, never `git worktree remove`).
+
+```powershell
+cd C:\Users\vlavrik\PycharmProjects\CAEL_046_dot_c6; $env:CAEL_WEB_SEARCH='0'; $env:CAEL_ONLINE='0'; $env:PYTHONUTF8='1'; python -X utf8 -m cael_unified
+```
+
+Comparison builds: C5 `CAEL_046_dot_c5` (`67f0b09`), C4 `CAEL_046_dot_c4` (`b917f7f`), and the earlier ones above.
+
+**New since C5 (passes 44-46)**, all through the shared request record:
+- **Costs on one footing:**
+  - fees by any name ("permit fee", "security fee", "booking fee");
+  - per-use prices × how often ("every 2 weeks", "twice a week") against monthly or yearly passes;
+  - "£150 a term of 12 weeks";
+  - "both are 24 months";
+  - exit fees: left out when you stay the whole term, applied over the months you keep it when you're moving.
+- **Choices:**
+  - limit changes ("limit is now £450", "budget's been raised to");
+  - preferences that decide between options that both fit ("we really prefer Ann's menu", "X is our favourite");
+  - needs implied by your plans (driving → parking; wheelchair or no stairs → step-free).
+- **Running sums:**
+  - a total told for a group is acknowledged with the share ("£90 for 5 of us");
+  - "one more friend is coming";
+  - "our team of 5";
+  - payer turns ("Kim's only coming one way so she's paying £10, split the rest…").
+- **Drafts:**
+  - "postponed to Thursday" replaces "cancelled tonight" without leaving "tonight";
+  - role recipients aren't greeted as names ("the piano teacher", "WhatsApp group");
+  - "pick him up" isn't a choice;
+  - "and say X" is never pasted into the text;
+  - bios ("Sam, nurse", "moved here in 2015").
+- **Plans:**
+  - several subjects with the weakest one first;
+  - "can't do stairs/hills", walking sticks and crutches;
+  - packed lunches with no cooking and, with no fridge, nothing perishable;
+  - "work week" = Monday to Friday;
+  - a plan over days always lays the days out.
+- **Side questions:** answered on their own when the in-chat reply gives nothing; "what can I cook with X?".
+
+Author-run sealed sets, first run only (debugging evidence, not a release decision):
+test44 C5 9 / P44 13; test45 C5 8 / P45 16; test46 C5 12 / P46 19 of 24.
+Known weak spots (majors in test46):
+- "we can go to £200" read as a price;
+- "the kids loved X" as a preference;
+- animal breeds ("spaniel");
+- options named "lessons with Riff";
+- side questions offline outside the built-in topics.

@@ -730,7 +730,8 @@ def _handle(messages, run):
             return dict(route='chat/followup-correction', sources=[], response=f'Got it: **{new_v.strip()}**{was}. I\'ve updated that.')
     users = users_of(view)
     prev_reply = view[-2]['content'] if len(view) >= 2 and view[-2].get('role') == 'assistant' else ''
-    if THANKS.match(last) and len(last) < 90:
+    from .draft_ops import ACK
+    if (THANKS.match(last) or ACK.match(last) and re.search(r"(?i)\b(?:thanks|thank|cheers|ta|fine|perfect|great|good|lovely|works|do)\b", last)) and len(last) < 90:
         return thanks_reply(view)
     got = guilt_reply(view)
     if got:

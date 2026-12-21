@@ -1,0 +1,168 @@
+===== e01 
+U: Plumber Kev quoted £180 and can come Wednesday, plumber Dan quoted £150 but can't come until next Monday. The leak needs fixing by Friday. Who should I book?
+   [] I'd choose Dan (£150): it's cheaper, by £30. | - Plumber Kev: £180 | - Dan: £150
+U: Kev just knocked £20 off. Does that change anything?
+   [] I can't check Dan yet: when can Dan deliver?
+U: ok write a text to book him
+   [] Hi, |  | I'd like to book you. |  | Thanks, | [Your name]
+===== e02 
+U: Write a message to the football parents group: training is moved to Thursday 5:30 at the rec ground, bring shin pads and water, and subs of £3 are due
+   [] Hi the football parents group, |  | Could you training is moved to Thursday 5:30 at the rec ground, bring shin pads and water, and subs of £3 are due? |  | Thanks, | [Your name]
+U: the subs aren't due this week after all, take that out
+   [] Hi everyone, |  | Training is moved to Thursday 5:30 at the rec ground. Bring shin pads and water. Subs of £3 are due. The subs aren't due this week after all. |  | Thanks, | [Your name]
+U: and it's 6 not 5:30
+   [] Hi everyone, |  | Training is moved to Thursday 6 at the rec ground. Bring shin pads and water. Subs of £3 are due. The subs aren't due this week after all. |  | Thanks, | [Your name]
+===== e03 
+U: Three cleaners: Spotless charges $22 an hour and needs 3 hours, Gleam charges $70 flat, Fresh charges $25 an hour and needs 2 hours. Which is cheapest for one c
+   [] I'd choose **Spotless** ($44.00 in total): it's cheaper, by $6.00 in total. | - Spotless: $22.00 per hour × 2 = $44.00 in total | - Gleam: $70.00 for the job = $70.00 in total | - Fresh: $25.00 per hour × 2 = $50.00 in total
+U: Fresh says it'll actually take them 3 hours
+   [] I'd choose **Spotless** ($66.00 in total): it's cheaper, by $4.00 in total. | - Spotless: $22.00 per hour × 3 = $66.00 in total | - Gleam: $70.00 for the job = $70.00 in total | - Fresh: $25.00 per hour × 3 = $75.00 in total
+U: what if we get them every week for a month?
+   [] I'd choose **Spotless** ($66.00 in total): it's cheaper, by $4.00 in total. | - Spotless: $22.00 per hour × 3 = $66.00 in total | - Gleam: $70.00 for the job = $70.00 in total | - Fresh: $25.00 per hour × 3 = $75.00 in total
+===== e04 
+U: I need a babysitter Saturday 7pm to 11pm. Amy charges £10 an hour, Beth charges £35 for the evening, Cara charges £9 an hour but can only stay till 10. Who shou
+   [] I can't yet check Amy and Beth and Cara against one thing you said: you need a babysitter Saturday 7pm to 11pm. Which of them fits that? Then I'll pick.
+U: we're now back by 10:30 instead
+   [] I want to keep this connected to your request. Which part should I change?
+U: why not Amy?
+   [] I couldn't find a local explanation that directly supports the cause you asked about.
+===== e05 
+U: Draft an email to my manager asking to take Friday 14th off for a hospital appointment, and say I'll finish the report by Thursday
+   [] Hi, |  | Would it be all right if I take Friday 14th off for a hospital appointment? I'll finish the report by Thursday. |  | Thanks, | [Your name]
+U: make it the 15th, not the 14th
+   [] Hi, |  | Would it be all right if I take Friday 15th off for a hospital appointment? I'll finish the report by Thursday. |  | Thanks, | [Your name]
+U: thanks, that's perfect
+   [] You're welcome! Is there anything else I can help with?
+===== e06 
+U: Coach company A: €900 for a 50-seat coach. Company B: €750 for a 35-seat coach. We are 42 people. Which one?
+   [] I need these details to check the options: Coach company A: capacity, Company B: capacity.
+U: seven people dropped out
+   [] With 7 people: | I'd choose Company B (€750): it's cheaper, by €150. | - Coach company A: €900 | - Company B: €750
+U: great, which one now and how much each if we split it evenly?
+   [] With 7 people: | I'd choose Company B (€750): it's cheaper, by €150. | - Coach company A: €900 | - Company B: €750
+===== e07 
+U: Make me a meal plan for Monday to Friday dinners, vegetarian, under 30 minutes each
+   [] 1. 8 minutes: **Monday:** chilli con carne with rice (make a double batch). | 2. 8 minutes: **Tuesday:** leftover chilli in baked potatoes or wraps. | 3. 7 minutes: **Saturday:** homemade pizza on flatbreads or wraps. | 4. 7 minutes: **Sunday:** big vegetable and lentil soup with bread; freeze the rest for lunches.
+U: swap Wednesday for something with no mushrooms
+   [] **Weekly meal prep plan** (vegetarian) |  | **Prep day (Sunday, about 2 hours)**: cook chickpea and spinach curry with rice and lentil bolognese with pasta; prep lentil soup and overnight oats with fruit for the first few days. |  | - **Monday**: dinner: Chickpea and spinach curry with rice | - **Tuesday**: dinner: Chickpea and spinach curry with rice | - **Wednesday**: free (busy), nothing planned. | - **Thursday**: dinner: Lentil bolognese with pasta | - **Friday**: dinner: Black bean chilli with rice |  | **Breakfasts**: Overnight oats with fruit, Yoghurt, granola and berries, Egg muffins w
+U: and Thursday we're eating out, so leave it free
+   [] **Weekly meal prep plan** (vegetarian) |  | **Prep day (Sunday, about 2 hours)**: cook chickpea and spinach curry with rice and lentil bolognese with pasta; prep lentil soup and overnight oats with fruit for the first few days. |  | - **Monday**: dinner: Chickpea and spinach curry with rice | - **Tuesday**: dinner: Chickpea and spinach curry with rice | - **Wednesday**: free (busy), nothing planned. | - **Thursday**: dinner: Lentil bolognese with pasta | - **Friday**: dinner: Black bean chilli with rice |  | **Breakfasts**: Overnight oats with fruit, Yoghurt, granola and berries, Egg muffins w
+===== e08 
+U: Electricity deal X is 28p per kWh with a 50p daily standing charge, deal Y is 31p per kWh with a 30p daily standing charge. We use about 10 kWh a day. Which is 
+   [] I couldn't work this out reliably.
+U: we're actually more like 6 kWh a day now the kids moved out
+   [] So you're actually more like 6 kWh a day now the kids moved out. Is there something about it you'd like a hand with, or were you just telling me?
+U: over a year, how much difference is that?
+   [] Here's what tends to help: | - Compare and switch: energy, broadband, phone and insurance are usually cheaper for new customers, so check every year at renewal. | - Ask your current provider for a better deal or a social tariff if you're on certain benefits. | - For energy: turn the thermostat down a degree, heat only rooms you use, draught-proof, and wash at 30 degrees.
+===== e09 
+U: Write a note for the school saying Mia will be picked up at 1pm on Tuesday by her grandad, Peter, for a dentist appointment
+   [] Hello, |  | Mia will be picked up at 1pm on Tuesday by her grandad. Peter. For a dentist appointment. |  | Kind regards, | [Your name]
+U: it's her nan, Sue, picking her up now
+   [] Hello, |  | Mia will be picked up at 1pm on Tuesday by her grandad. Peter. For a dentist appointment. It's your nan, Sue, picking you up now. |  | Kind regards, | [Your name]
+U: add that she'll be back for the afternoon register
+   [] Hello, |  | Mia will be picked up at 1pm on Tuesday by her grandad. Peter. For a dentist appointment. It's your nan, Sue, picking you up now. She'll be back for the afternoon register. |  | Kind regards, | [Your name]
+===== e10 
+U: Help me choose a phone plan. Plan 1 is £12 a month with 5GB, Plan 2 is £15 a month with 30GB, Plan 3 is £20 a month unlimited. I use about 20GB a month.
+   [] I'd choose Plan 1 (£12 a month): it's cheaper, by £3 a month. | - Plan 1: £12 a month = £12 a month | - Plan 2: £15 a month = £15 a month | - Plan 3: £20 a month = £20 a month
+U: my work is now giving me a hotspot, so I'll only use 4GB
+   [] I'd choose Plan 1 (£12 a month): it's cheaper, by £3 a month. | - Plan 1: £12 a month = £12 a month | - Plan 2: £15 a month = £15 a month | - Plan 3: £20 a month = £20 a month
+U: ok and what about if I keep it for two years?
+   [] I'd choose Plan 1 (£288 over 2 years): it's cheaper, by £72 over 2 years. | - Plan 1: £12 a month × 24 = £288 over 2 years | - Plan 2: £15 a month × 24 = £360 over 2 years | - Plan 3: £20 a month × 24 = £480 over 2 years
+===== e11 
+U: Plan a 3-day revision schedule for my chemistry and biology exams, 4 hours a day, and I'm weakest at chemistry
+   [] Here is a plan for **a revision schedule for your chemistry and biology exams, 4 hours a day, and I'm** over 3 days: |  | - **Day 1**: Make a simple timetable working back from the exam date, with short sessions (25 to 45 minutes) and breaks (4 hours). | - **Day 2**: Test yourself instead of re-reading: past papers, flashcards and explaining it out loud stick far better (4 hours). | - **Day 3**: Check where you are against the goal (a revision schedule for your chemistry and biology exams, 4 hours a day, and I'm) and give the weakest part the last sessions (4 hours). |  | First step, today: ma
+U: I can only do 3 hours on day 2
+   [] Here is a plan for **a revision schedule for your chemistry and biology exams, 3 hours a day, and I'm** over 3 days: |  | - **Day 1**: Make a simple timetable working back from the exam date, with short sessions (25 to 45 minutes) and breaks (3 hours). | - **Day 2**: Test yourself instead of re-reading: past papers, flashcards and explaining it out loud stick far better (3 hours). | - **Day 3**: Check where you are against the goal (a revision schedule for your chemistry and biology exams, 3 hours a day, and I'm) and give the weakest part the last sessions (3 hours). |  | First step, today: ma
+U: add physics too, just one hour each day
+   [] Here is a plan for **a revision schedule for your chemistry and biology exams, 3 hours a day, and I'm** over 3 days: |  | - **Day 1**: Make a simple timetable working back from the exam date, with short sessions (25 to 45 minutes) and breaks (3 hours). | - **Day 2**: Test yourself instead of re-reading: past papers, flashcards and explaining it out loud stick far better (3 hours). | - **Day 3**: Check where you are against the goal (a revision schedule for your chemistry and biology exams, 3 hours a day, and I'm) and give the weakest part the last sessions (3 hours). |  | First step, today: ma
+===== e12 
+U: We need a venue for a 30th. Barn is £600 for 80 people, The Loft is £450 for 60 people, Cellar Bar is £300 for 40 people. We're expecting about 50 guests. Budge
+   [] I'd choose Loft because it costs £450, which meets the budget of £500 and it seats 60, which meets the minimum seating of 50. I ruled out Barn because it costs £600, outside the budget of £500. I ruled out Cellar Bar because it seats 40, outside the minimum seating of 50.
+U: the guest list grew to 65
+   [] Thanks, that helps. A couple of things that usually help: |  | - Agree the budget and rough guest numbers first; they decide almost everything else. | - Book the venue and date, then the key suppliers (photographer, caterer, celebrant), usually 9 to 18 months ahead. |  | Tell me a bit more and I can be more specific.
+U: what are our options then?
+   [] Here's what tends to help: | - Agree the budget and rough guest numbers first; they decide almost everything else. | - Book the venue and date, then the key suppliers (photographer, caterer, celebrant), usually 9 to 18 months ahead. | - Keep a spreadsheet of costs, deposits and deadlines, and leave a 10 percent buffer.
+===== e13 
+U: Write a text to my neighbour Raj asking if he can water the plants while we're away from the 3rd to the 10th, and say the key is under the blue pot
+   [] Hi Raj, |  | Could you please water the plants while we're away from the 3rd to the 10th? The key is under the blue pot. |  | Thanks, | [Your name]
+U: we're leaving a day later
+   [] Hi Raj, |  | Could you please water the plants while we're away from the 3rd to the 10th? The key is under the blue pot. |  | Thanks, | [Your name]
+U: the key's with Mrs Green at number 4 instead
+   [] Hi Raj, |  | Could you please water the plants while we're away from the 3rd to the 10th? The key is under the blue pot. The key's with Mrs Green at number 4 instead. |  | Thanks, | [Your name]
+===== e14 
+U: Petrol car costs £14,000 and does 45 mpg, hybrid costs £17,000 and does 65 mpg. I drive 8,000 miles a year and fuel is £1.45 a litre. How long until the hybrid 
+   [] I couldn't work this out reliably.
+U: I'm going to drive 12,000 miles a year with the new job
+   [] So you're going to drive 12,000 miles a year with the new job. Is there something about it you'd like a hand with, or were you just telling me?
+U: thanks
+   [] You're welcome! Is there anything else I can help with?
+===== e15 
+U: Which is cheaper per wash: a 40-wash pack of Brite for £9, or a 25-wash pack of Klean for £5.50?
+   [] I'd choose Klean (£5.50): it's cheaper, by £3.50. | - Brite: £9 | - Klean: £5.50
+U: Brite is on offer at £7 this week
+   [] With Brite at £7: | I'd choose Klean (£5.50): it's cheaper, by £1.50. | - Brite: £7 | - Klean: £5.50
+U: and if I need 100 washes?
+   [] I couldn't produce reliable suggestions for this request.
+===== e16 
+U: My book club meets monthly. Venue options: Café Rosa charges £5 each and we're usually 8, the library room is £30 per session, the pub's back room is free but w
+   [] I'd choose Café Rosa because it costs £5.
+U: only 5 of us are coming now
+   [] I can't compare the library room until I know its capacity. What is the library room's capacity?
+U: my friend asked if the library has wheelchair access, can you add that as a question I should ask them?
+   [] I couldn't work this out reliably.
+===== e17 
+U: Write a reminder for the team: timesheets are due by 5pm Friday, and anyone on leave should submit theirs Thursday
+   [] Hi team, |  | Timesheets are due by 5pm Friday. Anyone on leave should submit theirs Thursday. |  | Thanks, | [Your name]
+U: remove the bit about leave
+   [] Hi team, |  | Timesheets are due by 5pm Friday. Anyone should submit theirs Thursday. |  | Thanks, | [Your name]
+U: actually put it back, but make it Wednesday
+   [] Hi team, |  | Timesheets are due by 5pm Wednesday. Anyone on leave should submit theirs Thursday. Actually put it back. |  | Thanks, | [Your name]
+===== e18 
+U: Dog groomers: Paws charges £45 per groom, Fluff Club is £35 a month for one groom a month plus £10 joining. My dog needs grooming every 6 weeks. Which is cheape
+   [] I'd choose Fluff Club because it costs £35.
+U: she now needs it every 4 weeks
+   [] Thanks, that helps. A couple of things that usually help: |  | - Take them out often: after waking, eating, playing and every couple of hours for a puppy, always to the same spot. | - Praise and reward within seconds of them going outside; that timing is what teaches them. |  | Tell me a bit more and I can be more specific.
+U: is the joining fee once only?
+   [] I couldn't produce reliable suggestions for this request.
+===== e19 
+U: Two gyms. Iron gym is £30 a month and open 6am-10pm. Flex gym is £22 a month and open 7am-9pm. I train before work at 6:30am. Which?
+   [] I'd choose the iron gym because it is open at 6:30 am. I ruled out the flex gym because it opens at 7 am, after 6:30 am when you need it.
+U: my shift now starts later so I'll train at 8am
+   [] The iron gym and the flex gym both meet what you've asked for (the iron gym £30, arrives 10 pm; the flex gym £22, arrives 9 pm), so they both remain tied on what you've told me. On price alone the flex gym saves you £8, so I'd lean that way unless something else matters more to you, like location or reviews.
+U: we good?
+   [] Here's what tends to help: | - Mix in strength work twice a week (bodyweight squats, push-ups against a wall, a beginner gym programme). | - Start small and regular: 20 to 30 minutes, three times a week, beats an intense week followed by nothing. | - Pick something you enjoy (walking, cycling, swimming, classes); that's what you'll keep doing.
+===== e20 
+U: Write a thank-you card message to Aunt Jo for the cookbook and the £20 voucher she sent for my birthday
+   [] Hi Jo, |  | Thank you for the cookbook and the £20 voucher she sent for my birthday. It was really kind of you. |  | Thanks, | [Your name]
+U: leave out the voucher, mum says it was from Uncle Bill
+   [] Hi Jo, |  | Thank you for the cookbook. Mum says it was from Uncle Bill. It was really kind of you. |  | Thanks, | [Your name]
+U: make it a bit warmer
+   [] Hi Jo, |  | Thank you for the cookbook. Mum says it was from Uncle Bill. Sending you lots of love. It was really kind of you. |  | Lots of love, | [Your name]
+===== e21 
+U: My budget for a sofa is £800. Sofa Bay has one for £750 plus £60 delivery, Comfy Co has one for £820 with free delivery and a 10% discount code. Which should I 
+   [] I'd choose Sofa Bay. It costs £750, less than Comfy Co at £820, and nothing else you've told me separates them.
+U: the discount code expired
+   [] I'd choose **a sofa** (£800.00 in total): it's cheaper, by £10.00 in total. | - a sofa: £800.00 = £800.00 in total | - Sofa Bay: £750.00 + £60.00 extra = £810.00 in total | - Comfy Co: £820.00 = £820.00 in total
+U: ok, which now?
+   [] I'd choose Sofa Bay. It costs £750, less than Comfy Co at £820, and nothing else you've told me separates them.
+===== e22 
+U: Plan a weekend in Edinburgh for two, we arrive Saturday 10am and leave Sunday 4pm, we don't like museums
+   [] **Weekend in Edinburgh** |  | - **Saturday**: From 10am: a walk through the old town or main square to get your bearings; Afternoon: lunch somewhere local (ask for the regional dish); Evening: dinner, then a bar, live music or a show | - **Sunday**: Morning: the best viewpoint: a hill, tower or rooftop, ideally near sunset; Afternoon (until 4pm): a local market or food hall; head to the station or airport by 3pm |  | No museums in this plan. | Book anything with timed tickets ahead, and keep one slot loose in case you find somewhere you love. |  | Kept to: left out what you asked me to leave o
+U: we'll have a car with us
+   [] **Weekend in Edinburgh** |  | - **Saturday**: From 10am: a walk through the old town or main square to get your bearings; Afternoon: lunch somewhere local (ask for the regional dish); Evening: dinner, then a bar, live music or a show | - **Sunday**: Morning: the best viewpoint: a hill, tower or rooftop, ideally near sunset; Afternoon (until 4pm): a local market or food hall; head to the station or airport by 3pm |  | No museums in this plan. | Book anything with timed tickets ahead, and keep one slot loose in case you find somewhere you love. | - Us |  | Kept to: left out what you asked me to 
+U: my partner's ankle is bad so keep walking short
+   [] **Weekend in Edinburgh** |  | - **Saturday**: From 10am: a walk through the old town or main square to get your bearings; Afternoon: lunch somewhere local (ask for the regional dish); Evening: dinner, then a bar, live music or a show | - **Sunday**: Morning: the best viewpoint: a hill, tower or rooftop, ideally near sunset; Afternoon (until 4pm): a local market or food hall; head to the station or airport by 3pm |  | No museums in this plan. | Book anything with timed tickets ahead, and keep one slot loose in case you find somewhere you love. | - Your ankle: keep the hard steps gentle, warm up
+===== e23 
+U: Our water bill is £420 a year. A water meter would charge £1.90 per cubic metre plus £35 a year. We use about 150 cubic metres a year. Should we switch?
+   [] What options should I choose between?
+U: we've got a new baby so maybe 180 cubic metres
+   [] Thanks, that helps. A couple of things that usually help: |  | - Compare and switch: energy, broadband, phone and insurance are usually cheaper for new customers, so check every year at renewal. | - Ask your current provider for a better deal or a social tariff if you're on certain benefits. |  | Tell me a bit more and I can be more specific.
+U: what's the most we could use before the meter costs more?
+   [] 1 90 per cubic metre plus 35. Later it became got.
+===== e24 
+U: Write an out-of-office message: I'm away from 22nd December to 2nd January, urgent issues go to Priya, and I'll reply when back
+   [] Hi, |  | I'm away from 22nd December to 2nd January. Urgent issues go to Priya. I'll reply when back. |  | Thanks, | [Your name]
+U: change Priya to Tom from the 27th
+   [] Hi, |  | I'm away from 22nd December to 2nd January. Urgent issues go to Tom. I'll reply when back. |  | Thanks, | [Your name]
+U: that's fine thanks
+   [] Hi, |  | I'm away from 22nd December to 2nd January. Urgent issues go to Tom. I'll reply when back. That's fine thanks. |  | Thanks, | [Your name]

@@ -73,7 +73,7 @@ def day_span(text):
 def _subjects(goal):
     """The listed things to fit in: "maths, physics, history and French" (a list of two or more)."""
     m = re.search(r"(?i)(?::|\bfor\b|\bin\b|\bcovering\b|\bof\b)\s*((?:[A-Za-z][\w'-]*(?:\s+[A-Za-z][\w'-]*)?\s*,\s*)+[A-Za-z][\w'-]*(?:\s+[A-Za-z][\w'-]*)?\s*,?\s*(?:and|&)\s+[A-Za-z][\w'-]*)", goal) or \
-        re.search(r"(?i)(?::|\bfor\b|\bin\b|\bcovering\b)\s*([A-Za-z][\w'-]*\s+(?:and|&)\s+[A-Za-z][\w'-]*)\b", goal)
+        re.search(r"(?i)(?::|\bfor\b|\bin\b|\bcovering\b|\bof\b)\s*(?:my|our|his|her|their|the)?\s*([A-Za-z][\w'-]*\s+(?:and|&)\s+[A-Za-z][\w'-]*)\b", goal)
     if not m:
         return []
     items = [x.strip() for x in re.split(r"\s*,\s*|\s+(?:and|&)\s+", m[1]) if x.strip()]
@@ -82,7 +82,7 @@ def _subjects(goal):
         return []
     if any(re.match(rf"(?i){DAY}", x) for x in items):
         return []
-    return items
+    return [re.sub(r"(?i)^(?:my|our|his|her|their|the)\s+", '', x) for x in items]
 
 
 def _weights(items, texts):
@@ -117,6 +117,14 @@ def subjects(goal, edits=()):
     hours = re.search(r"(?i)\b(\d+(?:\.\d+)?|one|two|three)\s*(?:hours?|hrs?)\b", goal)
     mins = re.search(r"(?i)\b(\d+)\s*(?:minutes?|mins?)\b", goal)
     day_min = int(float(_n(hours[1]) if not hours[1].replace('.', '').isdigit() else float(hours[1])) * 60) if hours else int(mins[1]) if mins else 60
+    fixed = {}
+    for e in edits:
+        am = re.search(r"(?i)\badd\s+([A-Za-z][\w'-]*)\b(?:\s+(?:too|as\s+well))?(?:\s*,?\s*(?:just|only|for)?\s*(\d+(?:\.\d+)?|an?|one|two|half\s+an)\s*(hours?|hrs?|minutes?|mins?)\s+(?:each|a|per|every)\s+day)?", e)
+        if am and am[1].casefold() not in (x.casefold() for x in items) and not re.match(rf"(?i){DAY}|more|less|another|extra|it|that", am[1]):
+            items = items + [am[1].casefold()]
+            if am[2]:
+                v = {'a': 1, 'an': 1, 'one': 1, 'two': 2, 'half an': 0.5}.get(am[2].casefold(), None) or float(am[2])
+                fixed[items[-1]] = int(v * (60 if am[3].casefold().startswith('h') else 1))
     w = _weights(items, texts)
     active = [x for x in items if w[x]]
     if not active:
@@ -124,21 +132,40 @@ def subjects(goal, edits=()):
     # the time of each day is fixed; it is shared in half-hour blocks so a subject said to need twice the time gets twice
     blk = 30 if day_min % 30 == 0 and day_min >= 60 else day_min
     per_day = max(1, day_min // blk)
-    total = per_day * len(days)
-    unit = total // sum(w[x] for x in active)
+    # a day with less (or more) time: "only 3 hours on day 2", "just 2 hours on Friday"
+    day_blocks = {d: per_day for d in days}
+    for e in edits:
+        for dm in re.finditer(rf"(?i)\b(?:only|just|can\s+(?:only\s+)?do|have)?\s*(\d+(?:\.\d+)?|one|two|three)\s*(hours?|hrs?|minutes?|mins?)\s+on\s+(day\s+\d+|{DAY})\b", e):
+            v = float(dm[1]) if dm[1][0].isdigit() else _n(dm[1])
+            mins_ = int(v * (60 if dm[2].casefold().startswith('h') else 1))
+            key = dm[3].title() if dm[3].casefold().startswith('day') else _day(dm[3])
+            if key in day_blocks and mins_ % blk == 0:
+                day_blocks[key] = mins_ // blk
+    fixed_blocks = {x: (m_ // blk if m_ % blk == 0 else None) for x, m_ in fixed.items()}
+    if any(v is None for v in fixed_blocks.values()):
+        return None
+    fixed_blocks = {x: v for x, v in fixed_blocks.items() if x in active}
+    free_blocks = {d: day_blocks[d] - sum(fixed_blocks.values()) for d in days}
+    if any(v < 0 for v in free_blocks.values()):
+        return None
+    flex = [x for x in active if x not in fixed_blocks]
+    if not flex:
+        return None
+    total = sum(free_blocks.values())
+    unit = total // sum(w[x] for x in flex)
     if unit == 0:
         unit = 1
-    alloc = {x: w[x] * unit for x in active}
+    alloc = {x: w[x] * unit for x in flex}
     while sum(alloc.values()) > total:
         big = max(alloc, key=lambda k: alloc[k])
         alloc[big] -= 1
     spare = total - sum(alloc.values())
-    chunk = max(1, per_day // 2) if len(active) > len(days) or any(w[x] > 1 for x in active) else per_day
+    chunk = max(1, min(free_blocks.values()) // 2) if len(flex) > len(days) or any(w[x] > 1 for x in flex) else max(1, min(free_blocks.values()))
     chunks = []
     left = dict(alloc)
     while any(left.values()):
         # the subject furthest behind its share goes next, so sessions spread over the days
-        x = min((k for k in active if left[k]), key=lambda k: ((alloc[k] - left[k]) / alloc[k], active.index(k)))
+        x = min((k for k in flex if left[k]), key=lambda k: ((alloc[k] - left[k]) / alloc[k], flex.index(k)))
         take = min(chunk, left[x])
         chunks.append([x, take])
         left[x] -= take
@@ -146,10 +173,33 @@ def subjects(goal, edits=()):
         chunks.append(['mixed review and past questions', spare])
     fmt = lambda b: (f"{b * blk // 60} hour{'s' if b * blk // 60 != 1 else ''}" if (b * blk) % 60 == 0 else
                      f"{b * blk // 60}h {b * blk % 60:02d}m" if b * blk >= 60 else f"{b * blk} minutes")
-    lines = [f"**Study timetable, {days[0]} to {days[-1]} ({fmt(per_day)} a day)**" if len(days) > 1 else f"**Study timetable, {days[0]}**", '']
-    q = list(chunks)
+    same = len(set(day_blocks.values())) == 1
+    lines = [f"**Study timetable, {days[0]} to {days[-1]}" + (f" ({fmt(per_day)} a day)**" if same else "**") if len(days) > 1 else f"**Study timetable, {days[0]}**", '']
+    q = [list(c) for c in chunks]
+    if fixed_blocks or not same:
+        # days of different lengths, or a subject with its own time each day: each day's free time is shared by
+        # weight, the running totals kept to the whole-thread shares so no day is given to one subject alone
+        W = sum(w[x] for x in flex)
+        done = {x: 0 for x in flex}
+        cum = 0
+        per_day_alloc = {}
+        for d in days:
+            cum += free_blocks[d]
+            want = {x: cum * w[x] / W for x in flex}
+            base = {x: int(want[x]) - done[x] for x in flex}
+            short = free_blocks[d] - sum(base.values())
+            for x in sorted(flex, key=lambda k: -(want[k] - int(want[k])))[:max(0, short)]:
+                base[x] += 1
+            per_day_alloc[d] = base
+            for x in flex:
+                done[x] += base[x]
+        alloc = done
+        q = []
     for d in days:
-        room, todays = per_day, []
+        room, todays = free_blocks[d], [[x, b] for x, b in fixed_blocks.items()]
+        if not q and (fixed_blocks or not same):
+            todays += [[x, per_day_alloc[d][x]] for x in sorted(flex, key=lambda k: -w[k]) if per_day_alloc[d][x] > 0]
+            room = 0
         while room and q:
             x, b = q[0]
             take = min(b, room)
@@ -162,19 +212,21 @@ def subjects(goal, edits=()):
                 q.pop(0)
             else:
                 q[0][1] -= take
-        lines.append(f"- **{d}**: " + (' + '.join(f"{x} ({fmt(b)})" for x, b in todays) if todays else 'rest'))
+        lines.append(f"- **{d}**" + ('' if same else f" ({fmt(day_blocks[d])})") + ": " + (' + '.join(f"{x} ({fmt(b)})" for x, b in todays) if todays else 'rest'))
     gone = excluded_days(' '.join(texts))
     note = []
     if gone:
         note.append(f"{', '.join(gone)} left free, as you asked.")
-    heavy = [x for x in active if w[x] > 1]
-    light = [x for x in active if w[x] == 1]
+    heavy = [x for x in flex if w[x] > 1]
+    light = [x for x in flex if w[x] == 1]
+    for x, b in fixed_blocks.items():
+        note.append(f"{x[:1].upper() + x[1:]} gets {fmt(b)} every day, as you asked.")
     if heavy:
         others = f"the {fmt(alloc[light[0]])} each of the others" if len(light) > 1 else f"the {fmt(alloc[light[0]])} for {light[0]}" if light else ''
         note.append(f"{', '.join(heavy)[:1].upper() + ', '.join(heavy)[1:]} {'gets' if len(heavy) == 1 else 'get'} {fmt(alloc[heavy[0]])} in all, "
-                    f"{'twice' if w[heavy[0]] == 2 else str(w[heavy[0]]) + ' times'} {others}." if light else '')
+                    f"{'' if not light or alloc[heavy[0]] == w[heavy[0]] * alloc[light[0]] else 'about '}{'twice' if w[heavy[0]] == 2 else str(w[heavy[0]]) + ' times'} {others}." if light else '')
     else:
-        note.append(f"Each subject gets {fmt(alloc[active[0]])} this week.")
+        note.append(f"Each subject gets {fmt(alloc[flex[0]])} this week." if not fixed_blocks else f"The rest of the time is shared evenly: {fmt(alloc[flex[0]])} each.")
     dropped = [x for x in items if not w[x]]
     if dropped:
         note.append(f"Left out: {', '.join(dropped)}.")
@@ -266,6 +318,12 @@ def read_edit(edit):
     m = re.search(rf"(?i)\b(?:drop|remove|skip|cut|take\s+out)\s+({DAY})\b|\b({DAY})\s+(?:is|'s)\s+(?:out|off|busy)\b", e)
     if m:
         ops.append(('drop', _day(m[1] or m[2])))
+    m = re.search(rf"(?i)\b(?:leave|keep|make)\s+(?:it|that\s+day|({DAY}))\s+(?:free|empty|clear|open)\b|\b(?:clear|free\s+up)\s+({DAY})\b", e)
+    if m:
+        day = _day(m[1] or m[2] or '') or next((_day(d) for d in re.findall(rf"(?i){DAY}", e)), None)
+        why = re.search(r"(?i)\b(?:we'?re|we\s+are|i'?m|i\s+am)\s+((?:eating|going|out|away|at)\b[^,.;]*)", e)
+        if day and not any(op[0] == 'drop' and op[1] == day for op in ops):
+            ops.append(('free', day, why[1].strip() if why else ''))
     m = re.search(rf"(?i)\bmake\s+it\s+({NUM})\s*(?:days?)?\b|\b({NUM})\s+days\s+(?:instead|now)\b", e)
     if m:
         ops.append(('length', _n(m[1] or m[2])))
@@ -280,8 +338,11 @@ def _dish_for(what, given, goal):
     slot = 'dinner' if re.search(r"(?i)dinner|supper|meal", given + goal) else 'lunch' if re.search(r"(?i)lunch", given + goal) else None
     if not slot:
         return None
-    want = [w for w in re.findall(r"[a-z]{3,}", what.casefold()) if w not in ('dish', 'meal', 'something', 'with', 'some', 'the', 'and', 'one', 'night', 'instead')]
-    if not want:
+    neg = re.search(r"(?i)\b(?:no|without|not|free\s+of|minus)\s+(?:any\s+)?([a-z]+(?:\s+(?:or|and|,)\s*[a-z]+)*)", what)
+    avoid = [w.rstrip('s') for w in re.findall(r"[a-z]{3,}", neg[1].casefold()) if w not in ('and',)] if neg else []
+    what = what[:neg.start()] + what[neg.end():] if neg else what
+    want = [w for w in re.findall(r"[a-z]{3,}", what.casefold()) if w not in ('dish', 'meal', 'something', 'with', 'some', 'the', 'and', 'one', 'night', 'instead', 'else', 'different')]
+    if not want and not avoid:
         return None
     diet_out = L.diet_words(goal)
     have = L.kitchen(goal)
@@ -292,6 +353,10 @@ def _dish_for(what, given, goal):
         if set(L._contains(d).split()) & diet_out:
             continue
         if not (L._cooked_by(d) & (have | {'nocook'})):
+            continue
+        if any(a in name.casefold() or a in L._contains(d) for a in avoid):
+            continue
+        if re.search(r"(?i)\b(?:under|less\s+than|within)\s+[1-3]\d\s*(?:minutes?|mins?)\b", goal) and 'oven' in L._cooked_by(d) and len(L._cooked_by(d)) == 1:
             continue
         if all(w.rstrip('s') in name.casefold() or w.rstrip('s') in L._contains(d) for w in want):
             return name
@@ -306,6 +371,15 @@ def edit(given, edit_text, goal='', assistant=None):
     lines = _lines(given)
     weekend = ['Saturday', 'Sunday'] if re.search(r"(?i)\bweekend\b", goal + given) else None
     for op in ops:
+        if op[0] == 'free':
+            i = _find_day(lines, op[1], weekend)
+            if i is None:
+                return None
+            head = re.match(r"^(\s*(?:[-*•]|\d+[.)])?\s*\**[^:*]*\**\s*:\s*)", lines[i])
+            if not head:
+                return None
+            lines[i] = head[1] + 'free' + (f" ({op[2]})" if op[2] else '') + ', nothing to cook.'
+            continue
         if op[0] in ('set', 'add', 'drop'):
             i = _find_day(lines, op[1], weekend)
             if i is None:
@@ -319,6 +393,8 @@ def edit(given, edit_text, goal='', assistant=None):
             body = lines[i][head.end():]
             if op[0] == 'set':
                 dish = _dish_for(op[2], given, goal)
+                if not dish and re.match(r"(?i)something\b", op[2]):
+                    return None                       # "something with no X" and no dish found: not written in as a dish
                 new = dish or op[2][:1].upper() + op[2][1:]
                 lines[i] = head[1] + new
             else:

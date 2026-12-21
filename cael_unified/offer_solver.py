@@ -48,6 +48,8 @@ def _n(word):
 
 
 def _money(x):
+    if 0 < x < 1 and x * 100 != int(x * 100):
+        return f"{float(x):.3f}".rstrip('0')       # a price per wash or per kWh: 22.5p shows as 0.225
     return f"{x:,.2f}".replace('.00', '') if x == int(x) else f"{x:,.2f}"
 
 
@@ -70,6 +72,11 @@ class Offer:
     text: str = ''
     included: list = field(default_factory=list)
     days: object = None
+    qty: tuple = None             # (n, unit) the job takes: "needs 3 hours"
+    until: int = None             # minutes after midnight the option can stay to: "can only stay till 10"
+    avail: tuple = None           # (day index, said) the earliest day it can do it: "can't come until next Monday"
+    discount: Fraction = Fraction(0)   # percent off: "a 10% discount code"
+    pack: tuple = None            # (size, unit): "a 40-wash pack"
 
 
 @dataclass
@@ -91,6 +98,12 @@ class Record:
     unknown_need: bool = False
     days: object = None
     open_by: object = None
+    window: tuple = None          # (start, end) minutes: "Saturday 7pm to 11pm"
+    by_day: tuple = None          # (day index, said): "the leak needs fixing by Friday"
+    usage: tuple = None           # (n, unit, period): "we use about 10 kWh a day"
+    need_units: tuple = None      # (n, unit): "if I need 100 washes"
+    split: bool = False           # "how much each if we split it"
+    free: list = field(default_factory=list)       # [(name, condition)]: "the pub's back room is free but we must buy drinks"
 
 
 # ------------------------------------------------------------------------------------------------ reading offers
@@ -122,6 +135,8 @@ def _offer_spans(text):
             o.per = per[1].lower() if per else ''
             found.append([nm, m.start(), o])
     found = [f for f in found if not NOT_OPTION.search(re.sub(r"(?i)^(?:a|an|the)\s+", '', f[0].strip()))]
+    # "my budget for a sofa is £800": the thing the budget is for, not an option
+    found = [f for f in found if not re.search(r"(?i)\b(?:budget|limit|cap|ceiling|max(?:imum)?|allowance)\b[^.?!,;]{0,25}$", text[max(0, f[1] - 40):f[1]])]
     found.sort(key=lambda f: f[1])
     out = []
     for i, (name, start, o) in enumerate(found):
@@ -156,7 +171,7 @@ def _features(span, offer):
         if re.match(r"(?i)(?:joining|setup|set-up|cleaning|delivery|exit|cancellation)\s+(?:fee|charge)|(?:fee|charge|contract|more|longer|extra)\b", f):
             continue
         offer.lacks.append(f.casefold())
-    for m in re.finditer(r"(?i)\b(?P<only>only\s+|just\s+)?(?P<v>\d+(?:\.\d+)?)\s*(?P<u>gb|tb|mb|mp|inch(?:es)?|in|hours?\s+battery|mah|w|kw|mph|mpg|litres?|l|kg|sq\s*m|bedrooms?|seats?|doors?)\b(?:\s+(?P<q>ram|storage|memory|battery|screen|boot))?", s):
+    for m in re.finditer(r"(?i)\b(?P<only>only\s+|just\s+)?(?P<v>\d+(?:\.\d+)?)\s*(?P<u>mbps|gbps|mb/s|gb|tb|mb|mp|inch(?:es)?|in|hours?\s+battery|mah|w|kw|mph|mpg|litres?|l|kg|sq\s*m|bedrooms?|seats?|doors?)(?![\w/])(?:\s+(?P<q>ram|storage|memory|battery|screen|boot))?", s):
         u = m['u'].casefold()
         u = {'inches': 'inch', 'in': 'inch', 'litre': 'l', 'litres': 'l', 'bedroom': 'bedrooms', 'seat': 'seats', 'door': 'doors'}.get(u, u)
         offer.nums.append((Fraction(m['v']), u, (m['q'] or '').casefold()))
@@ -174,6 +189,48 @@ def _features(span, offer):
         c = re.search(r"(?i)" + MONEY + r"\s*(?:a|an|per|/)\s*month\s*,?\s*(?:(?:fixed|locked|tied\s+in)\s+)?for\s+(?:a\s+)?(?P<n>" + NUM + r")\s+(?P<u>months?|years?)\b", s)
     if c:
         offer.contract = _n(c['n']) * (12 if c['u'].lower().startswith('year') else 1)
+
+
+WEEKDAY = r"(?:mon|tues|wednes|thurs|fri|satur|sun)day"
+
+
+def _day_index(word, nxt=False):
+    i = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'].index(word.casefold().rstrip('s'))
+    return i + (7 if nxt else 0)
+
+
+def _job_facts(span, o):
+    """What one option says about the job: how long it takes, how late it can stay, the first day it can come, a
+    discount, a pack size, how many it takes."""
+    m = re.search(r"(?i)\b(?:needs?|takes?|will\s+take|'ll\s+take|would\s+take|reckons?(?:\s+on)?|estimates?|quoted\s+for|for)\s+(?:about\s+|around\s+|roughly\s+)?"
+                  r"(?P<n>" + NUM + r"(?:\.\d+)?)\s+(?P<u>hours?|hrs?|days?|sessions?|visits?)\b", span)
+    if m:
+        u = {'hrs': 'hour', 'hr': 'hour'}.get(m['u'].casefold(), m['u'].casefold().rstrip('s'))
+        o.qty = (_n(m['n']), u)
+    m = re.search(r"(?i)\b(?:until|till|til|up\s+to)\s+(?P<t>\d{1,2}(?::\d{2})?\s*(?:am|pm)?|midnight)\b", span)
+    if m and re.search(r"(?i)\b(?:only|stay|available|free|work|there|leave|has\s+to\s+go|must\s+leave)\b", span):
+        o.until = 24 * 60 if m['t'].casefold() == 'midnight' else _clock(m['t'])
+        if not re.search(r"(?i)am|pm", m['t']) and o.until is not None and o.until < 12 * 60:
+            o.until += 12 * 60                        # "till 10" for an evening: 10pm
+    m = re.search(r"(?i)\b(?:can'?t|cannot|won'?t\s+be\s+able\s+to|isn'?t\s+free\s+to|not\s+free\s+to)\s+(?:come|do\s+it|start|fit\s+(?:me|us|it|you)\s+in|get\s+here|get\s+there|be\s+here)\s+"
+                  r"(?:until|till|before)\s+(?P<next>next\s+)?(?P<d>" + WEEKDAY + r")\b|"
+                  r"\b(?:can|could)\s+(?:only\s+)?(?:come|do\s+it|start|fit\s+(?:me|us|it|you)\s+in|get\s+here|be\s+here|make\s+it)\s+(?:on\s+)?(?:from\s+)?(?P<next2>next\s+)?(?P<d2>" + WEEKDAY + r")\b|"
+                  r"\b(?:not\s+free|booked\s+up|busy)\s+(?:until|till)\s+(?P<next3>next\s+)?(?P<d3>" + WEEKDAY + r")\b", span)
+    if m:
+        d = m['d'] or m['d2'] or m['d3']
+        nxt = bool(m['next'] or m['next2'] or m['next3'])
+        o.avail = (_day_index(d, nxt), m[0].strip())
+    m = re.search(r"(?i)\b(?P<p>\d+(?:\.\d+)?)\s*%\s*(?:off|discount|reduction)|\bdiscount\s+(?:code\s+)?(?:of|for)\s+(?P<p2>\d+(?:\.\d+)?)\s*%", span)
+    if m:
+        o.discount = Fraction(m['p'] or m['p2'])
+    pm_ = re.search(MONEY, span)
+    m = re.search(r"(?i)\b(?P<n>\d+)[- ](?P<u>[a-z]+?)(?:es|s)?\s+(?:pack|box|bag|bottle|tub|roll|bundle|multipack)\b|\b(?:pack|box|bag|tub|bundle)\s+of\s+(?P<n2>\d+)\s*(?P<u2>[a-z]+?)(?:es|s)?\b",
+                  (getattr(o, '_pre', '') + ' ' + span[:pm_.end() if pm_ else len(span)]))
+    if m:
+        o.pack = (int(m['n'] or m['n2']), (m['u'] or m['u2'] or 'item').casefold())
+    cap = re.search(r"(?i)\b(?P<n>\d+)[- ]seat(?:er|ed)?\b|\bfor\s+(?:up\s+to\s+)?(?P<n2>\d+)\s+(?:people|guests|persons|pax)\b(?!\s+(?:each|per))", span)
+    if cap and not re.search(r"(?i)" + MONEY + r"\s*(?:each|per\s+(?:person|head)|a\s+head|pp)\b", span):
+        o.capacity = int(cap['n'] or cap['n2'])
 
 
 def _clock(t):
@@ -213,7 +270,7 @@ def _fees(span, offer, price_said):
                 re.match(r"(?:to\s+spend|max|maximum|tops|limit|budget|or\s+less)\b", rest):
             continue
         per = re.search(r"(day|week|fortnight|month|year)", m['per'] or '')
-        label = re.match(r"(?:(?:[a-z]+[\s-]){0,2}?(?:fee|charge|surcharge|deposit|setup|set-up|installation|permit|pass|card|insurance|parking|ticket|subscription|membership))\b", rest)
+        label = re.match(r"(?:(?:[a-z]+[\s-]){0,2}?(?:fee|charge|surcharge|deposit|setup|set-up|installation|permit|pass|card|insurance|parking|ticket|subscription|membership|joining|registration|delivery|postage|admin))\b", rest)
         exit_ = re.search(r"\b(?:to\s+leave|to\s+cancel|leaving|exit|cancell?ation|early\s+termination|to\s+get\s+out)\b", rest + ' ' + before[-25:])
         if exit_:
             offer.fees.append(['exit fee', amt, 'exit'])
@@ -227,6 +284,11 @@ def _fees(span, offer, price_said):
             continue
         if per and label:
             offer.extras.append([label[0], amt, per[1]])
+            continue
+        every = re.search(r"\b(daily|weekly|monthly|annual|yearly)\b", rest)
+        if every and label:
+            offer.extras.append([re.sub(r"\b(?:daily|weekly|monthly|annual|yearly)\s+", '', label[0]), amt,
+                                 {'daily': 'day', 'weekly': 'week', 'monthly': 'month', 'annual': 'year', 'yearly': 'year'}[every[1]]])
             continue
         lab = label[0] if label else ('upfront' if re.search(r"\b(?:upfront|up\s+front|one-?off|to\s+join|to\s+set\s+up)\b", rest) else '')
         if not lab and not re.search(r"\b(?:plus|on\s+top|extra|added|and)\b", before[-12:] + ' ' + rest[:12]):
@@ -244,6 +306,15 @@ def _read_offers(text):
         span = text[start:end]
         price = Fraction(o.amount)
         per = (o.per or '').casefold()
+        if per in ('each', 'pp', 'head'):
+            per = 'person'
+        if per in ('and', 'or', 'but', 'the', 'a', 'an', 'with', 'for', 'we', 'i', 'you', 'they', 'it', 'is', 'are', 'so', 'then', 'plus', 'if',
+                   'which', 'that', 'this', 'to', 'in', 'on', 'at', 'of', 'by', 'from', 'all', 'both', 'now', 'only', 'just'):
+            per = ''                                      # a function word read after the price ("£5 each and we're"): not a unit
+        unit = re.search(r"(?i)" + MONEY + r"\s*(?:a|an|per|/|for\s+(?:each|every))\s*(?P<u>kwh|units?|litres?|gallons?|gb|mb|miles?|km|kg|washes|wash|loads?|cubic\s+metres?|m3)\b", span)
+        if unit and per in ('', 'unit'):
+            per = re.sub(r"(?i)s$|es$", '', unit['u'].casefold()).replace('cubic metre', 'm3') if unit['u'].casefold() not in ('kwh', 'gb', 'mb', 'km', 'kg', 'm3') else unit['u'].casefold()
+            per = {'wash': 'wash', 'washe': 'wash', 'load': 'load', 'litre': 'litre', 'gallon': 'gallon', 'mile': 'mile', 'unit': 'kwh' if re.search(r"(?i)electric|energy|gas", text) else 'unit'}.get(per, per)
         per = {'hr': 'hour', 'head': 'person', 'each': 'person', 'clean': 'visit', 'go': 'visit', 'time': 'visit', 'lesson': 'session',
                'class': 'session', 'walk': 'visit', 'trip': 'visit', 'load': 'visit', 'wash': 'visit', 'cut': 'visit', 'groom': 'visit',
                'ride': 'visit', 'journey': 'visit', 'call': 'visit', 'treatment': 'session'}.get(per, per)
@@ -255,10 +326,12 @@ def _read_offers(text):
         if times and per in PERIODS and not re.search(r"(?i)\bevery\b", span):
             times = None                                  # "£280 a week ... my daughter goes 4 days a week": the user's frequency
         off = Offer(name=_clean_name(name), key=_clean_name(name).casefold().split()[-1], price=price, per=per, times=times, text=span)
+        off._pre = re.split(r"(?i)[,;:]|\bor\b|\band\b|\bvs\.?\b|\bversus\b", text[max(0, start - 40):start])[-1]
         bundle = getattr(o, 'bundle', None)
         if bundle:
             off.price, off.per = Fraction(o.amount), o.per
         pm = re.search(MONEY, span)
+        _job_facts(span, off)
         _features(span, off)
         _access(span, off)
         off.days = _offer_days(span)
@@ -272,9 +345,36 @@ def _read_offers(text):
             if o.per == '' and not o.times and not o.fees and not re.search(
                     r"(?i)\b(?:flat|total|in\s+all|one-?off|once|outright|upfront|up\s+front|to\s+buy|lump)\b", o.text):
                 o.per = next(iter(pers))
+    # the same option read twice ("Sofa Bay" and "Bay"): one, with what either reading found
+    keep = []
+    for o in sorted(out, key=lambda x: -len(x.name)):
+        twin = next((k for k in keep if k.price == o.price and (k.name.casefold().endswith(o.name.casefold()) or k.name.casefold().startswith(o.name.casefold()))), None)
+        if twin is None:
+            keep.append(o)
+            continue
+        if any(f[0] != 'upfront' for f in o.fees) and all(f[0] == 'upfront' for f in twin.fees):
+            twin.fees = o.fees
+        twin.discount = max(twin.discount, o.discount)
+        for f in ('qty', 'until', 'avail', 'pack', 'capacity', 'contract', 'time', 'days'):
+            if getattr(twin, f) is None and getattr(o, f) is not None:
+                setattr(twin, f, getattr(o, f))
+    out = [o for o in out if o in keep]
+    # options that share their last word ("Iron gym", "Flex gym") are told apart by the word that differs
+    for o in out:
+        if sum(1 for x in out if x.key == o.key) > 1:
+            words = [w for w in o.name.casefold().split() if not any(w in x.name.casefold().split() for x in out if x is not o)]
+            if words:
+                o.key = words[0]
     uniq = {}
     for o in out:
         uniq.setdefault(o.key, o)
+    # "unlimited" against allowances in GB: more than any of them
+    units = {x[1] for o in out for x in o.nums}
+    for o in out:
+        if re.search(r"(?i)\bunlimited\b", o.text) and units:
+            for u in units:
+                if not any(x[1] == u for x in o.nums):
+                    o.nums.append((Fraction(10 ** 6), u, 'unlimited'))
     return list(uniq.values())
 
 
@@ -293,7 +393,7 @@ def _horizon(t):
     """How long the options are needed: "we'll be there 6 months", "I need it for 5 days", "moving out in 12 months"."""
     m = None
     for m_ in re.finditer(r"(?i)\b(?:for|there|stay(?:ing)?|keep(?:ing)?\s+it|need\s+it\s+for|use\s+it\s+for|in|away|move\s+(?:is\s+)?|over|lasts?|(?:will|'ll|would)\s+(?:only\s+|now\s+|just\s+)?be|it'?s\s+(?:now\s+|only\s+|just\s+)?|"
-                          r"(?:moving|leaving|relocating|emigrating|going)(?:\s+(?:out|away|abroad|home))?\s+in)\s+(?:about\s+|around\s+|only\s+|just\s+|another\s+|the\s+next\s+)?"
+                          r"(?:moving|leaving|relocating|emigrating|going)(?:\s+(?:out|away|abroad|home))?\s+in|(?:staying|living|renting|here|there)\s+(?:here|there|in\s+the\s+\w+)?)\s+(?:for\s+)?(?:about\s+|around\s+|only\s+|just\s+|another\s+|the\s+next\s+)?"
                           r"(?P<n>" + NUM + r"|a|an)\s+(?P<u>days?|nights?|weeks?|fortnights?|months?|years?)\b(?!\s*(?:a|an|per|each|every|/)\s+(?:week|month|year|fortnight)\b)"
                           r"(?![- ](?:contract|deal|term|long|old|tie))", t):
         m = m_
@@ -307,12 +407,88 @@ def _horizon(t):
     return (_n(m['n']), u)
 
 
+def _window(t):
+    """The stretch of time the job covers: "Saturday 7pm to 11pm", "from 9 till 3"."""
+    m = None
+    for m_ in re.finditer(r"(?i)\b(?:from\s+)?(?P<a>\d{1,2}(?::\d{2})?\s*(?:am|pm)?)\s*(?:to|until|till|-|–)\s*(?P<b>\d{1,2}(?::\d{2})?\s*(?:am|pm)|\d{1,2}(?::\d{2})?|midnight)\b"
+                          r"(?!\s*(?:people|guests|days?|weeks?|months?|years?|hours?|kwh|gb|%))", t):
+        if re.search(r"(?i)am|pm|:|midnight", m_[0]):
+            m = m_
+    if not m:
+        return None
+    a, b = m['a'], m['b']
+    sa = re.search(r"(?i)am|pm", a)
+    sb = re.search(r"(?i)am|pm", b)
+    if not sa and sb:
+        a = a + sb[0]
+    if sa and not sb and b.casefold() != 'midnight':
+        b = b + sa[0]
+    start = _clock(a)
+    end = 24 * 60 if b.casefold() == 'midnight' else _clock(b)
+    if start is None or end is None:
+        return None
+    if end <= start:
+        end += 12 * 60 if end + 12 * 60 > start else 24 * 60
+    return (start, end)
+
+
+def _end_change(t, window):
+    """ "we're now back by 10:30": the end of the stretch moves."""
+    m = re.search(r"(?i)\b(?:back|home|in|finish(?:ed)?|done|need\s+(?:her|him|them|someone|you)(?:\s+there)?|out)\s+(?:by|at|until|till|around|for)\s+(?:about\s+)?(?P<t>\d{1,2}(?::\d{2})?\s*(?:am|pm)?|midnight)\b", t)
+    if not m or not window:
+        return None
+    end = 24 * 60 if m['t'].casefold() == 'midnight' else _clock(m['t'])
+    if end is None:
+        return None
+    if not re.search(r"(?i)am|pm", m['t']) and end < 12 * 60 and window[1] >= 12 * 60:
+        end += 12 * 60
+    return (window[0], end)
+
+
+def _by_day(t):
+    m = None
+    for m_ in re.finditer(r"(?i)\b(?:by|before|no\s+later\s+than|in\s+time\s+for)\s+(?:this\s+)?(?P<d>" + WEEKDAY + r")\b", t):
+        m = m_
+    return (_day_index(m['d']), m[0].strip()) if m else None
+
+
+METERED = r"kwh|units?|litres?|gallons?|cubic\s+metres?|m3|gb|mb"
+
+
+def _usage(t):
+    m = None
+    for m_ in re.finditer(r"(?i)\b(?P<n>" + NUM + r"(?:\.\d+)?)\s*(?P<u>" + METERED + r")\s*(?:a|an|per|each|every|/)\s*(?P<p>day|week|month|quarter|year)\b", t):
+        m = m_
+    if not m:
+        return None
+    u = m['u'].casefold()
+    u = 'm3' if 'cubic' in u or u == 'm3' else re.sub(r"s$", '', u)
+    return (_n(m['n']), u, m['p'].casefold())
+
+
+def _need_units(t):
+    m = None
+    for m_ in re.finditer(r"(?i)\b(?:need|want|buy|get|for|do|use)\s+(?:about\s+|around\s+)?(?P<n>\d+)\s+(?P<u>[a-z]+?)(?:es|s)?\b(?!\s+(?:a|an|per|each)\s+(?:day|week|month|year))", t):
+        if m_['u'].casefold() not in ('day', 'night', 'week', 'month', 'year', 'hour', 'minute', 'people', 'person', 'guest', 'time', 'mile', 'kwh', 'gb'):
+            m = m_
+    return (int(m['n']), m['u'].casefold()) if m else None
+
+
 def _freq(t):
     m = None
     for m_ in re.finditer(r"(?i)\b(?P<n>" + NUM + r"|once|twice)\s+(?P<u>days?|nights?|times|sessions?|visits?|lessons?|classes|hours?)?\s*(?:a|an|per|each|every)\s+(?P<p>week|fortnight|month|year)\b", t):
         m = m_
     if not m:
-        return None
+        ev = None
+        for m_ in re.finditer(r"(?i)\bevery\s+(?:(?P<n>" + NUM + r"|other)\s+)?(?P<p>days?|weeks?|fortnights?|months?)\b|\b(?P<w>daily|weekly|fortnightly|monthly)\b(?!\s+(?:standing\s+)?(?:charge|fee|rate|cost|price))", t):
+            ev = m_
+        if not ev:
+            return None
+        if ev['w']:
+            p = {'daily': 'day', 'weekly': 'week', 'fortnightly': 'fortnight', 'monthly': 'month'}[ev['w'].casefold()]
+            return (Fraction(1), 'visit', p)
+        k = 2 if (ev['n'] or '').casefold() == 'other' else (_n(ev['n']) if ev['n'] else 1)
+        return (Fraction(1) / Fraction(k), 'visit', ev['p'].casefold().rstrip('s'))
     n = {'once': 1, 'twice': 2}.get(m['n'].casefold()) or _n(m['n'])
     u = (m['u'] or 'time').casefold().rstrip('s')
     u = {'classe': 'session', 'lesson': 'session', 'visit': 'visit', 'time': 'visit'}.get(u, u)
@@ -321,9 +497,11 @@ def _freq(t):
 
 def _heads(t, prior=None):
     h = prior
-    for m in re.finditer(r"(?i)\b(?:for|of|there\s+are|there'?ll\s+be|we'?re|we\s+are|party\s+of|group\s+of|table\s+for)\s+(?P<n>" + NUM + r")\s*(?:of\s+us|people|adults|guests|friends|of\s+them)?\b(?!\s*(?:days?|nights?|weeks?|months?|years?|hours?|minutes?|gb|%|[£$€]))|"
+    for m in re.finditer(r"(?i)\b(?:for|of|there\s+are|there'?ll\s+be|(?:we'?re|we\s+are)(?:\s+(?:usually|normally|about|around|roughly|generally|typically|often))*|party\s+of|group\s+of|table\s+for)\s+(?P<n>" + NUM + r")\s*(?:of\s+us|people|adults|guests|friends|of\s+them)?\b(?!\s*(?:days?|nights?|weeks?|months?|years?|hours?|minutes?|gb|%|[£$€]))|"
                          r"\b(?P<n2>" + NUM + r")\s+(?:of\s+us|people|adults|guests|friends|passengers|travellers|kids|children)\b", t):
         word = m['n'] or m['n2']
+        if re.match(r"(?i)\s*(?:have\s+|has\s+)?(?:dropped|can'?t|cannot|aren'?t|isn'?t|pulled|backed|cancell?ed|won'?t|more\b|extra\b)", t[m.end():]):
+            continue                                  # "seven people dropped out": a change, read below
         if m['n'] and not re.search(r"(?i)of\s+us|people|adults|guests|friends", m[0]) and not re.match(r"(?i)\s*(?:for|of|there|we|party|group|table)", m[0]):
             continue
         if m['n'] and re.match(r"(?i)\s*for\s", m[0]) and not re.search(r"(?i)of\s+us|people|adults|guests|friends", m[0]):
@@ -339,9 +517,13 @@ def _heads(t, prior=None):
         if h is not None:
             w = (m['n'] or m['n2']).casefold()
             h = h + (1 if w == 'another' else _n(w))
-    for m in re.finditer(r"(?i)\b(?P<n>one|two|three|\d+)\s+(?:of\s+them|of\s+us|people|friends?)?\s*(?:can'?t\s+(?:come|make\s+it)|(?:has|have)\s+dropped\s+out|dropped\s+out|aren'?t\s+coming|isn'?t\s+coming)\b", t):
+    for m in re.finditer(r"(?i)\b(?P<n>" + NUM + r")\s+(?:of\s+them|of\s+us|people|friends?|guests?|kids|adults)?\s*(?:can'?t\s+(?:come|make\s+it)|(?:has|have)\s+(?:dropped|pulled|backed)\s+out|"
+                         r"dropped\s+out|pulled\s+out|backed\s+out|aren'?t\s+coming|isn'?t\s+coming|cancell?ed|won'?t\s+be\s+coming)\b", t):
         if h is not None:
             h = h - _n(m['n'])
+    m = re.search(r"(?i)\b(?:guest\s+list|numbers?|head\s*count|group|list|it|we)\b[^.?!]{0,25}\b(?:grew|grown|gone\s+up|went\s+up|risen|rose|increased|dropped|fallen|fell|gone\s+down|went\s+down|is\s+now|'s\s+now|now)\s+(?:to\s+)?(?:about\s+|around\s+)?(?P<n>\d+)\b(?!\s*(?:%|[£$€]|am|pm|:))", t)
+    if m:
+        h = _n(m['n'])
     return h
 
 
@@ -370,6 +552,9 @@ _NEED_VERB = r"(?:need|needs|must\s+have|has\s+to\s+have|have\s+to\s+have|requir
 
 def _needs(t):
     out = []
+    for m in re.finditer(r"(?i)\b(?:i|we)(?:'ll|'d|\s+will|\s+would)?(?:\s+(?:only|usually|normally|now|actually|just|probably))*\s+(?:use|get\s+through|go\s+through|need)\s+(?:only\s+|about\s+|around\s+|roughly\s+|maybe\s+)*"
+                         r"(?P<v>\d+(?:\.\d+)?)\s*(?P<u>gb|mb|minutes|texts)\b", t):
+        out.append(('min', Fraction(m['v']), m['u'].casefold(), '', m[0].strip()))
     for m in re.finditer(r"(?i)\b(?:i|we|she|he|they|it|you)\s+(?:really\s+|definitely\s+|do\s+|also\s+)?" + _NEED_VERB + r"\s+(?:it\s+to\s+have\s+)?(?P<what>[^.?!;]+)", t):
         what = m['what']
         what = re.split(r"(?i)\s+(?:for|so|because|since|to\s+(?!have\b)|which|and\s+(?:my|our|the)\s+budget|but|,\s*(?:which|so|and\s+my))\b", what)[0]
@@ -382,18 +567,23 @@ def _needs(t):
                 continue
             if not part or re.match(r"(?i)(?:to|it|them|one|something|somewhere|a\s+place|more|less|the\s+cheapest|help|advice)\b", part) and not re.match(r"(?i)one\s+(?:with|that)", part):
                 continue
-            mn = re.match(r"(?i)(?:at\s+least|minimum(?:\s+of)?|min|no\s+less\s+than)?\s*(?P<v>\d+(?:\.\d+)?)\s*(?P<u>gb|tb|mb|mp|inch(?:es)?|mah|seats?|bedrooms?|doors?|hours?)\b(?:\s+(?:of\s+)?(?P<q>ram|storage|memory|battery|screen))?", part)
+            mn = re.match(r"(?i)(?:at\s+least|minimum(?:\s+of)?|min|no\s+less\s+than)?\s*(?P<v>\d+(?:\.\d+)?)\s*(?P<u>mbps|gbps|mb/s|gb|tb|mb|mp|inch(?:es)?|mah|seats?|bedrooms?|doors?|hours?)(?![\w/])(?:\s+(?:of\s+)?(?P<q>ram|storage|memory|battery|screen))?", part)
             if mn:
                 u = mn['u'].casefold()
                 u = {'inches': 'inch', 'seat': 'seats', 'bedroom': 'bedrooms', 'door': 'doors'}.get(u, u)
                 out.append(('min', Fraction(mn['v']), u, (mn['q'] or '').casefold(), part))
                 continue
-            if re.fullmatch(r"(?i)(?:a|an|the)\s+[a-z]+", part):
-                continue                                  # "I need a venue": the kind of thing, not a feature of one
+            if re.fullmatch(r"(?i)(?:about\s+|around\s+|roughly\s+)?\d+\s+[a-z]+", part):
+                continue                                  # "I need 100 washes": how many, read as a count, not a feature
+            bare = re.sub(r"(?i)\b(?:on|at|from|to|until|till|this|next|tonight|tomorrow|(?:mon|tues|wednes|thurs|fri|satur|sun)day|weekend|evening|morning|afternoon|night|"
+                          r"\d{1,2}(?::\d{2})?\s*(?:am|pm)?|\d{1,2}(?:st|nd|rd|th))\b|[-–]", ' ', part)
+            kind_only = bool(re.fullmatch(r"(?i)\s*(?:a|an|the)\s+[a-z]+(?:\s+[a-z]+)?\s*", bare) and not re.search(r"(?i)\b(?:with|that|which)\b", part))
             part = re.sub(r"(?i)^(?:a|an|the|one\s+(?:with|that\s+has)|something\s+with|somewhere\s+with|with)\s+", '', part)
             words = [w for w in re.findall(r"[a-z]+", part.casefold()) if len(w) > 2 and w not in ('with', 'that', 'has', 'have', 'the', 'and', 'one', 'some', 'good', 'decent')]
             if words and len(words) <= 4:
-                out.append(('feature', words, part))
+                # "I need a venue", "a babysitter Saturday 7pm to 11pm" may be the kind of thing sought, not a feature:
+                # read decides, by whether any option is said to have or lack it
+                out.append(('feature', words, part, 'kind') if kind_only else ('feature', words, part))
     return out
 
 
@@ -447,8 +637,10 @@ def _user_days(t):
 
 def _need_open_by(t):
     """A time the user must get in by: "I want to train at 5:15", "I need to be there by 7"."""
-    m = re.search(r"(?i)\b(?:i|we)\s+(?:want|need|have|'d\s+like|plan)\s+to\s+(?:train|go|swim|work\s+out|be\s+there|get\s+in|start|arrive)\s+(?:at|by|for)\s+"
-                  r"(?P<t>\d{1,2}(?::\d{2})?\s*(?:am|pm)?)", t)
+    m = None
+    for m_ in re.finditer(r"(?i)\b(?:i|we)(?:'ll|'d)?\s+(?:(?:want|need|have|'d\s+like|plan)\s+to\s+|(?:will|usually|normally|always|would)\s+|now\s+|then\s+)?(?:train|go|swim|work\s+out|be\s+there|get\s+in|start|arrive|exercise|run|lift)\s+"
+                          r"(?:[a-z]+\s+){0,2}?(?:at|by|for)\s+(?:about\s+|around\s+)?(?P<t>\d{1,2}(?::\d{2})?\s*(?:am|pm)?)", t):
+        m = m_
     if not m:
         return None
     said = m['t']
@@ -488,11 +680,19 @@ def _earliest(t):
 
 # -------------------------------------------------------------------------------------------------- the thread
 
+def _pence(t):
+    """ "28p per kWh" -> "£0.28 per kWh": amounts in pence read as pounds."""
+    if not re.search(r"\b\d+(?:\.\d+)?p\b", t) or re.search(r"[$€]", t):
+        return t
+    return re.sub(r"\b(\d+(?:\.\d+)?)p\b", lambda m: f"£{float(m[1]) / 100:.4g}" if float(m[1]) < 100 else f"£{float(m[1]) / 100:.2f}", t)
+
+
 def _user_turns(messages):
-    return [m['content'] for m in messages if isinstance(m, dict) and m.get('role') == 'user' and isinstance(m.get('content'), str)]
+    return [_pence(m['content']) for m in messages if isinstance(m, dict) and m.get('role') == 'user' and isinstance(m.get('content'), str)]
 
 
 _ABOUT = re.compile(r"(?i)\b(?:which|why|explain|what\s+about|what\s+if|and\s+if|how\s+about|instead|now|anymore|any\s+more|budget|cap|limit|max|"
+                    r"options?|discount|code|voucher|expired|offer|split|each|difference|grew|grown|dropped|hours?|until|till|back\s+by|only|"
                     r"waive\w*|drop\w*|scrap\w*|remove\w*|no\s+longer|free|fee|charge|pass|months?|weeks?|days?|years?|nights?|people|person|guests?|"
                     r"of\s+us|joins?|joining|coming|comes|out|ruled|cheaper|cheapest|better|best|pick|choose|go\s+for|recommend|other\s+(?:one|two|ones)|others|"
                     r"either|neither|both|can\s+now|after\s+all|actually|make\s+(?:it|that)|change|sold\s+out|gone|available)\b|[£$€]\s?\d")
@@ -538,10 +738,11 @@ def thread(messages):
         t = re.sub(r"[\"“][^\"”]*[\"”]", ' ', t)
         for q in re.findall(r"[^.?!]*\?", t):
             if re.search(r"(?i)\b(?:which|cheaper|cheapest|better|best|should|recommend|worth|go\s+(?:for|with)|pick|choose|book|get|buy|hire|apply|join|take|"
-                         r"one|fits?|works?|or)\b", q) or any(re.search(rf"(?i)\b{re.escape(k)}\b", q) for k in keys):
+                         r"one|fits?|works?|or|options?|alternatives?)\b", q) or any(re.search(rf"(?i)\b{re.escape(k)}\b", q) for k in keys):
                 return True
         t = re.sub(r"[^.?!]*\?", ' ', t)
         return re.search(r"(?:^|[.!:]\s+)(?:please\s+|so\s+|ok(?:ay)?,?\s+)?(?:choose|pick|recommend|compare|tell\s+me|help\s+me|decide|work\s+out|find|figure\s+out|reduce|narrow)\b|"
+                         r"(?:^|[.!:]\s+)(?:i|we)\s+(?:need|want|'re\s+looking\s+for|are\s+looking\s+for|am\s+looking\s+for|'m\s+looking\s+for)\s+(?:a|an|to\s+(?:choose|pick|find|book|hire))\b|"
                          r"\bwhich\s+(?:one|is|should|would|of|fits|works|do|plan|option)\b", t, re.I)
     if not any(asks(t) for t in turns):
         return None                                      # prices told, a choice reported, or a sum asked: no choice to make
@@ -601,13 +802,44 @@ def read(messages):
         before = rec.heads
         rec.heads = _heads(tw, rec.heads)
         if n and before is not None and rec.heads != before:
-            rec.notes.append(f"{float(rec.heads):g} people instead of {float(before):g}")
+            rec.notes.append(f"{float(rec.heads):g} {rec.head_noun} instead of {float(before):g}")
         cb = rec.cap
         rec.cap = _cap(tw, rec.cap)
         if n and rec.cap != cb and cb:
             rec.notes.append(f"a budget of {rec.cur}{_money(rec.cap[0])} instead of {rec.cur}{_money(cb[0])}")
         for need in _needs(tw):
+            if need[0] == 'feature' and len(need) > 3:
+                said_of = ' '.join(' '.join(o.has + o.lacks) for o in offers)
+                if not any(w in said_of for w in need[1]):
+                    continue
+                need = need[:3]
+            if need[0] == 'min':
+                old = [x for x in rec.needs if x[0] == 'min' and x[2] == need[2] and x[3] == need[3]]
+                if old and n:
+                    rec.notes.append(f"{float(need[1]):g}{need[2].upper() if need[2] in ('gb', 'mb') else ' ' + need[2]} instead of {float(old[-1][1]):g}{need[2].upper() if need[2] in ('gb', 'mb') else ' ' + need[2]}")
+                rec.needs = [x for x in rec.needs if x not in old]
             rec.needs.append(need)
+        w = _window(tw)
+        if w:
+            rec.window = w
+        elif n and rec.window:
+            w2 = _end_change(tw, rec.window)
+            if w2 and w2 != rec.window:
+                rec.notes.append(f"cover until {_show_clock(w2[1])} instead of {_show_clock(rec.window[1])}")
+                rec.window = w2
+        bd = _by_day(tw)
+        if bd:
+            rec.by_day = bd
+        us = _usage(tw)
+        if us:
+            if rec.usage and n and us != rec.usage:
+                rec.notes.append(f"{float(us[0]):g} {'kWh' if us[1] == 'kwh' else us[1]} a {us[2]} instead of {float(rec.usage[0]):g} {rec.usage[1]} a {rec.usage[2]}")
+            rec.usage = us
+        nu = _need_units(tw)
+        if nu and any(o.pack for o in offers):
+            rec.need_units = nu
+        if n and re.search(r"(?i)\b(?:each|per\s+(?:person|head)|split|share|divide)\b", tw):
+            rec.split = True
         e = _earliest(tw)
         if e:
             rec.earliest = e
@@ -619,6 +851,10 @@ def read(messages):
             rec.open_by = ob
         if n:
             _apply_change(rec, t)
+    for fm in re.finditer(r"(?i)(?:^|[,;.]\s*|\band\s+|\bor\s+)(?P<name>(?:the\s+)?[\w'’ -]{2,30}?)\s+(?:is|are|'s)\s+free\b(?:\s*,?\s*but\s+(?P<cond>[^.?!,;]+))?", goal):
+        nm = fm['name'].strip()
+        if not any(o.name.casefold() in nm.casefold() for o in offers) and not re.match(r"(?i)(?:it|that|this|delivery|parking|entry|wifi)$", nm):
+            rec.free.append((nm, (fm['cond'] or '').strip()))
     rec.overall = bool(re.search(r"(?i)\boverall\b|\bin\s+total\b|\bover\s+the\s+(?:whole\s+)?(?:contract|term|deal)\b|\bwhole\s+(?:contract|term|deal)\b", ' '.join(whole)))
     said_needs = list(rec.needs)
     rec.needs += _implied_needs(' '.join(ctx), offers, rec.needs)
@@ -654,6 +890,8 @@ def _say_amount(h):
 
 def _say_freq(f):
     n, u, p = f
+    if n < 1 and (1 / n) == int(1 / n):
+        return f"every {int(1 / n)} {p}s"
     return f"{float(n):g} {u}{'s' if n != 1 else ''} a {p}"
 
 
@@ -706,6 +944,29 @@ def _apply_change(rec, t):
         if amt != o.price and not any(n.startswith(f"{o.name} at ") for n in rec.notes):
             rec.notes.append(f"{o.name} at {rec.cur}{_money(amt)} instead of {rec.cur}{_money(o.price)}")
             o.price = amt
+    for o in rec.offers:
+        m = re.search(rf"(?i)\b{re.escape(o.key)}\b[^.?!]{{0,30}}?\b(?:knock(?:s|ed)?|took|takes?|tak(?:en|ing)|cut|dropp?(?:ed|s)?|reduced?)\s+(?:it\s+by\s+|the\s+price\s+by\s+)?" + MONEY + r"\s*(?:off)?|"
+                      rf"\b{re.escape(o.key)}\b[^.?!]{{0,30}}?\b(?:went|gone|go(?:es)?|put|raised|increased|added)\s+(?:up\s+)?(?:it\s+|the\s+price\s+)?(?:by\s+)?(?P<up>[£$€]\s?\d[\d,]*(?:\.\d+)?)\b", t)
+        if m and (m[1] or m['up']):
+            if m[1]:
+                amt = _n(m[1])
+                rec.notes.append(f"{rec.cur}{_money(amt)} off {o.name}")
+                o.price = o.price - amt
+            elif re.search(r"(?i)\b(?:up|raised|increased|added)\b", m[0]) and re.search(r"(?i)\bby\b|\bup\b", m[0]):
+                amt = _n(re.sub(r"[£$€\s,]", '', m['up']))
+                rec.notes.append(f"{rec.cur}{_money(amt)} more for {o.name}")
+                o.price = o.price + amt
+        m = re.search(rf"(?i)\b{re.escape(o.key)}\b[^.?!]{{0,40}}?\b(?:take|takes|need|needs|be|'ll\s+take|will\s+take)\s+(?:them\s+|him\s+|her\s+)?(?:about\s+|around\s+)?(?P<n>" + NUM + r"(?:\.\d+)?)\s+(?P<u>hours?|hrs?|days?|sessions?)\b", t)
+        if m and o.qty is not None:
+            new = (_n(m['n']), {'hrs': 'hour', 'hr': 'hour'}.get(m['u'].casefold(), m['u'].casefold().rstrip('s')))
+            if new != o.qty:
+                rec.notes.append(f"{o.name} taking {float(new[0]):g} {new[1]}s instead of {float(o.qty[0]):g}")
+                o.qty = new
+    if re.search(r"(?i)\b(?:discount|code|voucher|offer|promo(?:tion)?)\b[^.?!]{0,25}\b(?:expired|ended|gone|finished|over|doesn'?t\s+work|didn'?t\s+work|isn'?t\s+valid|invalid|no\s+longer)\b|\bno\s+(?:more\s+)?discount\b", t):
+        for o in (named or rec.offers):
+            if o.discount:
+                rec.notes.append(f"no discount for {o.name}")
+                o.discount = Fraction(0)
     # an option gone: "Hall B is booked", "Zip has sold out", "Sprig told me they're fully booked"
     for o in list(rec.offers):
         if re.search(rf"(?i)\b{re.escape(o.key)}\b[^.?!]{{0,40}}\b(?:(?:is|'s|has|have|are|'re|were|was)\s+(?:now\s+|just\s+|already\s+)?(?:fully\s+)?(?:booked(?:\s+up)?|sold\s+out|gone|full|unavailable|not\s+available|out|closed|no\s+longer\s+available)|"
@@ -785,11 +1046,64 @@ def _cost(rec, o, horizon=None, target=None):
     per = o.per
     total = Fraction(0)
     label = 'in total'
+    price = o.price * (1 - o.discount / 100) if o.discount else o.price
+    disc = f" − {float(o.discount):g}% ({cur}{_money(o.price - price)})" if o.discount else ''
+    if o.pack and not h:
+        size, unit = o.pack
+        if rec.need_units:
+            k = math.ceil(Fraction(rec.need_units[0]) / size)
+            return (price * k, f"{cur}{_money(price)}{disc} × {k} packs ({k * size} {unit}es)" if unit.endswith('sh') else f"{cur}{_money(price)}{disc} × {k} packs ({k * size} {unit}s)",
+                    f"for {rec.need_units[0]} {unit}{'es' if unit.endswith('sh') else 's'}")
+        return (price / size, f"{cur}{_money(price)}{disc} ÷ {size}", f"a {unit}")
+    if per in ('kwh', 'unit', 'litre', 'gallon', 'm3', 'gb', 'mb', 'mile', 'km', 'kg', 'wash', 'load') and rec.usage and rec.usage[1] in (per, 'unit', 'kwh') :
+        n_, u_, p_ = rec.usage
+        if h:
+            k = _units_in(h[0], h[1], p_) if p_ in PERIODS else None
+            if k is None:
+                return None
+            label = f"over {_say_amount(h)}"
+        else:
+            k, label = Fraction(1), f"a {p_}"
+        total = price * n_ * k
+        parts.append(f"{cur}{_money(price)} × {float(n_):g} {'kWh' if per == 'kwh' else per} a {p_}" + (f" × {float(k):.4g}" if k != 1 else ''))
+        for lab, amt, p in o.extras:
+            m_ = _units_in(h[0], h[1], p) if h else PER_YEAR[p] / PER_YEAR[p_]
+            total += amt * m_
+            parts.append(f"{cur}{_money(amt)} {lab}" + (f" × {float(m_):.4g}" if m_ != 1 else ''))
+        return (total, ' + '.join(parts), label)
+    hours = o.qty[0] if o.qty and o.qty[1] == per else (Fraction(rec.window[1] - rec.window[0], 60) if per == 'hour' and rec.window else None)
+    if hours is not None and per in ('hour', 'day', 'session', 'visit') and not o.times:
+        job = price * hours
+        how = f"{cur}{_money(price)}{disc} × {float(hours):g} {per}s"
+        if rec.freq and rec.freq[1] in ('visit', 'time') and (h or rec.freq):
+            k, _, p = rec.freq
+            n = Fraction(round(k * _units_in(h[0], h[1], p))) if h else k
+            return (job * n, how + f" × {float(n):.4g} visits", f"over {_say_amount(h)}" if h else f"a {p}")
+        return (job, how, 'in total')
+    if per == '' and rec.freq and rec.freq[1] in ('visit', 'time') and not o.times and h:
+        k, _, p = rec.freq
+        n = Fraction(round(k * _units_in(h[0], h[1], p)))
+        return (price * n, f"{cur}{_money(price)}{disc} × {float(n):.4g} visits", f"over {_say_amount(h)}")
+    if o.discount and per == '' and not o.times:
+        total = price
+        parts.append(f"{cur}{_money(o.price)}{disc}")
+        for lab, amt, kind in o.fees:
+            if kind == 'once':
+                total += amt
+                parts.append(f"{cur}{_money(amt)} {lab}")
+        return (total, ' + '.join(parts), 'in total')
     if per == 'person' or (per in HEAD_UNITS):
         if rec.heads is None:
             return None
         total = o.price * rec.heads
         parts.append(f"{cur}{_money(o.price)} × {float(rec.heads):g} people")
+        if rec.freq and rec.freq[1] in ('visit', 'time') and (h or target) and any(x.per not in ('person',) + HEAD_UNITS + ('',) for x in rec.offers):
+            k, _, p = rec.freq
+            n = Fraction(round(k * _units_in(h[0], h[1], p))) if h else k * PER_YEAR[p] / PER_YEAR[target]
+            total = total * n
+            if n != 1:
+                parts[-1] += f" × {float(n):.4g}"
+            label = f"over {_say_amount(h)}" if h else f"a {target}"
     elif per == '' and not o.times:
         total = o.price
         parts.append(f"{cur}{_money(o.price)}")
@@ -804,7 +1118,8 @@ def _cost(rec, o, horizon=None, target=None):
             k, u, p = rec.freq
             n = _units_in(h[0], h[1], p)
             total = o.price * k * n
-            parts.append(f"{cur}{_money(o.price)} × {float(k):g} {u}s a {p} × {float(n):.4g}")
+            parts.append(f"{cur}{_money(o.price)} × {float(k):g} {u}s a {p} × {float(n):.4g}" if k >= 1 or (1 / k) != int(1 / k) else
+                         f"{cur}{_money(o.price)} × {float(k * n):.3g} {u}s (every {int(1 / k)} {p}s)")
         elif per in PERIODS:
             n = _units_in(h[0], h[1], per)
             total = o.price * n
@@ -826,7 +1141,8 @@ def _cost(rec, o, horizon=None, target=None):
             k, u, p = rec.freq
             n = k * PER_YEAR[p] / PER_YEAR[target]
             total = o.price * n
-            parts.append(f"{cur}{_money(o.price)} × {float(k):g} {u}s a {p}" + (f" × {float(PER_YEAR[p] / PER_YEAR[target]):.4g}" if p != target else ''))
+            parts.append((f"{cur}{_money(o.price)} a {per if per != 'visit' else 'time'}, once a {p}" if k == 1 else f"{cur}{_money(o.price)} × {float(k):g} {u}s a {p}")
+                         + (f" × {float(PER_YEAR[p] / PER_YEAR[target]):.4g}" if p != target else ''))
         elif per in PERIODS:
             n = PER_YEAR[per] / PER_YEAR[target]
             total = o.price * n
@@ -848,6 +1164,8 @@ def _cost(rec, o, horizon=None, target=None):
     for lab, amt, kind in o.fees:
         if kind == 'once':
             if not h and label not in ('in total', 'over the contract'):
+                if per in PERIODS and not h and target:
+                    continue                          # a one-off fee beside a rate, with no stretch of time: left out of the rate
                 return None
             total += amt
             parts.append(f"{cur}{_money(amt)} {lab}")
@@ -966,6 +1284,10 @@ def solve_record(rec):
             out.append(f"it {o.time_verb} at {_show_clock(o.time)}, and you said {_you(rec.earliest[1])}")
         if getattr(rec, 'open_by', None) and o.time is not None and o.time_verb.startswith('open') and o.time > rec.open_by[0]:
             out.append(f"it opens at {_show_clock(o.time)}, after {_show_clock(rec.open_by[0])} when you want to be there")
+        if rec.window and o.until is not None and o.until < rec.window[1]:
+            out.append(f"they can only stay until {_show_clock(o.until)}, and you need someone until {_show_clock(rec.window[1])}")
+        if rec.by_day and o.avail and o.avail[0] > rec.by_day[0]:
+            out.append(f"{_they(o)} {_you(o.avail[1])}, and you need it done {rec.by_day[1]}")
         if getattr(rec, 'days', None) and getattr(o, 'days', None) and not (o.days & rec.days):
             out.append(f"it's only {', '.join(d.title() for d in DAYNAMES if d in o.days)}, and you can only go {', '.join(d.title() for d in DAYNAMES if d in rec.days)}")
         if rec.cap:
@@ -995,6 +1317,10 @@ def solve_record(rec):
     return res
 
 
+def _they(o):
+    return 'they'
+
+
 def _need_reason(o, nd):
     if nd[0] == 'min':
         _, v, u, q, said = nd
@@ -1019,7 +1345,8 @@ def _you(text):
 def _ask_reply(rec, missing):
     names = ', '.join(o.name for o in rec.offers)
     if missing == 'how many people':
-        return f"How many people is it for? Some of the prices ({names}) are per person, so the head count decides which is cheaper."
+        pp = ', '.join(o.name for o in rec.offers if o.per in ('person',) + HEAD_UNITS) or names
+        return f"How many people is it for? {pp} {'is' if ',' not in pp else 'are'} priced per person, so the head count decides which is cheaper."
     return (f"How long will you need it for? The one-off costs mean the answer changes with the time: {names} come out "
             f"in a different order over a month than over two years.")
 
@@ -1035,15 +1362,29 @@ def _reply(res):
         lines.append(line)
     head = ''
     if rec.notes:
-        head = 'With ' + '; '.join(dict.fromkeys(re.sub(r"\s+instead\s+of\s+.*$", '', n) for n in rec.notes)) + ':\n'
+        head = 'With ' + '; '.join(dict.fromkeys(('a visit ' if n.startswith('every ') else '') + re.sub(r"\s+instead\s+of\s+.*$", '', n) for n in rec.notes)) + ':\n'
     fit = [r for r in res.rows if not r[4]]
     if res.pick is None:
         if not res.rows:
             return head + _ask_reply(rec, res.ask)
         money_only = lambda r: all('budget' in x for x in r[4])
         near = min(res.rows, key=lambda r: (not money_only(r), len(r[4]), r[1]))
+        ways = []
+        if re.search(r"(?i)\boptions?\b|\balternatives?\b|\bwhat\s+(?:can|could|should|do)\s+(?:we|i)\s+do\b|\bwhat\s+now\b|\bany\s+way\b", rec.turns[-1]):
+            for r in sorted(res.rows, key=lambda r: (len(r[4]), r[1])):
+                if len(r[4]) != 1:
+                    continue
+                why = r[4][0]
+                cm = re.match(r"(?i)it holds (\d+), fewer than your (\d+) (\w+)", why)
+                if 'budget' in why:
+                    ways.append(f"- {r[0].name}: raise the budget to {cur}{_money(r[1])} ({cur}{_money(r[1] - rec.cap[0])} more)" if rec.cap else f"- {r[0].name}: {why}")
+                elif cm:
+                    ways.append(f"- {r[0].name}: cut the list to {cm[1]} {cm[3]} ({int(cm[2]) - int(cm[1])} fewer), at {cur}{_money(r[1])}")
+                else:
+                    ways.append(f"- {r[0].name}: only if you can work around this: {why}")
+        extra = ("\nYour options:\n" + '\n'.join(ways) + "\nOr look for another place that fits everything.") if ways else ''
         return (head + f"None of them fits everything you said. The closest is **{near[0].name}** ({cur}{_money(near[1])}), "
-                f"but {'; '.join(near[4])}.\n" + '\n'.join(lines) + _tail(rec))
+                f"but {'; '.join(near[4])}.\n" + '\n'.join(lines) + extra + _tail(rec))
     best = next(r for r in res.rows if r[0] is res.pick)
     others = [r for r in fit if r is not best]
     if len(fit) == 1 and len(res.rows) > 1:
@@ -1074,6 +1415,12 @@ def _reply(res):
         tail += f"\nIt meets what you said: {'; '.join(_you(m) for m in met)}."
     if unknown:
         tail += f"\nYou didn't say whether {res.pick.name} has {', '.join(dict.fromkeys(_feature_name(rec, nd) for nd in unknown))}, so check that before you book."
+    for nm, cond in rec.free:
+        nm_ = nm[:1].upper() + nm[1:]
+        tail += (f"\n{nm_} is free, but {_you(cond)}: it only works out cheaper if that comes to less than {cur}{_money(best[1])}" + (f" {best[3]}" if best[3] != 'in total' else '') + "."
+                 if cond else f"\n{nm_} is free, so if it suits you it beats both.")
+    if rec.split and rec.heads:
+        tail += f"\nSplit evenly between {float(rec.heads):g}, that's {cur}{_money(Fraction(round(best[1] / rec.heads * 100), 100))} each."
     return head + f"I'd choose {res.pick.name} ({cur}{_money(best[1])}{'' if best[3] == 'in total' else ' ' + best[3]}): {why}.\n" + '\n'.join(lines) + tail + _tail(rec)
 
 
@@ -1130,6 +1477,19 @@ def solve(messages):
         return None
     latest = rec.turns[-1]
     text = res.reply
+    fq = re.search(r"(?i)\b(?:is|are)\s+(?:the|that|their|its)\s+(?P<f>[\w -]{2,25}?)\s+(?:fee\s+|charge\s+|cost\s+)?(?:only\s+)?(?:once|one-?off|a\s+one-?off|paid\s+once|monthly|every\s+(?:month|year)|yearly|annual|each\s+(?:month|year)|refundable)\b", latest)
+    if fq and len(rec.turns) > 1:
+        word = re.sub(r"(?i)\s*(?:fee|charge)$", '', fq['f'].strip()).casefold()
+        hit = [(o, f) for o in rec.offers for f in o.fees if word.split()[-1] in f[0].casefold()]
+        if hit:
+            o, f = hit[0]
+            said_once = re.search(r"(?i)\b(?:one-?off|once|upfront|up\s+front|to\s+join)\b", o.text)
+            lab = f[0] if f[0] not in ('extra', 'upfront') else 'fee'
+            lab = lab if re.search(r"(?i)\b(?:fee|charge|deposit|cost)\b", lab) else lab + ' fee'
+            text = (f"{'Yes: ' if said_once else ''}{o.name}'s {lab} of {rec.cur}{_money(f[1])} is "
+                    + ("paid once, at the start" if said_once else "normally paid once, when you join; you didn't say it repeats")
+                    + ", so I've counted it once in the totals." + ("" if said_once else " Check with them that it isn't charged again each year.")
+                    + "\n\n" + res.reply)
     if len(rec.turns) > 1 and re.search(r"(?i)^\s*(?:and\s+|but\s+|so\s+)?(?:why|how\s+come|explain|what\s+about|what'?s\s+wrong\s+with)\b|\bwhy\s+(?:not|is|are|did)\b|\bexplain\b", latest):
         why = _why_reply(res, latest)
         if why:
@@ -1137,9 +1497,10 @@ def solve(messages):
     known = {o.price for o in rec.offers} | {f[1] for o in rec.offers for f in o.fees} | {x[1] for o in rec.offers for x in o.extras}
     if rec.cap:
         known.add(rec.cap[0])
-    stale = [a_ for a_ in (_n(x) for x in re.findall(MONEY, latest)) if a_ not in known and
+    noted = ' '.join(rec.notes)
+    stale = [a_ for a_ in (_n(x) for x in re.findall(MONEY, latest)) if a_ not in known and _money(a_) not in noted and
              not re.search(r"(?i)\bnot\s+[£$€]\s?" + re.escape(_money(a_)).replace(r'\.00', ''), latest)]
     worked = bool(rec.horizon or rec.freq or rec.heads is not None or any(o.fees or o.extras or o.times or o.per not in ('',) for o in rec.offers))
     return dict(route='chat/offer-solver', response=text, pick=res.pick.name if res.pick else None,
                 ruled_out={r[0].name: r[4] for r in res.rows if r[4]}, sources=[], asked=res.ask, worked=worked,
-                changed=bool(rec.notes), cap=rec.cap, stale=bool(stale))
+                changed=bool(rec.notes), cap=rec.cap, stale=bool(stale), days=bool(rec.by_day and any(o.avail for o in rec.offers)))

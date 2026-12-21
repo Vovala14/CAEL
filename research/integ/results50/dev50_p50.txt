@@ -1,0 +1,168 @@
+===== e01
+U: Plumber Kev quoted £180 and can come Wednesday, plumber Dan quoted £150 but can't come until next Monday. The 
+   I'd choose Plumber Kev (£180): it's the only one that meets everything you need. | - Plumber Kev: £180 | - Dan: £150 — ruled out: they can't come until next Monday, and you need it done by Friday
+U: Kev just knocked £20 off. Does that change anything?
+   With £20 off Plumber Kev: | I'd choose Plumber Kev (£160): it's the only one that meets everything you need. | - Plumber Kev: £160 | - Dan: £150 — ruled out: they can't come until next Monday, and you need it done by Friday
+U: ok write a text to book him
+   Hi Kev, |  | I'd like to book you for Wednesday. |  | Thanks, | [Your name]
+===== e02
+U: Write a message to the football parents group: training is moved to Thursday 5:30 at the rec ground, bring shi
+   Hi everyone, |  | Training is moved to Thursday 5:30 at the rec ground. Bring shin pads and water. Subs of £3 are due. |  | Thanks, | [Your name]
+U: the subs aren't due this week after all, take that out
+   Hi everyone, |  | Training is moved to Thursday 5:30 at the rec ground. Bring shin pads and water. |  | Thanks, | [Your name]
+U: and it's 6 not 5:30
+   Hi everyone, |  | Training is moved to Thursday 6 at the rec ground. Bring shin pads and water. |  | Thanks, | [Your name]
+===== e03
+U: Three cleaners: Spotless charges $22 an hour and needs 3 hours, Gleam charges $70 flat, Fresh charges $25 an h
+   I'd choose Fresh ($50): it's cheaper, by $16. | - Spotless: $22 × 3 hours = $66 | - Gleam: $70 | - Fresh: $25 × 2 hours = $50
+U: Fresh says it'll actually take them 3 hours
+   With Fresh taking 3 hours: | I'd choose Spotless ($66): it's cheaper, by $4. | - Spotless: $22 × 3 hours = $66 | - Gleam: $70 | - Fresh: $25 × 3 hours = $75
+U: what if we get them every week for a month?
+   With Fresh taking 3 hours: | I'd choose Spotless ($264 over 1 month): it's cheaper, by $16 over 1 month. | - Spotless: $22 × 3 hours × 4 visits = $264 over 1 month | - Gleam: $70 × 4 visits = $280 over 1 month | - Fresh: $25 × 3 hours × 4 visits = $300 over 1 month
+===== e04
+U: I need a babysitter Saturday 7pm to 11pm. Amy charges £10 an hour, Beth charges £35 for the evening, Cara char
+   I'd choose Beth (£35): it's the cheapest that fits, £5 less than Amy. | - Amy: £10 × 4 hours = £40 | - Beth: £35 | - Cara: £9 × 4 hours = £36 — ruled out: they can only stay until 10pm, and you need someone until 11pm
+U: we're now back by 10:30 instead
+   With cover until 10:30pm: | I'd choose Amy (£35): they cost the same, so either works. | - Amy: £10 × 3.5 hours = £35 | - Beth: £35 | - Cara: £9 × 3.5 hours = £31.50 — ruled out: they can only stay until 10pm, and you need someone until 10:30pm
+U: why not Amy?
+   Amy is the one I'd choose: £10 × 3.5 hours = £35.
+===== e05
+U: Draft an email to my manager asking to take Friday 14th off for a hospital appointment, and say I'll finish th
+   Hi, |  | Would it be all right if I take Friday 14th off for a hospital appointment? I'll finish the report by Thursday. |  | Thanks, | [Your name]
+U: make it the 15th, not the 14th
+   Hi, |  | Would it be all right if I take Friday 15th off for a hospital appointment? I'll finish the report by Thursday. |  | Thanks, | [Your name]
+U: thanks, that's perfect
+   You're welcome! Is there anything else I can help with?
+===== e06
+U: Coach company A: €900 for a 50-seat coach. Company B: €750 for a 35-seat coach. We are 42 people. Which one?
+   I'd choose Coach company A (€900): it's the only one that meets everything you need. | - Coach company A: €900 | - Company B: €750 — ruled out: it holds 35, fewer than your 42 people | It meets what you said: holds 50, enough for 42.
+U: seven people dropped out
+   With 35 people: | I'd choose Company B (€750): it's cheaper, by €150. | - Coach company A: €900 | - Company B: €750 | It meets what you said: holds 35, enough for 35.
+U: great, which one now and how much each if we split it evenly?
+   With 35 people: | I'd choose Company B (€750): it's cheaper, by €150. | - Coach company A: €900 | - Company B: €750 | It meets what you said: holds 35, enough for 35. | Split evenly between 35, that's €21.43 each.
+===== e07
+U: Make me a meal plan for Monday to Friday dinners, vegetarian, under 30 minutes each
+   **Dinner plan, Monday to Friday** |  | - **Monday**: Lentil bolognese with pasta | - **Tuesday**: Egg fried rice with peas | - **Wednesday**: Peanut noodle stir-fry with tofu | - **Thursday**: Microwave rice with chickpea and spinach curry from a tin | - **Friday**: Bean and sweetcorn burrito bowl with microwave rice |  | Each is a hob, microwave or kettle dish that fits in about 30 minutes; nothing needs the oven. N
+U: swap Wednesday for something with no mushrooms
+   **Dinner plan, Monday to Friday** |  | - **Monday**: Lentil bolognese with pasta | - **Tuesday**: Egg fried rice with peas | - **Wednesday**: Black bean chilli with rice | - **Thursday**: Microwave rice with chickpea and spinach curry from a tin | - **Friday**: Bean and sweetcorn burrito bowl with microwave rice |  | Each is a hob, microwave or kettle dish that fits in about 30 minutes; nothing needs the oven. Nothin
+U: and Thursday we're eating out, so leave it free
+   **Dinner plan, Monday to Friday** |  | - **Monday**: Lentil bolognese with pasta | - **Tuesday**: Egg fried rice with peas | - **Wednesday**: Black bean chilli with rice | - **Thursday**: free (eating out), nothing to cook. | - **Friday**: Bean and sweetcorn burrito bowl with microwave rice |  | Each is a hob, microwave or kettle dish that fits in about 30 minutes; nothing needs the oven. Nothing here contains beef, 
+===== e08
+U: Electricity deal X is 28p per kWh with a 50p daily standing charge, deal Y is 31p per kWh with a 30p daily sta
+   I'd choose Electricity deal X (£3.30 a day): it's cheaper, by £0.10 a day. | - Electricity deal X: £0.28 × 10 kWh a day + £0.50 standing charge = £3.30 a day | - deal Y: £0.31 × 10 kWh a day + £0.30 standing charge = £3.40 a day
+U: we're actually more like 6 kWh a day now the kids moved out
+   With 6 kWh a day: | I'd choose deal Y (£2.16 a day): it's cheaper, by £0.02 a day. | - Electricity deal X: £0.28 × 6 kWh a day + £0.50 standing charge = £2.18 a day | - deal Y: £0.31 × 6 kWh a day + £0.30 standing charge = £2.16 a day
+U: over a year, how much difference is that?
+   With 6 kWh a day: | I'd choose deal Y (£788.40 over 1 year): it's cheaper, by £7.30 over 1 year. | - Electricity deal X: £0.28 × 6 kWh a day × 365 + £0.50 standing charge × 365 = £795.70 over 1 year | - deal Y: £0.31 × 6 kWh a day × 365 + £0.30 standing charge × 365 = £788.40 over 1 year
+===== e09
+U: Write a note for the school saying Mia will be picked up at 1pm on Tuesday by her grandad, Peter, for a dentis
+   Hello, |  | Mia will be picked up at 1pm on Tuesday by her grandad, Peter, for a dentist appointment. |  | Kind regards, | [Your name]
+U: it's her nan, Sue, picking her up now
+   Hello, |  | Mia will be picked up at 1pm on Tuesday by her nan, Sue, for a dentist appointment. |  | Kind regards, | [Your name]
+U: add that she'll be back for the afternoon register
+   Hello, |  | Mia will be picked up at 1pm on Tuesday by her nan, Sue, for a dentist appointment. She'll be back for the afternoon register. |  | Kind regards, | [Your name]
+===== e10
+U: Help me choose a phone plan. Plan 1 is £12 a month with 5GB, Plan 2 is £15 a month with 30GB, Plan 3 is £20 a 
+   Since Plan 1 has 5GB, less than the 20GB you need, that leaves Plan 2 and Plan 3. I'd choose Plan 2. It costs £15, less than Plan 3 at £20, and nothing else you've told me separates them.
+U: my work is now giving me a hotspot, so I'll only use 4GB
+   With 4GB: | I'd choose Plan 1 (£12 a month): it's the cheapest that fits, £3 less than Plan 2. | - Plan 1: £12 a month = £12 a month | - Plan 2: £15 a month = £15 a month | - Plan 3: £20 a month = £20 a month | It meets what you said: 4GB+.
+U: ok and what about if I keep it for two years?
+   With 4GB: | I'd choose Plan 1 (£288 over 2 years): it's the cheapest that fits, £72 less than Plan 2. | - Plan 1: £12 a month × 24 = £288 over 2 years | - Plan 2: £15 a month × 24 = £360 over 2 years | - Plan 3: £20 a month × 24 = £480 over 2 years | It meets what you said: 4GB+.
+===== e11
+U: Plan a 3-day revision schedule for my chemistry and biology exams, 4 hours a day, and I'm weakest at chemistry
+   **Study timetable, Day 1 to Day 3 (4 hours a day)** |  | - **Day 1**: chemistry (2 hours) + biology (2 hours) | - **Day 2**: chemistry (4 hours) | - **Day 3**: biology (2 hours) + chemistry (2 hours) |  | Chemistry gets 8 hours in all, twice the 4 hours for biology. Start each session with 10 minutes of recall from memory before looking at notes, and end with a few past questions.
+U: I can only do 3 hours on day 2
+   **Study timetable, Day 1 to Day 3** |  | - **Day 1** (4 hours): chemistry (2h 30m) + biology (1h 30m) | - **Day 2** (3 hours): chemistry (2 hours) + biology (1 hour) | - **Day 3** (4 hours): chemistry (3 hours) + biology (1 hour) |  | Chemistry gets 7h 30m in all, about twice the 3h 30m for biology. Start each session with 10 minutes of recall from memory before looking at notes, and end with a few past questions.
+U: add physics too, just one hour each day
+   **Study timetable, Day 1 to Day 3** |  | - **Day 1** (4 hours): physics (1 hour) + chemistry (2 hours) + biology (1 hour) | - **Day 2** (3 hours): physics (1 hour) + chemistry (1h 30m) + biology (30 minutes) | - **Day 3** (4 hours): physics (1 hour) + chemistry (2 hours) + biology (1 hour) |  | Physics gets 1 hour every day, as you asked. Chemistry gets 5h 30m in all, about twice the 2h 30m for biology. Start each se
+===== e12
+U: We need a venue for a 30th. Barn is £600 for 80 people, The Loft is £450 for 60 people, Cellar Bar is £300 for
+   I'd choose Loft because it costs £450, which meets the budget of £500 and it seats 60, which meets the minimum seating of 50. I ruled out Barn because it costs £600, outside the budget of £500. I ruled out Cellar Bar because it seats 40, outside the minimum seating of 50.
+U: the guest list grew to 65
+   With 65 guests: | None of them fits everything you said. The closest is **Barn** (£600), but £600 is over your £500 budget. | - Barn: £600 — ruled out: £600 is over your £500 budget | - Loft: £450 — ruled out: it holds 60, fewer than your 65 guests | - Cellar Bar: £300 — ruled out: it holds 40, fewer than your 65 guests
+U: what are our options then?
+   With 65 guests: | None of them fits everything you said. The closest is **Barn** (£600), but £600 is over your £500 budget. | - Barn: £600 — ruled out: £600 is over your £500 budget | - Loft: £450 — ruled out: it holds 60, fewer than your 65 guests | - Cellar Bar: £300 — ruled out: it holds 40, fewer than your 65 guests | Your options: | - Cellar Bar: cut the list to 40 guests (25 fewer), at £300 | - Loft: cut the li
+===== e13
+U: Write a text to my neighbour Raj asking if he can water the plants while we're away from the 3rd to the 10th, 
+   Hi Raj, |  | Could you please water the plants while we're away from the 3rd to the 10th? The key is under the blue pot. |  | Thanks, | [Your name]
+U: we're leaving a day later
+   Hi Raj, |  | Could you please water the plants while we're away from the 4th to the 10th? The key is under the blue pot. |  | Thanks, | [Your name]
+U: the key's with Mrs Green at number 4 instead
+   Hi Raj, |  | Could you please water the plants while we're away from the 4th to the 10th? The key's with Mrs Green at number 4. |  | Thanks, | [Your name]
+===== e14
+U: Petrol car costs £14,000 and does 45 mpg, hybrid costs £17,000 and does 65 mpg. I drive 8,000 miles a year and
+   The hybrid pays for itself in about 8.3 years (8 years 4 months), on fuel alone. | - Extra cost up front: £17,000 − £14,000 = £3,000 | - Petrol car fuel: 8,000 ÷ 45 mpg = 177.8 gallons = 808.2 litres × £1.45 = £1,171.86 a year | - Hybrid fuel: 8,000 ÷ 65 mpg = 123.1 gallons = 559.5 litres × £1.45 = £811.29 a year | - Fuel saved: £1,171.86 − £811.29 = £360.57 a year, so £3,000 ÷ £360.57 = 8.3 years | Insurance, tax, s
+U: I'm going to drive 12,000 miles a year with the new job
+   With 12,000 miles a year: | The hybrid pays for itself in about 5.5 years (5 years 7 months), on fuel alone. | - Extra cost up front: £17,000 − £14,000 = £3,000 | - Petrol car fuel: 12,000 ÷ 45 mpg = 266.7 gallons = 1,212.3 litres × £1.45 = £1,757.79 a year | - Hybrid fuel: 12,000 ÷ 65 mpg = 184.6 gallons = 839.3 litres × £1.45 = £1,216.93 a year | - Fuel saved: £1,757.79 − £1,216.93 = £540.86 a year, so £3,000 ÷ £54
+U: thanks
+   You're welcome! Is there anything else I can help with?
+===== e15
+U: Which is cheaper per wash: a 40-wash pack of Brite for £9, or a 25-wash pack of Klean for £5.50?
+   I'd choose Klean (£0.22 a wash): it's cheaper, by £0.005 a wash. | - Brite: £9 ÷ 40 = £0.225 a wash | - Klean: £5.50 ÷ 25 = £0.22 a wash
+U: Brite is on offer at £7 this week
+   With Brite at £7: | I'd choose Brite (£0.175 a wash): it's cheaper, by £0.045 a wash. | - Brite: £7 ÷ 40 = £0.175 a wash | - Klean: £5.50 ÷ 25 = £0.22 a wash
+U: and if I need 100 washes?
+   With Brite at £7: | I'd choose Brite (£21 for 100 washes): it's cheaper, by £1 for 100 washes. | - Brite: £7 × 3 packs (120 washes) = £21 for 100 washes | - Klean: £5.50 × 4 packs (100 washes) = £22 for 100 washes
+===== e16
+U: My book club meets monthly. Venue options: Café Rosa charges £5 each and we're usually 8, the library room is 
+   I'd choose library room (£30 a month): it's cheaper, by £10 a month. | - Café Rosa: £5 × 8 people = £40 a month | - library room: £30 a session, once a month = £30 a month | The pub's back room is free, but you must buy drinks: it only works out cheaper if that comes to less than £30 a month.
+U: only 5 of us are coming now
+   With 5 people: | I'd choose Café Rosa (£25 a month): it's cheaper, by £5 a month. | - Café Rosa: £5 × 5 people = £25 a month | - library room: £30 a session, once a month = £30 a month | The pub's back room is free, but you must buy drinks: it only works out cheaper if that comes to less than £25 a month.
+U: my friend asked if the library has wheelchair access, can you add that as a question I should ask them?
+   Questions to ask the library: | 1. Does the library have wheelchair access? | If the answer is yes, it's worth asking about an accessible toilet and whether the entrance has steps too.
+===== e17
+U: Write a reminder for the team: timesheets are due by 5pm Friday, and anyone on leave should submit theirs Thur
+   Hi team, |  | Timesheets are due by 5pm Friday. Anyone on leave should submit theirs Thursday. |  | Thanks, | [Your name]
+U: remove the bit about leave
+   Hi team, |  | Timesheets are due by 5pm Friday. |  | Thanks, | [Your name]
+U: actually put it back, but make it Wednesday
+   Hi team, |  | Timesheets are due by 5pm Friday. Anyone on leave should submit theirs Wednesday. |  | Thanks, | [Your name]
+===== e18
+U: Dog groomers: Paws charges £45 per groom, Fluff Club is £35 a month for one groom a month plus £10 joining. My
+   I'd choose Paws (£390 over 1 year): it's cheaper, by £40 over 1 year. | - Paws: £45 × 8.67 visits (every 6 weeks) = £390 over 1 year | - Fluff Club: £35 a month × 12 + £10 joining = £430 over 1 year
+U: she now needs it every 4 weeks
+   With a visit every 4 weeks: | I'd choose Fluff Club (£430 over 1 year): it's cheaper, by £155 over 1 year. | - Paws: £45 × 13 visits (every 4 weeks) = £585 over 1 year | - Fluff Club: £35 a month × 12 + £10 joining = £430 over 1 year
+U: is the joining fee once only?
+   Fluff Club's joining fee of £10 is normally paid once, when you join; you didn't say it repeats, so I've counted it once in the totals. Check with them that it isn't charged again each year. |  | With a visit every 4 weeks: | I'd choose Fluff Club (£430 over 1 year): it's cheaper, by £155 over 1 year. | - Paws: £45 × 13 visits (every 4 weeks) = £585 over 1 year | - Fluff Club: £35 a month × 12 + £10 joining = £430 ov
+===== e19
+U: Two gyms. Iron gym is £30 a month and open 6am-10pm. Flex gym is £22 a month and open 7am-9pm. I train before 
+   I'd choose the iron gym because it is open at 6:30 am. I ruled out the flex gym because it opens at 7 am, after 6:30 am when you need it.
+U: my shift now starts later so I'll train at 8am
+   The iron gym and the flex gym both meet what you've asked for (the iron gym £30, open until 10 pm; the flex gym £22, open until 9 pm), so they both remain tied on what you've told me. On price alone the flex gym saves you £8, so I'd lean that way unless something else matters more to you, like location or reviews.
+U: we good?
+   You're welcome! Is there anything else I can help with?
+===== e20
+U: Write a thank-you card message to Aunt Jo for the cookbook and the £20 voucher she sent for my birthday
+   Hi Aunt Jo, |  | Thank you for the cookbook and the £20 voucher you sent for my birthday. It was really kind of you. |  | Thanks, | [Your name]
+U: leave out the voucher, mum says it was from Uncle Bill
+   Hi Aunt Jo, |  | Thank you for the cookbook. It was really kind of you. |  | Thanks, | [Your name]
+U: make it a bit warmer
+   Hi Aunt Jo, |  | Thank you for the cookbook. Sending you lots of love. It was really kind of you. |  | Lots of love, | [Your name]
+===== e21
+U: My budget for a sofa is £800. Sofa Bay has one for £750 plus £60 delivery, Comfy Co has one for £820 with free
+   I'd choose Comfy Co (£738): it's the only one that meets everything you need. | - Sofa Bay: £750 + £60 delivery = £810 — ruled out: £810 is over your £800 budget | - Comfy Co: £820 − 10% (£82) = £738 | It meets what you said: within your £800 budget.
+U: the discount code expired
+   With no discount for Comfy Co: | None of them fits everything you said. The closest is **Sofa Bay** (£810), but £810 is over your £800 budget. | - Sofa Bay: £750 + £60 delivery = £810 — ruled out: £810 is over your £800 budget | - Comfy Co: £820 — ruled out: £820 is over your £800 budget
+U: ok, which now?
+   With no discount for Comfy Co: | None of them fits everything you said. The closest is **Sofa Bay** (£810), but £810 is over your £800 budget. | - Sofa Bay: £750 + £60 delivery = £810 — ruled out: £810 is over your £800 budget | - Comfy Co: £820 — ruled out: £820 is over your £800 budget
+===== e22
+U: Plan a weekend in Edinburgh for two, we arrive Saturday 10am and leave Sunday 4pm, we don't like museums
+   **Weekend in Edinburgh** |  | - **Saturday**: From 10am: a walk through the old town or main square to get your bearings; Afternoon: lunch somewhere local (ask for the regional dish); Evening: dinner, then a bar, live music or a show | - **Sunday**: Morning: the best viewpoint: a hill, tower or rooftop, ideally near sunset; Afternoon (until 4pm): a local market or food hall; head to the station or airport by 3pm |  |
+U: we'll have a car with us
+   **Weekend in Edinburgh** |  | - **Saturday**: From 10am: a walk through the old town or main square to get your bearings; Afternoon: lunch somewhere local (ask for the regional dish); Evening: dinner, then a bar, live music or a show | - **Sunday**: Morning: the best viewpoint: a hill, tower or rooftop, ideally near sunset; Afternoon (until 4pm): a local market or food hall; back to the car and set off by 4pm |  | No
+U: my partner's ankle is bad so keep walking short
+   **Weekend in Edinburgh** |  | - **Saturday**: From 10am: a local market or food hall; Afternoon: a bus or boat tour of the main sights; Evening: dinner, then a bar, live music or a show | - **Sunday**: Morning: independent shops and cafés in the liveliest neighbourhood; Afternoon (until 4pm): a long lunch somewhere with a view; back to the car and set off by 4pm |  | No museums in this plan. | Kept to little walking:
+===== e23
+U: Our water bill is £420 a year. A water meter would charge £1.90 per cubic metre plus £35 a year. We use about 
+   Yes, switching looks worth it: the water meter would cost about £320 a year, £100 less than your £420. | - Water meter: 150 cubic metres × £1.90 + £35 = £320 a year | - Water bill: £420 a year | It stays cheaper up to about 202.6 cubic metres a year ((£420 − £35) ÷ £1.90 = 202.6 cubic metres).
+U: we've got a new baby so maybe 180 cubic metres
+   With 180 cubic metres a year: | Yes, switching looks worth it: the water meter would cost about £377 a year, £43 less than your £420. | - Water meter: 180 cubic metres × £1.90 + £35 = £377 a year | - Water bill: £420 a year | It stays cheaper up to about 202.6 cubic metres a year ((£420 − £35) ÷ £1.90 = 202.6 cubic metres).
+U: what's the most we could use before the meter costs more?
+   With 180 cubic metres a year: | You could use up to about 202.6 cubic metres a year before the water meter costs more than the £420 a year you pay now: (£420 − £35) ÷ £1.90 = 202.6 cubic metres. | At 180 cubic metres you'd be 22.6 under that, so the water meter still saves about £43 a year.
+===== e24
+U: Write an out-of-office message: I'm away from 22nd December to 2nd January, urgent issues go to Priya, and I'l
+   Hi, |  | I'm away from 22nd December to 2nd January. Urgent issues go to Priya. I'll reply when back. |  | Thanks, | [Your name]
+U: change Priya to Tom from the 27th
+   Hi, |  | I'm away from 22nd December to 2nd January. Urgent issues go to Priya until the 26th, then Tom from the 27th. I'll reply when back. |  | Thanks, | [Your name]
+U: that's fine thanks
+   You're welcome! Is there anything else I can help with?

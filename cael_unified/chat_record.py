@@ -2142,7 +2142,10 @@ def _fact_line(record, name):
     if facts.get('price') and facts['price'].value is not None:
         parts.append(f"${facts['price'].value:,}")
     if facts.get('arrival'):
-        parts.append(f"arrives {facts['arrival'].value}")
+        f = facts['arrival']
+        # "open 6am-10pm": an opening time read where an arrival would be; say it as hours, not as arriving
+        opening = re.search(r"(?i)\bopen(?:s|ing)?\b|\bclos(?:es|ing)\b|\d\s*(?:am|pm)?\s*[-–]\s*\d", f.text or '')
+        parts.append(f"open until {f.value}" if opening else f"arrives {f.value}")
     if facts.get('seats'):
         parts.append(f"seats {facts['seats'].value}")
     return f"{name} {', '.join(parts)}" if parts else name

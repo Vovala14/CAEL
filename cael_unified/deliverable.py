@@ -693,6 +693,8 @@ def _read_edit_inner(goal, edit):
     pre, rest = _limits_in(goal, edit)
     ops = pre + (_read_edit_core(goal, rest) if rest.strip(' ,.;!?') else [])
     ops = [op for op in ops if not (op[0] in ('fact', 'situation', 'add') and SELF_FIX.fullmatch(str(op[1]).strip(' .!')))]
+    from .draft_ops import REPORT
+    ops = [op for op in ops if not (op[0] in ('fact', 'situation') and REPORT.match(str(op[1]).strip()))]   # "mum says it was from Bill": a reason, not wording
     ops = _whole_daytime(goal, ops)
     if any(op[0] == 'replace' for op in ops):
         # "we'll be later, more like midnight": the bare comparison only says which way the value moved; the new value says it
@@ -1831,10 +1833,21 @@ def _first_sentences(req):
         if told:                                  # "saying to come to the main office": what the reader is asked to do
             return [_sentence("please " + _to_you(purpose[1]))]
         return [_sentence("I'd like to " + _to_you(purpose[1]))]
+    pieces = []
     for part in re.split(r",\s*(?:and\s+)?|;\s*|\s+and\s+(?=(?:here'?s|i'?m|i'?ll|i|we|we'?re|please|sorry|thanks?)\b)", content):
         part = part.strip()
-        if part:
-            out.append(_sentence(_to_you(part)))
+        if not part:
+            continue
+        # "by her grandad, Peter, for a dentist appointment": a name beside its noun, and a phrase that only says
+        # what for or where, belong to the clause before them
+        if pieces and (re.fullmatch(r"(?:Mr|Mrs|Ms|Miss|Dr)?\.?\s*[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?", part)
+                       or re.match(r"(?i)(?:for|to|at|on|in|with|by|from|because|so\s+that|as|after|before|until|till)\b", part)
+                       and not re.search(r"(?i)\b(?:is|are|was|were|will|can|could|should|please|i|we)\b", part)):
+            pieces[-1] = pieces[-1] + ', ' + part
+            continue
+        pieces.append(part)
+    for part in pieces:
+        out.append(_sentence(_to_you(part)))
     return out
 
 
@@ -1865,7 +1878,8 @@ def _compose_message(req, ops=(), missing=None):
     who = req['name'] or ('everyone' if group and req['role'] != 'team' else '') or ({'team': 'team', 'neighbours': 'neighbours', 'neighbors': 'neighbors', 'class': 'everyone', 'group': 'everyone',
                            'family': 'everyone', 'staff': 'everyone', 'parents': 'everyone', 'guests': 'everyone'}.get(req['role'], ''))
     post = req['form'] in ('post', 'tweet', 'caption', 'bio', 'profile', 'update') or req['platform'] in ('linkedin', 'facebook', 'instagram', 'twitter', 'x')
-    title = {'professor': 'Professor', 'doctor': 'Dr', 'dentist': 'Dr'}.get(req['role'], '')
+    title = {'professor': 'Professor', 'doctor': 'Dr', 'dentist': 'Dr', 'aunt': 'Aunt', 'auntie': 'Auntie', 'aunty': 'Aunty',
+             'uncle': 'Uncle', 'grandma': 'Grandma', 'grandpa': 'Grandpa', 'nan': 'Nan', 'gran': 'Gran', 'cousin': ''}.get(req['role'], '')
     if title and req['name'] and not re.match(r"(?:Mr|Mrs|Ms|Miss|Dr|Prof)", req['name']):
         who = f"{title} {req['name']}"
     if re.match(r"(?:the|my|our|a|an|his|her|their|your)\s+[a-z]", who or ''):
@@ -1981,6 +1995,13 @@ def _compose_message(req, ops=(), missing=None):
     if tones & {'warm', 'warmer'} and not formal and not signer:
         close = 'Lots of love,\n[Your name]'
     body = [re.sub(rf"(?i)\b({DAY})\b", lambda d: d[1].title(), b) for b in body]
+    she = re.fullmatch(r"(?i)aunt(?:ie|y)?|grandma|gran(?:ny)?|nan(?:a|na)?|mum|mom|mother|sister|niece|wife|girlfriend|godmother", req.get('role') or '')
+    he = re.fullmatch(r"(?i)uncle|grandpa|grandad|dad|father|brother|nephew|husband|boyfriend|godfather", req.get('role') or '')
+    if (she or he) and not req.get('third'):
+        # a card to Aunt Jo "for the voucher she sent": she is the reader
+        pr = 'she' if she else 'he'
+        body = [re.sub(rf"(?i)\b{pr}\s+(sent|gave|got|bought|made|knitted|baked|brought|did|organised|organized|arranged|wrote|picked|cooked|lent)\b",
+                       lambda m: 'you ' + m[1], b) for b in body]
     hello, body, close = _register(tones, req, hello, body, close, who, formal)
     text = '\n\n'.join(x for x in (hello, ' '.join(body), close) if x)
     limit = next((op[1] for op in ops if op[0] == 'max_words'), None)
@@ -3081,6 +3102,9 @@ KEEP = re.compile(r"urgent|crisis|safety|electrical|emergency|record-|decide|dec
                   r"structured-message-tasks|choice|listen|emotion|feeling")
 
 
+_BOOKED = __import__('contextvars').ContextVar('booked', default='')
+
+
 def finish(assistant, messages, answer, n=1, seed=None, mode='chat'):
     """The finished task, or None to keep the answer."""
     if _ACTIVE.get() or not isinstance(answer, dict):
@@ -3090,6 +3114,9 @@ def finish(assistant, messages, answer, n=1, seed=None, mode='chat'):
     if not frame:
         return None
     kind, goal, edits = frame['kind'], frame['text'], frame['edits']
+    from .draft_ops import ACK
+    if edits and ACK.match(edits[-1]):
+        return None                                   # "that's fine thanks": the task is done, nothing to redo
     if kind != 'choose' and _mixed(goal):
         return None                                   # a choice and a draft in one request: the shared decision record owns it
     # a reply to feelings keeps the turn unless the turn is an edit to the task ("Shorter, under 40 words") or the
@@ -3107,7 +3134,7 @@ def finish(assistant, messages, answer, n=1, seed=None, mode='chat'):
     if not shaped and not asks_only and (KEEP if not edits and not asked_plan else HARD_KEEP).search(route):
         return None
     response = str(answer.get('response', ''))
-    if kind == 'draft' and re.search(r"(?i)\b(?:book|confirm|reserve|order|hire|accept|cancel)\s+(?:it|them|that|this one|that one)\b|"
+    if kind == 'draft' and re.search(r"(?i)\b(?:book|confirm|reserve|order|hire|accept|cancel)\s+(?:it|them|that|this one|that one|him|her)\b|"
                                      r"\b(?:to|for)\s+(?:them|it)\s+to\s+(?:confirm|book)\b", goal):
         # "write a message to book it": "it" is the option the shared choice record picked
         from . import chat_record
@@ -3120,12 +3147,19 @@ def finish(assistant, messages, answer, n=1, seed=None, mode='chat'):
                 return dict(route='chat/task-draft', response=f"Which one should the message go to, {' or '.join(record.options)}? "
                             "I'll write it as soon as I know.", sources=[], replaced_route=route)
             facts = record.option_facts(pick)
+            users_said = ' '.join(m.get('content') or '' for m in messages if isinstance(m, dict) and m.get('role') == 'user')
+            # "plumber Kev": the word the user wrote in lower case is the trade, not part of the name a message greets
+            words = pick.split()
+            while len(words) > 1 and re.search(rf"\b{re.escape(words[0].casefold())}\s+[A-Z][a-z]", users_said):
+                words = words[1:]
+            pick = ' '.join(words)
             when = next((str(f.value) for k, f in facts.items() if k == 'arrival' and f is not None), '')
-            goal = re.sub(r"(?i)\b(it|them|that one|this one|that)\b(?=[^.?!]*$)", pick, goal, count=1)
+            goal = re.sub(r"(?i)\b(it|them|that one|this one|that|him|her)\b(?=[^.?!]*$)", pick, goal, count=1)
             goal = re.sub(r"(?i)\b(?:message|text|note|e-?mail)\b", lambda m: f"{m[0]} to {pick}", goal, count=1) \
                 if not re.search(rf"\bto\s+{re.escape(pick)}\b", goal) else goal
             if when and when.casefold() not in goal.casefold():
                 goal = goal.rstrip(' .!?') + f" for {when}."
+            _BOOKED.set(pick)
     if kind in ('plan', 'explain'):
         sequential_goal, sequential_rest, last = read_all(goal, edits)
         ops = [op for e in edits for op in read_edit(goal, e)] if not edits else last + [('_seen', True)]
@@ -3157,6 +3191,12 @@ def finish(assistant, messages, answer, n=1, seed=None, mode='chat'):
     text = None
     if kind == 'draft':
         text = draft(new_goal, rest)
+        booked = _BOOKED.get()
+        if text and booked:
+            _BOOKED.set('')
+            lines = text.split('\n')
+            # the message goes to the option booked: in its body that option is "you"
+            text = '\n'.join([lines[0]] + [re.sub(rf"\b{re.escape(booked)}\b", 'you', ln) for ln in lines[1:]])
     elif kind == 'plan':
         missing = plan_missing(new_goal)
         if missing and re.search(r"(?i)\bmenu\b", new_goal):
@@ -3608,6 +3648,9 @@ def _delivers(kind, goal, response):
             return False                          # a slot filled with nothing: "come to 's party", "[Ms. lopez's name]"
         if re.search(r"\[Name\]", response) and (req['name'] or req['role']):
             return False
+        if re.search(r"(?im)^\s*(?:hi|hello|dear|hey)\s+(?:the|a|an|my|our|your)\s+", response) or \
+                re.search(r"(?i)\b(?:could|can|would|will)\s+you\s+(?!please\b|also\b|just\b)[a-z']+\s+(?:is|are|was|were|has|have)\b", response):
+            return False                          # a role greeted as a name, or a statement wrapped in a request: not a message
         if not re.search(r"(?im)^\s*(?:hi|hello|hey|dear|subject:|to\s+all|good\s+(?:morning|afternoon|evening))\b|\[your name\]|"
                          r"^\s*(?:thanks|cheers|best|kind regards|regards|love|many thanks|all the best)\b[^\n]{0,20}$", response) \
                 and not re.search(r"\?\s*$", response.strip()) and req['form'] not in ('post', 'notice', 'flyer', 'poster', 'advert', 'blurb', 'caption', 'tweet', 'status'):

@@ -116,6 +116,9 @@ def diet_words(text):
     for n, diet in read(text)['diets']:
         if n is None:
             out |= set(DIET_OUT.get(diet, '').split())
+    for m in re.finditer(r"(?i)(?<!\bnot\s)(?<!\bno\s)\b(vegan|vegetarian|pescatarian|dairy-free|gluten-free|nut-free|egg-free|halal|kosher)\b", text):
+        if not re.search(r"(?i)\b(?:my|our|his|her|their)\s+\w+\s+(?:is|are)\s+$", text[:m.start()][-40:]):
+            out |= set(DIET_OUT.get(m[1].casefold(), '').split())
     for m in re.finditer(r"(?i)\b(?:i|we)\s+(?:can'?t|cannot|don'?t|do\s+not)\s+(?:have|eat)\s+(?:any\s+)?([a-z]+)", text):
         word = m[1].casefold()
         out |= set(DIET_OUT.get({'dairy': 'dairy-free', 'gluten': 'gluten-free', 'nuts': 'nut-free', 'eggs': 'egg-free', 'meat': 'vegetarian'}.get(word, ''), word).split())
@@ -204,6 +207,10 @@ def meals(goal, ops, banned=()):
     excluded = set(b.casefold() for b in banned) | {op[1].casefold() for op in ops if op[0] in ('exclude', 'removed')}
     diet_out = diet_words(goal)
     have = kitchen(goal)
+    cap = re.search(r"(?i)\b(?:under|less\s+than|within|no\s+more\s+than|max(?:imum)?|in)\s+(\d+)\s*(?:minutes?|mins?)\b|\b(\d+)\s*(?:minutes?|mins?)\s+(?:or\s+less|max(?:imum)?)\b", goal)
+    quick = bool(cap and int(cap[1] or cap[2]) < 40)
+    if quick:
+        have = have - {'oven'}                    # a bake takes longer than the time allowed
     packed = slot == 'lunch' and re.search(r"(?i)\b(?:packed|lunch\s*box(?:es)?)\b", request)
     if packed:
         have = have & {k for k in KIT if re.search(rf"(?i)\b{k}\b", goal)}    # a packed lunch is eaten away from the kitchen
@@ -254,6 +261,8 @@ def meals(goal, ops, banned=()):
                                                     'nuts', 'nut', 'peanut', 'dairy', 'egg', 'eggs', 'gluten', 'tomato', 'tomatoes'))
         shown = heads if len(excluded) > 6 and heads else sorted(excluded)[:6]
         note.append(f"Nothing here contains {', '.join(shown)}; still check labels on bought items.")
+    if quick:
+        note.append(f"Each is a hob, microwave or kettle dish that fits in about {int(cap[1] or cap[2])} minutes; nothing needs the oven.")
     if wanted:
         note.append(f"{wanted[0][0].capitalize()} is in {sum(wanted[0][0].rstrip('s') in d[0].casefold() for d in plan)} of the {len(days)} days.")
     if diet_out:
@@ -707,6 +716,10 @@ def trip(goal, situation='', excluded=()):
     if re.search(r"(?i)\b(?:wheelchair|mobility\s+scooter|walking\s+frame|zimmer|crutches|walking\s+stick|cane|"
                  r"walks?\s+(?:with|using)\s+(?:a\s+)?(?:stick|frame|walker)|uses?\s+a\s+(?:stick|walker|frame))\b", both):
         unable |= {'walk', 'climb'}                # a wheelchair user: the same low-walking day, step-free
+    if re.search(r"(?i)\bkeep\s+(?:the\s+)?walking\s+(?:short|light|down|to\s+a\s+minimum|minimal)|\b(?:no|not\s+much|little|less|minimal|without\s+much)\s+walking\b|"
+                 r"\b(?:bad|sore|sprained|injured|weak|dodgy|broken|healing)\s+(?:ankle|knee|hip|foot|feet|leg|back)s?\b|\b(?:ankle|knee|hip|foot|leg)\s+(?:is|are|'s)\s+(?:bad|sore|sprained|injured|weak|playing\s+up)\b", both):
+        unable |= {'walk', 'climb'}                # a bad ankle or "keep walking short": low walking, no hills
+    car = re.search(r"(?i)\b(?:have|bring|bringing|take|taking|hire|hiring|rent|renting|drive|driving\s+up\s+in)\s+(?:a|the|our|my|their)\s+(?:own\s+)?car\b|\bby\s+car\b|\bwe'?(?:re|ll\s+be)\s+driving\b", both)
     from .request_state import forbidden_in
     sights = [(k, t) for k, t in _SIGHTS if not any(h in (k + ' ' + t).casefold() for h in hated)
               and not any(u in t.casefold() or forbidden_in(u, t) for u in unable)
@@ -751,7 +764,8 @@ def trip(goal, situation='', excluded=()):
                 k += 1
             parts.append(f"{label}: {pick[1]}")
         if d == len(days) - 1 and end is not None:
-            parts.append(f"head to the station or airport by {(end - 1) % 12 or 12}{'pm' if end - 1 >= 12 else 'am'}")
+            parts.append(f"back to the car and set off by {end % 12 or 12}{'pm' if end >= 12 else 'am'}" if car else
+                         f"head to the station or airport by {(end - 1) % 12 or 12}{'pm' if end - 1 >= 12 else 'am'}")
         lines.append(f"- **{day}**: " + '; '.join(parts))
     tail = []
     if hated:
@@ -759,8 +773,11 @@ def trip(goal, situation='', excluded=()):
     if unable:
         wheels = re.search(r"(?i)\b(?:wheelchair|mobility\s+scooter)\b", both)
         tail.append(("Kept step-free: no towers, hill climbs or long stairs; ask for the lift at museums and stations."
-                     if unable == {'climb'} else "Kept to little walking: take a taxi or bus between stops and book seats where you can.")
+                     if unable == {'climb'} else "Kept to little walking: " + ("short hops by car between stops" if car else "take a taxi or bus between stops") + ", no hill climbs, and seats booked where you can.")
                     + (" Check step-free access and accessible toilets before you go, and book wheelchair spaces on tours." if wheels else ''))
+    if car:
+        tail.append("With the car: drive between stops and use a car park close to each one (central parking fills up, so book a space ahead); "
+                    + ("park as near as you can so the walk from the car stays short." if unable & {'walk'} else "leave it parked for the parts best seen on foot."))
     tail.append("Book anything with timed tickets ahead, and keep one slot loose in case you find somewhere you love.")
     return '\n'.join(lines + [''] + tail)
 

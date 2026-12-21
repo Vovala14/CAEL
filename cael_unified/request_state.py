@@ -1369,11 +1369,57 @@ def _reworks(reply, messages, q):
     return False
 
 
+_ASK_LIST = re.compile(r"(?i)\b(?:add|put|include|write|note)\s+(?:that|it|this|them)\s+(?:in\s+|on\s+)?(?:as\s+)?(?:a\s+)?(?:question|the\s+list|my\s+list)|"
+                       r"\bquestions?\s+(?:I|we)\s+should\s+ask\b|\bwhat\s+(?:else\s+)?should\s+(?:I|we)\s+ask\b")
+
+
+def _direct_question(clause):
+    """ "if the library has wheelchair access" -> "Does the library have wheelchair access?" """
+    m = re.match(r"(?i)\s*(?:if|whether)\s+(?P<s>(?:the\s+|a\s+|an\s+|their\s+|its\s+)?[\w' -]{1,40}?)\s+(?P<v>has|have|is|are|can|does|do|will|would|allows?|takes?|offers?|includes?)\s+(?P<o>[^.?!;]+)", clause)
+    if not m:
+        return None
+    s_, v, o = m['s'].strip(), m['v'].casefold(), re.split(r"(?i),\s*(?:can|could|would|will|please|and|so|but|then)\b|\s+(?:can|could)\s+you\b", m['o'])[0].strip(' ,')
+    if v in ('is', 'are', 'can', 'will', 'would', 'does', 'do'):
+        q = f"{v.capitalize()} {s_} {o}?"
+    else:
+        base = {'has': 'have', 'allows': 'allow', 'takes': 'take', 'offers': 'offer', 'includes': 'include'}.get(v, v)
+        q = f"{'Does' if v.endswith('s') else 'Do'} {s_} {base} {o}?"
+    return q[0].upper() + q[1:]
+
+
+def _questions_to_ask(messages):
+    """ "my friend asked if the library has wheelchair access, can you add that as a question I should ask them?" :
+    the questions asked for, written out to ask, with the ones already given kept."""
+    users = [m.get('content') or '' for m in messages if isinstance(m, dict) and m.get('role') == 'user']
+    if not users or not _ASK_LIST.search(users[-1]):
+        return None
+    latest = users[-1]
+    qs = [q for q in (_direct_question(c) for c in re.findall(r"(?i)\b(?:if|whether)\b[^.?!;]+", latest)) if q]
+    qs += [q.strip() for q in re.findall(r"[\"“]([^\"”]+\?)[\"”]", latest)]
+    if not qs:
+        return None
+    prev = next((m.get('content') or '' for m in reversed(messages[:-1]) if isinstance(m, dict) and m.get('role') == 'assistant'), '')
+    kept = re.findall(r"(?m)^\s*(?:\d+[.)]|[-*•])\s+(.+\?)\s*$", prev) if re.search(r"(?i)questions?\s+to\s+ask", prev) else []
+    allq = list(dict.fromkeys(kept + qs))
+    who = re.search(r"(?i)\b(?:if|whether)\s+((?:the\s+)?[\w' -]{1,30}?)\s+(?:has|have|is|are|can|does|do|will|allows?|takes?|offers?|includes?)\b", latest)
+    head = f"Questions to ask {who[1].strip()}:" if who else "Questions to ask:"
+    lines = [head] + [f"{i}. {q}" for i, q in enumerate(allq, 1)]
+    if re.search(r"(?i)wheelchair|step-?free|access", ' '.join(qs)):
+        lines.append("If the answer is yes, it's worth asking about an accessible toilet and whether the entrance has steps too.")
+    return '\n'.join(lines)
+
+
 def select(assistant, messages, answer):
     """The reply to send: the one in hand when it has no problems against the state, else the rebuilt reply with the
     fewest problems (the one in hand wins ties)."""
     if not isinstance(answer, dict) or answer.get('hazards') or re.search(r"urgent|crisis|safety|emergency|electrical", str(answer.get('route', ''))):
         return answer
+    try:
+        asked = _questions_to_ask(messages)
+    except Exception:
+        asked = None
+    if asked:
+        return dict(route='chat/questions-to-ask', response=asked, sources=[], state_checked=True, state_problems=[], replaced_route=answer.get('route'))
     side = _side_question(messages)
     if side and (_reworks(answer.get('response', ''), messages, side) or _non_answer(answer)):
         try:
@@ -1385,6 +1431,20 @@ def select(assistant, messages, answer):
                 ((not _non_answer(alone) and _on_topic(alone['response'], side)) or (redo and _non_answer(alone))):
             return dict(alone, replaced_route=answer.get('route'), state_problems=[], state_checked=True,
                         route=alone.get('route', 'chat') + '+side-question')
+    try:
+        from . import payback
+        paid = payback.solve(messages)
+    except Exception:
+        paid = None
+    if paid:
+        # a pay-back or break-even sum read from the whole thread: the reply stands only if it carries the result
+        r = answer.get('response', '') or ''
+        key = re.search(r"about ([\d,.]+) (?:years|cubic|kWh|litres|units|gallons)|cost about ([£$€][\d,.]+)", paid['response'])
+        figure = key and (key[1] or key[2])
+        if not figure or figure not in r:
+            return dict(route='chat/payback', response=paid['response'], sources=[], state_checked=True, state_problems=[],
+                        replaced_route=answer.get('route'))
+        return answer
     solved = _offer_choice(messages, answer)
     if solved:
         return solved
@@ -1458,7 +1518,7 @@ def _offer_choice(messages, answer):
     said_all = ' '.join(users)
     if re.search(r"(?i)\b(?:deliver\w*|arriv\w*|deadline|ready|due|comes?\s+in)\b[^.?!]{0,30}\b(?:mon|tues|wednes|thurs|fri|satur|sun)day\b|"
                  r"\b(?:mon|tues|wednes|thurs|fri|satur|sun)day\b[^.?!]{0,40}\b(?:last\s+day|too\s+late|start\s+of)\b|"
-                 r"\b(?:available|free|done|ready|delivered|deadline|due)\s+(?:by\s+|on\s+|from\s+)?(?:the\s+)?\d{1,2}(?:st|nd|rd|th)\b", said_all):
+                 r"\b(?:available|free|done|ready|delivered|deadline|due)\s+(?:by\s+|on\s+|from\s+)?(?:the\s+)?\d{1,2}(?:st|nd|rd|th)\b", said_all) and not got.get('days'):
         return None                                       # dates of delivery or readiness: the record doesn't hold them
     if re.search(r"[£$€]\s?\d[\d,.]*\s+or\s+[£$€]\s?\d", said_all) and re.search(r"(?i)\b(?:budget|cap|limit|ceiling)\b", said_all):
         return None                                       # two limits said as alternatives: which one is the reply's to ask
@@ -1466,7 +1526,7 @@ def _offer_choice(messages, answer):
             not re.search(r"(?i)(?:^|[.!?]\s+)(?:which|what|should|can\s+you|could\s+you|choose|pick)\b[^\"“]*\?", latest):
         return None                                       # a choice quoted or reported, not asked
     if re.search(r"(?i)\bhow\s+much\b|\bcombined\b|\btogether\b|\bseparately\b|\bin\s+total\b", latest) and \
-            not re.search(r"(?i)\bwhich\b|\bcheaper\b|\bchoose\b|\bpick\b|\bbetter\b", latest):
+            not re.search(r"(?i)\bwhich\b|\bcheaper\b|\bchoose\b|\bpick\b|\bbetter\b|\bdifference\b|\bsave\b|\bsaving\b|\beach\b|\bsplit\b|\bmore\b|\bless\b", latest):
         return None                                       # a sum about the options, not a choice
     if re.search(r"(?i)\bwhich\b[^?.!]*\b(?:more|most|bigger|biggest|larger|largest|faster|fastest|longer|longest|newer|nearer|closer|quieter|"
                  r"better\s+(?!pick|choice|option|deal|value|buy|bet)\w+|best\s+(?!pick|choice|option|deal|value|buy|bet)\w+)\b", latest) and \
@@ -1477,7 +1537,7 @@ def _offer_choice(messages, answer):
     names = re.findall(r"(?m)^- ([^:]+):", got['response'])
     keys = [n.split()[-1] for n in names] + [n for n in (got.get('ruled_out') or {})]
     said = ' '.join(users)
-    no_answer = (not r or ABSTAIN.search(r) or r.rstrip().endswith('?') or
+    no_answer = (not r or ABSTAIN.search(r) or r.rstrip().endswith('?') or re.search(r"(?i)\bI\s+need\s+(?:these|this|the|some|more)\s+(?:details|info\w*)\b|\bI\s+can'?t\s+(?:yet\s+)?check\b", r) or
                  not (any(re.search(rf"(?i)\b{re.escape(k)}\b", r) for k in keys) or re.search(r"[£$€]\s?\d", r)))
     if got.get('asked'):
         return take() if no_answer else None
@@ -1504,7 +1564,7 @@ def _offer_choice(messages, answer):
     if re.search(r"(?i)\b(?:budget|limit|ceiling|cap)\s+of\s+[£$€]", r) and not got.get('cap') and not re.search(
             r"(?i)\b(?:budget|limit|ceiling|cap|max|up\s+to|under|no\s+more\s+than|can'?t\s+(?:spend|go|pay))\b", said):
         return take()                                     # works to a budget the user never set
-    unmodelled = re.search(r"(?i)\bdeliver\w*|\barriv\w*|\bdeadline\b|\bby\s+(?:mon|tues|wednes|thurs|fri|satur|sun)day\b|\bready\s+by\b|"
+    unmodelled = (not got.get('days')) and re.search(r"(?i)\bdeliver\w*|\barriv\w*|\bdeadline\b|\bby\s+(?:mon|tues|wednes|thurs|fri|satur|sun)day\b|\bready\s+by\b|"
                            r"\bstep-?free\b|\baccessib\w*|\brating\b|\breviews?\b|\bstars?\b|\bwarranty\b|\bquality\b|\breliab\w*", said)
     cost_question = re.search(r"(?i)\bcheaper\b|\bcheapest\b|\bcosts?\s+less\b|\bbetter\s+value\b|\bsave\b|\boverall\b", said)
     if unmodelled and not cost_question:
@@ -1523,7 +1583,30 @@ def _offer_choice(messages, answer):
             return take()                                 # a follow-up changed a fact and the reply doesn't carry it
         if not pick and chosen:
             return take()
+    if pick and chosen and chosen.split()[-1].casefold() == pick.split()[-1].casefold() and isinstance(answer, dict):
+        return dict(answer, state_checked=True, state_problems=[])   # the reply in hand chooses what the record does: it stands
     return None
+
+
+def _agrees_with_record(r, got, messages):
+    """An explanation stands when it names the option the record picks, with its figure, and gives each option the
+    record rules out with what rules it out (the figure or limit that changed)."""
+    names = re.findall(r"(?m)^- ([^:]+):", got['response'])
+    pick = got.get('pick')
+    chosen = _chosen_in(r, names) if names else None
+    if pick and (not chosen or chosen.split()[-1].casefold() != pick.split()[-1].casefold()):
+        return False
+    figure = re.search(r"I'd choose \**[^(*\n]+?\**\s*\(([£$€][\d,.]+)", got['response'])
+    if figure and figure[1].replace(',', '') not in r.replace(',', ''):
+        return False
+    for n in (got.get('ruled_out') or {}):
+        if not re.search(rf"(?i)\b{re.escape(n.split()[-1])}\b", r):
+            return False
+        line = next((ln for ln in got['response'].split('\n') if ln.startswith(f"- {n}:")), '')
+        figs = re.findall(r"[£$€][\d,.]*\d", line.split('ruled out')[-1]) if 'ruled out' in line else []
+        if figs and not any(f.replace(',', '') in r.replace(',', '') for f in figs):
+            return False
+    return True
 
 
 def _chosen_in(r, names):
@@ -1559,16 +1642,30 @@ def _draft_edit_choice(messages, answer):
         if not ops:
             return None
         adds = any(op[0] == 'add' for op in ops)
-        said_names = [w for w in re.findall(r"(?<![.!?]\s)(?<!^)\b[A-Z][a-z]{1,}\b", latest) if w not in ('I', 'Monday', 'Tuesday', 'Wednesday', 'Thursday',
+        said_names = [w for w in re.findall(r"(?<![.!?]\s)(?<!^)\b[A-Z][a-z]{1,}\b", ' '.join(c for c in draft_ops._clauses(latest) if not draft_ops.REPORT.match(c))) if w not in ('I', 'Monday', 'Tuesday', 'Wednesday', 'Thursday',
                                                                                                     'Friday', 'Saturday', 'Sunday')]
         if any(not re.search(rf"\b{re.escape(w)}\b", given) and not any(re.search(rf"\b{re.escape(w)}\b", str(op[-1] if op[0] == 'add' else op[2]))
                                                                         for op in ops) for w in said_names):
             return None                                   # names given for the message that no edit op carries
-        want = draft_ops.apply(given, latest)
+        earlier = None
+        if any(op[0] == 'restore' for op in ops):
+            drafts = [m.get('content') or '' for m in messages[:-1] if isinstance(m, dict) and m.get('role') == 'assistant'
+                      and (GREETING.search(m.get('content') or '') or SIGNOFF.search(m.get('content') or ''))]
+            earlier = drafts[-2] if len(drafts) >= 2 else None
+        want = draft_ops.apply(given, latest, earlier)
         if not want:
             return None
         r = answer.get('response', '') if isinstance(answer, dict) else ''
-        wrong = draft_ops.check(given, latest, r)
+        wrong = draft_ops.check(given, latest, r, earlier)
+        if not wrong and not any(op[0] == 'restore' for op in ops):
+            # what an earlier turn took out stays out
+            first = max((i for i, u in enumerate(users[:-1]) if deliverable.kind_of(u) == 'draft'), default=0)
+            for u in users[first + 1:-1]:
+                for op in draft_ops.read(u):
+                    if op[0] == 'remove':
+                        back = [w for w in op[1] if re.search(rf"(?i)\b{re.escape(w)}\b", r) and not re.search(rf"(?i)\b{re.escape(w)}\b", want)]
+                        if back and len(back) * 2 >= len(op[1]):
+                            wrong.append(f'brings back "{op[2][:40]}", which an earlier turn took out')
     except Exception:
         return None
     if not wrong and (GREETING.search(r) or SIGNOFF.search(r)):
@@ -1622,6 +1719,21 @@ def _plan_choice(messages, answer):
             r"(?i)\btimetable\b|\broutine\b|\bworkout\b", users[gi]) and has_time else None
     except Exception:
         return None
+    if not gen and not edits and len(re.findall(rf"(?i)\b{day_plan.DAY}s?\b", users[gi])) >= 2:
+        try:
+            from . import plan_layout
+            meal = plan_layout.meals(users[gi], [])
+        except Exception:
+            meal = None
+        if meal:
+            span_days = re.findall(r"(?m)^- \*\*(\w+)\*\*", meal)
+            banned = plan_layout.diet_words(users[gi])
+            low = r.casefold()
+            breaks = [w for w in banned if re.search(rf"\b{re.escape(w)}\b", low)]
+            missing = [d for d in span_days if d.casefold() not in low]
+            extra = [d for d in day_plan.DAYS if d not in span_days and re.search(rf"(?i)\*\*{d}\b|^\s*(?:[-*•]|\d+[.)])?[^\n]*\*\*{d}", r, re.M)]
+            if breaks or missing or extra:
+                return out('chat/plan-days', meal, [f"has {', '.join(breaks)}" if breaks else '', 'misses days' if missing else '', 'days not asked for' if extra else ''])
     if gen:
         # the timetable or routine is laid out from the whole thread: the reply stands only if it is that layout
         if r.strip() != gen.strip():

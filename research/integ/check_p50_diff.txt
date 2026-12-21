@@ -1,0 +1,45 @@
+## test27: 0 changed
+## test28: 0 changed
+## test29: 0 changed
+## test30: 0 changed
+## test31: 0 changed
+## test33: 0 changed
+## test34: 0 changed
+## test35: 0 changed
+## test36: 0 changed
+## test37: 1 changed
+  a03-quiz-night t2 U: what's a good team name for a pub quiz?
+    P49: Here are 5 name ideas for a whats a good team name for a pub quiz: |  | 1. Wild Test | 2. Copper Examination | 3. The examine & test | 4. The Daily Test | 5. Morning Examination |  | Want a different style: playful, elegant or short?
+    P50: Here are 5 name ideas for a whats a good team name for a pub quiz: |  | 1. The Humble Test | 2. Examination House | 3. Copper Examine | 4. Test Corner | 5. Morning Examination |  | Want a different style: playful, elegant or short?
+## test38: 0 changed
+## test39: 0 changed
+## test40: 0 changed
+## dev19: 2 changed
+  r02-days-change t1 U: Plan a three-day city break in Edinburgh for me and my mum, she can't walk long distances
+    P49: **3-day trip in Edinburgh** |  | - **Day 1**: Morning: one museum or gallery the city is known for; Afternoon: a bus or boat tour of the main sights; Evening: dinner, then a bar, live music or a show | - **Day 2**: Morning: a local market or food hall; Afternoon: a long lunch somewhere with a view; 
+    P50: **3-day trip in Edinburgh** |  | - **Day 1**: Morning: one museum or gallery the city is known for; Afternoon: a bus or boat tour of the main sights; Evening: dinner, then a bar, live music or a show | - **Day 2**: Morning: a local market or food hall; Afternoon: a long lunch somewhere with a view; 
+  r02-days-change t2 U: make it two days instead
+    P49: **2-day trip in Edinburgh** |  | - **Day 1**: Morning: one museum or gallery the city is known for; Afternoon: a bus or boat tour of the main sights; Evening: dinner, then a bar, live music or a show | - **Day 2**: Morning: a local market or food hall; Afternoon: a long lunch somewhere with a view; 
+    P50: **2-day trip in Edinburgh** |  | - **Day 1**: Morning: one museum or gallery the city is known for; Afternoon: a bus or boat tour of the main sights; Evening: dinner, then a bar, live music or a show | - **Day 2**: Morning: a local market or food hall; Afternoon: a long lunch somewhere with a view; 
+## dev27: 0 changed
+## dev28: 0 changed
+## dev29: 0 changed
+## smoke19: 0 changed
+## dev41: 3 changed
+  v02-plan-then-switch-back t1 U: Plan a 3 day trip to York for me and my mum, she can't walk far
+    P49: **3-day trip in York** |  | - **Day 1**: Morning: one museum or gallery the city is known for; Afternoon: a bus or boat tour of the main sights; Evening: dinner, then a bar, live music or a show | - **Day 2**: Morning: a local market or food hall; Afternoon: a long lunch somewhere with a view; Eveni
+    P50: **3-day trip in York** |  | - **Day 1**: Morning: one museum or gallery the city is known for; Afternoon: a bus or boat tour of the main sights; Evening: dinner, then a bar, live music or a show | - **Day 2**: Morning: a local market or food hall; Afternoon: a long lunch somewhere with a view; Eveni
+  v02-plan-then-switch-back t3 U: ok, for the plan, swap day 2 and day 3
+    P49: **3-day trip in York** |  | - **Day 1**: Morning: one museum or gallery the city is known for; Afternoon: a bus or boat tour of the main sights; Evening: dinner, then a bar, live music or a show | - **Day 2**: Morning: independent shops and cafés in the liveliest neighbourhood; Afternoon: a matinee 
+    P50: **3-day trip in York** |  | - **Day 1**: Morning: one museum or gallery the city is known for; Afternoon: a bus or boat tour of the main sights; Evening: dinner, then a bar, live music or a show | - **Day 2**: Morning: independent shops and cafés in the liveliest neighbourhood; Afternoon: a matinee 
+  v13-indirect-followup t2 U: my partner says it's actually the 4th to the 11th
+    P49: Hi, |  | We're away 4th to 11th. So skip that week. |  | Thanks, | [Your name]
+    P50: Hi, |  | We're away the 4th to 11th. So skip that week. |  | Thanks, | [Your name]
+## dev42: 0 changed
+## dev43: 2 changed
+  x26 t1 U: Write an email to the dentist asking to move my appointment from Monday afternoon to Thursday afternoon
+    P49: Hi the dentist, |  | Could we move my appointment from Monday afternoon to Thursday afternoon? Please let me know if that works for you.
+    P50: Hi, |  | Could you please move my appointment from Monday afternoon to Thursday afternoon? |  | Thanks, | [Your name]
+  x26 t2 U: sorry, Friday afternoon, not Thursday
+    P49: Hi the dentist, |  | Could we move my appointment from Monday afternoon to Friday afternoon? Please let me know if that works for you.
+    P50: Hi, |  | Could you please move my appointment from Monday afternoon to Friday afternoon? |  | Thanks, | [Your name]

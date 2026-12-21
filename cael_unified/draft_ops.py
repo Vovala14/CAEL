@@ -26,7 +26,7 @@ MONTHS = ('january', 'february', 'march', 'april', 'may', 'june', 'july', 'augus
 DAY = r"(?:mon|tues|wednes|thurs|fri|satur|sun)day"
 KINDS = [
     ('time', r"\b(?:\d{1,2}(?:[:.]\d{2})\s*(?:am|pm)?|\d{1,2}\s*(?:am|pm)|noon|midday|midnight|half\s+(?:past\s+)?\d{1,2}|quarter\s+(?:past|to)\s+\d{1,2})\b|"
-             r"(?:(?<=\bat\s)|(?<=\bby\s)|(?<=until\s)|(?<=\btill\s)|(?<=\bfrom\s)|(?<=around\s)|(?<=before\s)|(?<=\bafter\s)|(?<=\bit\s)|(?<=\bbetween\s)|(?<=\band\s)|(?<=\bto\s))"
+             r"(?:(?<=\bat\s)|(?<=\bby\s)|(?<=until\s)|(?<=\btill\s)|(?<=\bfrom\s)|(?<=around\s)|(?<=before\s)|(?<=\bafter\s)|(?<=\bit\s)|(?<=\bit's\s)|(?<=\bit’s\s)|(?<=\bmake\sit\s)|(?<=\bbetween\s)|(?<=\band\s)|(?<=\bto\s))"
              r"\d{1,2}\b(?![:.]?\d|\s*(?:%|st|nd|rd|th|minutes?|mins?|hours?|days?|weeks?|months?|years?|people|guests|of\b|kids|children|pounds|quid|[a-z]+s\b))"),
     ('day', r"\b" + DAY + r"s?\b"),
     ('date', r"\b\d{1,2}(?:st|nd|rd|th)\b(?:\s+(?:of\s+)?(?:" + '|'.join(MONTHS) + r"))?"),
@@ -47,6 +47,22 @@ NO_MORE = re.compile(r"(?i)^\s*(?:(?:ok(?:ay)?|right|and|also|oh|actually|sorry)
                      r"(?:\s+(?:after\s+all|anymore|any\s+more|now|either|needed|this\s+time|then))*\s*[,.!]?\s*(?:keep\s+(?:everything|the\s+rest|it)\b.*)?$")
 GONE = re.compile(r"(?i)^\s*(?:(?:ok(?:ay)?|right|and|also|oh|actually|sorry)[\s,]+)*(?:the\s+)?(?P<x>[a-z][\w' -]{1,30}?)(?:'s|\s+is|\s+are)\s+"
                   r"(?:now\s+|also\s+)?(?:out|off|cancelled|canceled|not\s+happening|no\s+longer\s+(?:happening|on|an\s+option)|not\s+an\s+option|no\s+good)(?:\s+now)?\s*[.!]?\s*$")
+ACK = re.compile(r"(?i)^\s*(?:(?:ok(?:ay)?|great|perfect|lovely|brilliant|fine|good|cool|nice|cheers|thanks|thank\s+you|ta|"
+                 r"that'?s\s+(?:fine|great|perfect|good|lovely|brilliant|it|all|spot\s+on|grand)|that\s+is\s+(?:fine|great|perfect|good)|"
+                 r"looks\s+(?:good|great|fine|perfect)|sounds\s+(?:good|great|fine|perfect)|all\s+good|we(?:'re|\s+are)?\s+good|"
+                 r"that\s+works|works\s+for\s+me|no\s+(?:more\s+)?changes?|nothing\s+else|that\s+will\s+do|that'?ll\s+do|"
+                 r"(?:so\s+)?much|very\s+much|a\s+lot|again|both|yes|yep|yeah)[\s,.!?]*)+$")
+# a reason or report beside an edit ("mum says it was from Uncle Bill", "after all"): not wording for the message
+REPORT = re.compile(r"(?i)^(?:my\s+|our\s+|the\s+)?[\w']+(?:\s+[\w']+)?\s+(?:says|said|told\s+(?:me|us)|reckons|thinks|reminded\s+me)\b")
+PRONOUN_X = re.compile(r"(?i)^(?:that|it|this|them|those|these)(?:\s+(?:bit|part|line|sentence|one))?$")
+PERSON = (r"\b(?:his|her|their|my|our|your|the\s+kids'?|the\s+children'?s)\s+(?:grand(?:ad|pa|father|ma|mother|parents?|son|daughter)|nan(?:a|na)?|gran(?:ny)?|"
+          r"mum|mom|mummy|dad|daddy|father|mother|step-?(?:mum|mom|dad)|aunt(?:ie|y)?|uncle|brother|sister|cousin|partner|husband|wife|"
+          r"boyfriend|girlfriend|neighbou?r|friend|childminder|nanny|carer|babysitter|godmother|godfather)\b(?:,?\s+(?-i:[A-Z])[a-z]+\b,?)?")
+SHIFT = re.compile(r"(?i)\b(?P<n>a|one|two|three|four|five|\d)\s+days?\s+(?P<d>later|earlier|sooner|after|before)\b")
+RESTORE = re.compile(r"(?i)\b(?:put|bring|add)\s+(?:it|that|this|them)\s+back\b|\bundo\s+(?:that|it|the\s+last)\b|\brestore\s+(?:it|that)\b")
+SWAP = re.compile(r"(?i)^\s*(?:(?:ok(?:ay)?|and|also|actually|please)[\s,]+)*(?:change|replace|swap|switch)\s+(?:the\s+)?(?P<a>[\w'&. -]{1,30}?)\s+(?:to|with|for)\s+"
+                  r"(?P<b>[\w'&. -]{1,30}?)(?:\s+(?P<w>from|after|starting|as\s+of)\s+(?:the\s+)?(?P<d>\d{1,2})(?:st|nd|rd|th)\b.*)?\s*[.!]?\s*$")
+NUMW = {'a': 1, 'one': 1, 'two': 2, 'three': 3, 'four': 4, 'five': 5}
 ADD = re.compile(r"(?i)^\s*(?:(?:ok(?:ay)?|right|and|also|oh|please|can\s+you|could\s+you)[\s,]+)*(?:add|also\s+say|say|mention|include|put\s+in|tell\s+(?:them|him|her)|"
                  r"let\s+(?:them|him|her)\s+know)\s+(?:that\s+)?(?P<x>.+?)(?:\s+(?:too|as\s+well))?\s*[.!]?\s*$")
 
@@ -71,7 +87,8 @@ def _shares(words, text):
 # ---------------------------------------------------------------------------------------------------- reading
 
 def _clauses(edit):
-    parts = re.split(r"(?i)\s*;\s*|\.\s+|,\s*(?:and\s+)?(?=(?:make|change|move|drop|remove|delete|add|say|mention|don'?t|do\s+not|no\s+|put|"
+    parts = re.split(r"(?i)\s*;\s*|\.\s+|,\s*(?=(?:my\s+|our\s+|the\s+)?[\w']+(?:\s+[\w']+)?\s+(?:says|said|told\s+(?:me|us)|reckons|thinks|reminded\s+me)\b)|"
+                     r",\s*(?:but\s+)?(?=(?:make|change|take|put|remove|drop)\b)|,\s*(?:and\s+)?(?=(?:make|change|move|drop|remove|delete|add|say|mention|don'?t|do\s+not|no\s+|put|"
                      r"take|leave|the\s+\w+\s+(?:is|are|'s|will|now)|it'?s|he'?s|she'?s|they'?re|and\s+)\b)|\s+and\s+(?=(?:make|change|move|drop|remove|"
                      r"delete|add|say|mention|don'?t|put|take|leave|the\s+\w+\s+(?:is|are|'s|will|now))\b)", edit.strip())
     return [p.strip(' ,.') for p in parts if p and p.strip(' ,.')]
@@ -91,7 +108,49 @@ def read(edit):
     e = re.sub(r"(?i)^\s*(?:ok(?:ay)?[\s,]+|right[\s,]+|anyway[\s,]+)?(?:back\s+to|for|on|in)\s+(?:the|my|our|[A-Z][a-z]+'s|his|her|their)\s+"
                r"(?:[a-z-]+\s+)?(?:message|text|email|e-mail|note|letter|invite|invitation|reply|card|post|draft|wording)\s*[,:;-]\s*", '', edit)
     ops = []
-    for c in _clauses(e):
+    if ACK.match(e):
+        return []                                     # "that's fine thanks": nothing to change
+    clauses = [re.sub(r"(?i)[\s,]*\b(?:please|thanks|thank\s+you|cheers|ta)\b[\s.!]*$", '', c) for c in _clauses(e) if not REPORT.match(c)]
+    clauses = [c for c in clauses if c.strip()]
+    if RESTORE.search(e):
+        ops.append(('restore',))
+        clauses = [c for c in clauses if not RESTORE.search(c) or re.search(r"(?i)\b(?:make|change)\b", c)]
+        clauses = [re.sub(r"(?i)^.*?\b(?:back|that|it)\s*,?\s*(?:but\s+|and\s+)?(?=(?:make|change)\b)", '', c) if RESTORE.search(c) else c for c in clauses]
+    # "the subs aren't due this week after all, take that out": "that" is what the other clause names
+    pron = [c for c in clauses if (lambda m: m and PRONOUN_X.match(m['x'].strip(" .,'")))(REMOVE.match(c))]
+    if pron:
+        named = [c for c in clauses if c not in pron]
+        words = [w for c in named for w in _content(re.sub(r"(?i)\b(?:isn'?t|aren'?t|wasn'?t|weren'?t|won'?t|due|this\s+week|after\s+all|anymore|any\s+more|now|actually|happening|needed|going\s+ahead)\b", ' ', c))]
+        if words:
+            return ops + [('remove', words, ' '.join(named))]
+    m = SHIFT.search(e)
+    if m and not re.search(r"\d{1,2}(?:st|nd|rd|th)\b|" + DAY, e, re.I):
+        n = NUMW.get(m['n'].casefold()) or int(m['n'])
+        sign = 1 if m['d'].casefold() in ('later', 'after') else -1
+        which = 'start' if re.search(r"(?i)\b(?:leav\w*|go(?:ing)?\s+away|set(?:ting)?\s+off|depart\w*|start\w*|arriv\w*|fly(?:ing)?\s+out|head(?:ing)?\s+off)\b", e) else \
+            'end' if re.search(r"(?i)\b(?:back|return\w*|home|finish\w*|end\w*|stay\w*\s+on)\b", e) else 'all'
+        return ops + [('shift', n * sign, which)]
+    for c in clauses:
+        sw = SWAP.match(c)
+        if sw and not re.fullmatch(r"(?i)(?:time|date|day|start|end|finish|place|venue|address|number|price|amount|cost|bit|part|line|wording|tone)", sw['a'].strip()):
+            ops.append(('swap', sw['a'].strip(), sw['b'].strip(), int(sw['d']) if sw['d'] else None, c))
+            continue
+        # "the subs aren't due this week after all", "the party isn't happening any more": that piece goes
+        nm = re.match(r"(?i)^\s*(?:(?:oh|actually|sorry|and)[\s,]+)*(?:the\s+|our\s+|my\s+)?(?P<x>[a-z][\w' -]{1,30}?)\s+(?:isn'?t|aren'?t|is\s+not|are\s+not|won'?t\s+be|will\s+not\s+be)\b"
+                      r"(?=.*\b(?:after\s+all|anymore|any\s+more|now|this\s+(?:week|time)|happening|needed|going\s+ahead)\b)", c)
+        if nm and not re.search(r"(?i)\b(?:until|till|before|but)\b", c):
+            ops.append(('remove', _content(nm['x']), nm['x']))
+            continue
+        # "it's her nan, Sue, picking her up now": the person said takes the place of the person in the message
+        pm = re.search(PERSON, c)
+        if pm and re.search(r"(?i)\b(?:now|instead|actually|it'?s|it\s+is|not)\b", c) and not ADD.match(c):
+            ops.append(('person', pm[0].strip(' ,'), c))
+            continue
+        # "the key's with Mrs Green at number 4 instead": a fact said again replaces the sentence about the same thing
+        rs = re.match(r"(?i)^\s*(?:(?:oh|actually|sorry|and|also)[\s,]+)*(?:the\s+|our\s+|my\s+)(?P<s>[a-z][\w-]{2,20})(?:'s|\s+is|\s+are|\s+will\s+be|\s+'ll\s+be)\s+(?P<rest>.+?)\s+(?:instead|now)\s*[.!]?\s*$", c)
+        if rs and not re.search(r"[£$€]|\d{1,2}(?:[:.]\d{2})|\b\d{1,2}\s*(?:am|pm)\b|" + DAY + r"|\d(?:st|nd|rd|th)\b", c, re.I):
+            ops.append(('restate', rs['s'], re.sub(r"(?i)\s+(?:instead|now)\s*[.!]?\s*$", '', c).strip(' ,.'), c))
+            continue
         m = ADD.match(c)
         if m and not re.match(r"(?i)(?:a|an|the|some|more)\s+(?:bit|line|sentence|detail|thanks|emoji|joke|greeting|sign-?off)\b", m['x']):
             ops.append(('add', m['x'].strip(' .')))
@@ -102,7 +161,7 @@ def read(edit):
             kind, v = _value_kind(x)
             words = _content(x) if not kind else [v[0]]
             if words:
-                ops.append(('remove', words, x))
+                ops.append(('remove', words, x) + (('sentence',) if re.search(r"(?i)\b(?:bit|part|line|sentence|stuff)\s+(?:about|on|with|re)\b", c) else ()))
             continue
         if re.search(r"\?\s*$", c) or re.match(r"(?i)\s*(?:what|when|where|which|who|why|how|is|are|do|does|can|could|should)\b", c):
             continue                                  # a question, not an edit
@@ -169,8 +228,8 @@ def _sents(line):
     return [s for s in re.split(r"(?<=[.!?])\s+", line) if s.strip()]
 
 
-def _remove(body, words, said):
-    """Drop the smallest piece of the body that carries the words."""
+def _remove(body, words, said, whole=None):
+    """Drop the smallest piece of the body that carries the words ("the bit about X": its whole sentence)."""
     lines = list(body)
     for li, line in enumerate(lines):
         sents = _sents(line)
@@ -178,6 +237,12 @@ def _remove(body, words, said):
             hits = _shares(words, s)
             if len(hits) * 2 < len(words) or not hits:
                 continue
+            if whole:
+                del sents[si]
+                lines[li] = ' '.join(sents)
+                if not lines[li].strip():
+                    del lines[li]
+                return lines
             w = hits[0]
             stem = re.escape(_stem(w))
             # an item of a list: "Thursday or Sunday" -> "Thursday"; "Saturday and Sunday" -> "Saturday"
@@ -242,7 +307,7 @@ def _set(body, kind, new, anchor, only, said, old=None):
             if kind == 'count':
                 spots = [x for x in spots if not re.match(r"\s*(?:st|nd|rd|th|:|am|pm)", s[x.end():x.end() + 3])]
             if old:
-                spots = [x for x in spots if x[0].casefold() == old.casefold()] or []
+                spots = [x for x in spots if x[0].strip().casefold() == old.strip().casefold()] or []
             if not spots:
                 continue
             score = len(_shares(anchor, s)) * 2 + (1 if not anchor else 0)
@@ -320,17 +385,119 @@ def _add(body, sentence):
     return body
 
 
-def apply(draft, edit):
-    """The draft with the edit done on it, or None."""
+def _ordinal(n):
+    return f"{n}{'th' if 10 <= n % 100 <= 20 else {1: 'st', 2: 'nd', 3: 'rd'}.get(n % 10, 'th')}"
+
+
+def _shift(body, n, which):
+    """Dates moved by n days: "we're leaving a day later" moves the start of "the 3rd to the 10th"."""
+    text = '\n'.join(body)
+    spots = []
+    for li, line in enumerate(body):
+        spots += [(li, m) for m in _date_spots(line)]
+    if spots:
+        pick = spots if which == 'all' or len(spots) == 1 else [spots[0]] if which == 'start' else [spots[-1]]
+        out = list(body)
+        for li, m in sorted(pick, key=lambda x: (x[0], -x[1].start())):
+            d = int(re.match(r"\d+", m[0])[0]) + n
+            if not 1 <= d <= 31:
+                return None
+            out[li] = out[li][:m.start()] + _ordinal(d) + m[0][len(re.match(r"\d+(?:st|nd|rd|th)", m[0])[0]):] + out[li][m.end():]
+        return out
+    days = [(li, m) for li, line in enumerate(body) for m in re.finditer(r"\b" + DAY + r"\b", line, re.I)]
+    if not days or abs(n) > 6:
+        return None
+    pick = days if which == 'all' or len(days) == 1 else [days[0]] if which == 'start' else [days[-1]]
+    out = list(body)
+    for li, m in sorted(pick, key=lambda x: (x[0], -x[1].start())):
+        i = (DAYS.index(m[0].casefold()) + n) % 7
+        out[li] = out[li][:m.start()] + DAYS[i].capitalize() + out[li][m.end():]
+    return out
+
+
+def _swap(body, a, b, from_day):
+    """"change Priya to Tom": the name said goes, the new one takes its place; "from the 27th" keeps both, split at that date."""
+    text = '\n'.join(body)
+    if not re.search(rf"(?i)\b{re.escape(a)}\b", text):
+        return None
+    rep = (lambda m: f"{m[0]} until the {_ordinal(from_day - 1)}, then {b} from the {_ordinal(from_day)}") if from_day and from_day > 1 else (lambda m: b)
+    return re.sub(rf"(?i)\b{re.escape(a)}\b", rep, text, count=1).split('\n')
+
+
+def _person(body, who):
+    """"it's her nan, Sue, now": the person in the message is replaced by the one said."""
+    out = list(body)
+    for li, line in enumerate(out):
+        m = re.search(PERSON, line)
+        if m:
+            new = who if not m[0].rstrip().endswith(',') else who.rstrip(',') + ','
+            out[li] = line[:m.start()] + new + (' ' if m[0].endswith(' ') else '') + line[m.end():]
+            return out
+    return None
+
+
+def _restate(body, subject, said):
+    """"the key's with Mrs Green at number 4 instead": the sentence about the key says that now."""
+    x = re.sub(r"(?i)^\s*(?:(?:oh|actually|sorry|and|also)[\s,]+)*", '', said).strip(' .,')
+    x = x[:1].upper() + x[1:] + '.'
+    best = None
+    for li, line in enumerate(body):
+        for si, s in enumerate(_sents(line)):
+            if re.search(rf"(?i)\b{re.escape(_stem(subject))}\w*\b", s):
+                if best is not None:
+                    return None                       # two sentences about it: not sure which
+                best = (li, si)
+    if best is None:
+        return None
+    li, si = best
+    sents = _sents(body[li])
+    sents[si] = x
+    out = list(body)
+    out[li] = ' '.join(sents)
+    return out
+
+
+def apply(draft, edit, earlier=None):
+    """The draft with the edit done on it, or None. `earlier`: the message before the last edit (for "put it back")."""
     ops = read(edit)
     if not ops or not draft:
         return None
     head, body, tail = _split(draft)
     if not body:
         return None
+    restored = []
     for op in ops:
+        if op[0] == 'restore':
+            if not earlier:
+                return None
+            _, eb, _ = _split(earlier)
+            now = {re.sub(r"\s+", ' ', x).strip().casefold() for line in body for x in _sents(line)}
+            gone = [x for line in eb for x in _sents(line) if re.sub(r"\s+", ' ', x).strip().casefold() not in now]
+            if not gone:
+                return None
+            body = eb if len(eb) == len(body) or True else body
+            restored = gone
+            continue
+        if op[0] == 'set' and restored:
+            # "put it back, but make it Wednesday": the change is to the piece put back
+            sub = _set([' '.join(restored)], *op[1:])
+            if sub is None:
+                return None
+            new_piece = sub[0]
+            joined = '\n'.join(body)
+            joined = joined.replace(' '.join(restored), new_piece, 1)
+            body = joined.split('\n')
+            continue
         if op[0] == 'remove':
-            nb = _remove(body, op[1], op[2])
+            nb = _remove(body, op[1], op[2], op[3] if len(op) > 3 else None)
+        elif op[0] == 'shift':
+            nb = _shift(body, op[1], op[2])
+        elif op[0] == 'swap':
+            nb = _swap(body, op[1], op[2], op[3])
+        elif op[0] == 'person':
+            nb = _person(body, op[1])
+        elif op[0] == 'restate':
+            nb = _restate(body, op[1], op[2])
         elif op[0] == 'set':
             nb = _set(body, *op[1:])
         else:
@@ -352,13 +519,13 @@ def apply(draft, edit):
 
 # ---------------------------------------------------------------------------------------------------- checking
 
-def check(draft, edit, reply):
+def check(draft, edit, reply, earlier=None):
     """What a reply to this edit gets wrong; [] when it does the edit and leaves the rest alone (or the edit can't be
     read)."""
     ops = read(edit)
     if not ops or not draft:
         return []
-    want = apply(draft, edit)
+    want = apply(draft, edit, earlier)
     if want is None:
         return []
     out = []
@@ -366,6 +533,11 @@ def check(draft, edit, reply):
     rb = ' '.join(rbody)
     _, wbody, _ = _split(want)
     _, gbody, _ = _split(draft)
+    if any(op[0] in ('restore', 'shift', 'swap', 'person', 'restate') for op in ops):
+        normw = lambda t: re.sub(r"\s+", ' ', re.sub(r"[*_]", '', t)).strip(' .?!').casefold()
+        wanted = [normw(x) for x in _sents(' '.join(wbody))]
+        missing = [w for w in wanted if w and w not in normw(rb)]
+        return ['does not read as the edited message: ' + missing[0][:60]] if missing else []
     for op in ops:
         if op[0] == 'remove':
             for w in op[1]:

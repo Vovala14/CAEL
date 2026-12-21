@@ -1,0 +1,247 @@
+........................................................................ [  6%]
+........................................................................ [ 13%]
+........................................................................ [ 20%]
+........................................................................ [ 27%]
+........................................................................ [ 34%]
+........................................................................ [ 41%]
+...........................................FFF.FFF.F.................... [ 48%]
+........................................................................ [ 55%]
+........................................................................ [ 62%]
+........................................................................ [ 69%]
+........................................................................ [ 76%]
+........................................................................ [ 83%]
+........................................................................ [ 90%]
+........................................................................ [ 97%]
+.............................                                            [100%]
+================================== FAILURES ===================================
+___________________ test_billing_unit_forms[child-children] ___________________
+
+chat = <cael_unified.assistant.Assistant object at 0x000002316B88F020>
+unit = 'child', plural = 'children'
+
+    @pytest.mark.parametrize(
+        "unit,plural",
+        [
+            ("child", "children"),
+            ("mouse", "mice"),
+            ("foot", "feet"),
+            ("box", "boxes"),
+            ("shelf", "shelves"),
+            ("class", "classes"),
+            ("sheep", "sheep"),
+            ("bus", "buses"),
+            ("status", "statuses"),
+        ],
+    )
+    def test_billing_unit_forms(chat, unit, plural):
+        start = f"Beacon charges $5 per {unit}. Gable is $43 total. Which costs less?"
+        ask, result = converse(chat, [start, f"We need 7 {plural}."])
+        assert f"how many {plural}" in ask["response"].lower()
+        assert all(term in result["response"] for term in ("choose Beacon", "$35", "$43"))
+        flip = converse(chat, [start + f" We need 9 {plural}."])[0]
+>       assert all(term in flip["response"] for term in ("choose Gable", "$45", "$43"))
+E       assert False
+E        +  where False = all(<generator object test_billing_unit_forms.<locals>.<genexpr> at 0x0000023186E060A0>)
+
+tests\test_local_contract.py:247: AssertionError
+_____________________ test_billing_unit_forms[mouse-mice] _____________________
+
+chat = <cael_unified.assistant.Assistant object at 0x000002316B88F020>
+unit = 'mouse', plural = 'mice'
+
+    @pytest.mark.parametrize(
+        "unit,plural",
+        [
+            ("child", "children"),
+            ("mouse", "mice"),
+            ("foot", "feet"),
+            ("box", "boxes"),
+            ("shelf", "shelves"),
+            ("class", "classes"),
+            ("sheep", "sheep"),
+            ("bus", "buses"),
+            ("status", "statuses"),
+        ],
+    )
+    def test_billing_unit_forms(chat, unit, plural):
+        start = f"Beacon charges $5 per {unit}. Gable is $43 total. Which costs less?"
+        ask, result = converse(chat, [start, f"We need 7 {plural}."])
+        assert f"how many {plural}" in ask["response"].lower()
+        assert all(term in result["response"] for term in ("choose Beacon", "$35", "$43"))
+        flip = converse(chat, [start + f" We need 9 {plural}."])[0]
+>       assert all(term in flip["response"] for term in ("choose Gable", "$45", "$43"))
+E       assert False
+E        +  where False = all(<generator object test_billing_unit_forms.<locals>.<genexpr> at 0x0000023186E059A0>)
+
+tests\test_local_contract.py:247: AssertionError
+_____________________ test_billing_unit_forms[foot-feet] ______________________
+
+chat = <cael_unified.assistant.Assistant object at 0x000002316B88F020>
+unit = 'foot', plural = 'feet'
+
+    @pytest.mark.parametrize(
+        "unit,plural",
+        [
+            ("child", "children"),
+            ("mouse", "mice"),
+            ("foot", "feet"),
+            ("box", "boxes"),
+            ("shelf", "shelves"),
+            ("class", "classes"),
+            ("sheep", "sheep"),
+            ("bus", "buses"),
+            ("status", "statuses"),
+        ],
+    )
+    def test_billing_unit_forms(chat, unit, plural):
+        start = f"Beacon charges $5 per {unit}. Gable is $43 total. Which costs less?"
+        ask, result = converse(chat, [start, f"We need 7 {plural}."])
+        assert f"how many {plural}" in ask["response"].lower()
+        assert all(term in result["response"] for term in ("choose Beacon", "$35", "$43"))
+        flip = converse(chat, [start + f" We need 9 {plural}."])[0]
+>       assert all(term in flip["response"] for term in ("choose Gable", "$45", "$43"))
+E       assert False
+E        +  where False = all(<generator object test_billing_unit_forms.<locals>.<genexpr> at 0x0000023186E05700>)
+
+tests\test_local_contract.py:247: AssertionError
+___________________ test_billing_unit_forms[shelf-shelves] ____________________
+
+chat = <cael_unified.assistant.Assistant object at 0x000002316B88F020>
+unit = 'shelf', plural = 'shelves'
+
+    @pytest.mark.parametrize(
+        "unit,plural",
+        [
+            ("child", "children"),
+            ("mouse", "mice"),
+            ("foot", "feet"),
+            ("box", "boxes"),
+            ("shelf", "shelves"),
+            ("class", "classes"),
+            ("sheep", "sheep"),
+            ("bus", "buses"),
+            ("status", "statuses"),
+        ],
+    )
+    def test_billing_unit_forms(chat, unit, plural):
+        start = f"Beacon charges $5 per {unit}. Gable is $43 total. Which costs less?"
+        ask, result = converse(chat, [start, f"We need 7 {plural}."])
+        assert f"how many {plural}" in ask["response"].lower()
+        assert all(term in result["response"] for term in ("choose Beacon", "$35", "$43"))
+        flip = converse(chat, [start + f" We need 9 {plural}."])[0]
+>       assert all(term in flip["response"] for term in ("choose Gable", "$45", "$43"))
+E       assert False
+E        +  where False = all(<generator object test_billing_unit_forms.<locals>.<genexpr> at 0x0000023186E065E0>)
+
+tests\test_local_contract.py:247: AssertionError
+___________________ test_billing_unit_forms[class-classes] ____________________
+
+chat = <cael_unified.assistant.Assistant object at 0x000002316B88F020>
+unit = 'class', plural = 'classes'
+
+    @pytest.mark.parametrize(
+        "unit,plural",
+        [
+            ("child", "children"),
+            ("mouse", "mice"),
+            ("foot", "feet"),
+            ("box", "boxes"),
+            ("shelf", "shelves"),
+            ("class", "classes"),
+            ("sheep", "sheep"),
+            ("bus", "buses"),
+            ("status", "statuses"),
+        ],
+    )
+    def test_billing_unit_forms(chat, unit, plural):
+        start = f"Beacon charges $5 per {unit}. Gable is $43 total. Which costs less?"
+        ask, result = converse(chat, [start, f"We need 7 {plural}."])
+        assert f"how many {plural}" in ask["response"].lower()
+        assert all(term in result["response"] for term in ("choose Beacon", "$35", "$43"))
+        flip = converse(chat, [start + f" We need 9 {plural}."])[0]
+>       assert all(term in flip["response"] for term in ("choose Gable", "$45", "$43"))
+E       assert False
+E        +  where False = all(<generator object test_billing_unit_forms.<locals>.<genexpr> at 0x0000023186E06C00>)
+
+tests\test_local_contract.py:247: AssertionError
+____________________ test_billing_unit_forms[sheep-sheep] _____________________
+
+chat = <cael_unified.assistant.Assistant object at 0x000002316B88F020>
+unit = 'sheep', plural = 'sheep'
+
+    @pytest.mark.parametrize(
+        "unit,plural",
+        [
+            ("child", "children"),
+            ("mouse", "mice"),
+            ("foot", "feet"),
+            ("box", "boxes"),
+            ("shelf", "shelves"),
+            ("class", "classes"),
+            ("sheep", "sheep"),
+            ("bus", "buses"),
+            ("status", "statuses"),
+        ],
+    )
+    def test_billing_unit_forms(chat, unit, plural):
+        start = f"Beacon charges $5 per {unit}. Gable is $43 total. Which costs less?"
+        ask, result = converse(chat, [start, f"We need 7 {plural}."])
+        assert f"how many {plural}" in ask["response"].lower()
+        assert all(term in result["response"] for term in ("choose Beacon", "$35", "$43"))
+        flip = converse(chat, [start + f" We need 9 {plural}."])[0]
+>       assert all(term in flip["response"] for term in ("choose Gable", "$45", "$43"))
+E       assert False
+E        +  where False = all(<generator object test_billing_unit_forms.<locals>.<genexpr> at 0x0000023186E05460>)
+
+tests\test_local_contract.py:247: AssertionError
+__________________ test_billing_unit_forms[status-statuses] ___________________
+
+chat = <cael_unified.assistant.Assistant object at 0x000002316B88F020>
+unit = 'status', plural = 'statuses'
+
+    @pytest.mark.parametrize(
+        "unit,plural",
+        [
+            ("child", "children"),
+            ("mouse", "mice"),
+            ("foot", "feet"),
+            ("box", "boxes"),
+            ("shelf", "shelves"),
+            ("class", "classes"),
+            ("sheep", "sheep"),
+            ("bus", "buses"),
+            ("status", "statuses"),
+        ],
+    )
+    def test_billing_unit_forms(chat, unit, plural):
+        start = f"Beacon charges $5 per {unit}. Gable is $43 total. Which costs less?"
+        ask, result = converse(chat, [start, f"We need 7 {plural}."])
+        assert f"how many {plural}" in ask["response"].lower()
+        assert all(term in result["response"] for term in ("choose Beacon", "$35", "$43"))
+        flip = converse(chat, [start + f" We need 9 {plural}."])[0]
+>       assert all(term in flip["response"] for term in ("choose Gable", "$45", "$43"))
+E       assert False
+E        +  where False = all(<generator object test_billing_unit_forms.<locals>.<genexpr> at 0x0000023186E051C0>)
+
+tests\test_local_contract.py:247: AssertionError
+============================== warnings summary ===============================
+tests/test_chess_skill.py::test_review_finds_the_blunder
+  C:\Python314\Lib\site-packages\chess\engine.py:54: DeprecationWarning: 'asyncio.DefaultEventLoopPolicy' is deprecated and slated for removal in Python 3.16
+    EventLoopPolicy = asyncio.DefaultEventLoopPolicy
+
+tests/test_operand_scope.py::test_visible_scope[turns5-parts5]
+tests/test_operand_scope.py::test_visible_scope[turns5-parts5]
+tests/test_operand_scope.py::test_scoped_count
+  C:\Users\vlavrik\PycharmProjects\CAEL_046_integ\cael_unified\price_relation.py:210: DeprecationWarning: 'maxsplit' is passed as positional argument
+    scope = re.split(r"[;!?]|\.(?!\d)", right, 1)[0]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_local_contract.py::test_billing_unit_forms[child-children]
+FAILED tests/test_local_contract.py::test_billing_unit_forms[mouse-mice] - as...
+FAILED tests/test_local_contract.py::test_billing_unit_forms[foot-feet] - ass...
+FAILED tests/test_local_contract.py::test_billing_unit_forms[shelf-shelves]
+FAILED tests/test_local_contract.py::test_billing_unit_forms[class-classes]
+FAILED tests/test_local_contract.py::test_billing_unit_forms[sheep-sheep] - a...
+FAILED tests/test_local_contract.py::test_billing_unit_forms[status-statuses]
+7 failed, 1030 passed, 4 warnings in 155.79s (0:02:35)

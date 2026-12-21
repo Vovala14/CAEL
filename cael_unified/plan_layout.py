@@ -23,6 +23,11 @@ def days_of(goal, ops):
     picked = next((op[1] for op in ops if op[0] == 'days'), None)
     if picked:
         return picked
+    from . import day_plan
+    span = day_plan.day_span(goal)
+    if span and all(d in DAYS for d in span) and re.search(r"(?i)\b(?:mon|tues|wednes|thurs|fri|satur|sun)days?\b|\bweekends?\b", goal) and \
+            re.search(r"(?i)\b(?:to|till|until|through)\b|,|\band\b|\bcan'?t\b|\bnot\b|\bweekend\b", goal):
+        return span                               # "Monday to Wednesday", "Monday, Wednesday and Friday", less the days ruled out
     if re.search(r"(?i)\b(?:weeknights|weekdays|school (?:days|week|lunches)|work(?:ing)?\s+(?:days|week)|for (?:school|work)|at (?:the\s+)?(?:office|work))\b", goal):
         return DAYS[:5]
     m = re.search(rf"(?i)\b({NUM})[- ]days?\b", goal)
@@ -45,7 +50,9 @@ DISHES = {  # dish: what it contains (for includes and exclusions), then how it 
                ('Couscous with chickpeas, peppers and lemon', 'couscous wheat chickpeas peppers | kettle'),
                ('Bean and sweetcorn burrito bowl with microwave rice', 'beans rice sweetcorn | microwave'),
                ('Lentil and vegetable soup with a jacket potato', 'lentils potato | microwave'),
-               ('Rice noodles with tofu, greens and soy', 'rice noodles tofu soy | kettle')],
+               ('Rice noodles with tofu, greens and soy', 'rice noodles tofu soy | kettle'),
+               ('Pasta with tomato, spinach and white beans', 'beans pasta wheat | hob'),
+               ('Mushroom and pea risotto', 'rice dairy | hob')],
     'lunch': [('Cheese and cucumber wrap, apple slices', 'cheese dairy wheat | nocook'), ('Pasta salad with sweetcorn and tuna', 'tuna fish pasta wheat | nocook'),
               ('Hummus and veggie sticks with pitta', 'chickpeas sesame wheat | nocook'), ('Ham and cheese sandwich, grapes', 'ham pork meat cheese dairy wheat | nocook'),
               ('Chicken and rice box with peas', 'chicken meat rice | microwave'), ('Peanut butter and banana sandwich', 'peanut nuts wheat | nocook'),

@@ -1,0 +1,57 @@
+    scope = re.split(r"[;!?]|\.(?!\d)", right, 1)[0]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+1037 passed, 4 warnings in 132.99s (0:02:12)
+guards P35 374 P36 374 lost [] won []
+test35 changed vs P35: 11
+   a01-vet t1 
+    P35: Hi,  I'd like to book a check-up for my cat on Wednesday afternoon morning.  Thanks, [Your name] 
+    P36: Hi,  I'd like to book a check-up for my cat on Wednesday afternoon.  Thanks, [Your name]
+   a05-welcome t0 
+    P35: Hi,  You moved in next door.  Thanks, [Your name] 
+    P36: Hi,  Welcome to the street! It's lovely to have you next door. I hope the settling in is going well.  Thanks, [Your name]
+   a05-welcome t1 
+    P35: Hi Sam and Jo,  You moved in next door. You can knock if you need anything.  Thanks, [Your name] 
+    P36: Hi Sam and Jo,  Welcome to the street! It's lovely to have you next door. I hope the settling in is going well. You can knock if you need an
+   b02-phone-deal t0 
+    P35: Here's what tends to help: - Compare and switch: energy, broadband, phone and insurance are usually cheaper for new customers, so check ever 
+    P36: **£30 a month** works out cheaper, by £120.00 overall. - £30 a month: £30 × 24 = £720.00 - £600 up front + £10 a month: £600 + £10 × 24 = £8
+   b03-taxi-split t1 
+    P35: I couldn't produce reliable suggestions for this request. 
+    P36: **£21.33 each** with 3 paying (it was £16.00 with 4).  Working: £64.00 ÷ 3 = £21.33.
+   c01-skip-hire t0 
+    P35: I'd choose Binco because it costs £45. 
+    P36: I'd choose Binco: it's cheaper, by £10.00. - Binco: £45 × 4 days = £180.00 - Haul-it: £190.00 a week flat
+   c04-energy t0 
+    P35: I'd choose Volt: it's cheaper, by £84.00. - Bright: £95 × 12 months = £1,140.00 - Volt: £88 × 12 months = £1,056.00 
+    P36: I'd choose Bright: it's cheaper, by £18.00 over the time you expect. - Bright: £95 × 6 = £570.00 for the 6 months you expect - Volt: £88 × 6
+   d01-grandad-100 t0 
+    P35: So your grandad turns 100 next week. Is there something about it you'd like a hand with, or were you just telling me? 
+    P36: Wow, 100! That's a huge milestone, and lovely that your grandad gets to celebrate it. Are you planning something special for the day? A card
+   d03-burnt-out t0 
+    P35: So you're so burnt out, you've been working 60 hour weeks for months. Is there something about it you'd like a hand with, or were you just t 
+    P36: That's a lot at once, and it makes sense you're feeling it.  - Write everything down, then pick the one deadline that's soonest or matters m
+   d04-friend-ill t0 
+    P35: So your best friend has just been diagnosed with cancer. Is there something about it you'd like a hand with, or were you just telling me? 
+    P36: I'm so sorry. That's frightening news to hear about your friend, and it's a lot to take in.  - You don't need the perfect words: 'I'm here, 
+   e03-mechanic t0 
+    P35: Oh no! That's one of those moments you can only laugh about later. Is it fixable, or a lost cause? 
+    P36: That's not on: you've paid for work that wasn't done.  - Keep the evidence: the invoice, a photo of the part still fitted, and any messages 
+   f02-side-back t0 
+    P35: Hi everyone,  ' group asking for volunteers for the school fair on the 14th.  Thanks, [Your name] 
+    P36: Hi everyone,  Could I ask for volunteers for the school fair on the 14th?  Thanks, [Your name]
+   f02-side-back t2 
+    P35: Hi everyone,  ' group asking for volunteers for the school fair on the 14th. It runs 10 till 2.  Thanks, [Your name] 
+    P36: Hi everyone,  Could I ask for volunteers for the school fair on the 14th? It runs 10 till 2.  Thanks, [Your name]
+test34 changed vs P35: 0
+test33 changed vs P35: 0
+test31 changed vs P35: 0
+test30 changed vs P35: 0
+test29 changed vs P35: 0
+test28 changed vs P35: 0
+test27 changed vs P35: 0
+dev29 changed vs P35: 0
+dev28 changed vs P35: 0
+dev27 changed vs P35: 0
+dev19 changed vs P35: 0
+smoke19 changed vs P35: 0

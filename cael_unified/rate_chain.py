@@ -38,7 +38,8 @@ WHOLE = re.compile(r"^(?:tin|can|pot|pack|packet|bag|box|roll|bottle|jar|sheet|t
                    r"table|tray|batch|load|carton|tub|sack|pallet|ticket|pizza|cake)$")
 CALENDAR = [('week', 'day', 7), ('year', 'day', 365), ('year', 'month', 12), ('year', 'week', 52), ('month', 'week', Fraction(52, 12)),
             ('day', 'hour', 24), ('month', 'day', 30)]
-CONVERT = [('litre', 'ml', 1000), ('kg', 'g', 1000), ('m', 'cm', 100), ('km', 'm', 1000), ('hour', 'minute', 60)]
+CONVERT = [('litre', 'ml', 1000), ('kg', 'g', 1000), ('m', 'cm', 100), ('km', 'm', 1000), ('hour', 'minute', 60),
+           ('gallon', 'litre', Fraction(454609, 100000)), ('mile', 'km', Fraction(1609344, 1000000))]   # a UK gallon; a mile
 TIME_PER = {'week': {'day': 7}, 'month': {'week': Fraction(52, 12), 'day': Fraction(365, 12)}, 'year': {'month': 12, 'week': 52, 'day': 365}}
 
 

@@ -1,0 +1,57 @@
+  C:\Users\vlavrik\PycharmProjects\CAEL_046_integ\cael_unified\price_relation.py:210: DeprecationWarning: 'maxsplit' is passed as positional argument
+1037 passed, 4 warnings in 146.46s (0:02:26)
+guards P37 374 P38 374 lost [] won []
+test37 changed vs P37: 10
+   a03-quiz-night t1 
+    P37: Here are 5 name ideas for a whats a good team name for a pub quiz:  1. Blue Examination 2. Examineworks 3. Wild Test 4. The examination & ex 
+    P38: Here are 5 name ideas for a whats a good team name for a pub quiz:  1. Wild Test 2. Examinationworks 3. The Humble Examine 4. Golden Test 5.
+   a05-leaving-card t0 
+    P37: Hi Sarah,  Who's retiring after 30 years.  Thanks, [Your name] 
+    P38: Hi Sarah,  Congratulations on your retirement after 30 brilliant years! It's been a real pleasure working with you, and you'll be hugely mis
+   b02-insurance t0 
+    P37: Here's what tends to help: - Work out the target and a date, then the monthly amount that gets you there. - Set up an automatic transfer on  
+    P38: **£64.00 a year** saved by paying for the year up front.  Working: £62 × 12 = £744.00 a year, against £680.00 paid once; £744.00 − £680.00 =
+   b04-cigarettes t0 
+    P37: I couldn't produce a reliable answer for this request. 
+    P38: **£5,110.00 a year**.  Working: 14 × 365 = 5,110 (from £14 on a pack of cigarettes every day; assuming 365 days a year)
+   c01-window-cleaner t0 
+    P37: I'd choose Shine because it costs £8. 
+    P38: **Clear** is cheaper over a year, by £14.00. - Clear: £90.00 a year - Shine: £8.00 × 13 visits = £104.00 a year
+   c02-train-wedding t0 
+    P37: So trains to Bath: the 10:10 is £38 and gets in at 12:40, the 11:05 is £27 and gets in at 13:35. The wedding starts at 1. Is there something 
+    P38: I'd take **the 10:10** (£38.00): it gets in at 12:40pm, before 1pm. The 11:05 is £27.00 but gets in at 1:35pm, after 1pm.
+   c02-train-wedding t1 
+    P37: You said trains to Bath: the 10:10 is £38 and gets in at 12:40, the 11:05 is £27 and gets in at 13:35. 
+    P38: I'd take **the 10:10** (£38.00): it gets in at 12:40pm, before 1pm. The 11:05 is £27.00 but gets in at 1:35pm, after 1pm.
+   c03-gym-choice t1 
+    P37: I want to keep this connected to your request. Which part should I change? 
+    P38: Then **Pulse** (£30 a month): it's the only one that is open 24 hours, and you need that. Core is cheaper at £24 a month, but that doesn't h
+   d02-friend-baby t0 
+    P37: That's wonderful news, congratulations to your best! How are they feeling, and do you know when the baby's due? 
+    P38: That's wonderful news, congratulations to them both! How are they feeling, and do you know when the baby's due?
+   d03-exhausted-newborn t0 
+    P37: That's a tough combination; aim to get through the day, not to make it a great one.  - Rest whenever they do, even 20 minutes with your eyes 
+    P38: That level of tiredness is brutal, and it's one of the hardest parts of the early months; it isn't a sign you're doing anything wrong.  - Sl
+   e02-refund-late t0 
+    P37: That's an awkward position to be in. How long ago was it, and have you mentioned it to them since? 
+    P38: That's too long; you're entitled to that money.  - For an online order you cancelled, the seller must refund within 14 days of getting the i
+test36 changed vs P37: 0
+test35 changed vs P37: 0
+test34 changed vs P37: 0
+test33 changed vs P37: 0
+test31 changed vs P37: 0
+test30 changed vs P37: 0
+test29 changed vs P37: 0
+test28 changed vs P37: 0
+test27 changed vs P37: 0
+dev29 changed vs P37: 0
+dev28 changed vs P37: 0
+dev27 changed vs P37: 0
+dev19 changed vs P37: 1
+   u05-pergola-draft t0 
+    P37: Hi,  It'd be about 2.4m tall. Could you let me know if you mind us putting up a pergola near the shared fence?  Thanks, [Your name] 
+    P38: Hi,  Could you let me know if you mind us putting up a pergola near the shared fence, it'd be about 2.4m tall?  Thanks, [Your name]
+   u05-pergola-draft t1 
+    P37: Hi Dev and Anita,  It'd be about 2.4m tall. Could you let me know if you mind us putting up a pergola near the shared fence?  Thanks, [Your  
+    P38: Hi Dev and Anita,  Could you let me know if you mind us putting up a pergola near the shared fence, it'd be about 2.4m tall?  Thanks, [Your 
+smoke19 changed vs P37: 0

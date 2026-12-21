@@ -325,3 +325,13 @@ Known weak spots (majors in test46):
 - animal breeds ("spaniel");
 - options named "lessons with Riff";
 - side questions offline outside the built-in topics.
+
+## Pass 49 (task record for multi-turn completion)
+Fresh independent P48 result: 36 turns, no runtime errors, 0/18 chats fully solved.
+Root causes traced (state / solver / reply):
+- state: fees, horizon, frequency, needs, capacity, days and opening times were not kept per option across turns; budget phrases ("I can go to $650", "the money, it's $650") were read as options or missed; "both charge £100 to leave early" became an option;
+- solver: follow-ups ("make that 5 days", "Riverbend raised its price to $70", "why not Hall A?") reached chat paths that re-answered from the first turn or asked for facts already given; units (gallon/litre, week/month/year) mixed;
+- reply: a correct internal pick was hidden behind a reply that skipped the working, the excluded option's reason, or kept a superseded value; draft edits changed the wrong slot or appended removals; plans ignored day ranges and "not Friday";
+- a crash inside request_state.select was swallowed (raw answer returned).
+Changes: offer_solver.py (one record per chat: options with price/per/fees/extras/capacity/access/days/hours, user cap/needs/heads/horizon/frequency, removals, gone options; recompute on every turn; deferral when a needed fact is missing and changes the result); request_state._offer_choice / _draft_edit_choice / _plan_choice completion checks; draft_ops.py edit ops; day_plan.py; rate_chain unit conversions.
+Checks: suite 1062; guards 375 = P48, none lost; dev49 P48 ~0 → P49 24/24 (author-written, debug only).

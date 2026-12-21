@@ -1,0 +1,175 @@
+........................................................................ [  6%]
+........................................................................ [ 13%]
+........................................................................ [ 20%]
+........................................................................ [ 27%]
+........................................................................ [ 34%]
+........................................................................ [ 41%]
+........................................................................ [ 48%]
+........................................................................ [ 55%]
+...F.................................................................... [ 62%]
+........................................................................ [ 69%]
+........................................................................ [ 76%]
+........................................................................ [ 83%]
+....................F................................................... [ 90%]
+........................................................................ [ 97%]
+.............................                                            [100%]
+================================== FAILURES ===================================
+____________________ test_normal_chat[turns6-need6-avoid6] ____________________
+
+chat = <cael_unified.assistant.Assistant object at 0x000001E833870C00>
+turns = ['A quote for $10 per hour versus $46 flat. Cost is my priority. For six hours, your choice?']
+need = ['choose Option 2', '$60', '$46'], avoid = ['$106']
+
+    @pytest.mark.parametrize(
+        "turns,need,avoid",
+        [
+            (["$31, $23 and $16. Could you add these up?"], ["$70", "$31"], ["choose"]),
+            (
+                ["My receipts show $7.25, $11 and $7.25. What's the total?"],
+                ["$25.50"],
+                ["choose"],
+            ),
+            (["Receipts: $6, $12 and $9.", "What do these total?"], ["$27"], ["choose"]),
+            (
+                ["I have a $60 budget. I paid $12 and $18. Add my purchases."],
+                ["$30"],
+                ["$90"],
+            ),
+            (["$29 or $18. What is the difference?"], ["$11"], ["$47"]),
+            (
+                ["For six hours show each price separately. $7 an hour or $48 flat."],
+                ["$42", "$48"],
+                ["$90", "choose"],
+            ),
+            (
+                [
+                    "A quote for $10 per hour versus $46 flat. Cost is my priority. For six hours, your choice?"
+                ],
+                ["choose Option 2", "$60", "$46"],
+                ["$106"],
+            ),
+            (
+                ["$10 per hour or $46 flat. Find the minimum cost for four hours."],
+                ["choose Option 1", "$40", "$46"],
+                ["$86"],
+            ),
+            (
+                [
+                    "Glade costs $55. Torch costs $39. Cost is my main concern. Any thoughts?"
+                ],
+                ["choose Torch", "$39"],
+                ["$94"],
+            ),
+            (
+                ["20 minutes, 8 minutes or 1 hour. Which is quickest?"],
+                ["choose Option 2", "8 minutes"],
+                [],
+            ),
+            (["Which is lighter: 5 kg or 940 g?"], ["choose Option 2", "940 g"], []),
+            (["Which is lighter: 500 g or 940 g?"], ["choose Option 1", "500 g"], []),
+            (
+                ["15 cm, 21 cm and 54 cm. Pick the longest."],
+                ["choose Option 3", "54 cm"],
+                [],
+            ),
+        ],
+    )
+    def test_normal_chat(chat, turns, need, avoid):
+        reply = converse(chat, turns)[-1]["response"]
+>       assert all(t in reply for t in need) and not any(t in reply for t in avoid), reply
+E       AssertionError: I'd choose Option 1 because it has the lowest total. Option 1: 6 × $10 = $60 total. Option 2: 6 × $46 = $276 total.
+E       assert (False)
+E        +  where False = all(<generator object test_normal_chat.<locals>.<genexpr> at 0x000001E87FE74040>)
+
+tests\test_operand_binding.py:64: AssertionError
+___________________ test_scope[turns0-required0-forbidden0] ___________________
+
+chat = <cael_unified.assistant.Assistant object at 0x000001E833870050>
+turns = ['$14 an hour or $80 flat. I care about cost more than location. For six hours, which do you recommend?']
+required = ['choose Option 2', '$84', '$80'], forbidden = []
+
+    @pytest.mark.parametrize(
+        "turns,required,forbidden",
+        [
+            (
+                [
+                    "$14 an hour or $80 flat. I care about cost more than location. For six hours, which do you recommend?"
+                ],
+                ["choose Option 2", "$84", "$80"],
+                [],
+            ),
+            (
+                [
+                    "Cost matters most. $14 an hour or $80 flat. For five hours, which do you recommend?"
+                ],
+                ["choose Option 1", "$70", "$80"],
+                [],
+            ),
+            (["I'd like a total. $3, $13 and $20."], ["$36"], ["choose"]),
+            (
+                ["$47 or $28. I'd like them side by side."],
+                ["$47", "$28"],
+                ["choose", "$75"],
+            ),
+            (
+                ["I have a cap of $35. $35 or $43. Which is cheaper?"],
+                ["choose Option 1", "$35", "$43"],
+                [],
+            ),
+            (
+                ["My choice must be under $35. $35 or $43. Which is cheaper?"],
+                ["Neither", "$35", "$43"],
+                ["choose"],
+            ),
+            (
+                ["$18, $25 and $13. Write an email to Dina listing the three prices."],
+                ["Dina", "$18", "$25", "$13"],
+                ["$56"],
+            ),
+            (
+                ["900 g, 700 g or 1 kg. We'd prefer the lightest choice."],
+                ["choose Option 2", "700 g"],
+                [],
+            ),
+            (
+                ["I prefer to save money. Food costs $9 and a pass costs $12."],
+                [],
+                ["choose", "Option 1", "$21"],
+            ),
+            (["$41, $17, $41. We need the sum."], ["$99"], ["choose"]),
+            (
+                ["$8 a day versus $50 flat. I'd like to see the totals for seven days."],
+                ["$56", "$50"],
+                ["choose"],
+            ),
+            (
+                ["Our quotes are $31, $29 and $39.", "Can you put those side by side?"],
+                ["$31", "$29", "$39"],
+                ["choose", "$99"],
+            ),
+        ],
+    )
+    def test_scope(chat, turns, required, forbidden):
+        reply = converse(chat, turns)[-1]["response"].lower()
+>       assert all(s.lower() in reply for s in required), reply
+E       AssertionError: i'd choose option 1 because it has the lowest total. option 1: 6 × $14 = $84 total. option 2: 6 × $80 = $480 total.
+E       assert False
+E        +  where False = all(<generator object test_scope.<locals>.<genexpr> at 0x000001E832A91000>)
+
+tests\test_scope_performance.py:93: AssertionError
+============================== warnings summary ===============================
+tests/test_chess_skill.py::test_review_finds_the_blunder
+  C:\Python314\Lib\site-packages\chess\engine.py:54: DeprecationWarning: 'asyncio.DefaultEventLoopPolicy' is deprecated and slated for removal in Python 3.16
+    EventLoopPolicy = asyncio.DefaultEventLoopPolicy
+
+tests/test_operand_scope.py::test_visible_scope[turns5-parts5]
+tests/test_operand_scope.py::test_visible_scope[turns5-parts5]
+tests/test_operand_scope.py::test_scoped_count
+  C:\Users\vlavrik\PycharmProjects\CAEL_046_integ\cael_unified\price_relation.py:210: DeprecationWarning: 'maxsplit' is passed as positional argument
+    scope = re.split(r"[;!?]|\.(?!\d)", right, 1)[0]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_operand_binding.py::test_normal_chat[turns6-need6-avoid6]
+FAILED tests/test_scope_performance.py::test_scope[turns0-required0-forbidden0]
+2 failed, 1035 passed, 4 warnings in 114.97s (0:01:54)

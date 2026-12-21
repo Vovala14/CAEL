@@ -1,0 +1,49 @@
+  C:\Users\vlavrik\PycharmProjects\CAEL_046_integ\cael_unified\price_relation.py:210: DeprecationWarning: 'maxsplit' is passed as positional argument
+1037 passed, 4 warnings in 139.06s (0:02:19)
+guards P38 374 P39 374 lost [] won []
+test38 changed vs P38: 8
+   a05-wedding-congrats t0 
+    P38: Hi,  And your new husband on your wedding day.  Thanks, [Your name] 
+    P39: Hi,  Congratulations to you both on your wedding day! Wishing you a lifetime of love, laughter and happiness together. Have the most wonderf
+   a06-new-baby-card t0 
+    P38: Hi,  You just had a baby girl.  Thanks, [Your name] 
+    P39: Hi,  Congratulations on the arrival of your baby girl! I hope you're all doing well and managing to get a little sleep. Enjoy every moment o
+   b01-fence-paint t0 
+    P38: Here's what usually helps:  - A leaning fence usually has a rotten post: replace it with a new treated post in a concrete spur or postcrete. 
+    P39: **3 tins** (2.4 worked out, rounded up because you can't buy part of a tin).  Working: 12 × 0.5 ÷ 2.5 = 2.4 (from 12 panels; each panel need
+   b02-phone-contract t0 
+    P38: I couldn't work this out reliably. 
+    P39: **£35 a month** works out cheaper, by £40.00 over the time you expect. - £35 a month: £35 × 24 = £840.00 - £640 up front + £10 a month: £640
+   c04-energy-move t0 
+    P38: I'd choose Glow: it's cheaper, by £848.00. - Spark: £110 × 12 months = £1,320.00 - Glow: £118 × 4 months = £472.00 
+    P39: I'd choose Glow: it's cheaper, by £43.00 over the time you expect. - Spark: £110 × 4 + £75 exit fee = £515.00 for the 4 months you expect - 
+   e02-faulty-kettle t0 
+    P38: - Switch it off and unplug it (or turn off the fuel or water) before you look at anything. - Check the simple causes first: power or fuel, a 
+    P39: That's frustrating, and the shop is wrong to pass you on: under the Consumer Rights Act your contract is with the shop, not the manufacturer
+   e03-builder-deposit t0 
+    P38: That sounds frustrating. Would you like a few things to try, or is there a detail (when it started, what you've tried) that would help me na 
+    P39: That's worrying when they're holding your money; it's time to pin them down in writing.  - Message or email them asking for a firm start dat
+   f02-side-back4 t2 
+    P38: Hello,  Could I ask for my daughter to be excused from PE this week, she's sprained her wrist? You can still do the written work.  Kind rega 
+    P39: Hello,  Could I ask for my daughter to be excused from PE this week, she's sprained her wrist? My daughter can still do the written work.  K
+test37 changed vs P38: 1
+   a03-quiz-night t1 
+    P38: Here are 5 name ideas for a whats a good team name for a pub quiz:  1. Wild Test 2. Examinationworks 3. The Humble Examine 4. Golden Test 5. 
+    P39: Here are 5 name ideas for a whats a good team name for a pub quiz:  1. Examinationworks 2. Test Street 3. The Daily Examine 4. Wild Examinat
+test36 changed vs P38: 1
+   f02-mixed-back2 t0 
+    P38: I don’t have a reliable answer to “How can I move a wardrobe on Saturday?” yet. 
+    P39: Hi,  Could you please help me move a wardrobe on Saturday?  Thanks, [Your name]
+test35 changed vs P38: 0
+test34 changed vs P38: 0
+test33 changed vs P38: 0
+test31 changed vs P38: 0
+test30 changed vs P38: 0
+test29 changed vs P38: 0
+test28 changed vs P38: 0
+test27 changed vs P38: 0
+dev29 changed vs P38: 0
+dev28 changed vs P38: 0
+dev27 changed vs P38: 0
+dev19 changed vs P38: 0
+smoke19 changed vs P38: 0

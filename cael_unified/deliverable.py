@@ -1497,7 +1497,10 @@ def parse_message(text):
                'announcement' if re.search(r"announc", mods + form + rest[:20]) else
                'welcome' if re.search(r"welcom", mods + form) else
                'sympathy' if re.search(r"sympath|condolen|bereave", mods + form + rest[:40]) or
-                             re.search(r"(?i)\b(?:died|passed\s+away|lost\s+(?:his|her|their)\s+(?:mum|mom|dad|father|mother|wife|husband|partner|son|daughter|brother|sister|nan|gran|grandad|grandma|grandpa)|funeral)\b", rest) else
+                             (re.search(r"(?i)\b(?:died|passed\s+away|lost\s+(?:his|her|their)\s+(?:mum|mom|dad|father|mother|wife|husband|partner|son|daughter|brother|sister|nan|gran|grandad|grandma|grandpa)|funeral)\b", rest)
+                              # the writer's own news with a practical ask ("he'll miss Friday for a funeral, ask for homework"): not a condolence
+                              and not re.search(r"(?i)\b(?:for|to\s+attend|to\s+go\s+to|because\s+of|due\s+to)\s+(?:a|the|my|our|his|her|their)\s+(?:\w+\s+)?funeral\b|"
+                                                r"\b(?:saying|to\s+say|telling\s+them)\s+(?:that\s+)?(?:i|we|he|she|they|my|our)\b[^.]{0,40}\b(?:will|'ll|won'?t|can'?t|need|have\s+to|miss|be\s+(?:off|away|out))\b", rest)) else
                'getwell' if re.search(r"get[-\s]well", mods + form) else
                'wedding' if form == 'card' and re.search(r"(?i)\b(?:wedding|getting\s+married|just\s+married|newly-?weds?|marriage|engage(?:d|ment))\b", mods + ' ' + rest) else
                # "a card for my niece who just graduated": an achievement to congratulate, not news to report back
@@ -1558,8 +1561,15 @@ def parse_message(text):
     if not third and role and not re.fullmatch(FAMILY, role, re.I):
         # "to the school asking for my daughter to be excused": a family member the message is about, not the reader
         third = re.search(rf"(?i)\b(my|our)\s+({FAMILY})\b(?!['’]s)", content)
+    third = f"{third[1].casefold()} {third[2].casefold()}" if third else ''
+    if not third:
+        # "Email Leo's school saying he'll miss Friday": he is Leo, whose school it is, not the reader
+        named = re.search(r"\b((?-i:[A-Z])[a-z]+)['’]s\s+(?:[a-z]+\s+)?(?:school|nursery|teacher|class|coach|club|team|doctor|dentist|tutor|"
+                          r"childminder|college|teachers|swimming|football|form\s+tutor|head(?:teacher)?)\b", text)
+        if named and not _CALENDAR.fullmatch(named[1]) and re.search(r"(?i)\b(?:he|she|him|her|his)\b", content):
+            third = named[1]
     return dict(form=form, purpose=purpose, platform=platform[1].casefold() if platform else '', name=name, role=role,
-                content=content.strip(), text=text, third=f"{third[1].casefold()} {third[2].casefold()}" if third else '')
+                content=content.strip(), text=text, third=third)
 
 
 EVENT_NOUN = (r"(?:meeting|party|wedding|dinner|lunch|brunch|celebration|housewarming|barbecue|bbq|event|picnic|shower|reunion|"
@@ -1606,6 +1616,9 @@ def _to_you(text):
         if pronoun and _third_party(text[:pronoun.start()]):
             return text                           # "Aisha will miss ... because she has": she is Aisha, not the reader
         return W.to_you(text)
+    # the third person is one person (he or she); "they" is the reader, a school or an office
+    text = re.sub(r"(?i)\bthey\b(?!\s+(?:said|told|say))", 'you', text)
+    text = re.sub(r"(?i)\btheir\b", 'your', text)
     if re.search(rf"(?i)\b{re.escape(third)}\b", text):
         return text                               # already named in this sentence: "she" is plainly them
     return re.sub(r"(?i)\b(?:she|he)(?:(['’]ll)|(['’]s)(?=\s+(?P<pp>\w+))?|(['’]d))?\b",
@@ -3101,7 +3114,7 @@ def finish(assistant, messages, answer, n=1, seed=None, mode='chat'):
         record = chat_record.build(messages)
         if len(record.options) + len(getattr(record, 'gone', {})) >= 2:
             said = ' '.join(m['content'] for m in messages if m.get('role') == 'assistant')
-            picks = re.findall(r"I'd (?:choose|pick|go with|book) (?:the )?([A-Z][\w'&-]*(?: [A-Z][\w'&-]*)*)", said)
+            picks = re.findall(r"I'd (?:choose|pick|go with|book) (?:the )?(?:\*\*)?([A-Z][\w'&-]*(?: [A-Z][\w'&-]*)*)", said)
             pick = next((p for p in reversed(picks) if p in record.options), None)
             if not pick:
                 return dict(route='chat/task-draft', response=f"Which one should the message go to, {' or '.join(record.options)}? "

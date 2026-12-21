@@ -347,12 +347,12 @@ Checks: suite 1086 (1062 + 24 new in tests/test_task_state_p50.py); guards 375 =
 
 ## C7 — 779a8a5 (Pass 50), frozen 2026-12-21
 
-Worktree: `C:\\Users\\vlavrik\\PycharmProjects\\CAEL_046_dot_c7` (detached at `779a8a5`; `models` is a junction to
-`CAEL_046_claude\\models`; remove it with `rmdir`, never `git worktree remove`). Code is identical to `90731be`
+Worktree: `C:\Users\vlavrik\PycharmProjects\CAEL_046_dot_c7` (detached at `779a8a5`; `models` is a junction to
+`CAEL_046_claude\models`; remove it with `rmdir`, never `git worktree remove`). Code is identical to `90731be`
 (that commit only adds dev49 results).
 
 ```powershell
-cd C:\\Users\\vlavrik\\PycharmProjects\\CAEL_046_dot_c7; $env:CAEL_WEB_SEARCH='0'; $env:CAEL_ONLINE='0'; $env:PYTHONUTF8='1'; python -X utf8 -m cael_unified
+cd C:\Users\vlavrik\PycharmProjects\CAEL_046_dot_c7; $env:CAEL_WEB_SEARCH='0'; $env:CAEL_ONLINE='0'; $env:PYTHONUTF8='1'; python -X utf8 -m cael_unified
 ```
 
 Comparison builds: C6 `CAEL_046_dot_c6` (`044de37`), C5 `CAEL_046_dot_c5` (`67f0b09`) and the earlier ones above.

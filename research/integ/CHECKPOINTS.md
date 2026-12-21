@@ -344,3 +344,29 @@ Root causes traced:
 - reply/draft: pronoun removals ("take that out"), restore ("put it back"), day shifts, person swaps ("Priya until the 26th, then Tom"), restatements, reported clauses ("mum says…") taken as edits, acknowledgements ("that's fine thanks", "we good?") redoing the task; meal plans broke the diet and days; study plans ignored per-day hours and added subjects; trips ignored a car and a bad ankle; no pay-back/break-even sums.
 Changes: offer_solver.py (job facts, windows, deadlines, packs, metered usage, discounts, frequencies, head changes, split, free options, fee questions, options when nothing fits, twin options merged); request_state (`_agrees_with_record` defined, agreeing reply stands, payback route, questions-to-ask, meal-plan check on named days); draft_ops.py (ack, report, pronoun remove, restore, shift, swap, person, restate); deliverable (ack, kin greetings, recipient pronoun, booked option greeted without the trade word); day_plan/plan_layout (diet words, time cap, free day, negated dish, per-day hours, fixed subject, low walking, car); payback.py (new: fuel pay-back, fixed vs metered, break-even usage); chat_record opening hours not called arrival.
 Checks: suite 1086 (1062 + 24 new in tests/test_task_state_p50.py); guards 375 = P49, none lost; everyday sets vs P49 only benign (random quiz names, trip tail wording, "Hi the dentist" → "Hi"); dev50 P49 ~2-3 → P50 23/24 (author-written, debug only).
+
+## C7 — 779a8a5 (Pass 50), frozen 2026-12-21
+
+Worktree: `C:\\Users\\vlavrik\\PycharmProjects\\CAEL_046_dot_c7` (detached at `779a8a5`; `models` is a junction to
+`CAEL_046_claude\\models`; remove it with `rmdir`, never `git worktree remove`). Code is identical to `90731be`
+(that commit only adds dev49 results).
+
+```powershell
+cd C:\\Users\\vlavrik\\PycharmProjects\\CAEL_046_dot_c7; $env:CAEL_WEB_SEARCH='0'; $env:CAEL_ONLINE='0'; $env:PYTHONUTF8='1'; python -X utf8 -m cael_unified
+```
+
+Comparison builds: C6 `CAEL_046_dot_c6` (`044de37`), C5 `CAEL_046_dot_c5` (`67f0b09`) and the earlier ones above.
+
+**New since C6 (passes 47-50):** the shared task record (Pass 49), facts checked before asking, recomputing after
+changes, and a completion check tied to the record; Pass 50 fresh-shape fixes (job hours and "can only stay
+until", deadlines vs availability, packs and metered prices, people counts, free options with conditions,
+"what are our options", draft edits remove/restore/shift/swap/relay, named-day meal plans, per-day study hours,
+pay-back sums in `payback.py`).
+
+Checks at freeze: suite 1086 passed; guards 375 (none lost vs P49); everyday diff vs P49 benign; dev49 24/24 and
+dev50 23/24 (author-written, debugging only). Gate unchanged: Dot's fresh independent 18-chat test, 12/18 fully
+completed, before Vova's blind test.
+
+Known weak spots: e19 tie reply after "I'll train at 8"; e12 options listed by cost, not by smallest change;
+smoke at freeze: opening hours given as "open 6am to 10pm" against "I train at 11pm" are not read (picks the
+cheaper gym), and "Why?" repeats the choice instead of explaining it.

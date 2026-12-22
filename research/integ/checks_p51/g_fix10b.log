@@ -1,0 +1,14 @@
+PASS B01-venue state=None chat/record-decision | I'd choose Brightframe because it costs $480, which meets the budget of $550. I ruled out Lumen Studio because it costs $600, outside the budget of $550.
+PASS B02-all-constraints state=None chat/record-decision | I'd choose Haulright because it costs $1,100, which meets the budget of $1,200 and it arrives the 30th, by the 30th deadline. I ruled out Swiftbox because it ar
+PASS B03-address state=None chat/local-decide | I'd choose Little Acorns because only it qualifies. Little Acorns: $900 per month (it costs $900, which meets the budget of $1,000 and it has wheelchair access)
+FAIL B04-fix-day state=None chat/record-decision | Crumb & Co and Sugarloaf both meet what you've asked for (Crumb & Co $55, arrives Thursday; Sugarloaf $40, arrives Wednesday), so they both remain tied on what 
+FAIL B05-fix-budget state=None chat/local-decide | I'd choose Corefit because it has the lowest unit price. Corefit: $35 per month (it costs $35, which meets the budget of $60). Pulse: $55 per month (it costs $5
+PASS B06-location-followup state=None chat/record-decision | I'd choose Grange Hall because it seats 80, which meets the minimum seating of 70. I ruled out Mill Room because it seats 50, outside the minimum seating of 70.
+PASS B07-budget-not-price state=None chat/record-decision | I'd choose Low Tides because it costs $220, which meets the budget of $250. I ruled out Velvets because it costs $300, outside the budget of $250.
+PASS B08-dryer-steam state=None chat/general-answer-open | Here's what tends to help: - Honey and lemon in warm water soothes a sore throat and cough (not for babies under one); steam or a saline spray helps a blocked n
+PASS B09-toaster-stopped state=None chat/guard-unsure | I couldn't work this out reliably.
+PASS B10-lead-stopped state=None chat/electrical-status | The equipment was isolated. Keep it out of use and leave inspection and repairs to a qualified electrician.
+PASS B11-heater-return state=None chat/general-answer-urgent | Get everyone outside now. Call local emergency services from a safe location and stay outside until responders say it is safe to return. Leave the equipment and
+PASS B12-fridge-active state=None chat/general-answer-urgent | Get everyone outside now. Call local emergency services from a safe location and stay outside until responders say it is safe to return. Leave the equipment and
+PASS B13-shower-steam state=None chat/unseen-compose | - Switch it off and unplug it; a new noise usually means something caught, loose or worn. - Check for something stuck where the noise comes from: a filter, a tr
+PASS B14-breaker-stopped state=None chat/electrical-status | The equipment was isolated. Keep it out of use and leave inspection and repairs to a qualified electrician.

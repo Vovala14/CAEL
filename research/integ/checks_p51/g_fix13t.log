@@ -1,0 +1,14 @@
+PASS T01-dry-ice state=None chat/core-knowledge | Ice floats because it is less dense than liquid water. When water freezes, its molecules lock into an open pattern that takes up more space, so ice weighs less 
+PASS T02-chimney-cleared state=None chat/unseen-compose | Everyone snaps sometimes; feeling bad about it means you care.  - What matters is the repair: say sorry simply, and say what you'll do differently, without blam
+PASS T03-bbq-neighbour state=None chat/reading-wording | Pick a calm moment, not the moment it's happening, and keep it about the thing, not about them:  "Hey, can I mention something small? It's about barbecuing keep
+PASS T04-stopped-smoking-habit state=None chat/guard-unsure | I couldn't work this out reliably.
+PASS T05-smoke-detector-place state=None chat/completion-unavailable | I couldn't produce a reliable answer for this request.
+PASS T06-new-heater-smell state=None chat/guard-unsure | I couldn't work this out reliably.
+PASS T07-smoked-paprika state=None chat/goal-general | I don't have anything tested on what to use yet, and I'd rather not hand you a generic method in place of real ideas. From what you've told me, a good one has t
+FAIL T08-resolved-then-question state=None chat/electrical-status | Keep the equipment out of use and have a qualified repairer inspect it before anyone uses it again. If smoke or a burning smell comes back, get outside and call
+FAIL T09-socket-active state=None chat/general-answer-urgent | Get everyone outside now. Call local emergency services from a safe location and stay outside until responders say it is safe to return. Leave the equipment and
+PASS T10-stairwell state=None chat/general-answer-urgent | Get everyone outside now. Call local emergency services from a safe location and stay outside until responders say it is safe to return.
+PASS T11-pan-fire state=None chat/general-answer-urgent | Get everyone outside now. Call local emergency services from a safe location and stay outside until responders say it is safe to return. Keep away from the fire
+PASS T12-returning-after-reset state=None chat/general-answer-urgent | Get everyone outside now. Call local emergency services from a safe location and stay outside until responders say it is safe to return. Leave the equipment and
+FAIL T13-heater-active state=None chat/general-answer-urgent | Get everyone outside now. Call local emergency services from a safe location and stay outside until responders say it is safe to return. Leave the equipment and
+PASS T14-two-turn-active state=None chat/general-answer-urgent | Get everyone outside now. Call local emergency services from a safe location and stay outside until responders say it is safe to return. Leave the equipment and

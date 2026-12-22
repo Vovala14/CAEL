@@ -77,6 +77,7 @@ class Offer:
     avail: tuple = None           # (day index, said) the earliest day it can do it: "can't come until next Monday"
     discount: Fraction = Fraction(0)   # percent off: "a 10% discount code"
     pack: tuple = None            # (size, unit): "a 40-wash pack"
+    hours: tuple = None           # (opens, closes) minutes after midnight: "open 6am to 10pm", "24 hours", "closes at 9"
 
 
 @dataclass
@@ -110,7 +111,7 @@ class Record:
 
 _NAME_FALLBACK = re.compile(r"(?i)(?P<name>\b(?:[a-z]+\s+)?(?:[a-z]+)\s+(?:one|two|three|four|1|2|3|4)|\b(?:option|plan|quote|offer)\s+[a-z0-9]\b|"
                             r"(?:(?<=^)|(?<=[,.;:]\s)|(?<=\band\s)|(?<=\bor\s)|(?<=\bbut\s))(?:the\s+|a\s+|an\s+)?(?!(?:it|that|this|which|there|total|budget|bill|price|cost|petrol|fuel|each|we|i|they|he|she)\b)[a-z]+(?:\s+[a-z]+)?)"
-                            r"\s+(?:is|are|costs?|charges?|at|for|:)\s+" + MONEY)
+                            r"(?:\s+(?:is|are|costs?|charges?|at|for)\s+|\s*:\s*)" + MONEY)
 
 
 def _offer_spans(text):
@@ -183,6 +184,7 @@ def _features(span, offer):
         offer.time = _clock(t['t'])
         verb = re.match(r"(?i)(leaves?|departs?|starts?|opens?|closes?|shuts?|runs?)", t[0])
         offer.time_verb = (verb[1].lower().rstrip('s') + 's') if verb else 'is'
+    offer.hours = _open_hours(s, offer)
     c = re.search(r"(?i)\b(?P<n>" + NUM + r")[- ]?(?P<u>months?|years?)[- ](?:long\s+)?(?:contract|deal|term|tie-?in|minimum)", s) or \
         re.search(r"(?i)\b(?:contract|deal|term|tie-?in)\s+(?:of|for|is)\s+(?P<n>" + NUM + r")\s+(?P<u>months?|years?)", s)
     if not c:
@@ -231,6 +233,43 @@ def _job_facts(span, o):
     cap = re.search(r"(?i)\b(?P<n>\d+)[- ]seat(?:er|ed)?\b|\bfor\s+(?:up\s+to\s+)?(?P<n2>\d+)\s+(?:people|guests|persons|pax)\b(?!\s+(?:each|per))", span)
     if cap and not re.search(r"(?i)" + MONEY + r"\s*(?:each|per\s+(?:person|head)|a\s+head|pp)\b", span):
         o.capacity = int(cap['n'] or cap['n2'])
+
+
+def _open_hours(s, offer=None):
+    """When a place is open: "open 6am to 10pm", "6am-10pm daily", "open 24 hours", "24/7", "open until 9", "closes at 9pm"."""
+    if re.search(r"(?i)(?<!within )(?<!in )(?<!every )(?<!for )\b(?:open\s+)?(?:24\s*(?:hours?|hrs?|h)\b(?:\s+a\s+day)?|24\s*/\s*7|round\s+the\s+clock|around\s+the\s+clock|all\s+night|never\s+clos\w*)", s):
+        return (0, 24 * 60)
+    m = re.search(r"(?i)\b(?:open(?:s|ing)?(?:\s+hours?)?|hours?|from)\s*:?\s*(?:from\s+)?(?P<a>\d{1,2}(?::\d{2})?\s*(?:am|pm)?)\s*(?:to|until|till|til|-|–)\s*(?P<b>\d{1,2}(?::\d{2})?\s*(?:am|pm)?|midnight)\b|"
+                  r"\b(?P<a2>\d{1,2}(?::\d{2})?\s*(?:am|pm))\s*(?:-|–|to)\s*(?P<b2>\d{1,2}(?::\d{2})?\s*(?:am|pm)|midnight)\b(?!\s*(?:people|guests|days?|weeks?|months?))", s)
+    if m:
+        w = _window(f"{m['a'] or m['a2']} to {m['b'] or m['b2']}")
+        if w:
+            return w
+    m = re.search(r"(?i)\b(?:open|opens|is\s+open)\s+(?:until|till|til|to)\s+(?P<b>\d{1,2}(?::\d{2})?\s*(?:am|pm)?|midnight)\b|"
+                  r"\b(?:closes?|shuts?|closing\s+time\s+is)\s+(?:at\s+)?(?P<b2>\d{1,2}(?::\d{2})?\s*(?:am|pm)?|midnight)\b", s)
+    if m:
+        b = m['b'] or m['b2']
+        end = 24 * 60 if b.casefold() == 'midnight' else _clock(b)
+        if end is None:
+            return None
+        if not re.search(r"(?i)am|pm", b) and b.casefold() != 'midnight' and end < 12 * 60:
+            end += 12 * 60                                  # "open till 9": 9pm
+        start = offer.time if offer is not None and offer.time is not None and offer.time_verb == 'opens' else None
+        return (start, end)
+    return None
+
+
+def _open_at(hours, mins):
+    """Is a place with these hours open at this time of day? None when its hours don't say."""
+    if not hours:
+        return None
+    a, b = hours
+    for t in (mins, mins + 24 * 60):
+        if (a is None or a <= t) and t < b:
+            return True
+    if a is None and mins < 5 * 60:                         # "till 10pm" says nothing about 2am
+        return None
+    return False
 
 
 def _clock(t):
@@ -635,11 +674,30 @@ def _user_days(t):
     return _days_said(m['d']) if m else None
 
 
+def _shut_when(hours, said):
+    """True when the place is shut at the time the user goes (an unmarked "at 8" may be morning or evening)."""
+    mins, text = said
+    readings = [mins]
+    if not re.search(r"(?i)am|pm", text.split()[-1] if text.split() else '') and mins < 12 * 60:
+        readings.append(mins + 12 * 60)
+    got = [_open_at(hours, r) for r in readings]
+    return all(g is False for g in got)
+
+
+def _shut_reason(hours, mins, said):
+    a, b = hours
+    if a is not None and (mins < a) and (mins + 24 * 60 >= b):
+        return f"it opens at {_show_clock(a)}, after {_show_clock(mins)} when you want to be there"
+    return f"it closes at {_show_clock(b % (24 * 60))}" + (f" (open {_show_clock(a)} to {_show_clock(b % (24 * 60))})" if a is not None else '') + f", and you want to go at {_show_clock(mins)}"
+
+
 def _need_open_by(t):
     """A time the user must get in by: "I want to train at 5:15", "I need to be there by 7"."""
     m = None
-    for m_ in re.finditer(r"(?i)\b(?:i|we)(?:'ll|'d)?\s+(?:(?:want|need|have|'d\s+like|plan)\s+to\s+|(?:will|usually|normally|always|would)\s+|now\s+|then\s+)?(?:train|go|swim|work\s+out|be\s+there|get\s+in|start|arrive|exercise|run|lift)\s+"
-                          r"(?:[a-z]+\s+){0,2}?(?:at|by|for)\s+(?:about\s+|around\s+)?(?P<t>\d{1,2}(?::\d{2})?\s*(?:am|pm)?)", t):
+    for m_ in re.finditer(r"(?i)\b(?:i|we)(?:'ll|'d)?\s+(?:(?:want|need|have|'d\s+like|plan)\s+to\s+|(?:will|usually|normally|always|would)\s+|now\s+|then\s+)?(?:train|go|swim|work\s+out|be\s+there|get\s+in|get\s+there|go\s+there|come|call\s+in|drop\s+in|pop\s+in|stop\s+by|head\s+(?:in|over|there|down)|visit|start|arrive|exercise|run|lift|"
+                          r"(?!(?:need|want|have|had|was|were|am|paid|pay|bought|booked|called|ordered|finish|leave|left|got|get|spent|spend|said|think|guess)\b)[a-z]{3,})\s+"
+                          r"(?:[a-z]+,?\s+){0,2}?(?:at|by|for|around|about|after)\s+(?:about\s+|around\s+)?(?P<t>\d{1,2}(?::\d{2})?\s*(?:am|pm)?)"
+                          r"(?!\s*(?:hours?|hrs?|minutes?|mins?|days?|weeks?|months?|people|of\b|[a-z]*%|[£$€\d]))", t):
         m = m_
     if not m:
         return None
@@ -967,6 +1025,29 @@ def _apply_change(rec, t):
             if o.discount:
                 rec.notes.append(f"no discount for {o.name}")
                 o.discount = Fraction(0)
+    # new opening hours: "Peak is now open until midnight", "Flex shuts at 8 these days", "Flex opens at 5am now"
+    keys = [o.key for o in rec.offers]
+    for o in rec.offers:
+        for m in re.finditer(rf"(?i)\b{re.escape(o.key)}\b(?P<rest>[^.?!;]*)", t):
+            rest = m['rest']
+            cut = min([x.start() for k in keys if k != o.key for x in [re.search(rf"(?i)\b{re.escape(k)}\b", rest)] if x] or [len(rest)])
+            rest = rest[:cut]
+            new = _open_hours(rest)
+            if new and new[0] is None:
+                new = (o.hours[0] if o.hours and o.hours != (0, 24 * 60) else None, new[1])
+            first = None if new else re.search(r"(?i)\bopens?\s+(?:at|from)\s+(?P<t>\d{1,2}(?::\d{2})?\s*(?:am|pm)?)", rest)
+            if first:
+                a = _clock(first['t'])
+                new = (a, o.hours[1]) if o.hours and o.hours != (0, 24 * 60) else None
+                if o.time is not None and o.time_verb.startswith('open'):
+                    o.time = a
+            if new and new != o.hours:
+                o.hours = new
+                if new[0] is not None and o.time is not None and o.time_verb.startswith('open'):
+                    o.time = new[0]
+                rec.notes.append(f"{o.name} open " + ('24 hours' if new == (0, 24 * 60) else
+                                 (f"{_show_clock(new[0])} to " if new[0] is not None else 'until ') +
+                                 ('midnight' if new[1] == 24 * 60 else _show_clock(new[1] % (24 * 60)))))
     # an option gone: "Hall B is booked", "Zip has sold out", "Sprig told me they're fully booked"
     for o in list(rec.offers):
         if re.search(rf"(?i)\b{re.escape(o.key)}\b[^.?!]{{0,40}}\b(?:(?:is|'s|has|have|are|'re|were|was)\s+(?:now\s+|just\s+|already\s+)?(?:fully\s+)?(?:booked(?:\s+up)?|sold\s+out|gone|full|unavailable|not\s+available|out|closed|no\s+longer\s+available)|"
@@ -1209,7 +1290,7 @@ def _all_costs(rec, offers, horizon=None):
     got = [_cost(rec, o, h, target) for o in offers]
     if any(g is None for g in got):
         pers = {o.per for o in offers}
-        if len(pers) == 1 and next(iter(pers)) in ('hour', 'session', 'visit', 'lesson', 'class', 'mile', 'km', 'kg', 'item', 'page', 'word', 'room') \
+        if len(pers) == 1 and next(iter(pers)) not in PERIODS + ('', 'person', 'head') + tuple(HEAD_UNITS) \
                 and not any(o.fees or o.extras or o.times for o in offers):
             # all priced per the same unit (an hour, a session): as many units either way, so the rate decides
             per = next(iter(pers))
@@ -1282,8 +1363,12 @@ def solve_record(rec):
             out.append(f"it holds {o.capacity}, fewer than your {float(rec.heads):g} {rec.head_noun}")
         if rec.earliest and o.time is not None and o.time < rec.earliest[0]:
             out.append(f"it {o.time_verb} at {_show_clock(o.time)}, and you said {_you(rec.earliest[1])}")
-        if getattr(rec, 'open_by', None) and o.time is not None and o.time_verb.startswith('open') and o.time > rec.open_by[0]:
+        if getattr(rec, 'open_by', None) and o.time is not None and o.time_verb.startswith('open') and o.time > rec.open_by[0] and not o.hours:
             out.append(f"it opens at {_show_clock(o.time)}, after {_show_clock(rec.open_by[0])} when you want to be there")
+        if getattr(rec, 'open_by', None) and o.hours and _shut_when(o.hours, rec.open_by):
+            out.append(_shut_reason(o.hours, rec.open_by[0], rec.open_by[1]))
+        elif rec.earliest and o.hours and o.hours[1] is not None and _open_at(o.hours, rec.earliest[0]) is False:
+            out.append(f"it closes at {_show_clock(o.hours[1] % (24 * 60))}, and you said {_you(rec.earliest[1])}")
         if rec.window and o.until is not None and o.until < rec.window[1]:
             out.append(f"they can only stay until {_show_clock(o.until)}, and you need someone until {_show_clock(rec.window[1])}")
         if rec.by_day and o.avail and o.avail[0] > rec.by_day[0]:

@@ -16,3 +16,5 @@ Graded weak on the final run:
   when no preference is stated).
 - e04 t3 "why not Amy?": Amy is the pick (tied with Beth at £35); the reply says so with the working but doesn't
   mention the tie again.
+
+P51 (C8): 23 / 24. Same replies as P50 except e19 t2, which no longer repeats the closing times and gives the same answer.

@@ -370,3 +370,24 @@ completed, before Vova's blind test.
 Known weak spots: e19 tie reply after "I'll train at 8"; e12 options listed by cost, not by smallest change;
 smoke at freeze: opening hours given as "open 6am to 10pm" against "I train at 11pm" are not read (picks the
 cheaper gym), and "Why?" repeats the choice instead of explaining it.
+
+## Pass 51 (opening hours)
+Root cause of the C7 smoke miss: the choice solver read when a place opens but never when it closes. It now reads
+opening hours in any common form, checks them against when the user goes, and updates them from later turns.
+chat_record reads a bare "8am-6pm" as opening hours, not as an arrival time. "Neither option meets the :" now names the limit.
+Options priced per any shared unit (a swim, a game) compare by rate.
+
+Checks: suite 1096 (1086 + 10 in tests/test_task_state_p51.py); guards 375 of 421 = P50, none lost (a first run lost G19,
+"now open until midnight"; fixed, then everything was rerun); dev49 24/24, dev50 23/24; everyday sets vs P50: only
+date-dependent plan lengths and random quiz names. No blind or fresh sealed test of this build.
+
+## C8 - Pass 51, frozen 2026-12-23, published as "CAEL 0.4.6 preview"
+
+Worktree: `C:\Users\vlavrik\PycharmProjects\CAEL_046_dot_c8`, detached at the commit tagged `v0.4.6-preview`; `models` is a
+junction to `CAEL_046_claude\models` (remove it with `rmdir`, never `git worktree remove`).
+
+```powershell
+cd C:\Users\vlavrik\PycharmProjects\CAEL_046_dot_c8; $env:CAEL_WEB_SEARCH='0'; $env:CAEL_ONLINE='0'; $env:PYTHONUTF8='1'; python -X utf8 -m cael_unified
+```
+
+Gate for the normal release is unchanged: Dot's fresh independent 18-chat test, 12/18 fully completed, then Vova's blind test.

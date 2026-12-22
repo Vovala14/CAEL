@@ -1,0 +1,18 @@
+PASS H01-direct state=None chat/local-decide | I'd choose Pulse because only it qualifies. Coreflex: $45 per month (it costs $45, outside the budget of $35). Pulse: $29 per month (it costs $29, which meets t
+PASS H02-reported state=None chat/dialogue-topic | That's really frustrating: shared spaces get tense quickly when the load isn't fair. Have you talked to them about it yet?
+PASS H03-explain state=None chat/advice-schema | A sensible way to handle it:  1. Check your contract or agreement for the rules on rises, fees and notice. 2. Compare with what others charge, so you know wheth
+PASS H04-paraphrase state=None chat/structured-message-tasks | I'd choose Pulse because it costs $29, which meets the budget of $35.
+PASS H05-ready state=None chat/structured-message-tasks | I'd choose Sugarloaf because it arrives Friday, by the Saturday deadline.
+PASS H06-flip state=None chat/structured-message-tasks | I'd choose Crumbly because it arrives Friday, by the Saturday deadline.
+PASS H07-correction state=None chat/record-decision | With Brightwall at $1,100: neither option meets the budget of $1,000: Brightwall costs $1,100, outside the budget of $1,000; Coatco costs $1,200, outside the bu
+PASS H08-unknown state=None chat/record-decision | Camp Pine is over your $350 limit, so it comes down to Camp Lake, and I can't compare Camp Lake until I know its price. What is Camp Lake's price?
+PASS H09-none state=None chat/local-decide | Neither option qualifies. Hotel Arno: $210 per night (it costs $210, outside the budget of $180). Hotel Duomo: $245 per night (it costs $245, outside the budget
+FAIL H10-conflict state=None chat/record-decision | Either way ($180 or $200), the answer is the same. I'd choose Hotel Duomo because it costs $165, which meets the budget of $180.
+PASS H11-lowercase state=None chat/offer-solver | I'd choose small skillet ($28): it's the only one that meets everything you need. - large skillet: $40 — ruled out: $40 is over your $35 budget - small skillet:
+PASS H12-seats state=None chat/local-decide | I'd choose Sienna because only it qualifies. Corolla: $48 per day (it seats 5, outside the minimum seating of 7). Sienna: $72 per day (it seats 8, which meets t
+PASS H13-chat state=None chat/trip-advice | Here's what helps with sleeping better on a long flight:  - Drink water, move around the cabin every hour or two, and do ankle circles in your seat. - On arriva
+PASS H14-arith state=None chat/reason-expr | **12** (144 divided by 12 = 12).
+PASS H15-multipart state=None chat/structured-message-tasks | 29 * 12 = 348.  I'd choose Pulse because it costs $29, which meets the budget of $35.
+PASS H16-active state=None chat/general-answer-urgent | Get everyone outside now. Call local emergency services from a safe location and stay outside until responders say it is safe to return. Leave the equipment and
+PASS H17-cleared state=None chat/electrical-status | The smoke incident has cleared, but equipment safety still needs confirmation. Keep it out of use and leave inspection and repairs to a qualified electrician.
+PASS H18-recurrence state=None chat/general-answer-urgent | Get everyone outside now. Call local emergency services from a safe location and stay outside until responders say it is safe to return. Leave the equipment and

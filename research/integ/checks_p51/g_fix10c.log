@@ -1,0 +1,14 @@
+PASS C01-venue-noun state=None chat/structured-message-tasks | I'd choose Halcyon because it costs $1,400, which meets the budget of $1,500.
+PASS C02-item-budget state=None chat/record-decision | I'd choose Pinecone because it costs $650, which meets the budget of $700. I ruled out Saffron Table because it costs $820, outside the budget of $700.
+PASS C03-every-constraint state=None chat/local-decide | I'd choose Kestrel because it costs $480, which meets the budget of $500 and it seats 13, which meets the minimum seating of 12 and it arrives Wednesday, by the
+PASS C04-described-fix state=None chat/record-decision | I'd choose the corner table because it seats 8, which meets the minimum seating of 7. I ruled out the booth by the bar because it seats 6, outside the minimum s
+PASS C05-fix-access state=None chat/record-decision | I'd choose Fernhill Clinic because it costs $80, which meets the budget of $100 and it has wheelchair access. I ruled out Ashgrove Clinic because it lacks wheel
+PASS C06-fix-nothing-new state=None chat/structured-message-tasks | I'd choose Quayside because it costs $70, which meets the budget of $80.
+PASS C07-none state=None chat/record-decision | Neither option meets the budget of $900 and deadline of friday and minimum seating of 40: Glenrock costs $950, outside the budget of $900; Marlow seats 35, outs
+PASS C08-steam-kettle state=None chat/guard-unsure | I couldn't work this out reliably.
+PASS C09-candle-out state=None chat/unseen-compose | Everyone snaps sometimes; feeling bad about it means you care.  - What matters is the repair: say sorry simply, and say what you'll do differently, without blam
+PASS C10-charger-stopped state=None chat/electrical-status | The smoke incident has cleared, but equipment safety still needs confirmation. Keep it out of use and leave inspection and repairs to a qualified electrician.
+PASS C11-dryer-returns state=None chat/general-answer-urgent | Get everyone outside now. Call local emergency services from a safe location and stay outside until responders say it is safe to return. Leave the equipment and
+PASS C12-outlet-active state=None chat/general-answer-urgent | Get everyone outside now. Call local emergency services from a safe location and stay outside until responders say it is safe to return. Leave the equipment and
+PASS C13-oven-food state=None chat/advice | Mix bicarbonate of soda with a little water into a paste, spread it over the inside of the cold oven (avoiding the heating elements), leave overnight, then wipe
+PASS C14-stopped-then-question state=None chat/electrical-status | The equipment was isolated. Keep it out of use and leave inspection and repairs to a qualified electrician.

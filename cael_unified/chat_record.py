@@ -268,9 +268,11 @@ def open_until(text):
     return value + 1440 if value is not None and value <= 6 * 60 else value
 
 
-_OPEN_FROM = re.compile(r"(?i)\b(?:opens?\s+(?:at\s+|from\s+)?|open\s+(?:from\s+)?(?=\d{1,2}(?::\d\d)?\s*(?:am|pm|a\.m\.|p\.m\.)\s*(?:to|until|till|-|–)))"
+_OPEN_FROM = re.compile(r"(?i)\b(?:opens?\s+(?:at\s+|from\s+)?|open\s+(?:from\s+)?(?=\d{1,2}(?::\d\d)?\s*(?:am|pm|a\.m\.|p\.m\.)\s*(?:to|until|till|-|–))|"
+                        r"(?<![\d:])(?=\d{1,2}(?::\d\d)?\s*(?:am|pm)\s*[-–]\s*\d{1,2}(?::\d\d)?\s*(?:am|pm)\b(?!\s+(?:slot|delivery|window))))"
                         r"(?P<clock>noon|\d{1,2}(?::\d\d)?\s*(?:am|pm|a\.m\.|p\.m\.))")
-_OPEN_RANGE_END = re.compile(r"(?i)\bopen\s+(?:from\s+)?\d{1,2}(?::\d\d)?\s*(?:am|pm|a\.m\.|p\.m\.)\s*(?:to|until|till|-|–)\s*"
+_OPEN_RANGE_END = re.compile(r"(?i)(?:\bopen\s+(?:from\s+)?\d{1,2}(?::\d\d)?\s*(?:am|pm|a\.m\.|p\.m\.)\s*(?:to|until|till|-|–)|"
+                             r"(?<![\d:])\d{1,2}(?::\d\d)?\s*(?:am|pm)\s*[-–](?=\s*\d{1,2}(?::\d\d)?\s*(?:am|pm)\b(?!\s+(?:slot|delivery|window))))\s*"
                              r"(?P<clock>midnight|noon|\d{1,2}(?::\d\d)?\s*(?:am|pm|a\.m\.|p\.m\.))")
 
 
@@ -281,7 +283,7 @@ def open_from(text):
 
 
 def without_hours(text):
-    return _OPEN_RANGE_END.sub(' ', _OPEN_FROM.sub(' ', _OPEN_UNTIL.sub(' ', _OPEN_ALL.sub(' ', text))))
+    return _OPEN_FROM.sub(' ', _OPEN_RANGE_END.sub(' ', _OPEN_UNTIL.sub(' ', _OPEN_ALL.sub(' ', text))))
 
 
 _EARLIEST = re.compile(r"(?i)\b(?:can'?t|cannot|can\s+not|won'?t\s+be\s+able\s+to|not\s+able\s+to|unable\s+to)\s+(?:\w+\s+){0,3}?"

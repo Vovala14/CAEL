@@ -977,6 +977,9 @@ def solve_decision(request):
     }
     bounds = ' and '.join(bound_labels[name] + ('' if value is True else f'{value:,}' if name == 'cost' else str(value))
                           for name, value in limits.items() if name in bound_labels)
+    if limits.get('use_at') is not None:                     # shut when the user goes: a limit with no label above
+        bounds += (' and ' if bounds else '') + 'opening hours you need'
+    bounds = bounds or 'requirements you gave'
     none = 'Neither option' if len(request.options) == 2 else 'No option'
     return None, f"{none} meets the {bounds}.", [f"{option}: {reason}" for option, reason in rejected.items()]
 

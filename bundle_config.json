@@ -1,8 +1,7 @@
 {
   "version": "0.4.6",
-  "url": "https://huggingface.co/vynly/CAEL-0.4.6/resolve/main/cael-0.4.6.cael",
+  "url": "https://github.com/Vovala14/CAEL/releases/download/v0.4.6-preview/cael-0.4.6.cael",
   "sha256": "b211f30b7fe06c01c54e439cff0332f655c858a158644837aa437a49a75bdd19",
   "bytes": 582451591,
-  "profile": "no-images",
-  "note": "Not yet published: upload with the 0.4.6 release (owner approval needed)."
+  "profile": "no-images"
 }

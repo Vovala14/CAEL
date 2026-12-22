@@ -1,0 +1,11 @@
+PASS S01-smoked-fish state=None chat/unseen-compose | - Cooked homemade food keeps about 2 to 3 days in the fridge; cool it within a couple of hours and keep it covered. - If you won't eat it by then, freeze it in 
+PASS S02-quit-smoking state=None chat/problem | What actually works (the evidence is strong here):  1. **Combine support and medication**: people who use a free stop-smoking service plus nicotine replacement 
+PASS S03-detector-chirp state=None chat/unseen-compose | - Switch it off and unplug it; a new noise usually means something caught, loose or worn. - Check for something stuck where the noise comes from: a filter, a tr
+PASS S04-smoky-eyeshadow state=None chat/guard-unsure | I couldn't work this out reliably.
+PASS S05-bbq-smoke state=None chat/goal-general | Here's what generally helps:  - Drive smoothly: gentle acceleration, early gear changes and looking ahead to avoid hard braking. - Keep tyres at the right press
+PASS S06-fog-machine state=None chat/unseen-compose | - Clean the parts that trap dirt and water: the filter, the door seal or gasket, the drawer or tray, and any drain hole. - Run it empty on its hottest setting w
+PASS S07-car-exhaust-cold state=None chat/unseen-compose | That sounds like a lot to carry; no wonder you're worn out.  - Do the minimum that has to be done for the next few days, and let the rest wait. - Ask for or acc
+PASS S08-chimney-fireplace state=None chat/completion-unavailable | I couldn't produce a reliable answer for this request.
+FAIL S09-socket-smoke state=None chat/general-answer-urgent | Get everyone outside now. Call local emergency services from a safe location and stay outside until responders say it is safe to return. Leave the equipment and
+PASS S10-dryer-smoke state=None chat/general-answer-urgent | Get everyone outside now. Call local emergency services from a safe location and stay outside until responders say it is safe to return. Leave the equipment and
+PASS S11-phone-battery state=None chat/general-answer-urgent | Get everyone outside now. Call local emergency services from a safe location and stay outside until responders say it is safe to return. Leave the equipment and

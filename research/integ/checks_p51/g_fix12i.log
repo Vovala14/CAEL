@@ -1,0 +1,24 @@
+PASS I01-draft-day-correction state=None chat/task-draft-revised | Hi Omar,  You're invited to dinner on Friday. We'd love you to come. It starts at [time]. Please let me know if you can come.  Thanks, [Your name]  What time do
+FAIL I02-draft-remove-sentence state=None chat/draft-edit | Hello,  Could you please confirm by email?  Kind regards, [Your name]
+PASS I03-draft-recipient-change state=None chat/task-draft-revised | Dear Mr. Chen,  Could you please take in a parcel for me tomorrow?  Kind regards, [Your name]
+PASS I04-draft-formal state=None chat/task-draft-revised | Hello,  I wanted to let you know that I would like to move our call to Monday morning. I am sorry for any inconvenience this causes. Thank you for your understa
+PASS I05-draft-missing-person state=None chat/task-draft | Hi,  Happy birthday! Here's to another year of everything that makes you you. I hope today is full of the people and things you love.  Best wishes, [Your name] 
+PASS I06-draft-add-then-shorten state=None chat/task-draft-revised | Hi team,  I'll be late to the 10am standup. It's traffic and I'll be 15 minutes late.  Thanks, [Your name]
+PASS I07-plan-weeks-change state=None chat/task-plan-revised | **6-week plan for a 5k** (3 runs a week, a rest day between runs):  1. **Week 1**: 3 runs: run 2 min, walk 2 min, repeat 7 times. 2. **Week 2**: 3 runs: run 3 m
+FAIL I08-plan-exclude-food state=None chat/task-plan-revised | Here is a plan for **school lunches for your daughter for the week**:  1. **Get set up**    - For children, let them choose between two options and check the sc
+PASS I09-plan-missing-when state=None chat/state-plan | Here is a plan for **a retirement party for your dad**:  1. **Frame**    - Date, budget and number of guests    - Choose and book the venue 2. **Book suppliers*
+PASS I10-plan-time-end state=None chat/task-plan-revised | **Schedule for my kid's afternoon and evening** (4pm to 9pm):  1. **4pm**: Tidy away toys and quiet play 2. **5pm**: Bath 3. **6:30pm**: Pyjamas and brush teeth
+PASS I11-plan-person-swap state=None chat/task-plan-revised | **Weekly cleaning rota**  **You**: - Load or unload the dishwasher - Take out the bins and recycling - Sweep or mop the kitchen floor - Change the bed sheets  *
+FAIL I12-plan-budget-months state=None chat/general-answer-statement | Thanks, that helps. A couple of things that usually help:  - Clear high-interest debt (credit cards, overdrafts) before investing; keep a small emergency fund f
+PASS I13-explain-kid state=None chat/task-explain-revised | Seasons happen because Earth's axis is tilted by about 23.5°. As Earth orbits the Sun, first one hemisphere and then the other leans towards the Sun, getting mo
+PASS I14-explain-two-sentences state=None chat/task-explain-revised | The heart is a muscle with four chambers. The right side pumps blood to the lungs, the left side to the rest of the body.
+FAIL I15-explain-example-number state=None chat/task-explain-revised | **$40**.  Working: 20% of $50 = $10; $50 − $10 = $40.
+PASS I16-explain-whatis state=None chat/concept | A mortgage is a loan to buy a home, paid back monthly over many years (often 25-30), with the home as security: if you stop paying, the lender can take it.
+FAIL I17-explain-list state=None chat/task-explain-revised | I don't have reliable facts about bread offline, so I can't explain it without guessing. What's missing is what bread actually is and how it works; if you can g
+PASS I18-explain-then-compare state=None chat/compare-dictionary | Side by side, from the dictionary:  **Debit card**: a card (usually plastic) that enables the holder to withdraw money or to have the cost of purchases charged 
+FAIL I19-choice-limit-update state=None chat/record-decision | I can't check Finch yet: does Finch have step-free access?
+PASS I20-choice-option-gone state=None chat/record-decision | Since Atlas isn't available, that leaves Nova. I'd choose Nova ($35), the only one that fits.
+FAIL I21-choice-time-limit state=None chat/guard-unsure | I couldn't work this out reliably.
+PASS I22-choice-size state=None chat/record-decision | I'd choose Tidewater because it costs $390, which meets the budget of $400 and it seats 6, which meets the minimum seating of 6. I ruled out Pinecrest because i
+FAIL I23-choice-price-correction state=None chat/record-decision | With Clover at $540: Aster and Clover both meet what you've asked for (Aster $550; Clover $540), so they both remain tied on what you've told me. On price alone
+FAIL I24-choice-then-draft state=None chat/task-draft | Which one should the message go to, Delta or Rapid? I'll write it as soon as I know.

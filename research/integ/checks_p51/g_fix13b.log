@@ -1,0 +1,24 @@
+PASS B01-ram-need state=False chat/record-decision | Since Arlo has 8GB of RAM, less than the 16GB you need, that leaves Brevo. I'd choose Brevo because it costs $699, which meets the budget of $750.
+PASS B02-ram-need-flip state=True chat/record-decision | I'd choose Arlo because it costs $549, which meets the budget of $600. I ruled out Brevo because it costs $699, outside the budget of $600.
+PASS B03-family-car state=True chat/local-decide | I'd choose Civic because it has the lowest unit price. Civic: $48 per day (it seats 5, which meets the minimum seating of 5). Sienna: $79 per day (it seats 8, w
+PASS B04-family-car-revised state=True chat/offer-solver | With 7 people: I'd choose Sienna ($79 a day): it's the only one that meets everything you need. - Civic: $48 a day = $48 a day — ruled out: it holds 5, fewer th
+PASS B05-after-work state=True chat/record-decision | I'd choose Brightsmile because it is open at 5 pm. I ruled out Dr. Lin's office because it closes at 4 pm, before 5 pm when you need it.
+FAIL B06-start-date state=True chat/offer-solver | I'd choose Hue Bros ($1,800): it's cheaper, by $300. - Hue Bros: $1,800 - Coatline: $2,100
+PASS B07-dates-moved state=None chat/task-draft-revised | Dear Mrs. Patel,  Could you please water my plants while I'm away from the 5th to the 12th?  Kind regards, [Your name]
+FAIL B08-leave-out-reason state=None chat/dialogue-email | Hi HR,  I'd like to take Friday off for my sister's wedding.  Thanks, [Your name]
+PASS B09-minutes state=None chat/task-draft-revised | Hi Sam,  I'm running 25 minutes late to the cinema.  Thanks, [Your name]
+FAIL B10-flat-number state=None chat/state-draft | Hi,  I'd like to leave the parcel with the flat downstairs, number 2B.  Thanks, [Your name]
+PASS B11-add-number state=None chat/task-draft-revised | Hello,  I'd like to cancel my membership from the end of this month. My member number is 44812.  Kind regards, [Your name]
+PASS B12-invite-missing state=None chat/task-draft | Hi,  You're invited to my retirement lunch. [Day and date] Please let me know if you can come.  Thanks, [Your name]  What day is it?
+FAIL B13-meals-no-fish state=None chat/situation | Here's a cheap week built around a few ingredients that carry over, so nothing goes to waste:  1. **Monday:** chilli con carne with rice (make a double batch). 
+PASS B14-theory-test state=None chat/task-plan | Here is a plan for **a study schedule for your driving theory test , an hour a day** over 2 weeks:  **Week 1** - **Day 1**: Get the syllabus or the official che
+FAIL B15-theory-test-revised state=None chat/task-plan-revised | Here is a plan for **a study schedule for your driving theory test in 30 minutes, an hour a day**:  1. **Map the material**    - Get the syllabus or the officia
+PASS B16-kids-party state=None chat/plan-event | Here is a plan to **Plan a 7-year-old's birthday party at home for 10 kids, 2 hours long**:  1. **Frame**    - Date, budget and number of guests    - Choose and
+PASS B17-city-no-alcohol state=None chat/task-plan | **Weekend in Edinburgh**  - **Saturday**: Morning: a walk through the old town or main square to get your bearings; Afternoon: lunch somewhere local (ask for th
+PASS B18-surprise-missing state=None chat/goal-general | Here's what generally helps:  - Decide the budget, guest numbers and date first; they shape everything else. - Keep food simple and prepare ahead: one main dish
+FAIL B19-inflation state=None chat/task-explain | I don't have reliable facts about what inflation is in simple words offline, so I can't explain it without guessing. What's missing is what what inflation is in
+PASS B20-vaccines state=None chat/explain | A vaccine shows your immune system a harmless piece or version of a germ. The immune system learns to recognise it and keeps memory cells, so if the real germ a
+PASS B21-simple-interest state=None chat/task-explain | Example: $2,000 at 3% simple interest for 4 years.  - Interest each year: $2,000 × 3% = $60, the same every year because it is always worked out on the original
+PASS B22-simple-interest-revised state=None chat/task-explain-revised | Example: $2,000 at 3% simple interest for 6 years.  - Interest each year: $2,000 × 3% = $60, the same every year because it is always worked out on the original
+PASS B23-leap-year state=None chat/topic-card | A normal year has 365 days (52 weeks + 1 day), so dates shift one weekday each year, two after a leap day. Leap years are divisible by 4, except century years n
+FAIL B24-mortgage-short state=None chat/task-explain-revised | A mortgage is a loan to buy a home, with the home as security.  A mortgage is a loan to buy a home, with the home as a promise. If the payments stop, the bank c

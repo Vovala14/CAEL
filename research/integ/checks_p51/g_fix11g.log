@@ -1,0 +1,24 @@
+PASS G01-draft-new-day state=None chat/task-draft-revised | Dear Professor Lin,  Could I ask for an extension on my essay until next Monday?  Kind regards, [Your name]
+PASS G02-draft-add state=None chat/state-draft+revised | Hi Joe,  I'll be home late tonight. I'll bring pizza.  Thanks, [Your name]
+PASS G03-draft-date-change state=None chat/task-draft-revised | Hi,  Our next meeting is on the 19th at Maple Café.  Thanks, [Your name]
+PASS G04-draft-less-formal state=None chat/task-draft-revised | Hey Priya!  I'm so sorry for missing your presentation. I hope I can make it up to you.  Love, [Your name]
+PASS G05-draft-missing state=None chat/task-draft | Hi,  You're invited to Ben's retirement lunch on Friday. It starts at [time]. Please let me know if you can come.  Thanks, [Your name]  What time does it start?
+PASS G06-draft-three-turns state=None chat/task-draft-revised | Hi Aunt Rosa,  Thank you for the birthday gift. It was the blue scarf. It was really kind of you.  Thanks, Lily
+PASS G07-plan-fewer-days state=None chat/task-plan-revised | **3-day trip in Paris**  - **Day 1**: Morning: a walk through the old town or main square to get your bearings; Afternoon: lunch somewhere local (ask for the re
+PASS G08-plan-weeks state=None chat/task-plan-revised | Here is a plan to **learn basic Spanish, 15 minutes a day** over 2 weeks:  **Week 1** - **Day 1**: Learn pronunciation and the alphabet or script (15 min). - **
+PASS G09-plan-earlier-finish state=None chat/task-plan-revised | **Schedule for a team workshop** (9am to 11am):  1. **9am**: Welcome and goals 2. **9:10am**: Main item 3. **10am**: Short break 4. **10:10am**: Second item or 
+PASS G10-plan-two-conditions state=None chat/task-plan-revised | **Prep day (Sunday, about 2 hours)**: cook chickpea and spinach curry with rice and lentil bolognese with pasta; prep lentil soup and overnight oats with fruit 
+PASS G11-plan-later-start state=None chat/task-plan-revised | **Evening routine** (7pm to 10pm):  1. **7pm**: Dinner 2. **7:40pm**: Tidy up and get things ready for tomorrow 3. **8:10pm**: Free time: a hobby, a walk or a c
+PASS G12-plan-single state=None chat/task-plan+reread | **4-week plan for a 10k** (4 runs a week, a rest day between runs):  1. **Week 1**: 4 runs: run 4 min, walk 2 min, repeat 9 times. 2. **Week 2**: 4 runs: run 9 
+PASS G13-plan-skip-room state=None chat/task-plan-revised | **Weekly cleaning schedule**  **Every day (10 minutes)**: wash up, wipe the kitchen worktops, quick tidy of the main rooms.  - **Monday**: Kitchen: wipe worktop
+PASS G14-explain-two-sentences state=None chat/task-explain-revised | A credit score is a number lenders use to judge how likely you are to repay borrowed money. It's built from your history of loans, cards and bills: paying on ti
+PASS G15-explain-worked state=None chat/task-explain-revised | 70 kilograms = **154.3236 pounds**  Steps: 1. 1 kilogram = 2.204623 pounds. 2. 70 × 2.204623 = 154.3236.
+PASS G16-explain-loan-example state=None chat/task-explain-revised | Example: you borrow $15,000 at 7% a year over 5 years.  - Monthly payment: about $297, the same every month for 5 years (60 payments). - In the first month abou
+PASS G17-explain-simpler state=None chat/task-explain-revised | Seasons happen because Earth's axis is tilted by about 23.5°. As Earth orbits the Sun, first one hemisphere and then the other leans towards the Sun, getting mo
+PASS G18-explain-shorter state=None chat/task-explain-revised | Crocodiles have a narrower, V-shaped snout and their lower teeth show when the mouth is closed; alligators have a wider, U-shaped snout and mostly hidden lower 
+PASS G19-choice-fact-and-pref state=None chat/local-decide | I'd choose Peak because it has the lowest unit price. Peak: $30 per month (it costs $30, which meets the budget of $50 and it is open at 11 pm). Core: $45 per m
+PASS G20-choice-missing state=None chat/task-choose | I can't fairly pick between a Kindle and an iPad yet: nothing you've told me sets them apart. Compare them on price, on how well each fits what you need it for,
+PASS G21-choice-none-after-change state=None chat/record-decision | With Atlas at $750: neither option meets the budget of $700: Swift costs $800, outside the budget of $700; Atlas costs $750, outside the budget of $700. Atlas i
+PASS G22-draft-two-edits state=None chat/task-draft-revised | Dear Mrs. Hale,  I wanted to let you know that mia will miss school on Wednesday for a doctor's appointment. I am sorry for any inconvenience this causes. Thank
+PASS G23-draft-toast-name state=None chat/task-draft-revised | To Marco: here's to another year of everything that makes you you. Please raise your glasses to the birthday star!
+FAIL G24-explain-place state=None chat/task-explain-revised | I don't have reliable facts about a city and a town offline, so I can't explain it without guessing. What's missing is what a city and a town actually is and ho

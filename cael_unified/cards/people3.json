@@ -1,0 +1,140 @@
+[
+ {
+  "id": "people.personal-space",
+  "area": "people",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:personal space|close talker|stands too close|space to myself|time (?:alone|to myself)|clingy|need some space|some space|space from)\\b",
+   ".*"
+  ],
+  "points": [
+   "Say it kindly and simply, about your needs: \"I need a bit of quiet time to recharge; it's not about you.\"",
+   "Body language helps with close talkers: step back a little, or angle your body so it feels natural.",
+   "Set a regular pattern (a weekly catch-up, evenings to yourself) so it doesn't feel like rejection each time.",
+   "Most people respect a clear, friendly boundary; if someone doesn't, it's fine to be firmer."
+  ],
+  "yes": [
+   "How do I ask a friend for some space without hurting them?",
+   "A colleague is a close talker."
+  ],
+  "no": []
+ },
+ {
+  "id": "people.housemates",
+  "area": "people",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:housemates?|flatmates?|roommates?)\\b",
+   ".*"
+  ],
+  "points": [
+   "Raise issues early, calmly and in person, about the specific thing (dishes, noise, guests), not their character.",
+   "Agree simple shared rules: a cleaning rota, quiet hours, how guests and shared food work.",
+   "A house meeting or shared chat works better than notes on the fridge.",
+   "Keep a written note of bills and who paid; problems with deposits or a tenancy can go to your landlord or a housing advice service."
+  ],
+  "yes": [
+   "My flatmate never cleans up.",
+   "My roommate always has people over."
+  ],
+  "no": []
+ },
+ {
+  "id": "people.family-disapproves",
+  "area": "people",
+  "goal": [
+   "fix",
+   "cope"
+  ],
+  "needs": [
+   "\\b(?:parents|family|mum|mom|dad|mother|father|in-laws?)\\b",
+   "\\b(?:don't like (?:my|him|her)|disapprove\\w*|won't accept|against (?:my|our) (?:relationship|marriage)|hate (?:my|him|her)|not good enough)\\b"
+  ],
+  "points": [
+   "Listen to what exactly worries them; sometimes it's a fixable misunderstanding, sometimes it's about them.",
+   "Give them chances to get to know your partner in relaxed settings, without forcing it.",
+   "Agree with your partner how you'll respond together, and keep the relationship's private matters private.",
+   "You're an adult; you can respect your family and still make your own choices. A counsellor can help if it's causing a lot of stress."
+  ],
+  "yes": [
+   "My parents don't like my boyfriend.",
+   "My family won't accept my partner."
+  ],
+  "no": []
+ },
+ {
+  "id": "people.difficult-person",
+  "area": "people",
+  "goal": [
+   "fix",
+   "cope"
+  ],
+  "needs": [
+   "\\b(?:hostile|rude|aggressive|condescending|passive[- ]aggressive|toxic|narcissist\\w*|manipulat\\w*|gaslight\\w*|bully)\\b",
+   "\\b(?:person|someone|friend|relative|family|people|neighbou?r|he|she|they|him|her)\\b"
+  ],
+  "avoid": [
+   "\\b(?:boss|manager|colleague|coworker|dog|cat|teen\\w*|toddler|child)\\b"
+  ],
+  "points": [
+   "Stay calm and brief; don't match their tone, and don't over-explain.",
+   "Set a clear boundary and say what you'll do: \"If you keep shouting, I'll end this conversation.\" Then follow through.",
+   "Limit contact where you can, and talk to people you trust so you can check your perspective.",
+   "If you feel unsafe, threatened or controlled, get support from a helpline or the police."
+  ],
+  "yes": [
+   "How do I deal with a rude, hostile person I can't avoid?",
+   "My relative is really manipulative."
+  ],
+  "no": []
+ },
+ {
+  "id": "people.intimacy-talk",
+  "area": "people",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:sex|sex life|intimacy|libido\\w*|bedroom|physical affection)\\b",
+   "\\b(?:partner|girlfriend|boyfriend|husband|wife|talk|differ\\w*|no longer|less|more|mismatch\\w*)\\b"
+  ],
+  "points": [
+   "Choose a relaxed moment outside the bedroom, and start with appreciation before what you'd like to change.",
+   "Talk about needs and feelings rather than blame or ultimatums; ask what they'd like too.",
+   "Differences in desire are very common, and often linked to stress, tiredness, health or medication; a GP can check physical causes.",
+   "A relationship or sex therapist can help couples talk about it more easily."
+  ],
+  "yes": [
+   "How do I talk to my girlfriend about our sex life?",
+   "My husband and I have different libidos."
+  ],
+  "no": []
+ },
+ {
+  "id": "people.adult-relative-choices",
+  "area": "people",
+  "goal": [
+   "fix",
+   "cope"
+  ],
+  "needs": [
+   "\\b(?:brother|sister|son|daughter|cousin|uncle|aunt|dad|mum|mom|father|mother)\\b",
+   "\\b(?:wasting (?:his|her) life|does nothing|bad choices|won't get a job|lives off|drinks too much|gambl\\w*|in debt|wrong crowd|ruining (?:his|her) life)\\b"
+  ],
+  "points": [
+   "You can't make another adult change; you can say once, clearly and kindly, what you've noticed and that you care.",
+   "Offer specific help they can accept (a lift to an appointment, help with a CV) rather than general advice.",
+   "Set limits on what you'll do (lending money, covering for them) so it doesn't take over your life.",
+   "Family support services and groups exist for relatives of people with addiction or gambling problems."
+  ],
+  "yes": [
+   "My brother does nothing with his life and it affects all of us.",
+   "My dad is gambling and in debt."
+  ],
+  "no": []
+ }
+]

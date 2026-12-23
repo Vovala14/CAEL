@@ -171,10 +171,15 @@ def _matches(token, word):
     return len(token) >= 5 and word.startswith(token)
 
 
+AUDIENCE = _re.compile(r"(?i)\b(?:get|gain|grow|find|attract|build|reach|more|new|first|my|our)\s+(?:more\s+)?(?:listeners|viewers|readers|subscribers|followers|audience)\b")
+
+
 def topic_for(text):
     """The advice for the most specific topic a request is about, or None.
     Every word of a topic phrase must appear in the request; longer, multi-word phrases win ("wine stain" over "stain")."""
     words = _re.findall(r"[a-z0-9\-']+", text.lower())
+    if AUDIENCE.search(text):
+        words = [w for w in words if not w.startswith('listener')]   # podcast listeners are an audience, not listening skills
     best, score = None, 0
     for phrases, advice in _all_topics():
         for phrase in phrases:

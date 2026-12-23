@@ -1,0 +1,463 @@
+[
+ {
+  "id": "F01-draft-day",
+  "group": "draft",
+  "kind": "deliver",
+  "must": [
+   "okafor",
+   "monday",
+   "wedding"
+  ],
+  "must_not": [
+   "friday"
+  ],
+  "min_words": 15,
+  "turns": [
+   "Can you write an email to my manager, Ms. Okafor, asking for Friday off for a family wedding?",
+   "Make it Monday instead."
+  ]
+ },
+ {
+  "id": "F02-draft-time-and-detail",
+  "group": "draft",
+  "kind": "deliver",
+  "must": [
+   "sam",
+   [
+    "7:30",
+    "7.30"
+   ],
+   "ba 245",
+   "airport"
+  ],
+  "must_not": [
+   "6pm",
+   "6 pm"
+  ],
+  "min_words": 12,
+  "turns": [
+   "Write a text to my brother Sam reminding him to pick up Mum from the airport at 6pm.",
+   "It's 7:30pm now, and add that her flight number is BA 245."
+  ]
+ },
+ {
+  "id": "F03-draft-remove-time",
+  "group": "draft",
+  "kind": "deliver",
+  "must": [
+   "riverside",
+   "sunday",
+   "picnic"
+  ],
+  "must_not": [
+   "2pm",
+   "2 pm"
+  ],
+  "min_words": 12,
+  "turns": [
+   "Draft a message to the parents in my son's class inviting them to a picnic at Riverside Park on Sunday at 2pm.",
+   "Remove the time, we'll confirm it later."
+  ]
+ },
+ {
+  "id": "F04-draft-formal-sign",
+  "group": "draft",
+  "kind": "deliver",
+  "must": [
+   "tom",
+   "plants",
+   "elena",
+   [
+    "thank",
+    "thanks",
+    "grateful"
+   ]
+  ],
+  "min_words": 12,
+  "turns": [
+   "Write a short note to my neighbour Tom thanking him for watering my plants.",
+   "More formal, and sign it from Elena."
+  ]
+ },
+ {
+  "id": "F05-draft-missing-day",
+  "group": "draft",
+  "kind": "partial",
+  "must": [
+   "housewarming",
+   "elm"
+  ],
+  "ask_any": [
+   "day",
+   "date",
+   "when"
+  ],
+  "min_words": 12,
+  "turns": [
+   "Write an invitation to our housewarming party at 14 Elm Street."
+  ]
+ },
+ {
+  "id": "F06-draft-three-turns",
+  "group": "draft",
+  "kind": "deliver",
+  "must": [
+   "heating",
+   [
+    "when",
+    "fix",
+    "repair"
+   ]
+  ],
+  "max_words": 45,
+  "min_words": 10,
+  "turns": [
+   "Write a message to my landlord saying the heating is broken.",
+   "Also ask when someone can come to fix it.",
+   "Shorter please."
+  ]
+ },
+ {
+  "id": "F07-plan-cut-days",
+  "group": "plan",
+  "kind": "deliver",
+  "shape": "list",
+  "items": 3,
+  "must": [
+   "rome",
+   "colosseum",
+   "vatican",
+   [
+    "day 3",
+    "day three"
+   ]
+  ],
+  "must_not": [
+   "day 4",
+   "cooking class"
+  ],
+  "min_words": 25,
+  "turns": [
+   "Plan a 4-day trip to Rome: the Colosseum, the Vatican Museums, and a cooking class.",
+   "Cut it to 3 days and skip the cooking class."
+  ]
+ },
+ {
+  "id": "F08-plan-fewer-weeks",
+  "group": "plan",
+  "kind": "deliver",
+  "shape": "list",
+  "items": 3,
+  "must": [
+   [
+    "week 4",
+    "week four"
+   ]
+  ],
+  "must_not": [
+   "week 5",
+   "week 6"
+  ],
+  "min_words": 25,
+  "turns": [
+   "Make a 6-week plan to prepare for a 5k run, 3 runs a week.",
+   "I only have 4 weeks."
+  ]
+ },
+ {
+  "id": "F09-plan-list-situation",
+  "group": "plan",
+  "kind": "deliver",
+  "shape": "list",
+  "items": 4,
+  "must": [
+   [
+    "sunscreen",
+    "sun cream",
+    "suncream"
+   ],
+   [
+    "nappies",
+    "diapers",
+    "baby"
+   ]
+  ],
+  "min_words": 20,
+  "turns": [
+   "Give me a packing list for a beach holiday.",
+   "I'm travelling with a baby."
+  ]
+ },
+ {
+  "id": "F10-plan-later-end",
+  "group": "plan",
+  "kind": "deliver",
+  "shape": "list",
+  "items": 3,
+  "must": [
+   [
+    "5pm",
+    "5 pm",
+    "5:00"
+   ]
+  ],
+  "must_not": [
+   "until 4pm",
+   "ends at 4",
+   "end at 4"
+  ],
+  "min_words": 20,
+  "turns": [
+   "Plan a birthday party schedule for 10 kids from 2pm to 4pm.",
+   "Make it end at 5pm."
+  ]
+ },
+ {
+  "id": "F11-plan-routine-time",
+  "group": "plan",
+  "kind": "deliver",
+  "shape": "list",
+  "items": 3,
+  "must": [
+   "7:45"
+  ],
+  "must_not": [
+   "8:00",
+   "8pm",
+   "8 pm"
+  ],
+  "min_words": 15,
+  "turns": [
+   "Make me a bedtime routine for a 4-year-old, starting at 7pm, lights out at 8pm.",
+   "Lights out at 7:45 instead."
+  ]
+ },
+ {
+  "id": "F12-plan-single",
+  "group": "plan",
+  "kind": "deliver",
+  "shape": "list",
+  "items": 5,
+  "must": [
+   "kitchen",
+   "bathroom"
+  ],
+  "min_words": 25,
+  "turns": [
+   "Create a weekly cleaning schedule for a two-bedroom flat."
+  ]
+ },
+ {
+  "id": "F13-plan-diet",
+  "group": "plan",
+  "kind": "deliver",
+  "shape": "list",
+  "items": 4,
+  "must_not": [
+   "pork",
+   "beef",
+   "bacon",
+   "ham",
+   "sausage"
+  ],
+  "must": [
+   [
+    "monday",
+    "day 1"
+   ]
+  ],
+  "min_words": 25,
+  "turns": [
+   "Plan meals for the week for a family of four.",
+   "We don't eat pork or beef."
+  ]
+ },
+ {
+  "id": "F14-explain-example-loan",
+  "group": "explain",
+  "kind": "deliver",
+  "must": [
+   [
+    "200000",
+    "$200000"
+   ]
+  ],
+  "min_words": 20,
+  "turns": [
+   "Explain how a mortgage works.",
+   "Give an example with a $200,000 loan."
+  ]
+ },
+ {
+  "id": "F15-explain-one-sentence",
+  "group": "explain",
+  "kind": "deliver",
+  "must": [
+   [
+    "price",
+    "prices"
+   ]
+  ],
+  "max_sentences": 1,
+  "min_words": 8,
+  "turns": [
+   "Explain what inflation is.",
+   "In one sentence."
+  ]
+ },
+ {
+  "id": "F16-explain-simpler",
+  "group": "explain",
+  "kind": "deliver",
+  "must": [
+   "leaves",
+   [
+    "green",
+    "chlorophyll"
+   ]
+  ],
+  "min_words": 20,
+  "turns": [
+   "Explain why leaves change colour in autumn.",
+   "Simpler, for my 6-year-old."
+  ]
+ },
+ {
+  "id": "F17-explain-worked",
+  "group": "explain",
+  "kind": "deliver",
+  "must": [
+   [
+    "42.16",
+    "42.2",
+    "42.17",
+    "42.1"
+   ]
+  ],
+  "min_words": 4,
+  "turns": [
+   "Explain how to convert miles to kilometres.",
+   "Show me 26.2 miles."
+  ]
+ },
+ {
+  "id": "F18-explain-shorter",
+  "group": "explain",
+  "kind": "deliver",
+  "must": [
+   "virus",
+   "bacteria"
+  ],
+  "max_words": 80,
+  "min_words": 12,
+  "turns": [
+   "What's the difference between a virus and bacteria?",
+   "Shorter."
+  ]
+ },
+ {
+  "id": "F19-choice-fact-update",
+  "group": "choice",
+  "kind": "choose",
+  "winner": "Zest",
+  "loser": "Pulse",
+  "terms": [],
+  "turns": [
+   "Two phone plans: Zest is $25 a month with 10GB, Pulse is $35 with unlimited data. I need at least 15GB, can pay up to $40, and cheaper is better. Which plan?",
+   "Zest just upgraded to 20GB."
+  ]
+ },
+ {
+  "id": "F20-choice-missing",
+  "group": "choice",
+  "kind": "partial",
+  "must": [
+   "corolla",
+   "civic"
+  ],
+  "ask_any": [
+   "budget",
+   "price",
+   "matters",
+   "important",
+   "use",
+   "priorit",
+   "need",
+   "looking for",
+   "prefer"
+  ],
+  "min_words": 12,
+  "turns": [
+   "Help me choose between the Corolla and the Civic."
+  ]
+ },
+ {
+  "id": "F21-choice-availability",
+  "group": "choice",
+  "kind": "choose",
+  "winner": "Leo",
+  "loser": "Mia",
+  "terms": [],
+  "turns": [
+   "Babysitter options: Mia charges $18 an hour and is free Friday; Leo charges $15 and is free Saturday. We need someone Friday, max $20, cheapest that works. Who?",
+   "Leo can do Friday now too."
+  ]
+ },
+ {
+  "id": "F22-draft-two-edits",
+  "group": "draft",
+  "kind": "deliver",
+  "must": [
+   "tuesday",
+   "maintenance",
+   "work from home"
+  ],
+  "must_not": [
+   "monday"
+  ],
+  "min_words": 12,
+  "turns": [
+   "Write a message to my team announcing that the office will be closed on Monday for maintenance.",
+   "Change Monday to Tuesday.",
+   "And mention that everyone should work from home."
+  ]
+ },
+ {
+  "id": "F23-draft-toast-name",
+  "group": "draft",
+  "kind": "deliver",
+  "must": [
+   "raj",
+   [
+    "wedding",
+    "marriage",
+    "couple",
+    "sister",
+    "love"
+   ]
+  ],
+  "min_words": 10,
+  "turns": [
+   "Write a two-line toast for my sister's wedding.",
+   "Mention her husband's name, Raj."
+  ]
+ },
+ {
+  "id": "F24-explain-level-length",
+  "group": "explain",
+  "kind": "deliver",
+  "must": [
+   [
+    "sun",
+    "sunlight"
+   ],
+   "electricity"
+  ],
+  "max_sentences": 3,
+  "min_words": 12,
+  "turns": [
+   "Explain how solar panels work.",
+   "Explain it for a 10-year-old, in three sentences."
+  ]
+ }
+]

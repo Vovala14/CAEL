@@ -43,11 +43,26 @@ WEAK = re.compile(r'fallback|unknown|clarify|unsupported|insufficient|failed|las
 
 
 # ------------------------------------------------------------------ readings
+def current_problem(messages):
+    """The messages of the problem being asked now: the user turns since the last question the user already asked
+    (with the replies between them). A problem that was asked and answered is not part of the next one; the
+    follow-up readers (followups.py) are the ones that carry premises over on purpose. 0.4.6"""
+    idx = [i for i, m in enumerate(messages) if m.get('role') == 'user']
+    asked = [i for i in idx[:-1] if '?' in (messages[i].get('content') or '')]
+    if not asked:
+        return messages
+    first = min(i for i in idx if i > asked[-1])
+    return [m for m in messages[:first] if m.get('role') == 'system'] + messages[first:]
+
+
 def readings(messages):
     users = [m for m in messages if m.get('role') == 'user']
     got = [('as asked', messages)]
-    if len(users) > 1:
-        merged = ' '.join(m['content'].strip() for m in users[-6:])
+    # earlier turns are merged only back to the last question already asked: a problem that was asked (and answered)
+    # is not part of the next one (0.4.6; before, one word problem leaked into every later question)
+    tail = users[-6:]           # run() passes only the current problem (current_problem)
+    if len(tail) > 1:
+        merged = ' '.join(m['content'].strip() for m in tail)
         got.append(('all turns as one', [dict(role='user', content=merged)]))
     # number words as digits ("seven cards a minute" -> "7 cards a minute"), for readers that only see numerals
     small = {k: v for k, v in NUMWORDS.items() if isinstance(v, int) and 2 <= v <= 90 and k not in ('once', 'twice', 'dozen', 'hundred')}
@@ -263,9 +278,10 @@ def run(messages):
     jobs = []
     INSIDE.active = True
     try:
-        for rname, msgs in readings(messages):
+        scoped = current_problem(messages)
+        for rname, msgs in readings(scoped):
             for pname, fn in proposers():
-                jobs.append((rname, pname, POOL.submit(_call, fn, msgs)))
+                jobs.append((rname, pname, POOL.submit(_call, fn, messages if pname == 'recall_did' and rname == 'as asked' else msgs)))
         done, _ = wait([f for _, _, f in jobs], timeout=6)
     finally:
         INSIDE.active = False

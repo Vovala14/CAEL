@@ -1,0 +1,8 @@
+PASS fee1 state=None chat/record-decision | With Boxline at $490, I'd choose Boxline because it costs $490, which meets the budget of $500. I ruled out Swift Moves because it costs $600, outside the budge
+PASS fee2 state=None chat/record-decision | That cost applies to every option, so it doesn't change the comparison. I'd choose Boxline because it costs $450, which meets the budget of $500. I ruled out Sw
+PASS fee3 state=None chat/record-decision | That cost applies to every option, so it doesn't change the comparison. I'd choose Boxline because it costs $450, which meets the budget of $500. I ruled out Sw
+PASS bud1 state=None chat/record-decision | With your budget now $650: Swift Moves and Boxline both meet what you've asked for (Swift Moves $600; Boxline $450), so they both remain tied on what you've tol
+PASS bud2 state=None chat/record-decision | With your budget now $650: Swift Moves and Boxline both meet what you've asked for (Swift Moves $600; Boxline $450), so they both remain tied on what you've tol
+PASS bud3 state=None chat/record-decision | With your budget now $650: Swift Moves and Boxline both meet what you've asked for (Swift Moves $600; Boxline $450), so they both remain tied on what you've tol
+PASS bud4 state=None chat/record-decision | With your budget now $650: Swift Moves and Boxline both meet what you've asked for (Swift Moves $600; Boxline $450), so they both remain tied on what you've tol
+PASS opt1 state=None chat/record-decision | With Swift Moves at $480: Swift Moves and Boxline both meet what you've asked for (Swift Moves $480; Boxline $450), so they both remain tied on what you've told

@@ -1,0 +1,516 @@
+[
+ {
+  "id": "E01-draft-change-day",
+  "group": "draft",
+  "kind": "deliver",
+  "must": [
+   "patel",
+   "thursday",
+   "afternoon",
+   [
+    "plumber",
+    "sink"
+   ]
+  ],
+  "must_not": [
+   "tuesday"
+  ],
+  "min_words": 20,
+  "turns": [
+   "Write a short message to my landlord, Mr. Patel, asking if the plumber can come on Tuesday morning to fix the kitchen sink.",
+   "Change it to Thursday afternoon."
+  ]
+ },
+ {
+  "id": "E02-draft-add-detail",
+  "group": "draft",
+  "kind": "deliver",
+  "must": [
+   "friday",
+   [
+    "3pm",
+    "3 pm",
+    "3:00",
+    "3 p.m."
+   ],
+   "204"
+  ],
+  "min_words": 15,
+  "turns": [
+   "Draft an email to my team saying the Friday meeting moves to 3pm.",
+   "Also mention it's in room 204 now."
+  ]
+ },
+ {
+  "id": "E03-draft-tone",
+  "group": "draft",
+  "kind": "deliver",
+  "must": [
+   "dana",
+   [
+    "sorry",
+    "apologise",
+    "apologize",
+    "apologies"
+   ],
+   "next week",
+   "dinner"
+  ],
+  "min_words": 15,
+  "turns": [
+   "Write a text to my friend Dana saying I can't make dinner tonight.",
+   "Make it more apologetic and suggest next week instead."
+  ]
+ },
+ {
+  "id": "E04-draft-remove",
+  "group": "draft",
+  "kind": "deliver",
+  "must": [
+   "saturday",
+   [
+    "7pm",
+    "7 pm",
+    "7:00"
+   ],
+   [
+    "11pm",
+    "11 pm",
+    "11:00"
+   ],
+   [
+    "noise",
+    "party"
+   ]
+  ],
+  "must_not": [
+   "555-0142"
+  ],
+  "min_words": 15,
+  "turns": [
+   "Write a note to the neighbours: we're having a party Saturday from 7pm to 11pm, sorry for the noise, and here's my number 555-0142.",
+   "Take my phone number out."
+  ]
+ },
+ {
+  "id": "E05-draft-missing-time",
+  "group": "draft",
+  "kind": "partial",
+  "must": [
+   "sunnyside",
+   "saturday",
+   [
+    "birthday",
+    "8th"
+   ]
+  ],
+  "ask_any": [
+   "time",
+   "when",
+   "what hour"
+  ],
+  "min_words": 20,
+  "turns": [
+   "Write an invitation to my daughter's 8th birthday party at Sunnyside Park on Saturday."
+  ]
+ },
+ {
+  "id": "E06-draft-recipient",
+  "group": "draft",
+  "kind": "deliver",
+  "must": [
+   "grant",
+   "interview",
+   [
+    "thank",
+    "thanks"
+   ]
+  ],
+  "must_not": [
+   "lopez"
+  ],
+  "min_words": 20,
+  "turns": [
+   "Write a thank-you email to Ms. Lopez for the job interview on Monday.",
+   "Actually it was Mr. Grant who interviewed me, not Ms. Lopez."
+  ]
+ },
+ {
+  "id": "E07-plan-shorter-trip",
+  "group": "plan",
+  "kind": "deliver",
+  "shape": "list",
+  "items": 2,
+  "must": [
+   "lisbon",
+   "museum",
+   "market",
+   [
+    "day 2",
+    "day two"
+   ]
+  ],
+  "must_not": [
+   "day 3",
+   "day three",
+   "day trip"
+  ],
+  "min_words": 25,
+  "turns": [
+   "Plan a 3-day trip to Lisbon for me: one museum, one day trip, and a food market.",
+   "Make it 2 days instead and drop the day trip."
+  ]
+ },
+ {
+  "id": "E08-plan-fewer-weeks",
+  "group": "plan",
+  "kind": "deliver",
+  "shape": "list",
+  "items": 2,
+  "must": [
+   [
+    "week 2",
+    "week two"
+   ],
+   [
+    "30 minutes",
+    "30 min",
+    "30-minute"
+   ]
+  ],
+  "must_not": [
+   "week 3",
+   "week 4"
+  ],
+  "min_words": 25,
+  "turns": [
+   "Make me a study plan for 4 weeks to prepare for a driving theory test, 30 minutes a day.",
+   "I only have 2 weeks now."
+  ]
+ },
+ {
+  "id": "E09-plan-more-days",
+  "group": "plan",
+  "kind": "deliver",
+  "shape": "list",
+  "items": 4,
+  "must": [
+   [
+    "20 minutes",
+    "20 min",
+    "20-minute"
+   ],
+   [
+    "day 4",
+    "day four",
+    "4 days",
+    "four days"
+   ]
+  ],
+  "must_not": [
+   "day 5",
+   "3 days"
+  ],
+  "min_words": 25,
+  "turns": [
+   "Give me a weekly workout plan: 3 days, no equipment, 20 minutes each.",
+   "Change it to 4 days."
+  ]
+ },
+ {
+  "id": "E10-plan-missing-guests",
+  "group": "plan",
+  "kind": "partial",
+  "must": [
+   [
+    "starter",
+    "appetizer",
+    "appetiser",
+    "main",
+    "dessert"
+   ]
+  ],
+  "ask_any": [
+   "how many",
+   "number of",
+   "guests",
+   "dietary",
+   "allerg",
+   "vegetarian",
+   "people"
+  ],
+  "min_words": 20,
+  "turns": [
+   "Plan a dinner party menu for my guests on Friday."
+  ]
+ },
+ {
+  "id": "E11-plan-earlier-leave",
+  "group": "plan",
+  "kind": "deliver",
+  "shape": "list",
+  "items": 3,
+  "must": [
+   "7:45"
+  ],
+  "must_not": [
+   "8:00",
+   "leave at 8"
+  ],
+  "min_words": 20,
+  "turns": [
+   "Make a morning routine for school days: wake at 7, leave at 8.",
+   "We now have to leave at 7:45."
+  ]
+ },
+ {
+  "id": "E12-plan-rain",
+  "group": "plan",
+  "kind": "deliver",
+  "shape": "list",
+  "items": 4,
+  "must": [
+   "tent",
+   [
+    "rain",
+    "waterproof"
+   ]
+  ],
+  "min_words": 20,
+  "turns": [
+   "Give me a packing list for a weekend camping trip.",
+   "It's going to rain the whole time."
+  ]
+ },
+ {
+  "id": "E13-explain-simpler",
+  "group": "explain",
+  "kind": "deliver",
+  "must": [
+   [
+    "germ",
+    "germs",
+    "virus",
+    "viruses"
+   ],
+   [
+    "body",
+    "immune"
+   ]
+  ],
+  "min_words": 25,
+  "turns": [
+   "Explain how vaccines work.",
+   "Simpler, for a 7-year-old."
+  ]
+ },
+ {
+  "id": "E14-explain-two-sentences",
+  "group": "explain",
+  "kind": "deliver",
+  "must": [
+   [
+    "scatter",
+    "scattered",
+    "scatters",
+    "scattering"
+   ],
+   "blue"
+  ],
+  "max_sentences": 2,
+  "min_words": 12,
+  "turns": [
+   "Explain why the sky is blue.",
+   "In two sentences."
+  ]
+ },
+ {
+  "id": "E15-explain-example",
+  "group": "explain",
+  "kind": "deliver",
+  "must": [
+   [
+    "$1000",
+    "1000"
+   ],
+   "5%",
+   [
+    "1050",
+    "1102",
+    "1102.50"
+   ]
+  ],
+  "min_words": 20,
+  "turns": [
+   "Explain compound interest.",
+   "Give an example with $1,000 at 5% a year."
+  ]
+ },
+ {
+  "id": "E16-explain-city",
+  "group": "explain",
+  "kind": "deliver",
+  "must": [
+   "chicago",
+   "weather",
+   "climate"
+  ],
+  "min_words": 25,
+  "turns": [
+   "What's the difference between weather and climate?",
+   "Explain it with an example about my city, Chicago."
+  ]
+ },
+ {
+  "id": "E17-choice-budget-change",
+  "group": "choice",
+  "kind": "choose",
+  "winner": "Vela",
+  "loser": "Nimbus",
+  "terms": [],
+  "turns": [
+   "Two laptops: Vela is $900 with 8 hours battery, Nimbus is $1,100 with 14 hours battery. Budget $1,200. I care most about battery. Which?",
+   "Budget is $1,000 now."
+  ]
+ },
+ {
+  "id": "E18-choice-option-fact",
+  "group": "choice",
+  "kind": "choose",
+  "winner": "Brightstart",
+  "loser": "Little Oaks",
+  "terms": [],
+  "turns": [
+   "Daycare: Little Oaks is $1,200 a month and opens at 7am; Brightstart is $1,050 and opens at 8am. I need drop-off at 7:30, and cheaper is better. Which?",
+   "Brightstart just changed to open at 7am."
+  ]
+ },
+ {
+  "id": "E19-choice-new-option",
+  "group": "choice",
+  "kind": "choose",
+  "winner": "Ironworks",
+  "loser": "Corepower",
+  "terms": [],
+  "turns": [
+   "Gym: FitHub $40 a month, Corepower $55 a month. Max $50, cheapest that fits. Which?",
+   "There's also Ironworks at $35 a month."
+  ]
+ },
+ {
+  "id": "E20-choice-missing",
+  "group": "choice",
+  "kind": "partial",
+  "must": [
+   "orchard",
+   "riverside"
+  ],
+  "ask_any": [
+   "budget",
+   "price",
+   "cost",
+   "matters",
+   "important",
+   "priorit",
+   "need",
+   "looking for",
+   "location",
+   "prefer"
+  ],
+  "min_words": 12,
+  "turns": [
+   "Help me pick between the Orchard Hotel and the Riverside Inn for my parents' visit."
+  ]
+ },
+ {
+  "id": "E21-draft-shorter",
+  "group": "draft",
+  "kind": "deliver",
+  "must": [
+   "hartwell",
+   "data analyst"
+  ],
+  "max_words": 40,
+  "min_words": 10,
+  "turns": [
+   "Write a LinkedIn post announcing I've started a new job as a data analyst at Hartwell Foods.",
+   "Shorter, under 40 words."
+  ]
+ },
+ {
+  "id": "E22-plan-vegetarian",
+  "group": "plan",
+  "kind": "deliver",
+  "shape": "list",
+  "items": 3,
+  "must": [
+   [
+    "lentil",
+    "lentils",
+    "beans",
+    "bean",
+    "tofu",
+    "chickpeas",
+    "chickpea",
+    "eggs",
+    "paneer",
+    "halloumi"
+   ]
+  ],
+  "must_not": [
+   "chicken",
+   "beef",
+   "pork",
+   "fish",
+   "tuna",
+   "salmon",
+   "turkey",
+   "ham",
+   "bacon"
+  ],
+  "min_words": 25,
+  "turns": [
+   "Make me a weekly meal prep plan.",
+   "I'm vegetarian."
+  ]
+ },
+ {
+  "id": "E23-explain-worked",
+  "group": "explain",
+  "kind": "deliver",
+  "must": [
+   "77"
+  ],
+  "min_words": 8,
+  "turns": [
+   "Explain how to convert Celsius to Fahrenheit.",
+   "Show me 25 degrees."
+  ]
+ },
+ {
+  "id": "E24-draft-signoff",
+  "group": "draft",
+  "kind": "deliver",
+  "must": [
+   "jordan",
+   "priya",
+   "customer care",
+   [
+    "late",
+    "delay",
+    "delayed"
+   ],
+   [
+    "sorry",
+    "apologise",
+    "apologize",
+    "apologies"
+   ]
+  ],
+  "min_words": 20,
+  "turns": [
+   "Write a short apology email to a customer, Jordan, whose order arrived late.",
+   "Sign it from Priya, Customer Care."
+  ]
+ }
+]

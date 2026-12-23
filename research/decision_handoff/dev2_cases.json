@@ -1,0 +1,8 @@
+[
+ {"id":"E01-paren","group":"labels","turns":["Help me choose between Coreflex ($45) and Pulse ($29). I've got $35 max."],"kind":"choose","winner":"Pulse","loser":"Coreflex","terms":["$29","$35"]},
+ {"id":"E02-ask-first","group":"labels","turns":["Should I get the Alto or the Brio? The Alto is $210 and the Brio is $175. I don't want to spend more than $200."],"kind":"choose","winner":"Brio","loser":"Alto","terms":["$175","$200"]},
+ {"id":"E03-pick-the","group":"labels","turns":["Pick the Alto or the Brio for me. Alto costs $210, Brio costs $175, budget $200."],"kind":"choose","winner":"Brio","loser":"Alto","terms":["$175","$200"]},
+ {"id":"E04-decide-ready","group":"labels","turns":["I'm torn between Quickfix Garage and Main St Garage. Quickfix Garage can have the car ready Wednesday and Main St Garage can have it ready Saturday. I need it by Thursday. Which should I use?"],"kind":"choose","winner":"Quickfix","loser":"Main St","terms":["wednesday","thursday"]},
+ {"id":"E05-reported-paren","group":"reported","turns":["My brother asked if he should pick Coreflex ($45) or Pulse ($29). His cap is $35."],"kind":"nochoice","options":["Coreflex","Pulse"]},
+ {"id":"E06-correction","group":"correction","turns":["Help me choose between Coreflex ($45) and Pulse ($29). I've got $35 max.","Correction: Pulse is $39, not $29."],"kind":"none","terms":["$35"],"options":["Coreflex","Pulse"]}
+]

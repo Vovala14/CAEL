@@ -1,0 +1,20 @@
+[
+  {"id": "t01-bbq-day", "turns": ["I'm hosting a barbecue on Saturday from 1pm to 6pm, help me plan the afternoon", "about 15 people are coming", "my sister is diabetic"], "expect": {"answer": ["1pm", "6pm", "diabet"], "not": ["drawer", "shelf", "declutter", "insulation"]}},
+  {"id": "t02-baby-shower-day", "turns": ["help me plan the day for a baby shower on Sunday, 2pm to 5pm", "there'll be 20 guests"], "expect": {"answer": ["2pm", "5pm"], "not": ["drawer", "shelf", "sleep", "nappy"]}},
+  {"id": "t03-leaving-speech", "turns": ["I have 10 days to get ready for a leaving speech for a colleague, help me plan", "it should be 2 minutes", "I go blank when people look at me"], "expect": {"answer": ["2 minutes"], "not": ["new job", "pension", "unsettled"]}},
+  {"id": "t04-wedding-toast", "turns": ["I've got a week to prepare a toast at my brother's wedding, can you plan it?"], "expect": {"answer": ["Day"], "not": ["venue", "supplier", "invitations"]}},
+  {"id": "t05-lay-out-running", "turns": ["can you lay out a running plan for the next 5 weeks?", "I can only run on weekdays"], "expect": {"answer": ["Monday"], "not": ["Saturday", "Sunday"]}},
+  {"id": "t06-what-has-to-happen", "turns": ["we're renovating the kitchen in March, what has to happen and when?"], "expect": {"answer": ["March"], "not": ["Thanks, that helps"]}},
+  {"id": "t07-what-to-plant", "turns": ["help me work out what to plant in my front garden this autumn", "it's very windy"], "expect": {"answer": ["wind"], "not": ["What's the date, how many people"]}},
+  {"id": "t08-count-change", "turns": ["I want to watch 20 classic films by the end of February", "each one is about 2 hours", "make it 25 films"], "expect": {"answer": ["25"], "not": ["Got it: **25**"]}},
+  {"id": "t09-count-hours", "turns": ["I want to finish 8 jigsaw puzzles by March", "I can do about 1 hour a day"], "expect": {"answer": ["8"], "not": []}},
+  {"id": "e11-mortgage-keep", "turns": ["how does a fixed-rate mortgage work?", "show me with $150,000 at 5% over 20 years", "now make it 4%"], "expect": {"answer": ["4%", "150,000", "fixed"], "not": []}},
+  {"id": "e12-simple-interest", "turns": ["what is simple interest?", "give me an example with $2,000 at 3% for 4 years", "make it 6 years"], "expect": {"answer": ["6 years", "$360"], "not": []}},
+  {"id": "e13-tax-example", "turns": ["how does sales tax work?", "show it with a $40 item at 8%", "what if it was 10%?"], "expect": {"answer": ["$44", "10%", "tax"], "not": []}},
+  {"id": "d11-cancel-sub", "turns": ["write an email cancelling my magazine subscription", "make it firm", "mention I've already been charged twice"], "expect": {"answer": ["charged twice", "cancel"], "not": ["that cancelling", "I wanted to let you know that cancel"]}},
+  {"id": "d12-running-late", "turns": ["write a message to my manager saying I'll be 20 minutes late", "say it's because of roadworks", "make it shorter"], "expect": {"answer": ["20 minutes", "roadworks"], "not": ["Manager saying", "Lead saying"]}},
+  {"id": "d13-thanks-friend", "turns": ["write a thank you message to my friend Sam for feeding the cat", "mention the cat seemed really happy"], "expect": {"answer": ["Sam", "happy"], "not": ["seemed really is", "really is happy"]}},
+  {"id": "c11-two-broadband", "turns": ["two broadband deals: Fibre One is $35 a month with unlimited data, Basic Net is $20 a month with a 100GB cap", "we stream a lot of films"], "expect": {"answer": ["Fibre One"], "not": []}},
+  {"id": "c12-two-flats-remote", "turns": ["two jobs: Oakline pays $60,000 and is fully remote, Pinecrest pays $65,000 and is office-based", "I need to work from home for childcare"], "expect": {"answer": ["Oakline"], "not": []}},
+  {"id": "c13-two-cars", "turns": ["help me pick between two cars: the Vela is $18,000 and seats 5, the Orra is $22,000 and seats 7", "we have four kids"], "expect": {"answer": ["Orra"], "not": []}}
+]

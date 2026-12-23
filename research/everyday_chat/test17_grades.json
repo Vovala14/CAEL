@@ -1,0 +1,153 @@
+{
+ "set_sha256": "000c143f79f4b36e024eb25e88508a2d097faa2a426182f2908b752f3a878af1",
+ "builds": {
+  "pass16": "708cc66 (Pass 16 ZIP)",
+  "pass17": "0345eff"
+ },
+ "grades": {
+  "s01-loft-clearout": {
+   "pass16": "not",
+   "pass17": "partial",
+   "record16": true,
+   "record17": true
+  },
+  "s02-picnic-day": {
+   "pass16": "not",
+   "pass17": "not",
+   "record16": true,
+   "record17": true
+  },
+  "s03-piano-days-change": {
+   "pass16": "not",
+   "pass17": "complete",
+   "record16": false,
+   "record17": true
+  },
+  "s04-deck-stain": {
+   "pass16": "not",
+   "pass17": "partial",
+   "record16": true,
+   "record17": true
+  },
+  "s05-retirement-toast": {
+   "pass16": "not",
+   "pass17": "not",
+   "record16": false,
+   "record17": true
+  },
+  "s06-save-laptop": {
+   "pass16": "not",
+   "pass17": "complete",
+   "record16": false,
+   "record17": true
+  },
+  "s07-cycling-weekends": {
+   "pass16": "not",
+   "pass17": "not",
+   "record16": false,
+   "record17": true
+  },
+  "s08-office-move-date": {
+   "pass16": "not",
+   "pass17": "not",
+   "record16": false,
+   "record17": false
+  },
+  "s09-lunch-guests": {
+   "pass16": "complete",
+   "pass17": "complete",
+   "record16": true,
+   "record17": true
+  },
+  "s10-city-break-budget": {
+   "pass16": "partial",
+   "pass17": "partial",
+   "record16": true,
+   "record17": true
+  },
+  "s11-window-box": {
+   "pass16": "not",
+   "pass17": "not",
+   "record16": false,
+   "record17": false
+  },
+  "s12-podcast-count": {
+   "pass16": "not",
+   "pass17": "not",
+   "record16": true,
+   "record17": true
+  },
+  "x01-loan-interest": {
+   "pass16": "not",
+   "pass17": "partial",
+   "record16": false,
+   "record17": true
+  },
+  "x02-tides-kids": {
+   "pass16": "not",
+   "pass17": "not",
+   "record16": true,
+   "record17": true
+  },
+  "x03-savings-example": {
+   "pass16": "not",
+   "pass17": "not",
+   "record16": false,
+   "record17": true
+  },
+  "x04-percent-discount": {
+   "pass16": "not",
+   "pass17": "complete",
+   "record16": false,
+   "record17": true
+  },
+  "w01-late-message": {
+   "pass16": "not",
+   "pass17": "not",
+   "record16": true,
+   "record17": true
+  },
+  "w02-bbq-invite": {
+   "pass16": "complete",
+   "pass17": "complete",
+   "record16": true,
+   "record17": true
+  },
+  "w03-gym-cancel": {
+   "pass16": "partial",
+   "pass17": "partial",
+   "record16": true,
+   "record17": true
+  },
+  "w04-thanks-neighbour": {
+   "pass16": "not",
+   "pass17": "partial",
+   "record16": false,
+   "record17": true
+  },
+  "k01-two-bikes": {
+   "pass16": "complete",
+   "pass17": "complete",
+   "record16": true,
+   "record17": true
+  },
+  "k02-two-plans": {
+   "pass16": "not",
+   "pass17": "complete",
+   "record16": false,
+   "record17": false
+  },
+  "k03-two-jobs": {
+   "pass16": "not",
+   "pass17": "not",
+   "record16": false,
+   "record17": false
+  },
+  "k04-two-classes": {
+   "pass16": "not",
+   "pass17": "complete",
+   "record16": false,
+   "record17": false
+  }
+ }
+}

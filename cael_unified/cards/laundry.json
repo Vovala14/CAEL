@@ -1,0 +1,112 @@
+[
+ {
+  "id": "laundry.smell",
+  "area": "cleaning",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:clothes|towels?|shirts?|gym (?:kit|clothes)|jacket|washing|laundry|bedding|hoodie)\\b",
+   "\\b(?:smell\\w*|stink\\w*|musty|damp smell|sweat smell|smoke smell|bbq smell|odou?r)\\b"
+  ],
+  "points": [
+   "Musty towels and washing: wash hot (60 C if the fabric allows) with less detergent, and add a cup of white vinegar to the rinse.",
+   "Dry washing quickly; left damp in the machine or on a crowded rack, it goes musty.",
+   "Sweat smells: soak in water with bicarbonate of soda or an oxygen-based stain remover before washing; wash sports kit inside out.",
+   "Smoke smells: air outside, then wash; for coats, hang in a bathroom with steam or use a fabric refresher."
+  ],
+  "yes": [
+   "My towels smell musty even after washing.",
+   "How do I get the smoke smell out of my clothes?"
+  ],
+  "no": []
+ },
+ {
+  "id": "laundry.problems",
+  "area": "cleaning",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:clothes|whites?|jumper|sweater|shirt|jeans|wool|laundry|washing|t-shirts?)\\b",
+   "\\b(?:shrunk|shrink\\w*|grey|gray|dingy|faded|bobbl\\w*|pilling|colour ran|turned pink|dye ran|yellow\\w*|stiff|creased)\\b"
+  ],
+  "points": [
+   "Shrunk wool: soak in lukewarm water with hair conditioner for 30 minutes, then gently stretch it back and dry flat.",
+   "Dingy whites: wash whites separately, use an oxygen-based whitener, and don't overload the machine.",
+   "A colour run: rewash straight away before drying, with a colour-run remover.",
+   "Bobbling: a fabric shaver removes it; wash inside out on a gentler cycle to prevent it."
+  ],
+  "yes": [
+   "My jumper shrunk in the wash.",
+   "My white shirts have gone grey."
+  ],
+  "no": []
+ },
+ {
+  "id": "cleaning.pet-hair",
+  "area": "cleaning",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:dog hair|cat hair|pet hair|fur)\\b",
+   "\\b(?:everywhere|sofa|couch|carpet|car|clothes|bed|washing machine|remove|get rid|vacuum)\\b"
+  ],
+  "points": [
+   "A damp rubber glove or a rubber squeegee pulls hair off sofas, car seats and carpets surprisingly well.",
+   "Lint rollers for clothes; put pet-hairy items in the tumble dryer for 10 minutes before washing to loosen hair.",
+   "Brush your pet outside regularly; less hair comes off in the house.",
+   "A vacuum with a turbo or pet brush, and washable covers on favourite spots, keep it manageable."
+  ],
+  "yes": [
+   "There's dog hair everywhere on our sofa.",
+   "How do I remove cat hair from clothes?"
+  ],
+  "no": []
+ },
+ {
+  "id": "cleaning.ink-glue",
+  "area": "cleaning",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:ink|pen|biro|marker|felt[- ]tip|super ?glue|glue|crayon|sticker residue|chewing gum|wax|nail varnish)\\b",
+   "\\b(?:stain\\w*|on (?:the|my) (?:wall|sofa|carpet|clothes|shirt|table|skin|hands|fingers)|remove|get (?:it )?(?:off|out)|stuck|off (?:my |your )?(?:fingers|skin|hands))\\b"
+  ],
+  "points": [
+   "Biro ink: dab (don't rub) with rubbing alcohol or hand sanitiser on a cloth, then wash; test on a hidden area first.",
+   "Marker or crayon on walls: a melamine sponge (magic eraser) or a little washing-up liquid on a damp cloth.",
+   "Super glue on skin: soak in warm soapy water and gently roll it off; acetone nail-polish remover helps (not near eyes).",
+   "Chewing gum or wax: freeze it with ice in a bag, then scrape it off; for wax, iron through brown paper to lift the rest."
+  ],
+  "yes": [
+   "My son drew on the wall with felt tip.",
+   "How do I get super glue off my fingers?"
+  ],
+  "no": []
+ },
+ {
+  "id": "cleaning.shoes",
+  "area": "cleaning",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:shoes|trainers|sneakers|boots|suede|leather shoes)\\b",
+   "\\b(?:clean\\w*|dirty|smell\\w*|stink\\w*|white|scuff\\w*|wet|waterproof\\w*|salt stains?)\\b"
+  ],
+  "points": [
+   "Trainers: remove laces and insoles, scrub with warm soapy water and an old toothbrush, and air-dry away from radiators.",
+   "Leather: wipe clean, then polish or condition; suede needs a suede brush and eraser, not water.",
+   "Smelly shoes: let them dry fully between wears, use bicarbonate of soda overnight, and wash or replace insoles.",
+   "Winter salt stains: wipe with equal parts water and white vinegar, then condition leather."
+  ],
+  "yes": [
+   "How do I clean white trainers?",
+   "My shoes smell terrible."
+  ],
+  "no": []
+ }
+]

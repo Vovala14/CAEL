@@ -1,0 +1,533 @@
+[
+ {
+  "id": "health.sore-throat",
+  "area": "health",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:sore throat|throat (?:is )?(?:sore|hurts|scratchy|raw)|tonsillitis|swallowing hurts|strep)\\b",
+   ".*"
+  ],
+  "points": [
+   "Most sore throats are viral and get better on their own within about a week.",
+   "Sip cool or warm drinks, suck ice lollies or lozenges, gargle with warm salty water (adults), and rest your voice.",
+   "Paracetamol or ibuprofen ease the pain; a pharmacist can suggest throat sprays.",
+   "See a doctor if it lasts more than a week, you have a high fever, white patches with no cough, or trouble swallowing; get urgent help for difficulty breathing or drooling."
+  ],
+  "yes": [
+   "I've had a sore throat for three days.",
+   "My throat hurts when I swallow."
+  ],
+  "no": [
+   "She said her throat is sore."
+  ]
+ },
+ {
+  "id": "health.diarrhoea",
+  "area": "health",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:diarrh?o?ea|diarrhea|upset (?:stomach|tummy)|(?:stomach|tummy) (?:has been |is |'s been )?(?:upset|dodgy|off)|dodgy (?:stomach|tummy)|stomach bug|tummy bug|food poisoning|the runs|loose stools?)\\b",
+   ".*"
+  ],
+  "points": [
+   "Drink plenty: small, frequent sips of water; oral rehydration sachets from a pharmacy help, especially for children and older people.",
+   "Eat small, plain meals when you feel like it (toast, rice, bananas, soup); you don't need to starve it.",
+   "Wash hands well and stay off work or school until 48 hours after the last episode.",
+   "See a doctor if it lasts more than a week (or a couple of days in a baby), there's blood, signs of dehydration (little pee, dizziness), or severe pain."
+  ],
+  "yes": [
+   "I've got diarrhoea since yesterday.",
+   "My son has a tummy bug."
+  ],
+  "no": [
+   "My diarrhoea is gone now."
+  ],
+  "avoid": [
+   "{PET}"
+  ]
+ },
+ {
+  "id": "health.constipation",
+  "area": "health",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:constipat\\w*|can't poo|haven't pooed|hard stools?|straining)\\b",
+   ".*"
+  ],
+  "points": [
+   "Drink more water, and add fibre gradually: fruit (prunes, pears), vegetables, oats, wholegrains, beans.",
+   "Move more: a daily walk helps the bowels as much as diet.",
+   "Don't ignore the urge, and try resting your feet on a low stool on the toilet so your knees are above your hips.",
+   "A pharmacist can suggest a gentle laxative; see a GP if it lasts more than three weeks, there's blood, weight loss or severe pain."
+  ],
+  "yes": [
+   "I'm constipated.",
+   "My toddler is constipated and straining."
+  ],
+  "no": [
+   "I'm not constipated."
+  ]
+ },
+ {
+  "id": "health.toothache",
+  "area": "health",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:toothache|tooth (?:ache|hurts|pain|is killing)|teeth (?:hurt|ache)|wisdom tooth|sensitive teeth|gum (?:pain|swelling))\\b",
+   ".*"
+  ],
+  "points": [
+   "Book a dentist; toothache rarely goes away by itself, and most causes are simple to fix early.",
+   "Meanwhile, paracetamol or ibuprofen help, and so does rinsing with warm salty water; avoid very hot, cold or sugary food.",
+   "For sensitive teeth, a sensitive toothpaste used for a few weeks often works.",
+   "Get urgent help (out-of-hours dentist or 111 in the UK) for swelling in the face or neck, fever, or trouble swallowing or opening your mouth."
+  ],
+  "yes": [
+   "I have terrible toothache.",
+   "My wisdom tooth is killing me."
+  ],
+  "no": [
+   "My dentist said he has toothache."
+  ]
+ },
+ {
+  "id": "health.earache",
+  "area": "health",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:earache|ear (?:ache|hurts|pain|infection)|ears? (?:are |feel |feels )?blocked|blocked ears?|ear wax|earwax)\\b",
+   ".*"
+  ],
+  "points": [
+   "Ear infections often clear in about three days without antibiotics; paracetamol or ibuprofen help with pain.",
+   "A warm (not hot) flannel against the ear can ease it.",
+   "For blocked ears from wax, olive oil drops for a few days usually soften it; don't use cotton buds.",
+   "See a GP if it lasts more than three days, there's discharge, a high temperature, swelling behind the ear, or hearing loss."
+  ],
+  "yes": [
+   "I've got earache.",
+   "My ears feel blocked."
+  ],
+  "no": [
+   "My earache has gone."
+  ]
+ },
+ {
+  "id": "health.sunburn",
+  "area": "health",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:sunburn\\w*|sun burn\\w*|burnt in the sun|burned in the sun|peeling skin)\\b",
+   ".*"
+  ],
+  "points": [
+   "Get out of the sun, cool the skin with a cool shower or damp towel, and drink plenty of water.",
+   "Use aloe vera or an after-sun lotion; paracetamol or ibuprofen ease the pain.",
+   "Don't pop blisters, and cover the area from the sun until it heals.",
+   "See a doctor for widespread blistering, fever, chills, dizziness or a sunburnt baby."
+  ],
+  "yes": [
+   "I got really sunburnt at the beach.",
+   "My shoulders are sunburnt and peeling skin everywhere."
+  ],
+  "no": [
+   "How do I avoid sunburn on holiday? I might get sunburnt."
+  ],
+  "avoid": [
+   "\\b(?:avoid|prevent\\w*|protect\\w*|sun ?cream|sunscreen)\\b"
+  ]
+ },
+ {
+  "id": "health.insect-bite",
+  "area": "health",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:bites?|bitten|stings?|stung|mosquito\\w*|wasp|bee sting|horsefly|midges?|bed ?bugs?)\\b",
+   "\\b(?:itch\\w*|swell\\w*|swollen|red|lump|sore|hurts|mosquito\\w*|wasp|bee|insect|bug|horsefly|midges?)\\b"
+  ],
+  "avoid": [
+   "\\b(?:dog|cat|snake|spider bite|tick)\\b",
+   "\\bnests?\\b"
+  ],
+  "points": [
+   "Wash the bite with soap and water; if a bee left its sting in, scrape it out sideways with a card rather than squeezing.",
+   "A cold compress reduces swelling; try not to scratch.",
+   "A pharmacist can suggest antihistamine tablets or a mild hydrocortisone cream for itching.",
+   "Call emergency services for swelling of the face or throat, trouble breathing, or feeling faint; see a GP if redness spreads or it isn't settling after a few days."
+  ],
+  "yes": [
+   "I got stung by a wasp and it's swollen.",
+   "These mosquito bites itch like mad."
+  ],
+  "no": [
+   "The dog bit me and it's swollen."
+  ]
+ },
+ {
+  "id": "health.chapped-lips",
+  "area": "health",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:chapped|cracked|dry|split|sore|peeling|flaky) lips?\\b|\\blips? (?:are|is|keep) (?:chapped|cracked|dry|split|peeling|sore)\\b|\\bcracks? (?:in|at) the corners? of (?:my|the) mouth\\b"
+  ],
+  "avoid": [
+   "\\b(?:swollen|swelling)\\b.{0,20}\\blips?\\b|\\blips?\\b.{0,20}\\b(?:swollen|swelling|blue)\\b"
+  ],
+  "points": [
+   "Put on a plain balm or petroleum jelly often, especially before bed and before going out in cold or wind.",
+   "Try not to lick, bite or pick them: saliva dries them out further.",
+   "Drink enough water, and run a humidifier or a bowl of water near a radiator if the air indoors is dry.",
+   "Skip flavoured or menthol balms for a while if they sting; they can irritate.",
+   "See a pharmacist or GP if they don't heal in two or three weeks, the corners keep splitting, or there are sores or crusting."
+  ],
+  "yes": [
+   "What should I do about chapped lips?",
+   "My lips are cracked and sore from the cold."
+  ],
+  "no": [
+   "My lips are swollen after eating nuts."
+  ]
+ },
+ {
+  "id": "health.cut-graze",
+  "area": "health",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:(?:cut|sliced|nicked|slashed|gashed) (?:open )?(?:my|his|her|their) (?:finger|hand|knee|leg|thumb|arm|foot|palm|shin|toe|head)|cut myself|graze\\w*|scrape\\w*|grazed|small cut|paper cut)\\b",
+   ".*"
+  ],
+  "points": [
+   "Press firmly with a clean cloth for 10 minutes to stop the bleeding, then rinse under running water.",
+   "Cover it with a plaster or clean dressing, and keep it clean and dry.",
+   "Watch for infection over the next few days: spreading redness, swelling, warmth, pus or fever.",
+   "Get medical help if it won't stop bleeding, is deep or gaping, has dirt or glass in it, or came from an animal or rusty object (you may need a tetanus jab)."
+  ],
+  "yes": [
+   "I cut my finger chopping onions.",
+   "My son grazed his knee badly."
+  ],
+  "no": [
+   "Should I cut my hair short?"
+  ]
+ },
+ {
+  "id": "health.burn",
+  "area": "health",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:burn(?:t|ed)? (?:my|his|her) (?:hand|finger|arm|tongue|leg)|scald\\w*|burn from (?:a|the|an|hot|boiling)|kettle burn|oven burn|minor burn|(?:spilled|spilt|splashed|poured|knocked) (?:some )?(?:boiling|hot) (?:water|tea|coffee|oil|fat))\\b",
+   ".*"
+  ],
+  "points": [
+   "Cool it under cool running water for 20 minutes straight away; don't use ice, butter or creams.",
+   "Remove rings or clothing near the burn unless they're stuck to the skin.",
+   "Cover it loosely with cling film or a clean plastic bag, and take paracetamol or ibuprofen for pain.",
+   "Get medical help for burns larger than the person's hand, on the face, hands, feet or genitals, deep or white/charred burns, chemical or electrical burns, and any burn on a baby or child."
+  ],
+  "yes": [
+   "I burnt my hand on the oven.",
+   "My daughter scalded her arm with hot tea."
+  ],
+  "no": [
+   "I burnt the toast."
+  ],
+  "urgent": true
+ },
+ {
+  "id": "health.nosebleed",
+  "area": "health",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:nose ?bleeds?|nose (?:is )?bleeding|bleeding nose)\\b",
+   ".*"
+  ],
+  "points": [
+   "Sit up and lean forward (not back), and pinch the soft part of the nose just above the nostrils for 10 to 15 minutes.",
+   "Breathe through your mouth and spit out any blood rather than swallowing it.",
+   "Avoid blowing your nose, bending or heavy lifting for a day; a cold pack on the bridge can help.",
+   "Get urgent help if it lasts over 30 minutes, came after a blow to the head, or there's a lot of blood; see a GP if they keep happening."
+  ],
+  "yes": [
+   "My son keeps getting nosebleeds.",
+   "I've got a nosebleed that won't stop."
+  ],
+  "no": [
+   "My nosebleeds stopped."
+  ]
+ },
+ {
+  "id": "health.acne",
+  "area": "health",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:acne|spots|pimples?|breakouts?|blackheads?|zits?)\\b",
+   "\\b(?:face|skin|back|chin|forehead|my|teen\\w*|keep|getting|bad|won't)\\b"
+  ],
+  "avoid": [
+   "\\b(?:dog|cat|leopard|parking spots?|spots? on (?:the|my) (?:leaves|plant|lawn|carpet))\\b"
+  ],
+  "points": [
+   "Wash twice a day with a gentle cleanser and lukewarm water; scrubbing harder makes it worse.",
+   "Use oil-free, non-comedogenic moisturiser and make-up, and don't squeeze spots (it causes scars).",
+   "Over-the-counter benzoyl peroxide or salicylic acid gels help mild acne; give them 6 to 8 weeks.",
+   "See a GP if it's painful, leaving scars, affecting your confidence, or not improving; prescription treatments work well."
+  ],
+  "yes": [
+   "I keep getting spots on my chin.",
+   "My teenage son has bad acne."
+  ],
+  "no": [
+   "There are spots on the leaves."
+  ]
+ },
+ {
+  "id": "health.dandruff",
+  "area": "health",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:dandruff|flaky scalp|itchy scalp|scalp (?:is )?(?:itchy|flaky|dry))\\b",
+   ".*"
+  ],
+  "points": [
+   "Use an anti-dandruff shampoo (zinc pyrithione, selenium sulphide or ketoconazole), leaving it on for a few minutes before rinsing.",
+   "Use it two or three times a week at first, then once a week to keep it away; switching between two types can help.",
+   "Rinse well and avoid lots of styling products on the scalp.",
+   "See a pharmacist or GP if it's red, sore, spreading to the face, or not better after a month."
+  ],
+  "yes": [
+   "I've got really bad dandruff.",
+   "My scalp is itchy and flaky."
+  ],
+  "no": [
+   "My dandruff is gone."
+  ]
+ },
+ {
+  "id": "health.athletes-foot",
+  "area": "health",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:athlete'?s foot|fungal (?:nail|infection)|itchy (?:feet|toes)|between my toes|toenail fungus)\\b",
+   ".*"
+  ],
+  "points": [
+   "Use an antifungal cream, spray or powder from a pharmacist, and keep using it for a week or two after it clears.",
+   "Dry carefully between the toes, wear cotton socks, and change them daily.",
+   "Don't share towels; wear flip-flops in communal showers.",
+   "Fungal nails take months to treat; a pharmacist can advise, and see a GP if you have diabetes or it spreads."
+  ],
+  "yes": [
+   "I think I have athlete's foot.",
+   "My feet are itchy between my toes."
+  ],
+  "no": [
+   "I don't have athlete's foot."
+  ]
+ },
+ {
+  "id": "health.cold-sore",
+  "area": "health",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:cold sores?|fever blisters?)\\b",
+   ".*"
+  ],
+  "points": [
+   "Start antiviral cream (aciclovir) as soon as you feel the tingle; it can shorten the outbreak.",
+   "Cold sore patches protect it and help it heal; keep your hands off it.",
+   "Don't kiss anyone, especially babies, or share cups and towels while it's there.",
+   "They usually heal in 7 to 10 days; see a GP if it's very large, near the eyes, or you get them often."
+  ],
+  "yes": [
+   "I've got a cold sore on my lip."
+  ],
+  "no": [
+   "I don't get cold sores any more."
+  ]
+ },
+ {
+  "id": "health.hiccups",
+  "area": "health",
+  "needs": [
+   "\\bhiccups?\\b",
+   ".*"
+  ],
+  "points": [
+   "Most hiccups stop on their own within minutes.",
+   "Things worth trying: sip ice-cold water, hold your breath for a few seconds, breathe into a paper bag, or pull your knees to your chest.",
+   "Eat more slowly and go easy on fizzy drinks and alcohol if you get them often.",
+   "See a GP if they last more than 48 hours."
+  ],
+  "yes": [
+   "I can't get rid of my hiccups."
+  ],
+  "no": []
+ },
+ {
+  "id": "health.cramp",
+  "area": "health",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:cramps?|charley horse)\\b",
+   "\\b(?:leg|calf|calves|foot|feet|night|muscle|wake|sleep|running|swim\\w*)\\b"
+  ],
+  "avoid": [
+   "\\b(?:period|stomach|tummy|cramped (?:flat|room|space))\\b"
+  ],
+  "points": [
+   "Stretch the muscle: for the calf, straighten your leg and pull your toes towards you, or stand and walk around.",
+   "Massage it and use a warm towel; paracetamol helps soreness afterwards.",
+   "Stretch your calves before bed, keep hydrated, and avoid too much alcohol and caffeine.",
+   "See a GP if cramps are frequent, severe, or come with swelling, numbness or weakness."
+  ],
+  "yes": [
+   "I keep getting leg cramps at night."
+  ],
+  "no": [
+   "The flat is a bit cramped."
+  ]
+ },
+ {
+  "id": "health.period-pain",
+  "area": "health",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:period (?:pain|cramps?)|painful periods?|heavy periods?|menstrual (?:cramps|pain)|periods? (?:are|is|have been|get) (?:really |so |very |getting )?(?:painful|heavy|bad|agony|worse))\\b",
+   ".*"
+  ],
+  "points": [
+   "Ibuprofen works well, especially taken at the first sign of pain.",
+   "Heat helps: a hot water bottle on the tummy or a warm bath.",
+   "Gentle exercise (walking, swimming, yoga) and stopping smoking can reduce pain.",
+   "See a GP if the pain is severe, gets worse over time, periods are very heavy, or there's bleeding between periods or after sex."
+  ],
+  "yes": [
+   "I get awful period pain."
+  ],
+  "no": []
+ },
+ {
+  "id": "health.dizzy",
+  "area": "health",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:dizz\\w*|light-?headed|room (?:is )?spinning|vertigo|feel faint)\\b",
+   ".*"
+  ],
+  "points": [
+   "Sit or lie down until it passes, then get up slowly; sit on the edge of the bed for a minute in the morning.",
+   "Drink water, and don't skip meals; dehydration and low blood sugar are common causes.",
+   "Spinning dizziness when you move your head is often an inner ear problem that a GP can treat with simple head movements.",
+   "Get emergency help if it comes with chest pain, a severe headache, weakness, numbness, a drooping face or slurred speech; see a GP if it keeps happening."
+  ],
+  "yes": [
+   "I keep feeling dizzy when I stand up.",
+   "The room is spinning when I turn over in bed."
+  ],
+  "no": [
+   "She said she feels dizzy."
+  ]
+ },
+ {
+  "id": "health.tiredness",
+  "area": "health",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:tired all the time|always tired|exhausted all the time|no energy|constantly tired|fatigue\\w*|knackered)\\b",
+   ".*"
+  ],
+  "points": [
+   "Look at sleep first: a regular bedtime and wake time, and seven to nine hours.",
+   "Eat regular meals, cut back on caffeine, sugar and alcohol, and drink enough water.",
+   "Move a little every day; it sounds backwards, but exercise increases energy within a few weeks.",
+   "If it lasts more than a few weeks, see a GP: a simple blood test can check for anaemia, thyroid problems or diabetes, and stress or low mood are common causes too."
+  ],
+  "yes": [
+   "I'm tired all the time.",
+   "I have no energy lately."
+  ],
+  "no": []
+ },
+ {
+  "id": "health.dry-eyes",
+  "area": "health",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:dry eyes?|eyes? (?:are |feel )?(?:dry|gritty|sore|tired|strain\\w*|itchy|red)|(?:tired|sore|strained|dry|achy) eyes?|eye ?strain)\\b",
+   ".*"
+  ],
+  "points": [
+   "Follow the 20-20-20 rule at screens: every 20 minutes, look at something 20 feet away for 20 seconds, and blink properly.",
+   "Lubricating eye drops (artificial tears) from a pharmacist help gritty, dry eyes.",
+   "A warm compress on closed eyes for a few minutes and keeping air from blowing in your face help too.",
+   "Get an eye test if it doesn't settle; get urgent help for a painful red eye, sudden vision changes, or an injury."
+  ],
+  "yes": [
+   "My eyes are dry and gritty after work.",
+   "I get eye strain from my laptop."
+  ],
+  "no": []
+ },
+ {
+  "id": "health.snoring",
+  "area": "health",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\bsnor\\w*\\b",
+   ".*"
+  ],
+  "points": [
+   "Sleeping on your side rather than your back helps many people; a pillow behind your back stops you rolling over.",
+   "Cut down on alcohol in the evening, lose a little weight if needed, and stop smoking.",
+   "Nasal strips or a saline spray help if your nose is blocked.",
+   "See a GP if there are pauses in breathing, gasping or choking at night, or daytime sleepiness: that can be sleep apnoea, which is treatable."
+  ],
+  "yes": [
+   "My husband snores really loudly.",
+   "I've started snoring."
+  ],
+  "no": []
+ }
+]

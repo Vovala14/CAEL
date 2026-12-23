@@ -1,0 +1,104 @@
+  C:\Users\vlavrik\PycharmProjects\CAEL_046_integ\cael_unified\price_relation.py:210: DeprecationWarning: 'maxsplit' is passed as positional argument
+1037 passed, 4 warnings in 121.70s (0:02:01)
+guards P36 374 P37 373 lost ['fix12h:H07-draft-correct-name'] won []
+test36 changed vs P36: 12
+   a01-dentist-move t1 
+    P36: Hi,  I'd like to book a check-up for my son on Friday morning after school. You have football.  Thanks, [Your name] 
+    P37: Hi,  I'd like to book a check-up for my son on Friday morning.  Thanks, [Your name]
+   a02-allotment t0 
+    P36: I'm happy to share that the water troughs will be switched off from Monday for repairs. 
+    P37: Just a heads-up: the water troughs will be switched off from Monday for repairs.
+   a02-allotment t1 
+    P36: I'm happy to share that the water troughs will be switched off from Monday for repairs. It should only be for 2 days. 
+    P37: Just a heads-up: the water troughs will be switched off from Monday for repairs. It should only be for 2 days.
+   a04-deposit-back t0 
+    P36: Hi,  To my old letting agent asking for my deposit back. I moved out 6 weeks ago.  Thanks, [Your name] 
+    P37: Hello,  I moved out 6 weeks ago. Could I ask for my deposit back?  Kind regards, [Your name]
+   a04-deposit-back t1 
+    P36: Hi,  To my old letting agent asking for my deposit back. I moved out 6 weeks ago. I'll go to the deposit scheme if I don't hear back in 7 da 
+    P37: Hello,  I moved out 6 weeks ago. Could I ask for my deposit back? I'll go to the deposit scheme if I don't hear back in 7 days. Please reply
+   a05-sympathy-card t0 
+    P36: Hi,  Your dad died.  Thanks, [Your name]  What's your colleague's name? 
+    P37: Hi,  I was so sorry to hear about your dad. I'm thinking of you and your family at this really sad time. There's no need to reply, but if th
+   b04-coffee t0 
+    P36: Here's what tends to help: - Up to about 400 mg of caffeine a day is considered fine for most adults (roughly four cups of filter coffee); 2 
+    P37: **£884.00 a year**.  Working: 3.4 × 5 × 52 = 884 (from £3.40 coffee every weekday; 5 weekdays a week; assuming 52 weeks a year)
+   b05-baby-milk t0 
+    P36: I couldn't produce a reliable answer for this request. 
+    P37: **5.25 litres a week**.  Working: 5 × 150 × 7 ÷ 1,000 = 5.25 (from 5 bottles a day; 150ml each bottle; assuming 7 days a week; 1,000 ml = 1 
+   c02-ferry t0 
+    P36: Vehicles must check in before departure; arrive early. 
+    P37: I'd take **the 9:00** (£65.00): it gets in at 12:30pm, before 1pm. The 10:30 is £48.00 but gets in at 2pm, after 1pm.
+   c02-ferry t1 
+    P36: I couldn't produce a reliable answer for this request. 
+    P37: I'd take **the 9:00** (£65.00): it gets in at 12:30pm, before 1pm. The 10:30 is £48.00 but gets in at 2pm, after 1pm.
+   c04-sofa t1 
+    P36: Thanks, that helps. What would help most right now: some practical ideas, or talking it through? 
+    P37: You said you often have friends staying over. Lounge is the one with a pull-out bed, and Cosy isn't said to have anything like that, so if a
+   d02-sister-pregnant t0 
+    P36: So your sister just told you she's pregnant. Is there something about it you'd like a hand with, or were you just telling me? 
+    P37: That's wonderful news, congratulations to your sister! You're going to be an auntie or uncle! How are they feeling, and do you know when the
+   d04-nan-hospital t0 
+    P36: So your nan's been taken into hospital with a stroke. Is there something about it you'd like a hand with, or were you just telling me? 
+    P37: I'm so sorry, that's really frightening. I hope your nan is in good hands and comfortable.  - Ask the ward who the named nurse or doctor is,
+   e02-parcel-wrong t0 
+    P36: That's an awkward position to be in. How long ago was it, and have you mentioned it to them since? 
+    P37: That's annoying, and you shouldn't be the one paying for their mistake.  - If they sent the wrong item (or it arrived damaged or faulty), it
+   e03-gardener t0 
+    P36: That sounds frustrating. Would you like a few things to try, or is there a detail (when it started, what you've tried) that would help me na 
+    P37: - Message them in writing today (text or email, so there's a record): say they didn't come or call, and ask them to confirm a new time or ca
+test35 changed vs P36: 2
+   a05-welcome t0 
+    P36: Hi,  Welcome to the street! It's lovely to have you next door. I hope the settling in is going well.  Thanks, [Your name] 
+    P37: Hi,  Welcome to the street! It's lovely to have you next door. I hope the settling in is going well.  Best wishes, [Your name]
+   a05-welcome t1 
+    P36: Hi Sam and Jo,  Welcome to the street! It's lovely to have you next door. I hope the settling in is going well. You can knock if you need an 
+    P37: Hi Sam and Jo,  Welcome to the street! It's lovely to have you next door. I hope the settling in is going well. You can knock if you need an
+   c02-coach t0 
+    P36: I'd take **the 6:30** (£18.00): it gets in at 10:15, before 11. The 7:45 is £12.00 but gets in at 11:30, after 11. 
+    P37: I'd take **the 6:30** (£18.00): it gets in at 10:15am, before 11am. The 7:45 is £12.00 but gets in at 11:30am, after 11am.
+   c02-coach t1 
+    P36: I'd take **the 6:30** (£18.00): it gets in at 10:15, before 11. The 7:45 is £12.00 but gets in at 11:30, after 11. 
+    P37: I'd take **the 6:30** (£18.00): it gets in at 10:15am, before 11am. The 7:45 is £12.00 but gets in at 11:30am, after 11am.
+test34 changed vs P36: 2
+   a05-thank-you t0 
+    P36: Hi,  Message for my son's teacher at the end of the year. It was really kind of you.  Thanks, [Your name] 
+    P37: Hi,  Thank you so much for everything you've done for my son this year. Your kindness and patience have made a real difference. It was reall
+   a05-thank-you t1 
+    P36: Dear Mr,  Message for my son's teacher at the end of the year. It was really kind of you.  Kind regards, [Your name] 
+    P37: Dear Mr Hughes,  Thank you so much for everything you've done for Leo this year. Your kindness and patience have made a real difference. It 
+   c03-bus t0 
+    P36: I'd take **the 7:50** (£3.00): it gets in at 9:05, before 9:30. The 8:20 is £2.00 but gets in at 9:40, after 9:30. 
+    P37: I'd take **the 7:50** (£3.00): it gets in at 9:05am, before 9:30am. The 8:20 is £2.00 but gets in at 9:40am, after 9:30am.
+   c03-bus t1 
+    P36: I'd take **the 7:50** (£3.00): it gets in at 9:05, before 9:30. The 8:20 is £2.00 but gets in at 9:40, after 9:30. 
+    P37: I'd take **the 7:50** (£3.00): it gets in at 9:05am, before 9:30am. The 8:20 is £2.00 but gets in at 9:40am, after 9:30am.
+test33 changed vs P36: 1
+   c03-flight t0 
+    P36: I'd take **the 6:40** (£89.00): it gets in at 9:10, before 11. The 9:15 is £64.00 but gets in at 11:45, after 11. 
+    P37: I'd take **the 6:40** (£89.00): it gets in at 9:10am, before 11am. The 9:15 is £64.00 but gets in at 11:45am, after 11am.
+   c03-flight t1 
+    P36: I'd take **the 6:40** (£89.00): it gets in at 9:10, before 11. The 9:15 is £64.00 but gets in at 11:45, after 11. 
+    P37: I'd take **the 6:40** (£89.00): it gets in at 9:10am, before 11am. The 9:15 is £64.00 but gets in at 11:45am, after 11am.
+test31 changed vs P36: 1
+   c04-train t0 
+    P36: I'd take **the 8:05** (£42.00): it gets in at 10:40, before 11. The 8:35 is £29.00 but gets in at 11:15, after 11. 
+    P37: I'd take **the 8:05** (£42.00): it gets in at 10:40am, before 11am. The 8:35 is £29.00 but gets in at 11:15am, after 11am.
+   c04-train t1 
+    P36: I'd take **the 8:05** (£42.00): it gets in at 10:40, before 11. The 8:35 is £29.00 but gets in at 11:15, after 11. 
+    P37: I'd take **the 8:05** (£42.00): it gets in at 10:40am, before 11am. The 8:35 is £29.00 but gets in at 11:15am, after 11am.
+test30 changed vs P36: 0
+test29 changed vs P36: 0
+test28 changed vs P36: 0
+test27 changed vs P36: 0
+dev29 changed vs P36: 0
+dev28 changed vs P36: 0
+dev27 changed vs P36: 0
+dev19 changed vs P36: 1
+   u05-pergola-draft t0 
+    P36: Hi,  Could you let me know if you mind us putting up a pergola near the shared fence, it'd be about 2.4m tall?  Thanks, [Your name] 
+    P37: Hi,  It'd be about 2.4m tall. Could you let me know if you mind us putting up a pergola near the shared fence?  Thanks, [Your name]
+   u05-pergola-draft t1 
+    P36: Hi Dev and Anita,  Could you let me know if you mind us putting up a pergola near the shared fence, it'd be about 2.4m tall?  Thanks, [Your  
+    P37: Hi Dev and Anita,  It'd be about 2.4m tall. Could you let me know if you mind us putting up a pergola near the shared fence?  Thanks, [Your 
+smoke19 changed vs P36: 0

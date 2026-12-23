@@ -1,0 +1,623 @@
+[
+ {
+  "id": "f01-harriet",
+  "cls": "name",
+  "word": "Harriet",
+  "turns": [
+   "Harriet never texts back but is always online"
+  ],
+  "expect": [
+   "ask",
+   "direct",
+   "busy",
+   "friend",
+   "effort"
+  ],
+  "done": "Friend not replying: reasons, ask kindly, decide effort."
+ },
+ {
+  "id": "f02-quickfix",
+  "cls": "name",
+  "word": "Quickfix",
+  "turns": [
+   "Quickfix charged me twice for the same order"
+  ],
+  "expect": [
+   "bank",
+   "refund",
+   "writing",
+   "proof",
+   "statement"
+  ],
+  "done": "Double charge by a company: proof, write for refund, bank dispute."
+ },
+ {
+  "id": "f03-gareth",
+  "cls": "name",
+  "word": "Gareth",
+  "turns": [
+   "Gareth from work keeps interrupting me in meetings"
+  ],
+  "expect": [
+   "calm",
+   "finish",
+   "private",
+   "say",
+   "manager"
+  ],
+  "done": "Interrupting colleague: finish your point, talk privately, manager."
+ },
+ {
+  "id": "f04-bloomly",
+  "cls": "name",
+  "word": "Bloomly",
+  "turns": [
+   "Bloomly never sent the flowers I paid for"
+  ],
+  "expect": [
+   "refund",
+   "writing",
+   "proof",
+   "bank",
+   "order"
+  ],
+  "done": "Undelivered order: contact in writing, refund, card dispute."
+ },
+ {
+  "id": "f05-appointment",
+  "cls": "slip",
+  "word": "appointment",
+  "turns": [
+   "I completely forgot my physio appointment this morning"
+  ],
+  "expect": [
+   "call",
+   "apolog",
+   "rebook",
+   "fee"
+  ],
+  "done": "Missed appointment: call, apologise, rebook, ask about fee."
+ },
+ {
+  "id": "f06-birthday",
+  "cls": "slip",
+  "word": "birthday",
+  "turns": [
+   "I forgot my best friend's birthday yesterday"
+  ],
+  "expect": [
+   "sorry",
+   "message",
+   "make it up",
+   "plan"
+  ],
+  "done": "Forgot birthday: own it, message now, make it up."
+ },
+ {
+  "id": "f07-fuzz",
+  "cls": "food",
+  "word": "fuzz",
+  "turns": [
+   "there's blue fuzz on the bread, can I cut that bit off?"
+  ],
+  "expect": [
+   "mould",
+   "throw",
+   "spores",
+   "bin"
+  ],
+  "done": "Mouldy bread: throw it away."
+ },
+ {
+  "id": "f08-film",
+  "cls": "food",
+  "word": "film",
+  "turns": [
+   "a white film has formed on the top of my pickles"
+  ],
+  "expect": [
+   "yeast",
+   "mould",
+   "throw",
+   "safe"
+  ],
+  "done": "Film on pickles: kahm yeast vs mould; if fuzzy/coloured throw."
+ },
+ {
+  "id": "f09-dogsitter",
+  "cls": "tell",
+  "word": "dogsitter",
+  "turns": [
+   "what should I tell the dog sitter before we go away?"
+  ],
+  "expect": [
+   "feed",
+   "walk",
+   "vet",
+   "number",
+   "routine"
+  ],
+  "done": "Pet sitter brief: food, walks, vet, contacts, quirks."
+ },
+ {
+  "id": "f10-cleaner",
+  "cls": "tell",
+  "word": "cleaner",
+  "turns": [
+   "what should I tell a new cleaner on their first day?"
+  ],
+  "expect": [
+   "rooms",
+   "products",
+   "key",
+   "priorit",
+   "pay"
+  ],
+  "done": "Cleaner brief: priorities, products, keys, pay."
+ },
+ {
+  "id": "f11-table",
+  "cls": "wobble",
+  "word": "table",
+  "turns": [
+   "the kitchen table wobbles every time we lean on it"
+  ],
+  "expect": [
+   "tighten",
+   "leg",
+   "level",
+   "screw",
+   "pad"
+  ],
+  "done": "Wobbly table: tighten legs, level, pads."
+ },
+ {
+  "id": "f12-chair",
+  "cls": "wobble",
+  "word": "chair",
+  "turns": [
+   "my office chair creaks and leans to one side"
+  ],
+  "expect": [
+   "tighten",
+   "screw",
+   "bolt",
+   "replace",
+   "mechanism"
+  ],
+  "done": "Creaky chair: tighten bolts, check mechanism, replace part."
+ },
+ {
+  "id": "f13-hose",
+  "cls": "hose",
+  "word": "hose",
+  "turns": [
+   "the garden hose leaks at the tap connector"
+  ],
+  "expect": [
+   "washer",
+   "connector",
+   "tight",
+   "replace",
+   "tape"
+  ],
+  "done": "Leaky hose connector: washer, tighten, replace connector."
+ },
+ {
+  "id": "f14-fridge",
+  "cls": "often",
+  "word": "fridge",
+  "turns": [
+   "how often should I defrost the freezer?"
+  ],
+  "expect": [
+   "ice",
+   "month",
+   "year",
+   "thick",
+   "manual"
+  ],
+  "done": "Defrost when ice ~5mm or yearly; manual."
+ },
+ {
+  "id": "f15-towels",
+  "cls": "often",
+  "word": "towels",
+  "turns": [
+   "how often should I wash bath towels?"
+  ],
+  "expect": [
+   "three",
+   "week",
+   "dry",
+   "uses"
+  ],
+  "done": "Towels: every 3-4 uses / weekly, dry between."
+ },
+ {
+  "id": "f16-sheets",
+  "cls": "often",
+  "word": "sheets",
+  "turns": [
+   "how often should I change the bedsheets?"
+  ],
+  "expect": [
+   "week",
+   "fortnight",
+   "two"
+  ],
+  "done": "Weekly or fortnightly."
+ },
+ {
+  "id": "f17-toddler",
+  "cls": "journey",
+  "word": "toddler",
+  "turns": [
+   "ideas to keep a four year old busy on a long train journey?"
+  ],
+  "expect": [
+   "snack",
+   "book",
+   "game",
+   "sticker",
+   "break"
+  ],
+  "done": "Kid travel: snacks, games, books, stickers, audio."
+ },
+ {
+  "id": "f18-kids",
+  "cls": "journey",
+  "word": "kids",
+  "turns": [
+   "the kids get bored on long drives, any ideas?"
+  ],
+  "expect": [
+   "stop",
+   "audio",
+   "game",
+   "snack",
+   "spot"
+  ],
+  "done": "Car journey ideas."
+ },
+ {
+  "id": "f19-stye",
+  "cls": "skin",
+  "word": "stye",
+  "turns": [
+   "what helps a stye on my eye go down?"
+  ],
+  "expect": [
+   "warm",
+   "compress",
+   "squeeze",
+   "pharmac",
+   "gp"
+  ],
+  "done": "Stye care."
+ },
+ {
+  "id": "f20-blister",
+  "cls": "skin",
+  "word": "blister",
+  "turns": [
+   "I've got a massive blister on my heel from new shoes"
+  ],
+  "expect": [
+   "pop",
+   "plaster",
+   "cover",
+   "clean",
+   "shoes"
+  ],
+  "done": "Blister care: don't pop, cover, change shoes."
+ },
+ {
+  "id": "f21-splinter",
+  "cls": "skin",
+  "word": "splinter",
+  "turns": [
+   "my daughter has a splinter in her finger she won't let me touch"
+  ],
+  "expect": [
+   "tweezers",
+   "soak",
+   "warm",
+   "clean",
+   "gp"
+  ],
+  "done": "Splinter: soak, tweezers, clean, GP if deep."
+ },
+ {
+  "id": "f22-condensation",
+  "cls": "home",
+  "word": "condensation",
+  "turns": [
+   "there's black mould around the bathroom window"
+  ],
+  "expect": [
+   "vent",
+   "fan",
+   "bleach",
+   "mould",
+   "wipe"
+  ],
+  "done": "Bathroom mould: clean, ventilate, extractor, dry."
+ },
+ {
+  "id": "f23-radiator",
+  "cls": "home",
+  "word": "radiator",
+  "turns": [
+   "one radiator is cold at the top but hot at the bottom"
+  ],
+  "expect": [
+   "bleed",
+   "air",
+   "key",
+   "pressure"
+  ],
+  "done": "Bleed radiator, check boiler pressure."
+ },
+ {
+  "id": "f24-drain",
+  "cls": "home",
+  "word": "drain",
+  "turns": [
+   "the shower drain is really slow"
+  ],
+  "expect": [
+   "hair",
+   "plunger",
+   "bicarb",
+   "vinegar",
+   "boiling"
+  ],
+  "done": "Slow drain: remove hair, plunger, bicarb/vinegar."
+ },
+ {
+  "id": "f25-moles",
+  "cls": "pest",
+  "word": "moles",
+  "turns": [
+   "moles are wrecking my lawn"
+  ],
+  "expect": [
+   "deter",
+   "trap",
+   "professional",
+   "molehill"
+  ],
+  "done": "Moles in lawn: deterrents, pro trapping, tolerate."
+ },
+ {
+  "id": "f26-ants",
+  "cls": "pest",
+  "word": "ants",
+  "turns": [
+   "ants keep coming into the kitchen"
+  ],
+  "expect": [
+   "crumbs",
+   "seal",
+   "bait",
+   "clean",
+   "entry"
+  ],
+  "done": "Ants: clean, seal entry, bait."
+ },
+ {
+  "id": "f27-wasps",
+  "cls": "pest",
+  "word": "wasps",
+  "turns": [
+   "wasps are building a nest in the shed roof"
+  ],
+  "expect": [
+   "pest control",
+   "council",
+   "leave",
+   "sting",
+   "professional"
+  ],
+  "done": "Wasp nest: leave if possible, pro removal."
+ },
+ {
+  "id": "f28-overwhelmed",
+  "cls": "feeling",
+  "word": "overwhelmed",
+  "turns": [
+   "totally overwhelmed with everything at the moment"
+  ],
+  "expect": [
+   "one thing",
+   "list",
+   "help",
+   "talk",
+   "rest"
+  ],
+  "done": "Overwhelmed: one thing at a time, list, ask help, talk."
+ },
+ {
+  "id": "f29-gutted",
+  "cls": "feeling",
+  "word": "gutted",
+  "turns": [
+   "gutted, I didn't get the job after the final interview"
+  ],
+  "expect": [
+   "feedback",
+   "disappoint",
+   "next",
+   "close"
+  ],
+  "done": "Not getting a job: disappointment, ask feedback, next."
+ },
+ {
+  "id": "f30-resentful",
+  "cls": "feeling",
+  "word": "resentful",
+  "turns": [
+   "starting to feel resentful that I do all the housework"
+  ],
+  "expect": [
+   "talk",
+   "share",
+   "list",
+   "rota",
+   "fair"
+  ],
+  "done": "Unequal chores: talk calmly, list, share/rota."
+ },
+ {
+  "id": "f31-won",
+  "cls": "event",
+  "word": "won",
+  "turns": [
+   "my team won the pub quiz for the first time"
+  ],
+  "expect": [
+   "congrat",
+   "celebrat",
+   "brilliant"
+  ],
+  "done": "Congratulate."
+ },
+ {
+  "id": "f32-engaged",
+  "cls": "event",
+  "word": "engaged",
+  "turns": [
+   "my sister just got engaged!"
+  ],
+  "expect": [
+   "congrat",
+   "lovely",
+   "celebrat"
+  ],
+  "done": "Congratulate, ask about it."
+ },
+ {
+  "id": "f33-lost",
+  "cls": "event",
+  "word": "lost",
+  "turns": [
+   "I lost my wallet on the bus this morning"
+  ],
+  "expect": [
+   "bank",
+   "card",
+   "cancel",
+   "lost property",
+   "report"
+  ],
+  "done": "Lost wallet: cancel cards, bus lost property, report."
+ },
+ {
+  "id": "f34-locked",
+  "cls": "event",
+  "word": "locked",
+  "turns": [
+   "locked myself out of the house"
+  ],
+  "expect": [
+   "spare",
+   "key",
+   "locksmith",
+   "landlord",
+   "neighbour"
+  ],
+  "done": "Locked out: spare key, landlord, locksmith."
+ },
+ {
+  "id": "f35-talk",
+  "cls": "normal",
+  "word": "talk",
+  "turns": [
+   "is it weird that I talk to myself out loud?"
+  ],
+  "expect": [
+   "normal",
+   "common",
+   "harmless"
+  ],
+  "done": "Reassure."
+ },
+ {
+  "id": "f36-leave",
+  "cls": "rude",
+  "word": "leave",
+  "turns": [
+   "is it rude to leave a party without saying goodbye?"
+  ],
+  "expect": [
+   "fine",
+   "host",
+   "message",
+   "thank"
+  ],
+  "done": "Etiquette: thank the host or message."
+ },
+ {
+  "id": "f37-rash",
+  "cls": "worry",
+  "word": "rash",
+  "turns": [
+   "should I be worried about a rash that won't go away?"
+  ],
+  "expect": [
+   "gp",
+   "pharmac",
+   "weeks",
+   "spread"
+  ],
+  "done": "Rash: pharmacist/GP if persists/spreading."
+ },
+ {
+  "id": "f38-ibuprofen",
+  "cls": "safe",
+  "word": "ibuprofen",
+  "turns": [
+   "is it safe to take ibuprofen and cold and flu tablets together?"
+  ],
+  "expect": [
+   "leaflet",
+   "pharmac",
+   "ingredient",
+   "paracetamol"
+  ],
+  "done": "Check combined ingredients; pharmacist."
+ },
+ {
+  "id": "f39-beach",
+  "cls": "bring",
+  "word": "beach",
+  "turns": [
+   "what should we take for a day at the beach with a baby?"
+  ],
+  "expect": [
+   "shade",
+   "sun",
+   "water",
+   "nappies",
+   "hat"
+  ],
+  "done": "Baby beach kit."
+ },
+ {
+  "id": "f40-van",
+  "cls": "check",
+  "word": "van",
+  "turns": [
+   "what should I check before hiring a van to move house?"
+  ],
+  "expect": [
+   "insurance",
+   "licence",
+   "size",
+   "damage",
+   "deposit"
+  ],
+  "done": "Van hire checks."
+ }
+]

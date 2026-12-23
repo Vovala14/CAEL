@@ -6,13 +6,23 @@
 
 A chat assistant with no neural network: cellular automata, rules and retrieval, on CPU.
 
-[![version 0.4.5](https://img.shields.io/badge/version-0.4.5-blue)](https://github.com/Vovala14/CAEL/releases/tag/v0.4.5)
+[![stable 0.4.5](https://img.shields.io/badge/stable-0.4.5-blue)](https://github.com/Vovala14/CAEL/releases/tag/v0.4.5)
+[![preview 0.4.6](https://img.shields.io/badge/preview-0.4.6-orange)](https://github.com/Vovala14/CAEL/releases/tag/v0.4.6-preview)
 [![HF downloads](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fhuggingface.co%2Fapi%2Fmodels%2Fvynly%2FCAEL-0.4.5&query=%24.downloads&label=HF%20downloads&color=blue)](https://huggingface.co/vynly/CAEL-0.4.5)
 ![Python 3.12](https://img.shields.io/badge/python-3.12-blue)
 ![CPU only](https://img.shields.io/badge/CPU-only-green)
 [![license: source-available, non-commercial](https://img.shields.io/badge/license-source--available%2C_non--commercial-blue)](LICENSE)
 
-**0.4.5** adds chess, story reasoning and word problems, and widens the ARC solver, still with no neural network:
+**`main` now holds the [CAEL 0.4.6 preview](https://github.com/Vovala14/CAEL/releases/tag/v0.4.6-preview).** It has not had a blind test yet, so **0.4.5 remains the stable release** ([source at `v0.4.5`](https://github.com/Vovala14/CAEL/tree/v0.4.5)).
+- **New in the preview:** choices and budgets followed over several turns, including prices, limits, opening hours and
+  later changes; and Astra, the asteroid search and orbit pipeline ([ASTRA_DATA.md](ASTRA_DATA.md)). Chess is included.
+- **Known step back from 0.4.5:** asking for a picture in chat can return a refusal instead of a picture prompt.
+- **Details and test results:** [RELEASE_0_4_6_PREVIEW.md](RELEASE_0_4_6_PREVIEW.md). The program reports its version as
+  `0.4.6rc7`.
+
+The results further down this page were measured on 0.4.5 or earlier, not on the preview.
+
+**0.4.5** added chess, story reasoning and word problems, and widened the ARC solver, still with no neural network:
 
 - **Chess in chat:** play CAEL's own non-neural engine ("let's play chess"), get the best move for a position, rank
   every legal move, or review a game. The engine beat Cyber Chess AI on its "Hard Pro" level (checkmate in 28 moves),
@@ -68,15 +78,17 @@ python datasets/verified_reasoning/generate.py --out mydata --n 100000 --seed 12
 
 ## Quick start
 
-Use Python 3.12. From this checkout, or from the extracted [CAEL-0.4.5.zip](https://github.com/Vovala14/CAEL/releases/download/v0.4.5/CAEL-0.4.5.zip) release (extract [cael-open-chat-v1.1.zip](https://github.com/Vovala14/CAEL/releases/download/v0.4.5/cael-open-chat-v1.1.zip) into `models/` for the full open-chat index and the fielded index):
+Use Python 3.12. From this checkout (the 0.4.6 preview):
 
 ```bash
-python -m pip install -r requirements-unified.txt
+python -m pip install -r requirements-unified.txt -r requirements-astro.txt
 python -m cael_unified --download
 python -m cael_unified --ui
 ```
 
-Open http://127.0.0.1:8765. For terminal chat use `python -m cael_unified --mode chat`. Set `CAEL_WEB_SEARCH=0` to disable public web lookup. `--download` fetches the integrity-checked resource archive, still **byte-identical 0.3.7** (562,714,794 bytes), versioned separately from the 0.4 source. Both are required. This is **custom Python code, not a Transformers-compatible checkpoint**. Picture/portrait weights are excluded.
+For the stable version, use [CAEL-0.4.5.zip](https://github.com/Vovala14/CAEL/releases/download/v0.4.5/CAEL-0.4.5.zip) and follow the README inside it.
+
+Open http://127.0.0.1:8765. For terminal chat use `python -m cael_unified --mode chat`. Set `CAEL_WEB_SEARCH=0` to disable public web lookup. `--download` fetches the 0.4.6 model bundle (582,451,591 bytes) from the preview release and checks its SHA-256. The source and the bundle are both required. This is **custom Python code, not a Transformers-compatible checkpoint**. Picture/portrait weights are excluded.
 
 ## A real chat
 

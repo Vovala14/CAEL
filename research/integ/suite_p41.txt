@@ -1,0 +1,8 @@
+FAILED tests/test_release_candidate_046_rc3.py::test_compound_calculation_explains_its_own_result
+FAILED tests/test_release_candidate_046_rc4.py::test_constrained_plan_draft_and_revision
+FAILED tests/test_reply_completion.py::test_timed_plan_visible[Plan a 20-minute study session.-20]
+FAILED tests/test_reply_completion.py::test_timed_plan_visible[Plan a 35-minute study session.-35]
+FAILED tests/test_request_clause_rc7.py::test_clause_record_transfer[constraint-revised-turns3-options3-mandatory3-Cedar]
+FAILED tests/test_scope_chat.py::test_scope_chat[turns0-required0-forbidden0]
+FAILED tests/test_scope_performance.py::test_scope[turns6-required6-forbidden6]
+61 failed, 976 passed, 4 warnings in 130.92s (0:02:10)

@@ -1,0 +1,713 @@
+[
+ {
+  "id": "C01-measure-need",
+  "group": "choice",
+  "kind": "choose",
+  "winner": "Brisk",
+  "loser": "Lumo",
+  "options": [
+   "Lumo",
+   "Brisk"
+  ],
+  "state": {
+   "options": [
+    "Lumo",
+    "Brisk"
+   ],
+   "limits": {
+    "budget": "40"
+   }
+  },
+  "turns": [
+   "Picking a phone plan. Lumo gives 15GB for $25 a month, Brisk gives 40GB for $35. I use about 30GB a month and can spend up to $40. Which should I take?"
+  ]
+ },
+ {
+  "id": "C02-measure-need-flip",
+  "group": "choice",
+  "kind": "tie",
+  "options": [
+   "Lumo",
+   "Brisk"
+  ],
+  "state": {
+   "options": [
+    "Lumo",
+    "Brisk"
+   ],
+   "limits": {
+    "budget": "40"
+   }
+  },
+  "turns": [
+   "Picking a phone plan. Lumo gives 15GB for $25 a month, Brisk gives 40GB for $35. I use about 10GB a month and can spend up to $40. Which should I take?"
+  ],
+  "terms": [
+   "tied"
+  ]
+ },
+ {
+  "id": "C03-party-count",
+  "group": "choice",
+  "kind": "tie",
+  "options": [
+   "Pinecrest",
+   "Larchmont"
+  ],
+  "state": {
+   "options": [
+    "Pinecrest",
+    "Larchmont"
+   ],
+   "limits": {
+    "seats": "4"
+   }
+  },
+  "turns": [
+   "Me and my sister are splitting a cabin. Pinecrest sleeps 4 for $180 a night, Larchmont sleeps 6 for $240. With her two kids there are four of us. Which one?"
+  ],
+  "terms": [
+   "tied"
+  ]
+ },
+ {
+  "id": "C04-party-count-flip",
+  "group": "choice",
+  "kind": "choose",
+  "winner": "Larchmont",
+  "loser": "Pinecrest",
+  "options": [
+   "Pinecrest",
+   "Larchmont"
+  ],
+  "state": {
+   "options": [
+    "Pinecrest",
+    "Larchmont"
+   ],
+   "limits": {
+    "seats": "6"
+   }
+  },
+  "turns": [
+   "Me and my sister are splitting a cabin. Pinecrest sleeps 4 for $180 a night, Larchmont sleeps 6 for $240. With her three kids and my partner there are six of us. Which one?"
+  ]
+ },
+ {
+  "id": "C05-option-dropped",
+  "group": "choice",
+  "kind": "choose",
+  "winner": "Olive Table",
+  "loser": "Sprig",
+  "options": [
+   "Olive Table",
+   "Sprig"
+  ],
+  "state": {
+   "options": [
+    "Olive Table",
+    "Sprig"
+   ]
+  },
+  "turns": [
+   "Two caterers for Saturday: Olive Table charges $22 a head, Sprig charges $18 a head. We have 40 guests and $900 total. Which one?",
+   "Sprig just told me they're fully booked that day."
+  ]
+ },
+ {
+  "id": "C06-use-time-early",
+  "group": "choice",
+  "kind": "choose",
+  "winner": "Peak",
+  "loser": "Corefit",
+  "options": [
+   "Corefit",
+   "Peak"
+  ],
+  "state": {
+   "options": [
+    "Corefit",
+    "Peak"
+   ]
+  },
+  "turns": [
+   "Which gym should I join? Corefit is $30 a month and opens at 6am, Peak is $45 a month and opens at 5am. I want to train at 5:15 before my shift."
+  ]
+ },
+ {
+  "id": "C07-use-time-late",
+  "group": "choice",
+  "kind": "choose",
+  "winner": "Corefit",
+  "loser": "Peak",
+  "options": [
+   "Corefit",
+   "Peak"
+  ],
+  "state": {
+   "options": [
+    "Corefit",
+    "Peak"
+   ]
+  },
+  "turns": [
+   "Which gym should I join? Corefit is $30 a month and closes at 10pm, Peak is $45 a month and closes at 9pm. I train at 9:30pm after my shift."
+  ]
+ },
+ {
+  "id": "C08-limit-not-option",
+  "group": "choice",
+  "kind": "choose",
+  "winner": "Vexa",
+  "loser": "Orrin",
+  "options": [
+   "Vexa",
+   "Orrin"
+  ],
+  "state": {
+   "options": [
+    "Vexa",
+    "Orrin"
+   ],
+   "limits": {
+    "budget": "250"
+   }
+  },
+  "turns": [
+   "I need a monitor for under $250 and I'd like the bigger screen if I can afford it. The Vexa is 27 inches for $229 and the Orrin is 32 inches for $279. Which one?"
+  ]
+ },
+ {
+  "id": "C09-limit-revised",
+  "group": "choice",
+  "kind": "choose",
+  "winner": "Orrin",
+  "loser": "Vexa",
+  "options": [
+   "Vexa",
+   "Orrin"
+  ],
+  "state": {
+   "options": [
+    "Vexa",
+    "Orrin"
+   ],
+   "limits": {
+    "budget": "300"
+   }
+  },
+  "turns": [
+   "I need a monitor for under $250 and I'd like the bigger screen if I can afford it. The Vexa is 27 inches for $229 and the Orrin is 32 inches for $279. Which one?",
+   "Good news, my budget went up to $300."
+  ]
+ },
+ {
+  "id": "D01-day-change",
+  "group": "draft",
+  "kind": "deliver",
+  "min_words": 15,
+  "must": [
+   "okafor",
+   "tap",
+   "friday",
+   "afternoon"
+  ],
+  "must_not": [
+   "thursday",
+   "morning"
+  ],
+  "state": {
+   "goal_has": [
+    "Okafor",
+    "Friday"
+   ],
+   "goal_not": [
+    "Thursday"
+   ]
+  },
+  "turns": [
+   "Write a short email to my landlord, Mr. Okafor, asking if the plumber can come Thursday morning to fix the kitchen tap.",
+   "Change it to Friday afternoon."
+  ]
+ },
+ {
+  "id": "D02-add-detail",
+  "group": "draft",
+  "kind": "deliver",
+  "min_words": 15,
+  "must": [
+   "practice",
+   [
+    "cancel",
+    "cancelled",
+    "canceled",
+    "called off"
+   ],
+   [
+    "flood",
+    "flooded",
+    "waterlogged"
+   ],
+   "wednesday",
+   [
+    "5",
+    "five"
+   ]
+  ],
+  "turns": [
+   "Draft a message to the parents on my son's football team saying practice is cancelled tomorrow because the pitch is flooded.",
+   "Add that we'll make it up next Wednesday at 5."
+  ]
+ },
+ {
+  "id": "D03-one-field",
+  "group": "draft",
+  "kind": "deliver",
+  "min_words": 10,
+  "must": [
+   "dana",
+   "9:40",
+   "terminal 3"
+  ],
+  "must_not": [
+   "terminal 2"
+  ],
+  "turns": [
+   "Write a text to Dana saying I'll pick her up at the airport at 9:40pm, terminal 2.",
+   "It's terminal 3, not 2."
+  ]
+ },
+ {
+  "id": "D04-drop-mention",
+  "group": "draft",
+  "kind": "deliver",
+  "min_words": 12,
+  "must": [
+   "audit",
+   [
+    "thank",
+    "thanks",
+    "grateful"
+   ]
+  ],
+  "must_not": [
+   "pizza"
+  ],
+  "turns": [
+   "Write a thank-you note to my team for finishing the audit early. Mention the pizza on Friday.",
+   "Don't mention the pizza."
+  ]
+ },
+ {
+  "id": "D05-new-recipient",
+  "group": "draft",
+  "kind": "deliver",
+  "min_words": 15,
+  "must": [
+   "jordan",
+   "extension",
+   [
+    "lab report",
+    "report"
+   ]
+  ],
+  "must_not": [
+   "hale"
+  ],
+  "turns": [
+   "Email my professor, Dr. Hale, asking for a 3-day extension on the lab report because I was sick.",
+   "Send it to my TA Jordan instead."
+  ]
+ },
+ {
+  "id": "D06-formal-recipient",
+  "group": "draft",
+  "kind": "deliver",
+  "min_words": 12,
+  "must": [
+   "priya",
+   "sunday",
+   [
+    "on call",
+    "on-call"
+   ]
+  ],
+  "turns": [
+   "Text my brother that I can't make dinner Sunday because I'm on call.",
+   "Actually it's for my manager Priya, make it more formal."
+  ]
+ },
+ {
+  "id": "D07-missing-date",
+  "group": "draft",
+  "kind": "partial",
+  "min_words": 15,
+  "must": [
+   "book club"
+  ],
+  "ask_any": [
+   "date",
+   "day",
+   "when"
+  ],
+  "turns": [
+   "Write an invite for my book club meeting next month at my place."
+  ]
+ },
+ {
+  "id": "D08-shorter",
+  "group": "draft",
+  "kind": "deliver",
+  "min_words": 8,
+  "max_sentences": 2,
+  "must": [
+   "hallway",
+   "light",
+   [
+    "4",
+    "four"
+   ]
+  ],
+  "turns": [
+   "Write a message to the building manager that the hallway light on floor 4 has been out for a week.",
+   "Shorter, one sentence."
+  ]
+ },
+ {
+  "id": "D09-two-fields",
+  "group": "draft",
+  "kind": "deliver",
+  "min_words": 12,
+  "must": [
+   "reyes",
+   "tuesday",
+   "eye"
+  ],
+  "must_not": [
+   "monday",
+   "dentist"
+  ],
+  "turns": [
+   "Write a note to my daughter's teacher Ms. Reyes saying she'll miss school on Monday for a dentist appointment.",
+   "Oops, it's Tuesday, and it's an eye exam."
+  ]
+ },
+ {
+  "id": "P01-workout",
+  "group": "plan",
+  "kind": "deliver",
+  "min_words": 30,
+  "shape": "list",
+  "items": 4,
+  "must": [
+   "30"
+  ],
+  "must_not": [
+   "dumbbell",
+   "barbell",
+   "treadmill"
+  ],
+  "turns": [
+   "Plan a 4-day workout week for me, 30 minutes a session, no equipment."
+  ]
+ },
+ {
+  "id": "P02-workout-edit",
+  "group": "plan",
+  "kind": "deliver",
+  "min_words": 25,
+  "shape": "list",
+  "items": 3,
+  "must": [
+   "30"
+  ],
+  "must_not": [
+   "day 4",
+   "dumbbell",
+   "barbell"
+  ],
+  "turns": [
+   "Plan a 4-day workout week for me, 30 minutes a session, no equipment.",
+   "Make it 3 days."
+  ]
+ },
+ {
+  "id": "P03-dinner-guests",
+  "group": "plan",
+  "kind": "deliver",
+  "min_words": 25,
+  "shape": "list",
+  "items": 3,
+  "must": [
+   "vegetarian"
+  ],
+  "turns": [
+   "Plan a dinner menu for 6 people, two of them are vegetarian."
+  ]
+ },
+ {
+  "id": "P04-grocery",
+  "group": "plan",
+  "kind": "deliver",
+  "min_words": 25,
+  "shape": "list",
+  "items": 3,
+  "must": [
+   "120"
+  ],
+  "turns": [
+   "Make a weekly grocery budget plan for $120 for two adults."
+  ]
+ },
+ {
+  "id": "P05-grocery-flip",
+  "group": "plan",
+  "kind": "deliver",
+  "min_words": 25,
+  "shape": "list",
+  "items": 3,
+  "must": [
+   "120",
+   [
+    "baby",
+    "three"
+   ]
+  ],
+  "turns": [
+   "Make a weekly grocery budget plan for $120 for two adults.",
+   "We just had a baby, so there are three of us now, still $120."
+  ]
+ },
+ {
+  "id": "P06-cleaning",
+  "group": "plan",
+  "kind": "deliver",
+  "min_words": 25,
+  "shape": "list",
+  "items": 3,
+  "must": [
+   [
+    "3 hours",
+    "three hours",
+    "180"
+   ]
+  ],
+  "turns": [
+   "Plan a Saturday cleaning schedule for a two-bedroom flat, I have 3 hours."
+  ]
+ },
+ {
+  "id": "P07-move-missing",
+  "group": "plan",
+  "kind": "partial",
+  "min_words": 25,
+  "must": [
+   [
+    "pack",
+    "box"
+   ]
+  ],
+  "ask_any": [
+   "when",
+   "date",
+   "move"
+  ],
+  "turns": [
+   "Plan my move to a new apartment."
+  ]
+ },
+ {
+  "id": "P08-trip-mobility",
+  "group": "plan",
+  "kind": "deliver",
+  "min_words": 30,
+  "shape": "list",
+  "items": 2,
+  "must": [
+   "lisbon"
+  ],
+  "must_not": [
+   "hike",
+   "walking tour"
+  ],
+  "turns": [
+   "Plan a 2-day trip to Lisbon for me and my mum, she can't walk far."
+  ]
+ },
+ {
+  "id": "P09-cleaning-revised",
+  "group": "plan",
+  "kind": "deliver",
+  "min_words": 20,
+  "shape": "list",
+  "items": 3,
+  "must": [
+   [
+    "90",
+    "1.5 hours",
+    "an hour and a half",
+    "1 hour 30"
+   ]
+  ],
+  "must_not": [
+   "3 hours",
+   "three hours"
+  ],
+  "turns": [
+   "Plan a Saturday cleaning schedule for a two-bedroom flat, I have 3 hours.",
+   "I only have 90 minutes now."
+  ]
+ },
+ {
+  "id": "E01-heat-pump",
+  "group": "explain",
+  "kind": "deliver",
+  "min_words": 30,
+  "must": [
+   "heat",
+   [
+    "refrigerant",
+    "outside air",
+    "compress"
+   ]
+  ],
+  "turns": [
+   "Explain how a heat pump heats a house in winter."
+  ]
+ },
+ {
+  "id": "E02-apr",
+  "group": "explain",
+  "kind": "deliver",
+  "min_words": 20,
+  "must": [
+   "interest",
+   [
+    "year",
+    "annual"
+   ]
+  ],
+  "turns": [
+   "What does APR mean on a credit card?"
+  ]
+ },
+ {
+  "id": "E03-compound",
+  "group": "explain",
+  "kind": "deliver",
+  "min_words": 20,
+  "must": [
+   [
+    "1157.63",
+    "1157.6",
+    "1,157.63"
+   ]
+  ],
+  "turns": [
+   "Explain compound interest using $1,000 at 5% for 3 years."
+  ]
+ },
+ {
+  "id": "E04-compound-flip",
+  "group": "explain",
+  "kind": "deliver",
+  "min_words": 20,
+  "must": [
+   [
+    "1102.5",
+    "1102.50"
+   ]
+  ],
+  "turns": [
+   "Explain compound interest using $1,000 at 5% for 2 years."
+  ]
+ },
+ {
+  "id": "E05-simpler",
+  "group": "explain",
+  "kind": "deliver",
+  "min_words": 15,
+  "max_words": 140,
+  "must": [
+   [
+    "sun",
+    "sunlight"
+   ],
+   "blue"
+  ],
+  "turns": [
+   "Explain why the sky is blue.",
+   "Simpler, like I'm 8."
+  ]
+ },
+ {
+  "id": "E06-onions",
+  "group": "explain",
+  "kind": "deliver",
+  "min_words": 20,
+  "must": [
+   [
+    "sulf",
+    "gas",
+    "chemical",
+    "enzyme"
+   ]
+  ],
+  "turns": [
+   "Why do onions make you cry?"
+  ]
+ },
+ {
+  "id": "E07-virus-bacteria",
+  "group": "explain",
+  "kind": "deliver",
+  "min_words": 25,
+  "must": [
+   "virus",
+   "bacteria",
+   [
+    "antibiotic",
+    "cell"
+   ]
+  ],
+  "turns": [
+   "Explain the difference between a virus and bacteria."
+  ]
+ },
+ {
+  "id": "E08-compound-revised",
+  "group": "explain",
+  "kind": "deliver",
+  "min_words": 20,
+  "must": [
+   [
+    "1124.86",
+    "1124.9"
+   ]
+  ],
+  "must_not": [
+   "1157.63"
+  ],
+  "turns": [
+   "Explain compound interest using $1,000 at 5% for 3 years.",
+   "Now do it with 4% instead."
+  ]
+ },
+ {
+  "id": "E09-credit-score",
+  "group": "explain",
+  "kind": "deliver",
+  "min_words": 25,
+  "must": [
+   [
+    "payment",
+    "pay on time",
+    "pay your bills",
+    "pay bills"
+   ]
+  ],
+  "turns": [
+   "How does a credit score work?"
+  ]
+ }
+]

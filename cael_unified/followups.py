@@ -371,6 +371,7 @@ def you_form(text):
     t = text.strip().rstrip('.!')
     for a, b in YOU:
         t = re.sub(a, b, t)
+    t = re.sub(r"(?i)\byou was\b", "you were", t)          # "I was doing 36 in a 30" -> "you were doing ..."
     if t and re.match(r"(?:You|Your|They|She|He|It|The|A|An|There|Packing|Shopping|To-do)\b", t):
         t = t[0].lower() + t[1:]
     return t
@@ -729,7 +730,8 @@ def _handle(messages, run):
             return dict(route='chat/followup-correction', sources=[], response=f'Got it: **{new_v.strip()}**{was}. I\'ve updated that.')
     users = users_of(view)
     prev_reply = view[-2]['content'] if len(view) >= 2 and view[-2].get('role') == 'assistant' else ''
-    if THANKS.match(last) and len(last) < 90:
+    from .draft_ops import ACK
+    if (THANKS.match(last) or ACK.match(last) and re.search(r"(?i)\b(?:thanks|thank|cheers|ta|fine|perfect|great|good|lovely|works|do)\b", last)) and len(last) < 90:
         return thanks_reply(view)
     got = guilt_reply(view)
     if got:
@@ -769,11 +771,69 @@ def _handle(messages, run):
         got = pronoun(messages, view, run)      # "When was he born?" after "... by William Shakespeare": only when the plain reading fails
         if got:
             return got
+        got = premise_reuse(view, run)          # "each crate has six oranges, there are forty-two" / "how many crates?" (0.4.6)
+        if got:
+            return got
     if '?' not in last:
         ack = acknowledge(view, reply)
         if ack:
             return dict(ack, replaced_route=reply.get('route'))
     return reply
+
+
+# ------------------------------------------------------------------ premises from earlier turns (0.4.6, John6666's report)
+STOP = {'how', 'many', 'much', 'what', 'which', 'who', 'are', 'there', 'the', 'does', 'did', 'will', 'can', 'each', 'every', 'and',
+        'have', 'has', 'had', 'with', 'for', 'per', 'now', 'then', 'that', 'this', 'they', 'them', 'his', 'her', 'its', 'our', 'your'}
+
+
+def _content_words(text):
+    return {_stem(w) for w in re.findall(r'[a-z]{3,}', text.lower())} - STOP
+
+
+def premise_index(view, max_turns=4):
+    """The premises the user stated in the last few turns: statement sentences that carry a number, oldest first.
+    A what-if turn is never a premise: its value belongs to the hypothetical, not to the real story. Returns
+    (premises, whether a what-if was skipped)."""
+    premises, hypo, seen = [], False, 0
+    for m in reversed(view[:-1]):
+        if m.get('role') != 'user':
+            continue
+        seen += 1
+        if seen > max_turns:
+            break
+        c = m['content'].strip()
+        if len(c) <= 90 and WHATIF.match(c) and re.match(r'(?i)^\s*(?:(?:and|but|so|now)[,]?\s+)?(?:what|how)\s+(?:if|about)|^\s*(?:and\s+)?if\b', c):
+            hypo = True
+            continue
+        sents = [s.strip() for s in re.split(r'(?<=[.!?])\s+|,\s+(?=(?:there|each|every|she|he|they|i|we|[A-Z][a-z]+)\b)', c) if s.strip()]
+        keep = [s.rstrip('.!,') + '.' for s in sents if not s.endswith('?') and values(s)]
+        premises[:0] = keep
+    return premises, hypo
+
+
+QUANTITY_Q = re.compile(r"(?i)\bhow (?:many|much|long|old|far|often|fast|tall|heavy|big)\b|\bwhat(?:'s| is| was| will be)? (?:the )?(?:total|sum|cost|price|"
+                        r"difference|average|amount|number|answer|result|age|time|speed|distance)\b|\b(?:in total|altogether|left over|are left|is left|remain\w*|each)\b|\d")
+
+
+def premise_reuse(view, run):
+    """A short question that leans on numbers given in earlier turns: ask it again with those premises in front."""
+    last = view[-1]['content'].strip()
+    if '?' not in last or len(last) > 100 or values(last) and len(values(last)) > 1:
+        return None
+    # only a question that asks for an amount reuses the numbers ("Should I reach out?" after "five years" is not a sum)
+    if not QUANTITY_Q.search(last):
+        return None
+    premises, hypo = premise_index(view)
+    if not premises or not (_content_words(last) & _content_words(' '.join(premises))):
+        return None
+    q = ' '.join(premises) + ' ' + last[0].upper() + last[1:]
+    got = run([dict(role='user', content=q)])
+    if weak(got) or not bold(str(got.get('response', ''))):
+        return None
+    text = str(got.get('response', ''))
+    if hypo:
+        text = 'Back to your original numbers, not the what-if: ' + text
+    return dict(got, response=text, route='chat/followup-premise-reuse', replaced_route=got.get('route'), asked_as=q)
 
 
 def arithmetic_check(q, head):

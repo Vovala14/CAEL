@@ -1,0 +1,290 @@
+[
+ {
+  "id": "w01-paddleboard",
+  "cls": "rare",
+  "word": "paddleboard",
+  "turns": [
+   "borrowing a paddleboard for the first time at the seaside, what do I need to know?"
+  ],
+  "done": "SUP safety: leash, buoyancy aid, offshore wind/tide, stay close, kneel to start, tell someone."
+ },
+ {
+  "id": "w02-guacamole",
+  "cls": "rare",
+  "word": "guacamole",
+  "turns": [
+   "made guacamole on Friday and it's gone brown, still alright?"
+  ],
+  "done": "Brown on top is oxidation, scrape; homemade lasts ~1-2 days; throw if smells off/mould."
+ },
+ {
+  "id": "w03-bunting",
+  "cls": "rare",
+  "word": "bunting",
+  "turns": [
+   "the bunting keeps snapping in the wind at the fete"
+  ],
+  "done": "Secure: stronger cord, fewer tight spans, tie-offs, take down in gusts."
+ },
+ {
+  "id": "w04-tortoise",
+  "cls": "rare",
+  "word": "tortoise",
+  "turns": [
+   "our tortoise hasn't woken up properly from hibernation and won't eat"
+  ],
+  "done": "Post-hibernation anorexia: warm, bathe, vet promptly."
+ },
+ {
+  "id": "w05-jam",
+  "cls": "rare",
+  "word": "jam film",
+  "turns": [
+   "there's a layer of fuzzy white stuff on top of the homemade chutney"
+  ],
+  "done": "Mould on chutney: throw away."
+ },
+ {
+  "id": "w06-roofer",
+  "cls": "rare",
+  "word": "roofer",
+  "turns": [
+   "what should I check before letting a roofer start work?"
+  ],
+  "done": "Tradesperson checks: written quote, insurance, guarantees, reviews, no big upfront payment, scaffolding."
+ },
+ {
+  "id": "w07-incensed",
+  "cls": "feeling",
+  "word": "incensed",
+  "turns": [
+   "incensed, someone keyed my car in the supermarket car park"
+  ],
+  "done": "Anger/vandalism: photos, report to police/car park, insurance, CCTV."
+ },
+ {
+  "id": "w08-overjoyed",
+  "cls": "feeling",
+  "word": "overjoyed",
+  "turns": [
+   "overjoyed, we just found out we're having twins"
+  ],
+  "done": "Congratulate."
+ },
+ {
+  "id": "w09-jittery",
+  "cls": "feeling",
+  "word": "jittery",
+  "turns": [
+   "jittery about my speech at my brother's wedding on Saturday"
+  ],
+  "done": "Speech nerves: practise, notes, short, breathe."
+ },
+ {
+  "id": "w10-drained",
+  "cls": "feeling",
+  "word": "drained",
+  "turns": [
+   "completely drained after a week of the kids being off sick"
+  ],
+  "done": "Exhausted parent: rest, easy, help."
+ },
+ {
+  "id": "w11-zapflow",
+  "cls": "name",
+  "word": "Zapflow",
+  "turns": [
+   "Zapflow keeps taking money even though I cancelled my membership"
+  ],
+  "done": "Company: proof of cancellation, write, bank stop/indemnity."
+ },
+ {
+  "id": "w12-callum",
+  "cls": "name",
+  "word": "Callum",
+  "turns": [
+   "Callum keeps borrowing money and never pays it back"
+  ],
+  "done": "Friend money: ask directly, set boundary, stop lending."
+ },
+ {
+  "id": "w13-neighbor",
+  "cls": "misspell",
+  "word": "neighbor",
+  "turns": [
+   "my neigbour keeps parking across my driveway"
+  ],
+  "done": "Talk politely, note, council/police if obstruction persists."
+ },
+ {
+  "id": "w14-humiliated",
+  "cls": "misspell",
+  "word": "humiliated",
+  "turns": [
+   "so humilated, I called my new boss by the wrong name all day"
+  ],
+  "done": "Reassure, laugh it off, correct once."
+ },
+ {
+  "id": "w15-normal",
+  "cls": "frame",
+  "word": "normal",
+  "turns": [
+   "is it normal to still get homesick at 25?"
+  ],
+  "done": "Reassure: common; ways to cope."
+ },
+ {
+  "id": "w16-worry",
+  "cls": "frame",
+  "word": "worry",
+  "turns": [
+   "should I be worried that my budgie keeps fluffing up and sleeping?"
+  ],
+  "done": "Fluffed sleepy bird: sign of illness, avian vet soon, keep warm."
+ },
+ {
+  "id": "w17-bring",
+  "cls": "frame",
+  "word": "bring",
+  "turns": [
+   "off on a narrowboat holiday next week, what should we pack?"
+  ],
+  "done": "Narrowboat kit: layers/waterproofs, non-slip shoes, torch, food, bedding/towels as advised, life jackets for kids."
+ },
+ {
+  "id": "w18-stop",
+  "cls": "frame",
+  "word": "stop",
+  "turns": [
+   "how do I stop next door's cat coming into my house through the cat flap?"
+  ],
+  "done": "Microchip cat flap, close flap, deterrents."
+ },
+ {
+  "id": "w19-safe",
+  "cls": "frame",
+  "word": "safe",
+  "turns": [
+   "is it safe to eat rice that's been reheated twice?"
+  ],
+  "done": "Reheat rice once only; cool fast; risk Bacillus cereus."
+ },
+ {
+  "id": "w20-creak",
+  "cls": "problem",
+  "word": "creak",
+  "turns": [
+   "the loft hatch creaks and won't stay shut"
+  ],
+  "done": "Adjust/replace catch, tighten hinges, oil."
+ },
+ {
+  "id": "w21-rust",
+  "cls": "problem",
+  "word": "rust",
+  "turns": [
+   "the garden furniture has gone rusty over winter"
+  ],
+  "done": "Wire brush, rust converter, primer, paint; cover/store."
+ },
+ {
+  "id": "w22-smell",
+  "cls": "problem",
+  "word": "smell",
+  "turns": [
+   "the tumble dryer smells of burning"
+  ],
+  "done": "Stop using, clean lint, check, engineer - fire risk."
+ },
+ {
+  "id": "w23-died",
+  "cls": "event",
+  "word": "died",
+  "turns": [
+   "my neighbour's cat was run over and she's heartbroken"
+  ],
+  "done": "Support someone grieving a pet: card, be there."
+ },
+ {
+  "id": "w24-leaving",
+  "cls": "event",
+  "word": "leaving",
+  "turns": [
+   "my colleague who's been my work best friend is retiring"
+  ],
+  "done": "Sadness: farewell, keep in touch."
+ },
+ {
+  "id": "w25-hungry",
+  "cls": "event",
+  "word": "hungry",
+  "turns": [
+   "ravenous and the fridge just has eggs and some spinach"
+  ],
+  "done": "Eggs with spinach: omelette/scramble."
+ },
+ {
+  "id": "w26-money",
+  "cls": "event",
+  "word": "money",
+  "turns": [
+   "overdrawn and the council tax is due on Monday"
+  ],
+  "done": "Contact council, instalments, essentials, advice."
+ },
+ {
+  "id": "w27-slip",
+  "cls": "event",
+  "word": "slip",
+  "turns": [
+   "I accidentally liked my ex's photo from three years ago"
+  ],
+  "done": "Embarrassing slip: unlike, laugh, they may not notice."
+ },
+ {
+  "id": "w28-rude",
+  "cls": "frame",
+  "word": "rude",
+  "turns": [
+   "is it rude to ask for a doggy bag at a fancy restaurant?"
+  ],
+  "done": "Not rude; common."
+ },
+ {
+  "id": "w29-nits",
+  "cls": "outside",
+  "word": "nits",
+  "turns": [
+   "my daughter has come home from school with nits again"
+  ],
+  "done": "Nits: wet comb with conditioner, repeat every few days for 2 weeks, check family."
+ },
+ {
+  "id": "w30-hayfever",
+  "cls": "outside",
+  "word": "hayfever",
+  "turns": [
+   "my hay fever is awful this year, what can I do?"
+  ],
+  "done": "Antihistamines, nasal spray, pollen avoidance, pharmacist."
+ },
+ {
+  "id": "w31-blackfly",
+  "cls": "outside",
+  "word": "blackfly",
+  "turns": [
+   "the broad beans are covered in blackfly"
+  ],
+  "done": "Pinch out tips, spray water/soapy, ladybirds."
+ },
+ {
+  "id": "w32-grout",
+  "cls": "outside",
+  "word": "grout",
+  "turns": [
+   "the grout in the shower has gone black"
+  ],
+  "done": "Clean with mould remover/bleach, regrout, ventilate."
+ }
+]

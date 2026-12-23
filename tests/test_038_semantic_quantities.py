@@ -99,7 +99,7 @@ def test_actual_unified_dispatch_style_and_independent_requests(tmp_path):
     from pathlib import Path
     from cael_unified.assistant import Assistant
     runtime=Path(__file__).resolve().parents[1]
-    assistant=Assistant(runtime/'models/cael-0.3.7.cael',tmp_path/'out')
+    assistant=Assistant(runtime/'models/cael-0.4.6.cael',tmp_path/'out')
     text='Answer only with the number.\nA drill makes 24 disks per hour. It runs for 15 minutes. How many disks does it make?'
     first=assistant.respond([dict(role='user',content=text)],n=1,seed=312)
     assert first['response']=='6' and first.get('semantic_quantities')

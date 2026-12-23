@@ -1,0 +1,141 @@
+[
+ {
+  "id": "rights.refund-faulty",
+  "area": "money",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:refund|return (?:it|them|an item|the item|something|the (?:goods|product))|returns? polic\\w*|faulty|broken|stopped working|doesn't work|not as described|defective|damaged|replacement|repair it free|money back)\\b",
+   "\\b(?:bought|ordered|purchased|shop|store|retailer|online|item|product|tv|washing machine|parcel|arrived|delivered|delivery|sofa|furniture|warranty|guarantee|receipt|seller|after (?:a|two|three|\\d+) (?:days?|weeks?|months?)|(?:a|my|the|new) (?:faulty |broken )?(?:phone|laptop|headphones|kettle|tv|appliance|fridge|toaster|hoover|vacuum)(?!'s))\\b"
+  ],
+  "avoid": [
+   "\\b(?:flight|airline|luggage|suitcase|car (?:park|accident)|tax refund)\\b"
+  ],
+  "points": [
+   "In the UK, faulty goods can be rejected for a full refund within 30 days; after that the shop gets one chance to repair or replace (for up to six years, depending on the item).",
+   "Your contract is with the shop, not the manufacturer; contact the retailer in writing with photos and your receipt or bank statement.",
+   "Online purchases also have a 14-day change-of-mind return period in the UK and EU (with some exceptions).",
+   "If the shop refuses, mention your consumer rights, use a free advice service (Citizens Advice), or ask your card provider about a chargeback."
+  ],
+  "yes": [
+   "The washing machine I bought stopped working after two months.",
+   "Can I get a refund for a faulty phone?"
+  ],
+  "no": []
+ },
+ {
+  "id": "rights.parcel",
+  "area": "money",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:parcel|package|delivery|order)\\b",
+   "\\b(?:never arrived|didn't arrive|not arrived|missing|lost|stolen|left outside|marked as delivered|late|delayed|wrong item)\\b"
+  ],
+  "points": [
+   "Contact the seller, not the courier: in the UK the seller is responsible until the parcel reaches you.",
+   "Check with neighbours and safe places, and screenshot the tracking showing 'delivered'.",
+   "Ask the seller for a replacement or refund in writing; give a deadline if it was urgent.",
+   "If they refuse, a chargeback (debit card) or section 75 claim (credit card over £100) can get your money back."
+  ],
+  "yes": [
+   "My parcel was marked as delivered but never arrived.",
+   "My order is missing."
+  ],
+  "no": []
+ },
+ {
+  "id": "rights.cancel-subscription",
+  "area": "money",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:subscription|membership|gym membership|contract|free trial|direct debit|auto-?renew\\w*)\\b",
+   "\\b(?:cancel\\w*|can't cancel|won't let me|stop|charged|still paying|renewed|get out of)\\b"
+  ],
+  "points": [
+   "Check the terms for the notice period and cancel in writing (email or the account page), keeping a screenshot or copy.",
+   "You can cancel a direct debit or card subscription with your bank, but that doesn't end the contract, so cancel with the company too.",
+   "Many online and phone contracts have a 14-day cooling-off period from the start.",
+   "If they keep charging after you cancelled, ask your bank for a refund (Direct Debit Guarantee in the UK, or a chargeback)."
+  ],
+  "yes": [
+   "I can't cancel my gym membership.",
+   "I keep getting charged for a subscription I cancelled."
+  ],
+  "no": []
+ },
+ {
+  "id": "rights.employment",
+  "area": "work",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:employer|boss|company|work|job|manager|sacked|fired|dismissed)\\b",
+   "\\b(?:sacked|fired|dismissed|made redundant|redundancy|not paid|unpaid wages|holiday pay|sick pay|zero[- ]hours|contract|disciplinary|grievance|discriminat\\w*|unfair|hasn't paid|haven't (?:been )?paid|not been paid|owes? me wages)\\b"
+  ],
+  "avoid": [
+   "\\b(?:gym|phone contract|subscription|mobile contract)\\b"
+  ],
+  "points": [
+   "Get everything in writing: your contract, payslips, emails and notes of meetings with dates.",
+   "Raise it with your employer first, then formally through a written grievance if needed.",
+   "In the UK, Acas gives free, confidential advice on pay, dismissal and redundancy, and strict time limits (often three months) apply for tribunal claims.",
+   "A union rep, Citizens Advice or an employment solicitor (often a free first chat) can tell you where you stand."
+  ],
+  "yes": [
+   "My employer hasn't paid me for two weeks.",
+   "I think I was unfairly dismissed."
+  ],
+  "no": []
+ },
+ {
+  "id": "rights.benefits",
+  "area": "money",
+  "goal": [
+   "fix",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:benefits?|universal credit|pip|housing benefit|council tax reduction|child benefit|carer'?s allowance|disability benefit|food bank|cost of living|can't afford food)\\b",
+   ".*"
+  ],
+  "points": [
+   "Use a free benefits calculator (Turn2us, entitledto or Citizens Advice in the UK) to see what you could get.",
+   "Many people miss help they're entitled to: council tax reduction, social tariffs for broadband and energy, free school meals, prescription help.",
+   "Citizens Advice can help you apply and challenge decisions; many PIP and Universal Credit decisions are changed on appeal.",
+   "If you need food now, a GP, school, council or Citizens Advice can refer you to a food bank."
+  ],
+  "yes": [
+   "Am I entitled to any benefits?",
+   "We can't afford food this week."
+  ],
+  "no": []
+ },
+ {
+  "id": "rights.data-privacy",
+  "area": "tech",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:hacked|account (?:was )?hacked|someone (?:got into|logged into)|password (?:leak|stolen)|data breach|identity theft|privacy|tracking me)\\b",
+   ".*"
+  ],
+  "points": [
+   "Change the password straight away (and anywhere else you used it), and turn on two-step verification.",
+   "Check the account's recovery email, phone number and recent activity, and sign out other sessions.",
+   "Tell your bank if any payment details might be involved, and warn contacts if messages were sent from your account.",
+   "Use a password manager so every account has a different strong password; check haveibeenpwned.com for known breaches."
+  ],
+  "yes": [
+   "My email account was hacked.",
+   "Someone logged into my Instagram."
+  ],
+  "no": []
+ }
+]

@@ -1,0 +1,17 @@
+[
+ {"id": "food.is-it-vegan", "area": "food", "goal": ["learn"],
+  "needs": ["\\bis (?:\\w+ ){1,4}(?:vegan|vegetarian)\\b|\\b(?:vegan|vegetarian)[- ]friendly\\b|\\bdo vegetarians eat\\b", ".*"],
+  "points": ["Watch for hidden animal ingredients: gelatine (sweets, some yoghurts), animal rennet (many cheeses including Parmesan), fish in Worcestershire sauce, and some wines and beers fined with animal products.",
+             "Mushrooms, yeast extracts like Marmite, and most breads and pasta are usually vegan; always check the label.",
+             "Look for vegan or vegetarian society logos, and check allergen lists for milk and egg.",
+             "Restaurant chains publish ingredient lists online; recipes can vary by country."],
+  "yes": ["Is Parmesan vegetarian?", "Is wine vegan?"], "no": []},
+ {"id": "food.vegan-swaps", "area": "food", "goal": ["make", "plan"],
+  "needs": ["\\b(?:vegan|vegetarian|plant[- ]based|dairy[- ]free)\\b", "\\b(?:substitut\\w*|alternative|instead of|replace|swap|cheese|parmesan|milk|butter|eggs?|cream|mince|protein)\\b"],
+  "avoid": ["\\bis (?:\\w+ ){1,4}(?:vegan|vegetarian)\\b"],
+  "points": ["Parmesan-style flavour: nutritional yeast, or vegetarian 'hard Italian cheese' made with vegetable rennet.",
+             "Milk and cream: oat or soya for cooking, coconut cream for rich sauces; cashew cream can be swapped for soaked sunflower seeds or silken tofu.",
+             "Eggs in baking: flax or chia 'eggs', aquafaba (chickpea water) for meringues.",
+             "Mince: lentils, finely chopped mushrooms, or soya mince; season well with soy sauce or miso."],
+  "yes": ["What's a vegetarian substitute for Parmesan?", "What can I use instead of cashews in vegan cheese?"], "no": []}
+]

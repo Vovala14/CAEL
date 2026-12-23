@@ -1,0 +1,457 @@
+[
+ {
+  "id": "home.cut-flowers",
+  "area": "home",
+  "goal": [
+   "fix",
+   "plan",
+   "learn"
+  ],
+  "needs": [
+   "\\b(?:cut flowers|flowers? in a vase|bouquet|vase|tulips|roses|peonies|lilies|daffodils|sunflowers)\\b",
+   "\\b(?:fresh|last|longer|wilt\\w*|droop\\w*|die|dying|keep|look after|care)\\b"
+  ],
+  "avoid": [
+   "\\b(?:garden|plant(?:ing)?|grow\\w*|seeds?|bulbs?|deliver\\w*|send|order)\\b"
+  ],
+  "points": [
+   "Cut 2 to 3 cm off each stem at a slant with a sharp knife or scissors before they go in, so they can drink.",
+   "Strip any leaves that would sit below the water line; leaves in water rot and feed bacteria.",
+   "Use a clean vase and change the water every two days, re-trimming the stems each time; add the flower-food sachet if you have one.",
+   "Keep the vase out of direct sun, away from radiators and away from the fruit bowl (ripening fruit makes flowers fade faster)."
+  ],
+  "yes": [
+   "How do I keep cut flowers fresh longer?",
+   "My bouquet is drooping after two days, how do I make it last?"
+  ],
+  "no": [
+   "How do I grow roses in my garden?",
+   "Can you send flowers to my mum?"
+  ]
+ },
+ {
+  "id": "food.store-herbs",
+  "area": "food",
+  "goal": [
+   "plan",
+   "fix",
+   "learn"
+  ],
+  "needs": [
+   "\\b(?:herbs?|basil|parsley|coriander|cilantro|mint|dill|chives|rosemary|thyme|sage)\\b",
+   "\\b(?:store|storing|keep|keeping|fresh|last|wilt\\w*|go(?:es)? (?:off|slimy|brown|black)|fridge|freez\\w*)\\b"
+  ],
+  "avoid": [
+   "\\b(?:grow\\w*|plant\\w*|seeds?|garden|pots?|repot\\w*|window ?sill)\\b"
+  ],
+  "points": [
+   "Soft herbs (parsley, coriander, mint, dill): trim the stems and stand them in a glass of water like flowers, loosely covered with a bag, in the fridge.",
+   "Basil is the exception: keep it in water on the counter, not in the fridge, where it turns black.",
+   "Woody herbs (rosemary, thyme, sage): wrap them loosely in a slightly damp paper towel and keep them in a box or bag in the fridge.",
+   "To keep them for months, chop and freeze them in an ice-cube tray topped up with water or olive oil."
+  ],
+  "yes": [
+   "How should I store fresh herbs?",
+   "My parsley always goes slimy in the fridge. How do I keep it fresh?"
+  ],
+  "no": [
+   "How do I grow basil on my windowsill?",
+   "Which herbs go with lamb?"
+  ]
+ },
+ {
+  "id": "food.ripe-fruit",
+  "area": "food",
+  "goal": [
+   "learn",
+   "choose",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:avocados?|melons?|watermelons?|cantaloupe|mangoe?s?|pineapples?|peach(?:es)?|pears?|kiwis?|papayas?|plums?)\\b",
+   "\\b(?:ripe\\w*|unripe|ready to eat|pick (?:a|out|one)|choose|chose|good one|tell if|tell when|know when|know if)\\b"
+  ],
+  "avoid": [
+   "\\b(?:grow\\w*|tree|plant\\w*|seeds?|recipe|smoothie)\\b"
+  ],
+  "points": [
+   "Press gently near the stem end: ripe avocados, mangoes, peaches and pears give slightly; rock-hard means wait, mushy means past it.",
+   "Smell the stem end of melons, mangoes and pineapples: a sweet smell means ripe, no smell means not yet.",
+   "Pick fruit that feels heavy for its size; for a watermelon also look for a creamy-yellow patch where it lay on the ground, and a deep hollow sound when tapped.",
+   "Hard fruit ripens on the counter in a few days (faster in a paper bag with a banana); once ripe, the fridge slows it down. Melons and pineapples don't get sweeter after picking, only softer."
+  ],
+  "yes": [
+   "How do I tell if an avocado is ripe?",
+   "How do I choose a good watermelon?",
+   "How can I tell when a mango is ready to eat?"
+  ],
+  "no": [
+   "How do I grow an avocado from a seed?",
+   "Give me a mango smoothie recipe."
+  ]
+ },
+ {
+  "id": "pet.cat-counters",
+  "area": "pet",
+  "goal": [
+   "fix",
+   "learn"
+  ],
+  "needs": [
+   "\\b(?:cats?|kittens?)\\b",
+   "\\b(?:counters?|worktops?|kitchen tops?|on the table|tables?|jumps? up|jumping up|surfaces?|hob)\\b"
+  ],
+  "avoid": [
+   "\\b(?:knock\\w* (?:things|stuff)|why does|why do)\\b"
+  ],
+  "points": [
+   "Give the cat a better high place nearby: a cat tree or shelf near the kitchen, with a treat or toy on it, so it has somewhere allowed to be up high.",
+   "Make the counter boring: no food left out, crumbs wiped, nothing to play with; a cat that never finds anything up there stops checking.",
+   "Make it unpleasant without you being involved: double-sided tape, foil or a plastic mat on the surface for a few weeks.",
+   "Lift the cat down calmly with no fuss, and reward it when it uses its own spot; shouting or spraying water teaches it to wait until you're gone."
+  ],
+  "yes": [
+   "How do I keep my cat off the kitchen counters?",
+   "My kitten keeps jumping up on the worktops. How do I stop it?"
+  ],
+  "no": [
+   "Why does my cat knock things off the table?",
+   "My dog jumps on the kitchen counters."
+  ]
+ },
+ {
+  "id": "laundry.down-jacket",
+  "area": "laundry",
+  "goal": [
+   "fix",
+   "learn",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:down jackets?|puffer(?: jackets?| coats?)?|down coats?|down-filled|duvets?|down sleeping bags?|feather (?:duvets?|pillows?))\\b",
+   "\\b(?:wash\\w*|clean\\w*|dry|drying|tumble|flat|clump\\w*|lumpy)\\b"
+  ],
+  "points": [
+   "Check the care label, close the zips and wash it alone on a gentle, cool or warm cycle with a down wash or a small amount of mild liquid detergent; no fabric softener.",
+   "Rinse twice if you can, so no soap is left in the feathers.",
+   "Tumble-dry on low with two or three clean tennis balls or dryer balls, taking it out every half hour to break up clumps; it can take two or three hours.",
+   "Make sure it is completely dry before storing it; damp down smells and goes lumpy."
+  ],
+  "yes": [
+   "How do I wash a down jacket?",
+   "My puffer coat went lumpy after washing. How do I dry it?"
+  ],
+  "no": [
+   "Which down jacket should I buy?",
+   "Is a down jacket warm enough for skiing?"
+  ]
+ },
+ {
+  "id": "laundry.iron-shirt",
+  "area": "laundry",
+  "goal": [
+   "learn",
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:iron\\w*|press\\w*)\\b",
+   "\\b(?:shirts?|blouses?|collars?|cuffs?|sleeves?|creases?)\\b"
+  ],
+  "avoid": [
+   "\\b(?:iron (?:deficiency|levels?|tablets?|supplements?)|anaemi\\w*|anemi\\w*|press-?ups?|bench press)\\b"
+  ],
+  "points": [
+   "Iron it slightly damp (or use plenty of steam), with the heat set for the fabric on the label.",
+   "Start with the collar: underside first, from the points towards the middle so creases don't get pushed to the tips, then the top side.",
+   "Then the cuffs (inside, then outside), the sleeves along the seam, the back yoke, and the body last, back then fronts, working around the buttons.",
+   "Hang it straight away on a hanger and do up the top button so the collar keeps its shape as it cools."
+  ],
+  "yes": [
+   "How do I iron a shirt without the collar going wrong?",
+   "What's the right order to iron a shirt?"
+  ],
+  "no": [
+   "Should I take iron tablets?",
+   "How do I do more press-ups?"
+  ]
+ },
+ {
+  "id": "diy.stripped-screw",
+  "area": "diy",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:screws?|bolts?)\\b",
+   "\\b(?:stripped|strip(?:ped)?|rounded|chewed|cammed out|won'?t (?:come out|turn|budge)|stuck|seized|head is (?:worn|damaged))\\b"
+  ],
+  "points": [
+   "Put a wide rubber band flat over the head and push the screwdriver through it; the rubber fills the worn slots and often gives enough grip.",
+   "Use the biggest bit that still fits, press hard and turn slowly; for a cross-head, a slightly bigger or Pozidriv bit can catch where the old one slipped.",
+   "If that fails, a screw extractor kit (a reverse-threaded bit) will get almost any stuck screw out; drill a small pilot hole first as the kit says.",
+   "For a screw sticking up, grip the head with locking pliers and turn; next time, use a well-fitting bit and drill a pilot hole so it doesn't happen."
+  ],
+  "yes": [
+   "How do I remove a stripped screw?",
+   "The screw head is rounded and it won't come out."
+  ],
+  "no": [
+   "Which screws should I use for plasterboard?",
+   "How long should screws be for decking?"
+  ]
+ },
+ {
+  "id": "food.knife-sharpen",
+  "area": "food",
+  "goal": [
+   "fix",
+   "learn"
+  ],
+  "needs": [
+   "\\b(?:knife|knives|blade|scissors)\\b",
+   "\\b(?:sharpen\\w*|blunt|dull|not sharp|honing|hone|steel|whetstone)\\b"
+  ],
+  "points": [
+   "A pull-through sharpener is the easiest: draw the knife through the coarse slot a few times, then the fine slot, with light pressure.",
+   "With a whetstone, soak it if it's a water stone, hold the blade at about 15 to 20 degrees and stroke the whole edge across the coarse side, then the fine side, the same number of times on each side.",
+   "A honing steel doesn't sharpen; it straightens the edge between sharpenings. A few light strokes each side before cooking keeps a knife sharp for longer.",
+   "Test on a sheet of paper or a tomato; cut on wood or plastic boards (not glass or stone) and don't put good knives in the dishwasher."
+  ],
+  "yes": [
+   "How do I sharpen a kitchen knife?",
+   "My knives are blunt. How do I make them sharp again?"
+  ],
+  "no": [
+   "How do I chop an onion quickly?",
+   "Which kitchen knife should I buy first?"
+  ]
+ },
+ {
+  "id": "food.store-veg",
+  "area": "food",
+  "goal": [
+   "plan",
+   "fix",
+   "learn"
+  ],
+  "needs": [
+   "\\b(?:potato\\w*|onions?|garlic|sweet potato\\w*|carrots?|root veg\\w*)\\b",
+   "\\b(?:store|storing|keep|keeping|sprout\\w*|go(?:es|ing)? (?:soft|green|mouldy|moldy|off)|last|fridge|cupboard)\\b"
+  ],
+  "avoid": [
+   "\\b(?:plant\\w*|grow\\w*|seed potatoes|chit\\w*|recipe|cook\\w*|roast\\w*|mash\\w*)\\b"
+  ],
+  "points": [
+   "Keep potatoes somewhere cool, dark and airy (a cupboard or a paper or cloth bag), not in the fridge, which makes them taste sweet; light turns them green.",
+   "Store potatoes and onions apart: onions give off gases that make potatoes sprout faster.",
+   "Onions and garlic like a dry, airy spot at room temperature, in a basket or net rather than a plastic bag; carrots keep best in the fridge.",
+   "Small sprouts can be cut out and the potato used; throw it away if it's soft, shrivelled or green under the skin."
+  ],
+  "yes": [
+   "How do I store potatoes so they don't sprout?",
+   "How should I keep onions so they last?"
+  ],
+  "no": [
+   "How do I grow potatoes in a bag?",
+   "How long do I roast potatoes for?"
+  ]
+ },
+ {
+  "id": "tech.clean-keyboard",
+  "area": "tech",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:keyboards?|keys|trackpad|laptop|screen|monitor|mouse)\\b",
+   "\\b(?:clean\\w*|dirty|crumbs|sticky|grime|greasy|dust\\w*|wipe)\\b"
+  ],
+  "avoid": [
+   "\\b(?:virus|malware|disk|storage|files|cache|cookies|history)\\b"
+  ],
+  "points": [
+   "Switch it off and unplug it first.",
+   "Turn the keyboard upside down and tap it gently, then use a can of compressed air in short bursts at an angle between the keys.",
+   "Wipe the keys with a cloth barely damp with isopropyl alcohol (or water with a drop of washing-up liquid), never wet; use a cotton bud around the edges.",
+   "For a screen, use a dry microfibre cloth, then one lightly dampened with water; no window cleaner or kitchen spray."
+  ],
+  "yes": [
+   "How do I clean my laptop keyboard?",
+   "My keyboard is sticky and full of crumbs."
+  ],
+  "no": [
+   "How do I clean up my laptop's storage?",
+   "How do I clear my browser history?"
+  ]
+ },
+ {
+  "id": "cleaning.mug-stains",
+  "area": "cleaning",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:mugs?|cups?|teapots?|flasks?|travel mugs?)\\b",
+   "\\b(?:stain\\w*|brown|rings?|marks?|tannin|discolou?r\\w*)\\b"
+  ],
+  "points": [
+   "Rub the stain with a paste of bicarbonate of soda and a little water on a damp sponge, then rinse; it lifts most tea and coffee rings.",
+   "For a stubborn stain, fill the mug with hot water and a denture-cleaning tablet or a teaspoon of soda crystals and leave it an hour.",
+   "For flasks and travel mugs, the same soak works; a bottle brush reaches the bottom.",
+   "Avoid scouring pads on glazed or printed mugs; they scratch, and scratches stain faster."
+  ],
+  "yes": [
+   "How do I clean a stained coffee mug?",
+   "My mugs have brown tea rings inside."
+  ],
+  "no": [
+   "Which travel mug keeps coffee hottest?",
+   "How do I get coffee out of a carpet?"
+  ]
+ },
+ {
+  "id": "cleaning.candle-wax",
+  "area": "cleaning",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:candle wax|wax|candle)\\b",
+   "\\b(?:off|out|remove|removing|get rid|spilt|spilled|dripped|on (?:the|a|my) (?:table|carpet|tablecloth|floor|sofa|clothes))\\b"
+  ],
+  "avoid": [
+   "\\b(?:wax (?:the|a|my) (?:car|floor|legs|skis|board)|bikini|ear ?wax|make (?:a|my own) candles?)\\b"
+  ],
+  "points": [
+   "Let the wax set hard (an ice cube in a bag speeds it up), then lift off as much as you can with a plastic card or a blunt knife.",
+   "On wood or fabric, put brown paper or a paper towel over what's left and run a warm (not hot) iron or a hairdryer over it; the wax melts into the paper. Keep moving to a clean bit of paper.",
+   "Wipe a wooden table afterwards with a soft cloth and a little furniture polish; on fabric, treat any coloured mark with stain remover before washing.",
+   "Don't scrape hard or use heat on plastic or varnish that could mark; test on a hidden spot first."
+  ],
+  "yes": [
+   "How do I get candle wax off a table?",
+   "I spilled wax on the tablecloth. How do I remove it?"
+  ],
+  "no": [
+   "How do I make my own candles?",
+   "Should I wax my car before winter?"
+  ]
+ },
+ {
+  "id": "child.rainy-day",
+  "area": "child",
+  "goal": [
+   "plan"
+  ],
+  "needs": [
+   "{CHILD}",
+   "\\b(?:rainy day|rain(?:ing)?|stuck (?:inside|indoors|at home)|indoors|bored|keep (?:them|him|her) busy|busy|entertain\\w*)\\b"
+  ],
+  "avoid": [
+   "\\b(?:rainy day fund|savings?|screen time limits?)\\b"
+  ],
+  "points": [
+   "Build something: a blanket den, a cardboard-box car or castle, or a marble run from toilet-roll tubes.",
+   "Make it a mission: an indoor treasure hunt with clues, a teddy picnic, or a 'restaurant' where they write the menu and serve you.",
+   "Messy but easy: baking something simple together, play dough, painting on a roll of old wallpaper, or water play in the bath.",
+   "Use energy too: a dance-off, an obstacle course of cushions, or a quick splash outside in wellies; mix one active and one quiet thing."
+  ],
+  "yes": [
+   "How do I keep my kids busy on a rainy day?",
+   "My toddler is bored stuck indoors, any ideas?"
+  ],
+  "no": [
+   "How big should my rainy day fund be?",
+   "How much screen time should my child have?"
+  ]
+ },
+ {
+  "id": "learning.remember-names",
+  "area": "learning",
+  "goal": [
+   "learn",
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:names?|faces?)\\b",
+   "\\b(?:remember\\w*|forget\\w*|forgot|recall|memori[sz]\\w*|bad at)\\b"
+  ],
+  "avoid": [
+   "\\b(?:baby names?|name (?:for|my) (?:a|the|my)|password|username|file ?names?)\\b"
+  ],
+  "points": [
+   "Pay attention at the moment of the introduction: look at the person and repeat the name back straight away (\"Nice to meet you, Priya\").",
+   "Use it once or twice more in the conversation, and at goodbye.",
+   "Link the name to something: a person you know with the same name, a rhyme, or a picture (Rose with a rose behind her ear).",
+   "Write it down afterwards with where you met; if you forget, just ask again early on, which is much easier than months later."
+  ],
+  "yes": [
+   "How do I remember names better?",
+   "I always forget people's names straight after meeting them."
+  ],
+  "no": [
+   "What should we name our baby?",
+   "I forgot my password."
+  ]
+ },
+ {
+  "id": "food.leftover-times",
+  "area": "food",
+  "goal": [
+   "plan",
+   "learn",
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:cooked|leftovers?|left-?over|takeaway|opened|cooked (?:chicken|rice|meat|pasta|fish|food))\\b",
+   "\\b(?:how long|how many days|last|keep|still (?:ok|okay|safe|good)|safe to eat|fridge|go off|goes off)\\b"
+  ],
+  "avoid": [
+   "\\b(?:freez\\w*|cook (?:for|it)|how long (?:do|to|should) (?:i )?(?:cook|roast|bake|boil))\\b"
+  ],
+  "points": [
+   "Most cooked leftovers (meat, poultry, pasta, cooked veg, stews) are good for about 2 to 3 days in the fridge, up to 4 at most if they were chilled quickly.",
+   "Cooked rice is the riskiest: get it into the fridge within an hour of cooking and eat it within a day; reheat it only once, until steaming hot.",
+   "Cool leftovers quickly (shallow container, under two hours out) and keep the fridge at 5 °C or below.",
+   "If in doubt, throw it out: harmful bacteria don't always change the smell or look; freeze anything you won't eat in time."
+  ],
+  "yes": [
+   "How long can cooked chicken stay in the fridge?",
+   "Are leftovers from Sunday still safe to eat?"
+  ],
+  "no": [
+   "How long do I cook chicken for?",
+   "How long can I freeze leftovers?"
+  ]
+ },
+ {
+  "id": "tech.laptop-battery",
+  "area": "tech",
+  "goal": [
+   "learn",
+   "fix",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:laptop|phone|iphone|tablet|ipad|battery|batteries)\\b",
+   "\\b(?:plugged in|leave (?:it )?(?:on )?charg\\w*|charg\\w* (?:\\w+ ){0,2}overnight|all the time|always on charge|overcharg\\w*|80 ?%)\\b"
+  ],
+  "points": [
+   "Leaving it plugged in won't overcharge it: modern laptops and phones stop charging when full, so it is safe.",
+   "What wears lithium batteries is heat and sitting at 100% for long periods; turn on the battery-protection or optimised-charging setting, which holds the charge near 80%.",
+   "Keep it cool: don't charge it on a bed or under a pillow, and give the vents room.",
+   "If you mostly use it on the desk, staying plugged in with that setting on is fine; batteries still lose some capacity after a few hundred cycles whatever you do."
+  ],
+  "yes": [
+   "Is it okay to leave a laptop plugged in all the time?",
+   "Is it bad to charge my phone overnight?"
+  ],
+  "no": [
+   "My laptop won't turn on.",
+   "Which laptop has the best battery life?"
+  ],
+  "avoid": [
+   "\\b(?:which|best|buy|recommend)\\b"
+  ]
+ }
+]

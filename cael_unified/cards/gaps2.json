@@ -1,0 +1,304 @@
+[
+ {
+  "id": "people.moving-in",
+  "area": "people",
+  "goal": [
+   "decide",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:move in together|moving in together|live together|living together|moving in with (?:him|her|my (?:boyfriend|girlfriend|partner)))\\b",
+   ".*"
+  ],
+  "points": [
+   "There's no right timeline; what matters is whether you both want it for the right reasons, not just to save rent.",
+   "Talk honestly first about money (rent, bills, savings), chores, space and time apart, and where you see things going.",
+   "Agree what happens if it doesn't work out: whose name is on the tenancy and how you'd split costs.",
+   "Spending longer stretches together first (a holiday, a week at each other's) shows a lot about daily life together."
+  ],
+  "yes": [
+   "My boyfriend wants us to move in together.",
+   "Is eight months too soon to live together?"
+  ],
+  "no": []
+ },
+ {
+  "id": "people.proposal",
+  "area": "people",
+  "goal": [
+   "plan",
+   "choose"
+  ],
+  "needs": [
+   "\\b(?:propose|proposal|proposing|engagement ring|pop the question|ask (?:her|him) to marry)\\b",
+   ".*"
+  ],
+  "points": [
+   "Make sure you've talked about marriage together beforehand; the question should be a happy surprise, not a shock.",
+   "Choose a setting that fits them: private if they're shy, with family if they love that.",
+   "For the ring, quietly check their size and style through a friend, or propose with a placeholder and choose together.",
+   "Keep it personal and simple; what you say matters more than the spectacle."
+  ],
+  "yes": [
+   "I want to propose to my girlfriend.",
+   "How should I choose an engagement ring?"
+  ],
+  "no": []
+ },
+ {
+  "id": "people.baby-names",
+  "area": "people",
+  "goal": [
+   "decide"
+  ],
+  "needs": [
+   "\\b(?:baby names?|name (?:for )?(?:the|our) baby|what to call (?:the|our) baby|naming (?:the|our) baby)\\b",
+   ".*"
+  ],
+  "points": [
+   "Each write a longlist separately, then share and keep only names you both like.",
+   "Each partner can have one veto; say names out loud with your surname and imagine them at different ages.",
+   "Shortlist two or three and wait to meet the baby; many couples decide in the first days.",
+   "Look at family names, meanings and initials for inspiration, and don't let others vote."
+  ],
+  "yes": [
+   "We can't agree on baby names.",
+   "How do we choose a name for our baby?"
+  ],
+  "no": []
+ },
+ {
+  "id": "people.forgotten-birthday",
+  "area": "people",
+  "goal": [
+   "cope",
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:forgot|forgotten|didn't remember|missed)\\b",
+   "\\b(?:birthday|anniversary|my wedding)\\b"
+  ],
+  "avoid": [
+   "\\b(?:i forgot (?:her|his|their|our|my (?:mum|dad|wife|husband|partner|friend)'?s?))\\b"
+  ],
+  "points": [
+   "It's completely understandable to feel hurt; it's about feeling remembered, not the day itself.",
+   "Tell them simply how it felt, without accusing: \"I was a bit hurt you forgot, it meant a lot to me.\"",
+   "Give the benefit of the doubt: busy patches and stress make people forget things they care about.",
+   "Look at the whole friendship: one slip after years of care is different from a pattern."
+  ],
+  "yes": [
+   "My best friend forgot my birthday.",
+   "My husband forgot our anniversary."
+  ],
+  "no": []
+ },
+ {
+  "id": "travel.road-trip",
+  "area": "travel",
+  "goal": [
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:road trip|driving holiday|tour by car|drive around|campervan|motorhome)\\b",
+   ".*"
+  ],
+  "points": [
+   "Plan a loop with a base every two or three nights rather than moving every day; keep driving to three or four hours a day.",
+   "Book accommodation ahead in popular areas and seasons, and leave one or two flexible days.",
+   "Check the car (tyres, oil, breakdown cover), download offline maps, and plan fuel or charging stops in remote areas.",
+   "Mix scenic drives with walks and stops; the best memories are often off the main route."
+  ],
+  "yes": [
+   "We're planning a road trip across Scotland.",
+   "Any tips for a campervan trip?"
+  ],
+  "no": []
+ },
+ {
+  "id": "tech.laptop-fan",
+  "area": "tech",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:laptop|computer|pc)\\b",
+   "\\b(?:fan|loud|noisy|hot|overheat\\w*|whirring|burning up)\\b"
+  ],
+  "avoid": [
+   "\\b(?:slow\\w*|sluggish|freez\\w*)\\b"
+  ],
+  "points": [
+   "Check Task Manager (or Activity Monitor) for a program using lots of CPU; closing it often quietens the fan.",
+   "Use it on a hard, flat surface, not a bed or cushion, so the vents can breathe.",
+   "Blow dust out of the vents with compressed air, and keep the system and drivers updated.",
+   "A constant loud fan or grinding noise on a newer laptop may be a fault covered by warranty."
+  ],
+  "yes": [
+   "My laptop fan is really loud.",
+   "My laptop gets really hot."
+  ],
+  "no": []
+ },
+ {
+  "id": "tech.cracked-screen",
+  "area": "tech",
+  "goal": [
+   "decide",
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:screen|glass|display)\\b",
+   "\\b(?:cracked|smashed|broken|shattered|chipped)\\b"
+  ],
+  "points": [
+   "If it still works and the phone is fairly new, a screen repair is usually much cheaper than a new phone.",
+   "Check your phone insurance, home insurance and the manufacturer's repair options first.",
+   "Use an official or well-reviewed repair shop; cheap screens can affect touch and Face ID.",
+   "Put a screen protector on to stop glass splinters until it's fixed, and back up your phone first."
+  ],
+  "yes": [
+   "My phone screen is cracked.",
+   "I smashed my iPad screen."
+  ],
+  "no": []
+ },
+ {
+  "id": "tech.smart-home",
+  "area": "tech",
+  "goal": [
+   "choose",
+   "decide"
+  ],
+  "needs": [
+   "\\b(?:smart (?:speaker|home|plug|bulb|thermostat|doorbell|tv)|alexa|google home|echo dot)\\b",
+   ".*"
+  ],
+  "points": [
+   "Choose one ecosystem (Amazon, Google or Apple) that fits the phones you already use.",
+   "Smart thermostats and plugs give the most practical value; speakers are great for music, timers and reminders.",
+   "Check privacy settings: mute microphones when not needed and review stored recordings.",
+   "Keep devices updated and use a strong wifi password."
+  ],
+  "yes": [
+   "Should we get a smart speaker?",
+   "Is a smart thermostat worth it?"
+  ],
+  "no": []
+ },
+ {
+  "id": "law.jury-service",
+  "area": "law",
+  "goal": [
+   "plan"
+  ],
+  "needs": [
+   "\\bjury (?:service|duty|summons)\\b",
+   ".*"
+  ],
+  "points": [
+   "Jury service is a legal duty; reply to the summons by the deadline.",
+   "You can ask to defer once if the dates are genuinely difficult (exams, holidays, work peaks).",
+   "Your employer must let you go, though they don't have to pay you; you can claim loss of earnings and travel costs.",
+   "Most trials last up to two weeks; bring something to read for the waiting."
+  ],
+  "yes": [
+   "I've been called for jury service.",
+   "Can I defer jury duty?"
+  ],
+  "no": []
+ },
+ {
+  "id": "learning.chess",
+  "area": "learning",
+  "goal": [
+   "learn"
+  ],
+  "needs": [
+   "\\bchess\\b",
+   ".*"
+  ],
+  "points": [
+   "Play regularly at a slower time control (15 minutes or more) so you can think, and review your games afterwards.",
+   "Do a few tactics puzzles every day; spotting forks, pins and skewers improves results fastest.",
+   "Learn simple opening principles (control the centre, develop pieces, castle early) rather than memorising lines.",
+   "Study basic endgames, such as king and pawn, and how to checkmate with a queen or rook."
+  ],
+  "yes": [
+   "I want to get better at chess.",
+   "How do I improve at chess?"
+  ],
+  "no": []
+ },
+ {
+  "id": "learning.podcast",
+  "area": "learning",
+  "goal": [
+   "plan",
+   "learn"
+  ],
+  "needs": [
+   "\\b(?:podcast|podcasting|youtube channel|start a blog|newsletter)\\b",
+   "\\b(?:start\\w*|launch\\w*|begin|make|create|my own|grow\\w*|how)\\b"
+  ],
+  "points": [
+   "Pick a clear topic and audience, and a format you can sustain (length and how often).",
+   "Start simple: a decent USB microphone, a quiet room with soft furnishings, and free editing software.",
+   "Record three or four episodes before launching so you have a buffer.",
+   "Publish through a podcast host to the main apps, and share episodes where your audience already is."
+  ],
+  "yes": [
+   "I want to start a podcast.",
+   "How do I start a YouTube channel?"
+  ],
+  "no": []
+ },
+ {
+  "id": "learning.writing",
+  "area": "learning",
+  "goal": [
+   "learn",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:write a (?:novel|book|story|memoir)|writing a (?:novel|book)|become a writer|creative writing|writer's block)\\b",
+   ".*"
+  ],
+  "points": [
+   "Write a little every day, even 300 words; finishing a messy first draft matters more than perfect sentences.",
+   "Outline loosely (who, what they want, what's in the way) and adjust as you go.",
+   "Read widely in the genre you want to write.",
+   "Join a writing group or class for deadlines and feedback."
+  ],
+  "yes": [
+   "I want to write a novel.",
+   "I have writer's block."
+  ],
+  "no": []
+ },
+ {
+  "id": "fitness.walking",
+  "area": "fitness",
+  "goal": [
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:walk\\w*|steps|step count|10,?000 steps)\\b",
+   "\\b(?:more|every day|a day|daily|start\\w*|fit\\w*|weight|habit|goal|target)\\b"
+  ],
+  "avoid": [
+   "\\b(?:dog|lead|leash|blister\\w*|hik\\w*|can't walk|walking boots)\\b"
+  ],
+  "points": [
+   "Build up gradually: add a few hundred steps a day each week rather than jumping straight to 10,000.",
+   "Fit walking into the day: part of the commute, walking meetings or calls, a walk after meals.",
+   "Brisk walking (slightly out of breath) counts as moderate exercise.",
+   "Comfortable shoes and a regular route or walking buddy help it stick."
+  ],
+  "yes": [
+   "I want to walk 10,000 steps a day.",
+   "How do I walk more every day?"
+  ],
+  "no": []
+ }
+]

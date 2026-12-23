@@ -184,7 +184,8 @@ def frames(last, low, prev_low, turns):
         return 'new-pet', (f"Congratulations, a new {pet}! That's so exciting. What's their name, and how are they settling in?")
     m = re.search(r"\bi (?:just |finally )?(?:bought|got) (?:a |an |my first |a new )([^.,!?]+)", low)
     if m and not re.search(r"\b(?:cold|flu|headache|job|offer)\b", m[1]):
-        return 'new-thing', f"Nice, a new {_clean(m[1])}! What made you go for it, and are you happy with it so far?"
+        thing = re.sub(r'^(?:new|brand new)\s+', '', _clean(m[1]))
+        return 'new-thing', f"Nice, a new {thing}! What made you go for it, and are you happy with it so far?"
     m = re.search(r"\b[Ii](?:'m| am) (?:going|heading|travell?ing|flying|off) to ([A-Z][\w]+(?: [A-Z][\w]+)*)(?: for| in| next| this| on|[.!,]|$)", last)
     if m:
         place = m[1].strip()
@@ -201,7 +202,8 @@ def frames(last, low, prev_low, turns):
                                         "Keep it: it'll be fun to look back on once you've improved. What did you enjoy most about the class?")
         return 'new-hobby', f"That's great, {thing} is a lovely thing to start. How are you finding it so far, and what made you want to try it?"
     m = re.search(r"\bmy ([\w ]+?) is (?:getting married|having a baby|moving|retiring|graduating)\b", low)
-    if m:
+    # moving into a care home, hospital or hospice is not news to congratulate
+    if m and not re.search(r"\b(?:care home|nursing home|hospice|hospital|residential home|assisted living|in with us|out of (?:her|his) home)\b", low):
         return 'family-news', f"How lovely, congratulations to your {m[1]}! How are you feeling about it?"
 
     # greetings

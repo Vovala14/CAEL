@@ -1,0 +1,222 @@
+[
+ {
+  "id": "money.debt",
+  "area": "money",
+  "goal": [
+   "fix",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:debts?|credit cards?|overdraft|loans?|owe|arrears|behind on|bailiffs?|payday)\\b",
+   "\\b(?:can't (?:pay|afford|keep up|cope|manage|get out|clear)|cannot (?:pay|afford|keep up)|struggl\\w*|behind|paying (?:it|them|this|that|everything) (?:off|back)|pay (?:it|them) off|clear (?:my|the|it|them)|stress\\w*|worried|too much|mounting|minimum (?:payments?|repayments?)|high interest|missed (?:a |my |two |three |\\d+ )?(?:payments?|repayments?)|late payments?|always in|living in|stuck in|never out of|in debt|drowning)\\b"
+  ],
+  "points": [
+   "List every debt with its balance, interest rate and minimum payment, so you can see the whole picture.",
+   "Pay priority bills first (rent or mortgage, council tax, energy), then pay extra on the highest-interest debt while paying minimums on the rest.",
+   "Call lenders early if you're behind: they often agree lower payments or freeze interest, and it costs nothing to ask.",
+   "Free, confidential debt advice charities (StepChange, National Debtline or Citizens Advice in the UK) can set up a plan; avoid companies that charge fees or payday loans."
+  ],
+  "yes": [
+   "I'm struggling to pay off my credit cards.",
+   "We're behind on our loan payments."
+  ],
+  "no": [],
+  "avoid": [
+   "\\bgambl\\w*"
+  ]
+ },
+ {
+  "id": "money.budget",
+  "area": "money",
+  "goal": [
+   "plan",
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:budget\\w*|money|spending|pay ?day|wages?|salary|income)\\b",
+   "\\b(?:run(?:ning)? out|end of the month|nothing left|overspend\\w*|track\\w*|where it goes|manage|managing|save more|always broke|skint|start\\w*|how (?:do|to|can))\\b"
+  ],
+  "points": [
+   "Track every payment for a month (your banking app can categorise it) to see where the money really goes.",
+   "Split income into needs, wants and savings; a common target is roughly 50/30/20.",
+   "Move savings and bill money out on payday, so what's left is genuinely spendable.",
+   "Cancel unused subscriptions, compare energy, phone and insurance deals each year, and plan meals before shopping."
+  ],
+  "yes": [
+   "I always run out of money before payday.",
+   "How do I start budgeting my salary?"
+  ],
+  "no": []
+ },
+ {
+  "id": "money.emergency-fund",
+  "area": "money",
+  "goal": [
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:emergency fund|rainy[- ]day (?:fund|pot|money|savings)|savings? pot|start(?:ing)? saving|how much (?:should|to) (?:i )?save|save each month)\\b",
+   ".*"
+  ],
+  "points": [
+   "Aim first for a small buffer (around one month of essential costs), then build towards three to six months.",
+   "Pay yourself first with an automatic transfer on payday, even a small one; the habit matters more than the amount at first.",
+   "Keep it in an easy-access savings account, separate from your current account, with a decent interest rate.",
+   "A common rule of thumb is saving 10 to 20 percent of take-home pay once essentials and debts are covered."
+  ],
+  "yes": [
+   "How much should I save each month?",
+   "I want to start saving for emergencies."
+  ],
+  "no": []
+ },
+ {
+  "id": "money.pension",
+  "area": "money",
+  "goal": [
+   "plan",
+   "choose"
+  ],
+  "needs": [
+   "\\b(?:pension|retirement|retire|workplace scheme|401k|invest\\w*|stocks|index funds?)\\b",
+   "\\b(?:should|how|start\\w*|pay into|contribut\\w*|match|enough|worth|best|begin\\w*|save|saving|plan\\w*|beginner)\\b"
+  ],
+  "avoid": [
+   "\\b(?:crypto|bitcoin|forex|day trad\\w*)\\b"
+  ],
+  "points": [
+   "If your employer matches pension contributions, contributing enough to get the full match is usually the best deal going.",
+   "The earlier you start, the more time compound growth has; small amounts in your twenties add up.",
+   "For long-term investing, low-cost, diversified funds (such as global index funds) are a common choice; keep fees low.",
+   "This is general information, not personal advice: for big decisions, a regulated financial adviser or free government guidance service can help."
+  ],
+  "yes": [
+   "Should I pay into my workplace pension?",
+   "How do I start investing?"
+  ],
+  "no": [],
+  "broad": true
+ },
+ {
+  "id": "money.scam",
+  "area": "money",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:scam\\w*|fraud\\w*|phishing|suspicious (?:text|email|call|message|link)|hacked|someone (?:took|stole) money|bank (?:called|texted)|clicked (?:a|the|on a) link)\\b",
+   ".*"
+  ],
+  "points": [
+   "Stop, don't reply, don't click links and don't give codes or passwords; banks never ask you to move money or read out a code.",
+   "If you've paid or shared details, call your bank straight away on the number on your card, not a number from the message.",
+   "Change passwords for any account involved and turn on two-step verification.",
+   "Report it (Action Fraud in the UK, or your country's fraud line), and forward scam texts to 7726 in the UK."
+  ],
+  "yes": [
+   "I think I've been scammed.",
+   "I got a suspicious text from my bank."
+  ],
+  "no": [],
+  "verdict": "Treat it as a scam until proven otherwise: don't reply, click, pay or share codes."
+ },
+ {
+  "id": "money.bills",
+  "area": "money",
+  "goal": [
+   "fix",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:energy|electricity|gas|heating|water|phone|broadband|council tax|insurance|bills?)\\b",
+   "\\b(?:bills? (?:are|is|went|have gone)|too (?:high|expensive)|expensive|cost\\w*|cheaper|save|reduce|lower|afford|went up|gone up)\\b"
+  ],
+  "avoid": [
+   "\\b(?:car insurance claim|health insurance claim)\\b",
+   "\\b(?:vet|vets|vet's)\\b"
+  ],
+  "points": [
+   "Compare and switch: energy, broadband, phone and insurance are usually cheaper for new customers, so check every year at renewal.",
+   "Ask your current provider for a better deal or a social tariff if you're on certain benefits.",
+   "For energy: turn the thermostat down a degree, heat only rooms you use, draught-proof, and wash at 30 degrees.",
+   "If you can't pay, contact the supplier early; they must offer a payment plan, and grants or hardship funds may help."
+  ],
+  "yes": [
+   "Our energy bills are too high.",
+   "How do I reduce my broadband bill?"
+  ],
+  "no": []
+ },
+ {
+  "id": "money.house-deposit",
+  "area": "money",
+  "goal": [
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:house|home|flat|property|mortgage|first-time buyers?)\\b",
+   "\\b(?:deposit|save for|saving for|first-time buyer|first home|buy (?:a|my first|our first)|afford)\\b"
+  ],
+  "avoid": [
+   "\\b(?:rent(?:al)? deposit|deposit back|landlord)\\b"
+  ],
+  "points": [
+   "Work out the target: most lenders want at least a 5 to 10 percent deposit, plus a few thousand for fees, surveys and moving.",
+   "Divide the target by the months you have to get a monthly figure, and automate it on payday.",
+   "Look at first-time buyer schemes and accounts with a government bonus where you live.",
+   "Keep your credit record clean before applying: pay bills on time, register to vote, and avoid new credit."
+  ],
+  "yes": [
+   "I want to start saving for a house.",
+   "We're first-time buyers saving a deposit."
+  ],
+  "no": [
+   "How do I get my rent deposit back?"
+  ]
+ },
+ {
+  "id": "money.owed-back",
+  "area": "money",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:owes? me|owed me|lent (?:him|her|them|my \\w+|a friend)|borrowed (?:money|\\d+|£\\d+|\\$\\d+)|hasn't paid (?:me )?back|never paid (?:me )?back|pay (?:me )?back)\\b",
+   ".*"
+  ],
+  "points": [
+   "Ask directly and kindly, in a message if that's easier: \"Hey, can we sort out the £200 from March? When could you pay it back?\"",
+   "Suggest a plan if it's a lot: smaller amounts by a set date each month.",
+   "Keep it about the money, not their character, and keep a record of what was agreed.",
+   "If they keep avoiding it, decide what the friendship and the money are worth to you; for larger sums, small claims court is an option, but try a firm written request first."
+  ],
+  "yes": [
+   "My friend owes me 200 pounds.",
+   "My brother never paid me back."
+  ],
+  "no": []
+ },
+ {
+  "id": "money.lend-ask",
+  "area": "money",
+  "goal": [
+   "decide",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:wants? to borrow|asked (?:me )?(?:to lend|for a loan|to borrow)|lend (?:him|her|them|my \\w+) money|borrow money from me|asked me for money)\\b",
+   ".*"
+  ],
+  "points": [
+   "Only lend what you could afford never to see again; that protects the relationship as much as the money.",
+   "If you do lend, agree the amount and when and how it'll be repaid, and put it in a message.",
+   "It's fine to say no: \"I'm not able to lend money, but I can help in another way\" is a complete answer.",
+   "Giving a smaller amount as a gift, if you can, can be simpler than a loan."
+  ],
+  "yes": [
+   "My brother wants to borrow money.",
+   "A friend asked me for a loan."
+  ],
+  "no": []
+ }
+]

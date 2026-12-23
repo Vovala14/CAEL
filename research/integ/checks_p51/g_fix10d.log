@@ -1,0 +1,14 @@
+PASS D01-address-not-option state=None chat/local-decide | I'd choose Brightway because only it qualifies. Lumen Tutors: $45 per hour (it costs $45, outside the budget of $40). Brightway: $35 per hour (it costs $35, whi
+PASS D02-spend-cap-not-price state=None chat/structured-message-tasks | I'd choose Coastline because it costs $110, which meets the budget of $120.
+PASS D03-portion-budget state=None chat/record-decision | I'd choose Paper Moon because it costs $540, which meets the budget of $600. I ruled out Inkwell because it costs $750, outside the budget of $600.
+FAIL D04-three-limits state=None chat/record-decision | Wexley and Larchmont both meet what you've asked for (Wexley $350, seats 30; Larchmont $380, seats 28), so they both remain tied on what you've told me. Ferris 
+PASS D05-fact-change-flip state=None chat/record-decision | With Alder at $520, and with Birch at $650, I'd choose Alder because it costs $520, which meets the budget of $550. I ruled out Birch because it costs $650, out
+PASS D06-headcount-change state=None chat/record-decision | I'd choose the garden room because it seats 14, which meets the minimum seating of 12. I ruled out the snug because it seats 10, outside the minimum seating of 
+PASS D07-irrelevant-fact state=None chat/record-decision | I'd choose Vanta because it costs $700, which meets the budget of $800. I ruled out Orris because it costs $900, outside the budget of $800.
+PASS D08-none-fits state=None chat/record-decision | Neither option meets the budget of $300 and deadline of saturday and minimum seating of 9: Pinewood seats 7, outside the minimum seating of 9; Sable costs $340,
+PASS D09-shower-steam state=None chat/advice-pattern | To stop a bathroom mirror fogging up:  1. Run the extractor fan or open a window during and after the shower. 2. Rub a little shaving cream or dish soap over th
+PASS D10-pan-smoke-over state=None chat/advice-schema | A good way to raise it with your smell out:  1. Pick a calm moment, not straight after it has happened. 2. Talk about your side: 'When X happens, I feel Y' rath
+PASS D11-fan-stopped state=None chat/electrical-status | The equipment was isolated. Keep it out of use and leave inspection and repairs to a qualified electrician.
+PASS D12-strip-returns state=None chat/general-answer-urgent | Get everyone outside now. Call local emergency services from a safe location and stay outside until responders say it is safe to return. Leave the equipment and
+PASS D13-iron-active state=None chat/general-answer-urgent | Get everyone outside now. Call local emergency services from a safe location and stay outside until responders say it is safe to return. Leave the equipment and
+PASS D14-kettle-steam-normal state=None chat/guard-unsure | I couldn't work this out reliably.

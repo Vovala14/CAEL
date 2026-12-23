@@ -86,7 +86,10 @@ def suggest(text, seed=0):
         return None
     lower = text.lower()
     rng = random.Random(seed)
-    if re.search(r'\b(?:dinner|lunch|supper|eat|cook|meal|food)\b', lower):
+    # "on a lunch break", "after dinner": a meal word naming a time is not a request for food
+    food_talk = re.sub(r'\b(?:breakfast|lunch|dinner|supper)\s*(?:break|hour|time|meeting|shift)\b|'
+                       r'\b(?:after|before|at|over|during) (?:breakfast|lunch|dinner|supper)\b', ' ', lower)
+    if re.search(r'\b(?:dinner|lunch|supper|eat|cook|meal|food)\b', food_talk):
         ideas = rng.sample(DINNER, 3)
         return out('A few easy ideas:\n\n' + '\n'.join(f'- {i[0].upper() + i[1:]}' for i in ideas)
                    + '\n\nTell me what you have in the fridge, or any diet you follow, and I can narrow it down.', 'suggest',

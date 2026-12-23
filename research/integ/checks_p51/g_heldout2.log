@@ -1,0 +1,11 @@
+PASS K01-paren state=None chat/structured-message-tasks | I'd choose Riverside because it costs $1,250, which meets the budget of $1,300.
+PASS K02-ask-first state=None chat/local-decide | I'd choose Oakwood Lodge because only it qualifies. Harbor Inn: $189 per night (it costs $189, outside the budget of $150). Oakwood Lodge: $139 per night (it co
+PASS K03-which-better state=None chat/structured-message-tasks | I'd choose Falcon because it costs $560, which meets the budget of $600.
+FAIL K04-decide-between state=None chat/structured-message-tasks | Maple Dental and Cedar Dental both remain tied.
+PASS K05-labels-none state=None chat/structured-message-tasks | Neither option meets the budget of $80. Vista: it costs $88, outside the budget of $80. Summit: it costs $95, outside the budget of $80.
+PASS K06-labels-unknown state=None chat/record-decision | Brightline is over your $1,800 limit, so it comes down to Clearpath, and I can't compare Clearpath until I know its quote. What is Clearpath's quoted price?
+PASS K07-reported state=None chat/advice-schema | That's a common one, and it can usually be trained out of them. A good way to raise it with your manager:  1. Pick a calm moment, not straight after it has happ
+PASS K08-explain state=None chat/solve-math | **$5,500**.  Working: $2,000 + $1,700 + $1,800 = $5,500.
+PASS K09-correction state=None chat/record-decision | With Riverside at $1,350: neither option meets the budget of $1,300: Northgate costs $1,450, outside the budget of $1,300; Riverside costs $1,350, outside the b
+PASS K10-chat state=None chat/advice-pattern | To clean a cast iron pan:  1. Clean it while still warm: rinse with hot water and scrub with a brush or a chain-mail scrubber (a little soap is fine). 2. For st
+PASS K11-arith state=None chat/reason-expr | **81** (23 plus 58 = 81).

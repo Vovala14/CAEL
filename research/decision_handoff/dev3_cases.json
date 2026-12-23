@@ -1,0 +1,9 @@
+[
+ {"id": "C01-cap-noun", "group": "cap", "turns": ["Two gyms near me. Ironhouse is $55 a month and Pulse is $38. My cap is $45. Which should I join?"], "kind": "choose", "winner": "Pulse", "loser": "Ironhouse", "terms": ["$38", "$45"]},
+ {"id": "C02-cap-the", "group": "cap", "turns": ["Comparing two printers: Inkwell at $160, Papyr at $120. The cap is $140. Which printer?"], "kind": "choose", "winner": "Papyr", "loser": "Inkwell", "terms": ["$120", "$140"]},
+ {"id": "C03-cap-correct", "group": "correction", "turns": ["Picking a phone plan. Brightnet costs $40 a month and Tello Plus costs $30. My budget is $35.", "Sorry, my budget is actually $45. Which plan gives me more data? Brightnet has 20GB and Tello Plus has 8GB."], "kind": "choose", "winner": "Brightnet", "loser": "Tello Plus", "terms": ["$45"]},
+ {"id": "C04-cap-raise", "group": "correction", "turns": ["Need a sofa. The Haven sofa is $900 and the Loft sofa is $650. I can't go above $700.", "Update: I can go up to $1,000 now. Haven is much comfier. Which one?"], "kind": "choose", "winner": "Haven", "loser": "Loft", "terms": ["$1,000"]},
+ {"id": "C05-cap-lower", "group": "correction", "turns": ["Choosing a hotel. Seabreeze is $180 a night, Harbor Inn is $140 a night. My limit is $200.", "Change of plan, the limit is now $150 a night. Which hotel should I book?"], "kind": "choose", "winner": "Harbor Inn", "loser": "Seabreeze", "terms": ["$140", "$150"]},
+ {"id": "C06-ceiling", "group": "cap", "turns": ["Ceiling of $300 for a bike. Roadster costs $340, Trailmate costs $275. Which bike?"], "kind": "choose", "winner": "Trailmate", "loser": "Roadster", "terms": ["$275", "$300"]},
+ {"id": "C07-max-label", "group": "cap", "turns": ["Max budget: $60. Options: Glow lamp $72, Beam lamp $49. Which do I buy?"], "kind": "choose", "winner": "Beam", "loser": "Glow", "terms": ["$49", "$60"]}
+]

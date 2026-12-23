@@ -14,7 +14,7 @@ class."). Authored text and patterns; no model.
 """
 import re
 
-LOW = re.compile(r"(?i)\b(?:feel(?:s|ing)? like giving up|want(?:ed)? to give up|i give up|ready to give up|don'?t know what i(?:'ll| will) do|don'?t know what to do|"
+LOW = re.compile(r"(?i)\b(?:feel(?:s|ing)? like giving up|want(?:ed)? to give up(?!\s+(?:on\s+)?(?:sugar|smoking|cigarettes|vaping|alcohol|drinking|booze|caffeine|coffee|meat|dairy|gluten|carbs|chocolate|crisps|junk food|social media|gambling|takeaways|soda|fizzy drinks|snacking|biting)\b)|i give up|ready to give up|don'?t know what i(?:'ll| will) do|don'?t know what to do|"
                  r"don'?t (?:even )?know if i (?:want|can|should)|can'?t cope|can'?t do this|can'?t face|heartbroken|devastated|gutted|"
                  r"i feel (?:like (?:a failure|an idiot|a fraud|such a failure)|useless|stupid|awful|terrible|lost|so alone|alone|hopeless|worthless|empty|numb)|"
                  r"hate myself|what'?s the point|i (?:just |really |honestly )?feel (?:so )?(?:overwhelmed|scared|terrified|anxious|panicked)|"
@@ -29,7 +29,8 @@ COMPARE = re.compile(r"(?i)\b(?:everyone else|everybody else|all my (?:friends|c
 PASSED_OVER = re.compile(r"(?i)\b(?:gave it to|they (?:chose|picked|hired|promoted)|went to someone|someone (?:who|that) (?:joined|started|has)|less experience|"
                          r"after (?:all )?(?:the|my|those) (?:work|years|effort))\b")
 LEAVING = re.compile(r"(?i)\bwithout (?:her|him|them)\b|\b(?:moving|moved|going|leaving) (?:away|abroad|overseas|out|to (?-i:[A-Z]))|\bwon'?t (?:get to )?see\b|\bmiss (?:her|him|them)\b")
-GIVE_UP = re.compile(r"(?i)\b(?:giving up|give up|quit(?:ting)?|pack it in|throw in the towel)\b")
+# "give up sugar / smoking / alcohol" is a goal, not despair: only giving up on oneself or a pursuit counts here
+GIVE_UP = re.compile(r"(?i)\b(?:giving up|give up|quit(?:ting)?|pack it in|throw in the towel)\b(?!\s+(?:on\s+)?(?:sugar|smoking|cigarettes|vaping|alcohol|drinking|booze|caffeine|coffee|meat|dairy|gluten|carbs|chocolate|crisps|junk food|social media|gambling|takeaways|soda|fizzy drinks|snacking|biting)\b)")
 STAY = re.compile(r"(?i)\b(?:if i (?:even )?want to stay|whether (?:i want )?to stay|want to stay|thinking (?:of|about) (?:leaving|quitting|resigning)|hand in my notice)\b")
 FAIL = re.compile(r"(?i)\b(?:failed|(?:didn'?t|did not) (?:pass|get|make)|rejected|turned down|lost|(?:wasn'?t|was not) (?:accepted|chosen|selected|picked))\b")
 NEWS_LEAVING = re.compile(r"(?i)\bmy (best friend|friend|sister|brother|mum|mom|dad|mother|father|partner|girlfriend|boyfriend|daughter|son|flatmate|"

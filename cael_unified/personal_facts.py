@@ -69,7 +69,9 @@ def personal_question(text):
     if who is None or what is None:
         return None
     # "How do I find out where I was born?" / "What should I name my dog?" are requests, not recall questions.
-    if re.search(r"(?i)\b(?:how (?:do|can|should|could) i|should i|could i|can i|what should|ideas?|tips?|suggest|recommend|good name|name for|calculate|find out)\b", low):
+    if re.search(r"(?i)\b(?:how (?:do|can|should|could) i|should i|could i|can i|what should|ideas?|tips?|suggest|recommend|good name|name for|calculate|find out|"
+                 r"(?:do|would|will|did) (?:i|we) need|need to (?:know|bring|pack|take|do)|what to (?:know|expect|bring|pack|do)|"
+                 r"how (?:do|can|should|could) we|should we|plan(?:ning)?)\b", low):
         return None
     if what == 'name' and who == 'you':
         return None          # the user's own name has its own greeting/profile route

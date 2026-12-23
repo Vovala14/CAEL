@@ -46,6 +46,17 @@ IDEAS = {
         ('Board games tournament', 'a few games with a score chart and a prize', 'three or four games, paper for a score chart, and a small prize'),
         ('Film marathon', 'pick a theme or a series and make it an event', 'two or three films, snacks, and blankets'),
         ('Craft or puzzle', 'a jigsaw, painting, or making a comic', 'a jigsaw or paper, paints or pens, and a table you can leave it on')]),
+    # the same request for under-fives: short, hands-on, safe at that age (no oven work, no long games with rules)
+    'rainy_day_young': (r"(?:\b(?:rainy|raining|wet (?:day|weekend|sunday|saturday)|indoors?|stuck (?:inside|indoors|at home)|bored|busy|activit(?:y|ies)|things to do)\b.*"
+                        r"\b(?:toddlers?|pre-?school\w*|under (?:two|three|four|five|[2-5])|(?:aged|ages) [1-4]\b|[1-4][- ]years?[- ]olds?|babies)\b)|"
+                        r"(?:\b(?:toddlers?|pre-?school\w*|under (?:two|three|four|five|[2-5])|[1-4][- ]years?[- ]olds?)\b.*"
+                        r"\b(?:rainy|raining|indoors?|activit(?:y|ies)|things to do|bored|busy)\b)", [
+        ('Den building', 'drape a sheet over chairs and crawl inside with teddies and a torch', 'a sheet or blanket, two chairs, cushions, teddies and a torch'),
+        ('Playdough', 'squash, roll and cut shapes at the table', 'playdough (shop-bought, or flour, salt, water and oil), cutters or a blunt knife, and a wipeable surface'),
+        ('Dance and freeze', 'music on, everyone dances, and freezes when it stops', 'a speaker or phone and a few favourite songs'),
+        ('Water play', 'cups, sponges and toys in a washing-up bowl or shallow bath, always with an adult there', 'a few plastic cups, sponges, bath toys and a towel'),
+        ('Sticker and crayon pictures', 'big paper on the floor, chunky crayons and stickers', 'large paper, chunky crayons and a sheet of stickers'),
+        ('Indoor treasure hunt', 'hide a few soft toys around one room and help them find them', 'four or five soft toys and a bag to collect them in')]),
     'date': (r"\bdate (?:night )?ideas?\b|\bideas? for (?:a )?date\b|\b(?:romantic|anniversary)\b.*\bideas?\b", [
         ('Cook a new recipe together', 'pick a cuisine neither of you has cooked', 'the recipe, the ingredients, music, and something nice to drink'),
         ('A walk somewhere new', 'a park, coast path or town you haven\'t explored, ending at a café', 'the route, comfortable shoes, and a coffee or lunch stop'),
@@ -58,7 +69,18 @@ IDEAS = {
         ('Fajitas or tacos', 'everyone builds their own', 'wraps or taco shells, peppers, onions, chicken or beans, spices, and toppings like cheese and salsa'),
         ('Omelette or frittata', 'eggs with whatever is in the fridge', 'eggs, cheese, vegetables or ham, and a frying pan'),
         ('Soup and bread', 'a big pot of vegetable or lentil soup', 'onion, carrots, stock, lentils or potatoes, a pot, and some bread')]),
-    'weekend': (r"\b(?:weekend|day off|saturday|sunday)\b.*\b(?:ideas?|things to do|plans?)\b|\bthings to do this weekend\b", [
+    # the same requests on a budget: things that cost little or nothing
+    'cheap_outing': (r"(?:\b(?:weekend|day off|saturday|sunday|date|day out|evening|night out|partner|girlfriend|boyfriend|"
+                     r"husband|wife)\b.*\b(?:cheap|free|budget|skint|broke|no money|not much money|low[- ]cost)\b)|"
+                     r"(?:\b(?:cheap|free|budget|low[- ]cost)\b.*\b(?:weekend|date|day out|evening|night out)\b)", [
+        ('A picnic and a long walk', 'pack sandwiches and a flask and pick a park, coast path or countryside trail', 'food from home, a flask, a blanket and a route'),
+        ('Cook a new recipe together', 'choose something neither of you has made, from what is in the cupboard', 'a recipe that uses what you already have, and some music'),
+        ('A free museum or gallery', 'many are free; pick one exhibition and finish with a walk', 'opening times and a packed snack'),
+        ('Film or games night in', 'a double bill, popcorn made at home, or a board game tournament', 'a film or two, popcorn kernels, blankets or a game'),
+        ('Explore your own town', 'a self-guided walk past places you have never been in, a market, or a local event', 'a map or a list of three places to see'),
+        ('Stargazing or a sunset', 'a hill, beach or dark spot with a blanket and something warm', 'a blanket, a flask and a stargazing app')]),
+    'weekend': (r"\b(?:weekend|day off|saturday|sunday)\b.*\b(?:ideas?|things to do|plans?)\b|\bthings to do this weekend\b|"
+                r"\b(?:ideas?|things to do|plans?)\b.*\b(?:weekend|day off)\b", [
         ('A day trip', 'a nearby town, coast or countryside you haven\'t been to', 'the route or train times, a packed lunch or café stop, and a rain plan'),
         ('A long walk or bike ride', 'a marked trail with a pub or café at the end', 'a route, comfortable shoes or a bike, water and snacks'),
         ('A museum or gallery', 'many are free; pick one exhibition', 'opening times, and a café for afterwards'),
@@ -141,7 +163,7 @@ def respond(messages):
     if not ASK_IDEAS.search(text):
         return None
     # the specific kinds first: "gift ideas for my dad's birthday" is about gifts, not a party
-    order = ['gift', 'date', 'dinner', 'rainy_day', 'weekend', 'party_kids', 'party_adult']
+    order = ['gift', 'cheap_outing', 'date', 'dinner', 'rainy_day_young', 'rainy_day', 'weekend', 'party_kids', 'party_adult']
     for kind in order + [k for k in IDEAS if k not in order]:
         pattern = IDEAS[kind][0]
         if re.search('(?i)' + pattern, text):

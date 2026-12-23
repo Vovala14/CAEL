@@ -1,0 +1,159 @@
+[
+ {
+  "id": "work.decline-politely",
+  "area": "work",
+  "goal": [
+   "fix",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:decline|turn down|say no to|get out of|avoid|refuse)\\b",
+   "\\b(?:lunch|drinks|party|team event|personal questions?|petition|overtime|extra work|project|invitation|request)\\b"
+  ],
+  "points": [
+   "Keep it short, warm and without long excuses: \"Thanks for asking, I'll sit this one out, but enjoy it.\"",
+   "For personal questions, a friendly deflection works: \"I keep that side of things private,\" then change the subject.",
+   "For extra work, ask what should be dropped to make room, or offer a smaller part you can take on.",
+   "Being consistent makes it easier next time; most people accept a polite no quickly."
+  ],
+  "yes": [
+   "How can I politely decline a team lunch?",
+   "How do I say no to extra work?"
+  ],
+  "no": []
+ },
+ {
+  "id": "work.notice-period",
+  "area": "work",
+  "goal": [
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:notice period|handed in my notice|resigned|leaving (?:the|my) (?:job|company)|last (?:day|week|month) at work|working (?:my )?notice|how much notice|give (?:my |in my )?notice|hand in (?:my )?notice)\\b",
+   ".*"
+  ],
+  "points": [
+   "Stay professional to the end; references and reputations last longer than any job.",
+   "Write clear handover notes and train whoever is taking over your work.",
+   "Check your contract for holiday you're owed, notice length, and anything about garden leave or non-competes.",
+   "Say thank you and leave contact details; former colleagues are often the source of future jobs."
+  ],
+  "yes": [
+   "How should I behave during my notice period?",
+   "I've handed in my notice. What now?"
+  ],
+  "no": []
+ },
+ {
+  "id": "work.linkedin",
+  "area": "work",
+  "goal": [
+   "plan",
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:linkedin|online profile|professional profile|personal brand)\\b",
+   ".*"
+  ],
+  "points": [
+   "Use a clear, friendly head-and-shoulders photo and a headline that says what you do and want to do, not just your job title.",
+   "Write a short 'About' section in plain language, with a few concrete achievements.",
+   "List roles with results, add skills, and ask a couple of colleagues for recommendations.",
+   "Connect with people you meet, and keep it consistent with your CV."
+  ],
+  "yes": [
+   "How do I improve my LinkedIn profile?"
+  ],
+  "no": []
+ },
+ {
+  "id": "work.internal-move",
+  "area": "work",
+  "goal": [
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:internal (?:job|role|vacancy|move)|another team|different department|same company|appl\\w* internally|transfer (?:to|within))\\b",
+   ".*"
+  ],
+  "points": [
+   "Tell your manager before you apply if your company expects it; it's usually better they hear it from you.",
+   "Talk to the hiring manager or someone in the team informally first to understand the role.",
+   "Apply properly, as if you were external: tailored CV, examples, and why you want this move.",
+   "If you don't get it, ask for feedback and what would make you ready next time."
+  ],
+  "yes": [
+   "I want to move to another team in my company.",
+   "Should I tell my boss I'm applying internally?"
+  ],
+  "no": []
+ },
+ {
+  "id": "work.career-development",
+  "area": "work",
+  "goal": [
+   "plan",
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:career (?:development|progression|path|growth)|stuck in my (?:job|career|role)|not progressing|no progression|dead[- ]end job|promotion prospects|next step in my career|recognition)\\b",
+   ".*"
+  ],
+  "points": [
+   "Decide what 'next' looks like for you: more responsibility, a different skill, more pay, or a different field.",
+   "Ask your manager directly for a development conversation: what would you need to show to reach the next level, and by when?",
+   "Build skills visibly: volunteer for a stretch project, take a course, or find a mentor outside your team.",
+   "If there's truly no path, it's reasonable to look elsewhere; internal and external moves are both normal."
+  ],
+  "yes": [
+   "I feel stuck in my career.",
+   "There's no progression in my job."
+  ],
+  "no": []
+ },
+ {
+  "id": "work.ethics-whistleblow",
+  "area": "work",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:fraud|illegal|unethical|cover(?:ing)? up|whistleblow\\w*|defraud\\w*|safety breach|fiddl\\w* (?:the )?(?:books|figures)|asked to lie)\\b",
+   "\\b(?:work|employer|boss|company|manager|job|colleague)\\b"
+  ],
+  "points": [
+   "Write down what you've seen, with dates, and keep copies of evidence you're allowed to have.",
+   "Raise it through the company's whistleblowing or ethics channel, or with someone senior you trust, in writing.",
+   "In many countries, whistleblowers are legally protected when reporting wrongdoing in the public interest; Protect (UK) and Acas give free advice.",
+   "If it's serious or internal routes fail, the relevant regulator can be told; don't take part in anything illegal yourself."
+  ],
+  "yes": [
+   "My employer is asking me to defraud customers.",
+   "I think my company is covering up a safety breach."
+  ],
+  "no": []
+ },
+ {
+  "id": "work.managing-people",
+  "area": "work",
+  "goal": [
+   "fix",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:my team|team member|direct report|employee|staff|someone (?:i|who i) manage|new manager|first[- ]time manager|managing (?:a team|people))\\b",
+   "\\b(?:underperform\\w*|late|lazy|not working|attitude|conflict|motivat\\w*|leaving|better offer|feedback|difficult|struggl\\w*|first[- ]time|new)\\b"
+  ],
+  "points": [
+   "Set clear expectations and check in regularly with one-to-ones; most problems are cheaper to catch early.",
+   "Give specific feedback soon after the event: what happened, the impact, what you need instead.",
+   "Ask what's going on for them; personal pressures and unclear priorities explain a lot of poor performance.",
+   "Keep notes, follow your company's process, and involve HR early for anything serious."
+  ],
+  "yes": [
+   "One of my team members is underperforming.",
+   "I'm a first-time manager."
+  ],
+  "no": []
+ }
+]

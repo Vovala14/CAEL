@@ -517,6 +517,11 @@ def on_topic(board, said):
 
 def last_resort(board, reason):
     """The Editor's honest reply when no agent had an answer: what was tried, and what would help."""
+    if board.is_question:       # "Where was I born?" with nothing said about it: "you haven't told me", not "no source" (0.4.6)
+        from . import personal_facts
+        told = personal_facts.abstain(board.last or '')
+        if told is not None:
+            return told
     if board.numeric:
         text = (f"I couldn't work that out reliably from what I have, and I'd rather not give you a wrong figure. Could you give me the numbers "
                 f"in one line (for example the amounts, and what to do with them)? Then I'll calculate it step by step.")
@@ -773,6 +778,15 @@ def single(messages, engine, options):
 def _single(messages, engine, options, board):
     """One task through the team."""
     try:
+        # "continue", "what if she had lost it?", "from the fox's point of view", "two endings" right after a story
+        # (story_followup.py, 0.4.6)
+        from . import story_followup
+        followed = board.do('Storyteller', story_followup.reply, messages, options.get('seed', 0) or 0)
+        if followed is not None:
+            return sign(board, followed, 'the Storyteller')
+    except Exception:
+        pass
+    try:
         # questions about CAEL itself and the clock (about_me.py): true answers, never a definition of "internet" or "time"
         from . import about_me
         me = board.do('Host', about_me.respond, messages)
@@ -813,6 +827,26 @@ def _single(messages, engine, options, board):
                 return sign(board, rated, 'the Calculator')
         except Exception:
             pass
+    try:
+        # "I'm overwhelmed. What should I do?": a message that opens with the user's own feeling and asks for advice is
+        # answered by the emotional reader (it acknowledges the feeling, then gives its practical step), with the
+        # Supporter's practical list after it when the Supporter has one (0.4.6)
+        from . import emotional_chat as _emo
+        _t = _emo.normalize(board.last)
+        if _emo.SELF_FRAME.match(_t) and _emo.emotions(_t) and _emo.wants_advice(_t) and not _emo.TECHNICAL.search(_t):
+            emo = _emo.reply(messages, options.get('seed', 0) or 0)
+            if emo is not None and str(emo.get('route', '')).startswith('chat/emotional'):
+                try:
+                    from . import support as _support
+                    tips = _support.respond(messages)
+                except Exception:
+                    tips = None
+                body = str((tips or {}).get('response') or '')
+                if body.startswith('A few things that help') and body not in emo['response']:
+                    emo = dict(emo, response=emo['response'].rstrip() + '\n\n' + body)
+                return sign(board, emo, 'the Listener')
+    except Exception:
+        pass
     if not board.is_question:
         # something felt ("I'm dreading it", "I feel like I've let him down") is answered as a feeling first, before the
         # diary notes the day it falls on

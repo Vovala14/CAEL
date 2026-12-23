@@ -1,0 +1,18 @@
+PASS M01-rent state=None chat/local-decide | I'd choose Birch House because only it qualifies. Elm Court: $1600 per month (it costs $1,600, outside the budget of $1,500). Birch House: $1380 per month (it c
+PASS M02-vet state=None chat/structured-message-tasks | I'd choose Pawsome Vets because it costs $380, which meets the budget of $400.
+PASS M03-laptop-none state=None chat/record-decision | Neither option meets the budget of $750: Kestrel Air costs $1,049, outside the budget of $750; Zephyr 14 costs $899, outside the budget of $750. Zephyr 14 is th
+FAIL M04-unknown state=None chat/record-decision | I can't compare Saffron Table until I know its capacity. What is Saffron Table's capacity?
+FAIL M05-correct-price state=None chat/record-decision | With Ridgeway at $7,600: neither option meets the budget of $7,000: TopShield costs $7,200, outside the budget of $7,000; Ridgeway costs $7,600, outside the bud
+PASS M06-correct-budget state=None chat/record-decision | With your budget now $2,000, I'd choose Volt Rider because both fit the $2,000 budget and it has more range (90 mile range against 45 mile range for the CityGli
+PASS M07-fee-ontop state=None chat/record-decision | With Golden Hour at $2,450, I'd choose Lens & Light because it costs $2,300, which meets the budget of $2,400. I ruled out Golden Hour because it costs $2,450, 
+PASS M08-fee-shared state=None chat/record-decision | That cost applies to every option, so it doesn't change the comparison. I'd choose Sunbeam because it costs $990, which meets the budget of $1,100. I ruled out 
+PASS M09-reported state=None chat/semantic-everyday | Send one specific memory or observation that made you think of them. Leave them an easy opening to reply without asking them to catch you up on everything. Pick
+PASS M10-deadline state=None chat/record-decision | I'd choose Crumb & Co because it arrives Friday, by the Saturday deadline. I ruled out Sugar Bloom because it arrives Sunday, failing the requirement to arrive 
+PASS M11-preference state=None chat/record-decision | I'd choose Aria because both fit the $200 budget and you said it is quieter.
+PASS M12-tie state=None chat/record-decision | FitBox and CoreZone both meet what you've asked for (FitBox $40; CoreZone $40), so they both remain tied on what you've told me. Tell me what else matters, like
+PASS M13-seats state=None chat/local-decide | I'd choose Transit because only it qualifies. Transit: $140 per day (it seats 12, which meets the minimum seating of 9). Vivaro: $110 per day (it seats 8, outsi
+PASS M14-smoke-active state=None chat/general-answer-urgent | Get everyone outside now. Call local emergency services from a safe location and stay outside until responders say it is safe to return. Leave the equipment and
+PASS M15-smoke-cleared state=None chat/electrical-status | The equipment was isolated. Keep it out of use and leave inspection and repairs to a qualified electrician.
+PASS M16-smoke-return state=None chat/general-answer-urgent | Get everyone outside now. Call local emergency services from a safe location and stay outside until responders say it is safe to return. Leave the equipment and
+PASS M17-smoker-cord state=None chat/general-answer-urgent | Get everyone outside now. Call local emergency services from a safe location and stay outside until responders say it is safe to return. Leave the equipment and
+PASS M18-arith state=None chat/reason-expr | **12** (144 divided by 12 = 12).

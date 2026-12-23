@@ -6,6 +6,7 @@ The search applies every operation to all demonstration inputs at once, merges p
 and keeps only programs whose result reproduces every demonstration output exactly. Shorter programs rank first
 (minimum description length). Nothing here knows task ids or answers.
 """
+import os
 from collections import Counter
 import time
 
@@ -17,7 +18,13 @@ S8 = ndimage.generate_binary_structure(2, 2)
 
 
 # ---------------------------------------------------------------- helpers
+BG_HINT = [None]      # the background every demonstration input shares, set by search() while it runs
+
+
 def bg_of(g):
+    h = BG_HINT[0]
+    if h is not None and g.shape in h[1] and (g == h[0]).any():
+        return h[0]               # only the original grids; parts and crops keep their own background
     v, c = np.unique(g, return_counts=True)
     return int(v[np.argmax(c)])
 
@@ -753,6 +760,31 @@ def build_ops():
         ops.append((f'sym:{kind}', make_symmetrize(kind)))
     for d in ((0, 1), (0, -1), (1, 0), (-1, 0)):
         ops.append((f'shoot{d}', make_shoot(d)))
+    if os.environ.get('CAEL_DSL_FAMOPS', '1') != '0':
+        ops += family_ops()
+    return ops
+
+
+def family_ops():
+    """0.4.6: the task-family rules that need no fitted parameters, as building blocks the search can chain with the
+    other operations (and a final colour mapping)."""
+    from . import arc_families as F
+    ops = [('fam:tip_rays', F.tip_rays), ('fam:l_corner_rays', F.l_corner_rays), ('fam:bounce', F.bounce),
+           ('fam:continue', F.continue_pattern), ('fam:stripes2', F.two_pixel_stripes), ('fam:project', F.project_onto_block),
+           ('fam:band', F.band_repeat), ('fam:panel_copy', F.panel_replicate), ('fam:self_tile', F.self_tile),
+           ('fam:panel_template', F.panel_template), ('fam:collapse', F.collapse_to_block), ('fam:corners', F.assemble_corners),
+           ('fam:crop_largest', F.crop_largest), ('fam:complete_rows', F.complete_rows),
+           ('fam:majority_lines', lambda g: F.majority_lines(g, 'auto')), ('fam:crop_markers', lambda g: F.crop_markers(g, False)),
+           ('fam:kron_major', lambda g: F.kron_by_color(g, 'major')), ('fam:attach', lambda g: F.attach_rule(g, False, True)),
+           ('fam:move_role', lambda g: F.move_rule(g, 'role', False, None, False)),
+           ('fam:denoise_minor', lambda g: F.denoise(g, 'minor', 2, True)), ('fam:rays_block', lambda g: F.rays_to_block(g, False)),
+           ('fam:crop_common', lambda g: F.crop_shape_freq(g, True)), ('fam:crop_rare', lambda g: F.crop_shape_freq(g, False))]
+    for c in range(10):
+        ops.append((f'fam:sym_fill:{c}', lambda g, c=c: F.sym_fill(g, c)))
+    for d in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        ops.append((f'fam:obj_gravity{d}', lambda g, d=d: F.object_gravity(g, d, True)))
+    for op in F.IN_PLACE:
+        ops.append((f'fam:in_place:{op}', lambda g, op=op: F.objects_in_place(g, op, True, False)))
     return ops
 
 
@@ -950,6 +982,20 @@ def parts_dihedral(xs, ys, ts):
 
 def search(train_in, train_out, tests, seconds=4.0, max_depth=3, beam=400):
     """[(cost, program, [test predictions])] for programs that reproduce every demonstration."""
+    bgs = {bg_of_plain(np.asarray(g)) for g in train_in}
+    BG_HINT[0] = (bgs.pop(), {np.asarray(g).shape for g in list(train_in) + list(tests)}) if len(bgs) == 1 else None
+    try:
+        return _search(train_in, train_out, tests, seconds, max_depth, beam)
+    finally:
+        BG_HINT[0] = None
+
+
+def bg_of_plain(g):
+    v, c = np.unique(g, return_counts=True)
+    return int(v[np.argmax(c)])
+
+
+def _search(train_in, train_out, tests, seconds=4.0, max_depth=3, beam=400):
     xs = [np.asarray(g, dtype=np.int16) for g in train_in]
     ys = [np.asarray(g, dtype=np.int16) for g in train_out]
     ts = [np.asarray(g, dtype=np.int16) for g in tests]

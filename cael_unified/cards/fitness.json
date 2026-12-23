@@ -1,0 +1,167 @@
+[
+ {
+  "id": "fitness.start-exercise",
+  "area": "fitness",
+  "goal": [
+   "plan",
+   "learn"
+  ],
+  "needs": [
+   "\\b(?:get fit|getting fit|start exercising|exercise more|unfit|out of shape|join(?:ed)? a gym|gym|work ?out|fitness|exercises? (?:i can do |to do )?at home|home workouts?|without (?:a gym|equipment)|bodyweight exercises?)\\b",
+   ".*"
+  ],
+  "points": [
+   "Start small and regular: 20 to 30 minutes, three times a week, beats an intense week followed by nothing.",
+   "Pick something you enjoy (walking, cycling, swimming, classes); that's what you'll keep doing.",
+   "Mix in strength work twice a week (bodyweight squats, push-ups against a wall, a beginner gym programme).",
+   "Build up gradually and expect some muscle soreness at first; if you have a health condition, check with a GP first."
+  ],
+  "yes": [
+   "I want to get fit but I'm really out of shape.",
+   "I've just joined a gym."
+  ],
+  "no": []
+ },
+ {
+  "id": "fitness.lose-weight",
+  "area": "fitness",
+  "goal": [
+   "plan",
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:lose (?:\\w+ ){0,2}(?:stone|pounds|kilos|kg|lbs)|lose weight|losing weight|weight loss|slim down|shed (?:a few )?(?:pounds|kilos)|put on weight|gained weight|overweight|(?:on|go on|start) a diet|diet(?:ing)? to lose|(?:get|bring|keep) (?:my |our )?weight down|reduce (?:my )?weight|fat loss|lose (?:my |some |the )?(?:belly )?fat|belly fat|tummy fat|love handles)\\b",
+   ".*"
+  ],
+  "avoid": [
+   "\\b(?:dog|cat|baby)\\b",
+   "\\bcardio\\b"
+  ],
+  "points": [
+   "Aim for slow, steady loss (about 0.5 to 1 kg a week) through changes you can keep, not a crash diet.",
+   "Fill half your plate with vegetables, include protein at each meal, and cut back on sugary drinks, snacks and alcohol.",
+   "Move more every day: walking counts, and strength exercise helps keep muscle.",
+   "Sleep and stress matter too; a GP or practice nurse can help, and free weight-management programmes exist in many areas."
+  ],
+  "yes": [
+   "I want to lose weight.",
+   "I've put on weight since lockdown."
+  ],
+  "no": []
+ },
+ {
+  "id": "fitness.couch-5k",
+  "area": "fitness",
+  "goal": [
+   "plan",
+   "learn"
+  ],
+  "needs": [
+   "\\b(?:start(?:ing)? running|couch to 5k|c25k|beginner runner|first 5k|run 5k|can't run)\\b",
+   ".*"
+  ],
+  "points": [
+   "Follow a walk-run plan (like Couch to 5K): three sessions a week alternating running and walking, building over about nine weeks.",
+   "Run slowly enough to talk; most beginners go too fast.",
+   "Have rest days between runs, and get properly fitted running shoes.",
+   "Sharp pain is a sign to stop and rest; general aches are normal at first."
+  ],
+  "yes": [
+   "I want to start running but I'm a beginner.",
+   "I'm doing couch to 5k."
+  ],
+  "no": [],
+  "avoid": [
+   "\\b(?:half marathon|marathon|10k|ultra)\\b"
+  ]
+ },
+ {
+  "id": "fitness.sore-muscles",
+  "area": "fitness",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:sore|aching|stiff|DOMS)\\b",
+   "\\b(?:after (?:the )?(?:gym|workout|run|running|exercise|training|class)|muscles|legs after)\\b"
+  ],
+  "points": [
+   "Soreness a day or two after new exercise is normal and fades within a few days.",
+   "Gentle movement (walking, easy cycling) and stretching help more than complete rest.",
+   "Build up intensity gradually, and warm up before and cool down after.",
+   "Sharp pain, swelling, or pain that doesn't improve could be an injury: rest it and see a GP or physio."
+  ],
+  "yes": [
+   "My legs are really sore after the gym."
+  ],
+  "no": []
+ },
+ {
+  "id": "learning.language",
+  "area": "learning",
+  "goal": [
+   "learn",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:learn(?:ing)?|speak|practi[sc]e|study(?:ing)?|fluent|vocab\\w*|forget(?:ting)?|remember(?:ing)?)\\b",
+   "\\b(?:spanish|french|german|italian|japanese|chinese|mandarin|portuguese|arabic|korean|polish|dutch|russian|language|english)\\b"
+  ],
+  "points": [
+   "Little and often: 15 to 30 minutes a day beats a long session once a week; apps are good for the daily habit.",
+   "Learn the most common words and phrases first, and say them out loud.",
+   "Listen every day: podcasts, music and shows with subtitles in the language.",
+   "Speak early, even badly: a conversation partner, tutor or language exchange makes the biggest difference."
+  ],
+  "yes": [
+   "I want to learn Spanish.",
+   "How do I get fluent in French?"
+  ],
+  "no": []
+ },
+ {
+  "id": "learning.instrument",
+  "area": "learning",
+  "goal": [
+   "learn",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:learn\\w*|start\\w*|practi[sc]\\w*|teach (?:myself|me))\\b",
+   "\\b(?:guitar|piano|keyboard|violin|drums|ukulele|singing|saxophone|flute|bass|instrument)\\b"
+  ],
+  "points": [
+   "Practise little and often: 15 to 20 focused minutes a day beats an hour once a week.",
+   "Get the basics right early (posture, hand position); a few lessons with a teacher save months of bad habits.",
+   "Learn songs you love alongside exercises; it keeps you motivated.",
+   "Expect sore fingertips and slow progress at first; most people feel things click after a few months."
+  ],
+  "yes": [
+   "I want to learn the guitar.",
+   "I'm 40 and want to start piano."
+  ],
+  "no": []
+ },
+ {
+  "id": "learning.motivation",
+  "area": "learning",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:procrastinat\\w*|can't focus|can't concentrate|no motivation|unmotivated|lazy|distracted|keep putting (?:it|things) off|can't get started)\\b",
+   ".*"
+  ],
+  "points": [
+   "Make the first step tiny: \"open the document and write one sentence\", or set a timer for 10 minutes.",
+   "Work in short focused blocks (25 minutes on, 5 off), with your phone in another room.",
+   "Decide the night before what the first task tomorrow is.",
+   "Reward yourself after, and notice if it's actually tiredness, stress or low mood; those need looking after, not more willpower."
+  ],
+  "yes": [
+   "I keep procrastinating on everything.",
+   "I can't concentrate when I work."
+  ],
+  "no": []
+ }
+]

@@ -1,0 +1,146 @@
+[
+ {
+  "id": "t01-vet-reschedule",
+  "pass13": 0,
+  "pass14": 0,
+  "note": "\"Hi the vet\"; \"trim your nails\" (her->your); P14 keeps 10am"
+ },
+ {
+  "id": "t02-vet-para",
+  "pass13": 0,
+  "pass14": 1,
+  "note": "P13 rewrote tuesday->wednesday; P14 keeps both days"
+ },
+ {
+  "id": "t03-bike-choose",
+  "pass13": 0,
+  "pass14": 0,
+  "note": "hill not read as a weight preference; P14 leans cheaper"
+ },
+ {
+  "id": "t04-bike-flip",
+  "pass13": 1,
+  "pass14": 1,
+  "note": ""
+ },
+ {
+  "id": "t05-lunches",
+  "pass13": 0,
+  "pass14": 0,
+  "note": "no packed-lunch layout; nut/tomato exclusions not used"
+ },
+ {
+  "id": "t06-thank-you",
+  "pass13": 0,
+  "pass14": 0,
+  "note": "P14 adds \"10 days\" but \"less formal, he's a friend\" becomes \"You're a friend.\""
+ },
+ {
+  "id": "t07-day-trip",
+  "pass13": 0,
+  "pass14": 0,
+  "note": "P14 gives a day layout and 10am start, but ignores slow walking and keeps an evening past 6pm"
+ },
+ {
+  "id": "t08-childcare-choose",
+  "pass13": 0,
+  "pass14": 1,
+  "note": ""
+ },
+ {
+  "id": "t09-childcare-flip",
+  "pass13": 0,
+  "pass14": 0,
+  "note": "closing times not compared when pickup is before both"
+ },
+ {
+  "id": "t10-late-text",
+  "pass13": 0,
+  "pass14": 0,
+  "note": "P14 right content but \"The train is is stuck\" (counted as fail)"
+ },
+ {
+  "id": "t11-debt-plan",
+  "pass13": 0,
+  "pass14": 0,
+  "note": "P14 turns 1-2 right; \"make that $250\" replaced the total, not the monthly amount"
+ },
+ {
+  "id": "t12-explain-example",
+  "pass13": 0,
+  "pass14": 0,
+  "note": "no offline knowledge of deductibles"
+ },
+ {
+  "id": "t13-coach-email",
+  "pass13": 0,
+  "pass14": 0,
+  "note": "no \"Dear Ms. Hart\"; \"You have a school concert\" wrong person"
+ },
+ {
+  "id": "t14-hotel-gone",
+  "pass13": 0,
+  "pass14": 0,
+  "note": "\"The Lark ... full\" not read as option gone"
+ },
+ {
+  "id": "t15-bbq-invite",
+  "pass13": 0,
+  "pass14": 1,
+  "note": ""
+ },
+ {
+  "id": "t16-driving-plan",
+  "pass13": 0,
+  "pass14": 0,
+  "note": "evenings per week and weak skill ignored"
+ },
+ {
+  "id": "t17-storage",
+  "pass13": 0,
+  "pass14": 0,
+  "note": "\"photos take about 400GB\" not read as a need; both pick the too-small plan"
+ },
+ {
+  "id": "t18-storage-flip",
+  "pass13": 1,
+  "pass14": 1,
+  "note": ""
+ },
+ {
+  "id": "t19-refund",
+  "pass13": 0,
+  "pass14": 1,
+  "note": ""
+ },
+ {
+  "id": "t20-stretch-revise",
+  "pass13": 1,
+  "pass14": 1,
+  "note": ""
+ },
+ {
+  "id": "t21-explain-audience",
+  "pass13": 0,
+  "pass14": 0,
+  "note": "no offline knowledge of solar panels"
+ },
+ {
+  "id": "t22-cancel-message",
+  "pass13": 1,
+  "pass14": 1,
+  "note": ""
+ },
+ {
+  "id": "t23-choice-missing",
+  "pass13": 0,
+  "pass14": 1,
+  "note": ""
+ },
+ {
+  "id": "t24-scale",
+  "pass13": 0,
+  "pass14": 0,
+  "note": "no recipe quantities offline"
+ }
+]

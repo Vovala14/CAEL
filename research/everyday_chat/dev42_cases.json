@@ -1,0 +1,20 @@
+[
+ {"id": "w01-phone-contract", "turns": ["Phone A is £30 a month with no upfront cost, phone B is £22 a month plus £150 upfront, both on 24 month contracts. Which is cheaper overall?"]},
+ {"id": "w02-floor-quotes", "turns": ["Two quotes for flooring: Firm X charges £28 per square metre and the room is 18 square metres, Firm Y quoted £470 for the whole job. Who's cheaper?"]},
+ {"id": "w03-guests-correction", "turns": ["Write a message to the caterer confirming food for 30 guests on Saturday 14th", "sorry, it's 35 guests now", "and add that two are gluten free"]},
+ {"id": "w04-dont-say", "turns": ["Write an email to my manager asking for Friday off for a family thing", "don't say it's a family thing, just say personal reasons"]},
+ {"id": "w05-switch-back-compare", "turns": ["The gym near work is £40 a month, the one near home is £28 a month but I'd need to drive, petrol is about £15 a month", "how do I stop my knees hurting when I run?", "ok back to the gyms, which works out cheaper?"]},
+ {"id": "w06-split-bill", "turns": ["Dinner came to £186 for 6 of us", "plus a 10% tip", "actually Sam left early and only had a drink, he's paying £10, split the rest between the other 5"]},
+ {"id": "w07-word-cap-post", "turns": ["Write a post for the street WhatsApp group saying we found a black cat with a red collar near the park, under 30 words"]},
+ {"id": "w08-packing-plan", "turns": ["Make me a packing list for 4 nights camping in Wales", "we won't have electricity"]},
+ {"id": "w09-correction-name", "turns": ["Write a thank-you card to Mrs Patel for the lovely flowers", "oh it was Mrs Shah, not Mrs Patel"]},
+ {"id": "w10-plan-budget", "turns": ["Plan a birthday party for my 6 year old, 12 kids, budget £150"]},
+ {"id": "w11-explain-then-ask", "turns": ["why do my windows get so much condensation in the morning?", "and what can I do about it?"]},
+ {"id": "w12-rates-compare", "turns": ["Dog walker A charges £12 a walk and we need 5 walks a week, dog walker B is £220 a month for weekday walks. Which one?"]},
+ {"id": "w13-draft-after-calc", "turns": ["If I save £85 a month, how long until I have £1,000?", "thanks. Now write a text to my sister saying I'll pay her back by then"]},
+ {"id": "w14-hard-vs-pref", "turns": ["Hotel Bay is £95 a night and has parking, Hotel Crest is £80 a night and is closer to the beach but has no parking. We're driving and need parking. Which one?"]},
+ {"id": "w15-schedule-cant", "turns": ["Make a cleaning rota for me, Jo and Sam for the week", "Sam's away at the weekend"]},
+ {"id": "w16-topic-switch-chat", "turns": ["Write a quick text to Dan saying I'm running 10 minutes late", "unrelated, but what's a good way to remember people's names?"]},
+ {"id": "w17-unit-recipe", "turns": ["A recipe for 4 needs 300g of pasta and 2 tins of tomatoes. How much for 10 people?"]},
+ {"id": "w18-complaint-correction", "turns": ["Write a complaint to the council about the bins not being collected for 3 weeks", "it's actually been 4 weeks", "make it firmer"]}
+]

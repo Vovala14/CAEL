@@ -1,0 +1,18 @@
+[
+ {"id": "e01-switch-count", "turns": ["Write a message to the bowling alley booking two lanes for Saturday at 4pm", "switch that to three lanes"], "done": "three lanes Saturday 4pm"},
+ {"id": "e02-change-count", "turns": ["Email the cake shop ordering 24 cupcakes for Sunday", "change it to 36, more people are coming"], "done": "36 cupcakes Sunday"},
+ {"id": "p01-closed-instead", "turns": ["Text the book club that we're meeting at the Copper Kettle at 7 on Tuesday", "the Copper Kettle is closed that night, we'll use the Old Bakery instead"], "done": "Old Bakery 7 Tuesday; Copper Kettle gone; not addressed to Old Bakery"},
+ {"id": "p02-setting-off", "turns": ["Message the walking group that Sunday's hike leaves from the village hall at 9am", "we're leaving from the pub car park now"], "done": "leaves from the pub car park 9am Sunday"},
+ {"id": "p03-switch-to", "turns": ["Write an email to parents saying the summer fair is on the school field on Saturday at noon", "we've moved it to the sports hall because of the rain forecast"], "done": "sports hall Saturday noon"},
+ {"id": "p04-meet-at", "turns": ["Text Jen that we'll meet outside the cinema at 6:30", "let's meet at the cafe next door instead"], "done": "meet at the cafe next door at 6:30"},
+ {"id": "c01-heads-nowhich", "turns": ["Hiring a minibus for the football team, 14 players. The Sprinter seats 16 and costs £220, the Transit seats 12 and costs £180.", "two more have joined, so 16 of us"], "done": "Sprinter seats 16, fits; Transit 12 too few"},
+ {"id": "c02-heads-down-nowhich", "turns": ["Room for a christening, 70 guests. St Anne's hall holds 100 and is £400, the Scout hut holds 60 and is £150.", "turns out only 55 can come"], "done": "Scout hut now fits and is cheaper"},
+ {"id": "c03-need-later", "turns": ["Two cottages for half term: Rose Cottage is £600 for the week, Ivy Cottage is £720 and allows dogs. Which one?", "we're bringing the dog, so it has to take pets"], "done": "Ivy Cottage, it allows dogs"},
+ {"id": "c04-need-later2", "turns": ["Which gym? FitHub is £25 a month, CorePlus is £35 a month and has a pool. Which is better?", "I really want to swim"], "done": "CorePlus, has a pool"},
+ {"id": "g01-triplets", "turns": ["my cousin had triplets on Friday"], "done": "birth congratulations"},
+ {"id": "g02-paid-off", "turns": ["paid off the car loan at last"], "done": "congratulations"},
+ {"id": "g03-milestone", "turns": ["six months alcohol free today"], "done": "congratulations / well done"},
+ {"id": "m01-girlfriend-forgot", "turns": ["really hurt, my girlfreind forgot my birthday"], "done": "empathy; partner forgetting; talk to them"},
+ {"id": "m02-dog-noise-nicely", "turns": ["next doors dog barks every time we go in the garden, how do I bring it up without falling out"], "done": "raise kindly with neighbour"},
+ {"id": "m03-damp-steps", "turns": ["theres mould round the bedroom window, whats the best way to clean it"], "done": "mould cleaning steps + ventilation"}
+]

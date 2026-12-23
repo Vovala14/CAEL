@@ -1,0 +1,77 @@
+[
+ {
+  "id": "work.freelance-start",
+  "area": "work",
+  "goal": [
+   "plan",
+   "learn"
+  ],
+  "needs": [
+   "\\b(?:freelanc\\w*|self[- ]employed|going solo|my own business|side hustle|start(?:ing)? a (?:small )?business|consultant|contractor|upwork|fiverr)\\b",
+   "\\b(?:start\\w*|first (?:client|job|customer)|get (?:clients|work|customers)|how|not getting hired|no clients|beginner|find)\\b"
+  ],
+  "points": [
+   "Start with people who already know your work: former employers, colleagues and your network often give the first jobs.",
+   "Have a simple portfolio or examples and a clear one-line offer: who you help and with what.",
+   "On platforms, apply to fewer jobs with tailored proposals; early reviews matter most, so deliver very well.",
+   "Register as self-employed with the tax authority, keep records from day one, and save around a quarter of income for tax."
+  ],
+  "yes": [
+   "How do I get my first freelance client?",
+   "I want to start freelancing as a designer."
+  ],
+  "no": []
+ },
+ {
+  "id": "work.freelance-rates",
+  "area": "work",
+  "goal": [
+   "plan",
+   "decide"
+  ],
+  "needs": [
+   "\\b(?:rates?|charge|pricing|price|quote|day rate|hourly rate|how much (?:to|should i) charge|negotiat\\w*)\\b",
+   "\\b(?:freelanc\\w*|client|clients|self[- ]employed|consult\\w*|my services|project|work for)\\b"
+  ],
+  "avoid": [
+   "\\b(?:pay rise|salary|employer|boss|interest rate|mortgage|exchange rate)\\b"
+  ],
+  "points": [
+   "Work out a floor: the income you need plus costs and tax, divided by realistic billable hours (often only 50 to 70 percent of your time).",
+   "Check what others with similar experience charge in your field and area; pricing too low is a common early mistake.",
+   "Quote per project where you can, with a clear scope and what costs extra.",
+   "When asked to negotiate, trade scope rather than lowering the rate: 'I can do it for less if we drop X.'"
+  ],
+  "yes": [
+   "How much should I charge as a freelancer?",
+   "A client asked if my rates are negotiable."
+  ],
+  "no": []
+ },
+ {
+  "id": "work.invoice-late-payment",
+  "area": "work",
+  "goal": [
+   "fix",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:invoice\\w*|late payment|hasn't paid|not paid|unpaid|deposit|upfront|payment terms)\\b",
+   "\\b(?:client|customer|freelanc\\w*|self[- ]employed|business|project|work|upfront|up front)\\b"
+  ],
+  "avoid": [
+   "\\b(?:employer|boss|wages|salary|payslip)\\b"
+  ],
+  "points": [
+   "Agree payment terms in writing before starting: deposit (often 25 to 50 percent), stages, and the due date (commonly 14 or 30 days).",
+   "Invoices should include your details, the client's, a number, date, description, amount and how to pay.",
+   "Chase politely the day after it's due, then firmly; in the UK, businesses can charge statutory late-payment interest.",
+   "For persistent non-payment, a formal letter before action and then a small claims court claim are the next steps."
+  ],
+  "yes": [
+   "My client hasn't paid my invoice.",
+   "How much deposit should I ask for upfront?"
+  ],
+  "no": []
+ }
+]

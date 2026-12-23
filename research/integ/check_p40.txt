@@ -1,0 +1,50 @@
+  C:\Users\vlavrik\PycharmProjects\CAEL_046_integ\cael_unified\price_relation.py:210: DeprecationWarning: 'maxsplit' is passed as positional argument
+1037 passed, 4 warnings in 139.25s (0:02:19)
+guards P39 374 P40 374 lost [] won []
+test39 changed vs P39: 5
+   a04-landlord-mould t0 
+    P39: Hello,  The mould in the bedroom. It's come back for the third time.  Kind regards, [Your name] 
+    P40: Hello,  I'm writing about the mould in the bedroom. It's come back for the third time. Could you please arrange for it to be properly looked
+   a04-landlord-mould t1 
+    P39: Hello,  The mould in the bedroom. It's come back for the third time. My son has asthma.  Kind regards, [Your name] 
+    P40: Hello,  I'm writing about the mould in the bedroom. It's come back for the third time. Could you please arrange for it to be properly looked
+   a04-landlord-mould t2 
+    P39: Hello,  I wanted to let you know that the mould in the bedroom. It's come back for the third time. My son has asthma. Thank you for your tim 
+    P40: Hello,  I am writing about the mould in the bedroom. It has come back for the third time. Could you please arrange for it to be properly loo
+   a05-graduation-card t0 
+    P39: Hi,  You just graduated from university.  Thanks, [Your name] 
+    P40: Hi,  Congratulations on graduating from university! You must be so proud, and you should be: all that hard work has paid off. Wishing you ev
+   b05-dog-food t0 
+    P39: I couldn't produce a reliable answer for this request. 
+    P40: **7.2 kg a month**.  Working: 2 × 120 × 30 ÷ 1,000 = 7.2 (from 2 cups a day; each cup is 120g; assuming 30 days a month; 1,000 g = 1 kg)
+   c04-gym-move t0 
+    P39: I'd choose Move: it's cheaper, by £140.00. - Flex: £25 × 12 month = £300.00 - Move: £32 × 5 months = £160.00 
+    P40: I'd choose Move: it's cheaper, by £15.00 over the time you expect. - Flex: £25 × 5 + £50 exit fee = £175.00 for the 5 months you expect - Mo
+   e02-headphones-broke t0 
+    P39: That's frustrating. under the Consumer Rights Act your contract is with the shop, not the manufacturer.  - That's inside the first 30 days,  
+    P40: That's frustrating. Under the Consumer Rights Act your contract is with the shop, not the manufacturer.  - That's inside the first 30 days, 
+test38 changed vs P39: 0
+test37 changed vs P39: 1
+   a03-quiz-night t1 
+    P39: Here are 5 name ideas for a whats a good team name for a pub quiz:  1. Examinationworks 2. Test Street 3. The Daily Examine 4. Wild Examinat 
+    P40: Here are 5 name ideas for a whats a good team name for a pub quiz:  1. Little Examine 2. Wild Test 3. The examination & examine 4. Golden Ex
+test36 changed vs P39: 0
+test35 changed vs P39: 0
+test34 changed vs P39: 0
+test33 changed vs P39: 0
+test31 changed vs P39: 0
+test30 changed vs P39: 0
+test29 changed vs P39: 0
+test28 changed vs P39: 0
+test27 changed vs P39: 0
+dev29 changed vs P39: 0
+dev28 changed vs P39: 0
+dev27 changed vs P39: 0
+dev19 changed vs P39: 1
+   p06-move t0 
+    P39: Here is a plan for **moving flat** over 10 days, leading up to the 28th:  - **Day 1**: Fix the moving date. - **Day 2**:    - Get two or thr 
+    P40: Here is a plan for **moving flat** over 9 days, leading up to the 28th:  - **Day 1**:    - Fix the moving date.    - Get two or three quotes
+   p06-move t1 
+    P39: Here is a plan for **moving flat** over 10 days, leading up to the 28th:  - First: you said you don't have a parking, so borrow, hire or buy 
+    P40: Here is a plan for **moving flat** over 9 days, leading up to the 28th:  - First: you said you don't have a parking, so borrow, hire or buy 
+smoke19 changed vs P39: 0

@@ -1,0 +1,122 @@
+{
+ "s01-garage-sale": {
+  "pass14": 0,
+  "pass15": 0,
+  "note": "P14 no plan; P15 matched a car-garage card (garage sale read as car garage). Record: no task frame."
+ },
+ "s02-running": {
+  "pass14": 0,
+  "pass15": 0,
+  "note": "Both: a walk/cycle/swim fitness plan, not running; sore knees ignored."
+ },
+ "s03-baby-shower": {
+  "pass14": 0,
+  "pass15": 0,
+  "note": "P14 empty checklist. P15 a real shower plan, 20 guests applied, but gluten-free recorded (exclude gluten) and never shown. Partial."
+ },
+ "s04-painting": {
+  "pass14": 0,
+  "pass15": 0,
+  "note": "P14 skeleton. P15 a painting plan, bedroom correction applied, ladder fact recorded but not used. Partial."
+ },
+ "s05-reading": {
+  "pass14": 0,
+  "pass15": 0,
+  "note": "Both: skeleton checklist, then a broken reply at \"make it 20 books\"."
+ },
+ "s06-week-meals": {
+  "pass14": 0,
+  "pass15": 0,
+  "note": "Both: no pork held, but Friday stays a home dinner though \"eat out on Friday\" was recorded."
+ },
+ "s07-old-dog": {
+  "pass14": 0,
+  "pass15": 0,
+  "note": "P14 advice only. P15 a timed routine round 8-4 with a midday visit, but puppy wording and no senior-dog care. Partial."
+ },
+ "s08-presentation": {
+  "pass14": 0,
+  "pass15": 0,
+  "note": "Both: no 10-day schedule, no draft by day 5."
+ },
+ "s09-edinburgh": {
+  "pass14": 0,
+  "pass15": 0,
+  "note": "Both: generic city weekend; P15 adds the castle as a focus line; budget and train ignored. Partial."
+ },
+ "s10-takeaway": {
+  "pass14": 0,
+  "pass15": 0,
+  "note": "Both: routed to small talk (\"That sounds lovely\"); never reached the spending plan. Record: no task frame."
+ },
+ "e01-credit-score": {
+  "pass14": 0,
+  "pass15": 0,
+  "note": "Both: level and \"shorter\" barely change the text (P14 also repeats \"Put simply\")."
+ },
+ "e02-tides": {
+  "pass14": 0,
+  "pass15": 0,
+  "note": "P14 unchanged. P15 split a sentence into a fragment (\"Pulls the ocean...\")."
+ },
+ "e03-mortgage": {
+  "pass14": 0,
+  "pass15": 0,
+  "note": "Both: correct 200,000/5%/25y example (1,169), then \"what if it was 4%?\" goes to remortgage tips."
+ },
+ "e04-deficit": {
+  "pass14": 1,
+  "pass15": 0,
+  "note": "Both honest about missing knowledge. P14 kept to two sentences; P15 gave three and wrongly pointed to a lender (the word \"budget\" read as a loan term)."
+ },
+ "e05-sky-blue": {
+  "pass14": 0,
+  "pass15": 0,
+  "note": "P14 barely simpler. P15 garbled (\"tiny gas tiny tiny bits\": one gloss fed into another)."
+ },
+ "e06-etf": {
+  "pass14": 0,
+  "pass15": 0,
+  "note": "Both: good definition, then the $1,000 example turn asks which part to illustrate."
+ },
+ "e07-simple-interest": {
+  "pass14": 0,
+  "pass15": 0,
+  "note": "Both: no offline definition (honest), correct $2,000/3%/4y example, then \"make it shorter\" asks for a message to paste."
+ },
+ "d01-plants": {
+  "pass14": 0,
+  "pass15": 1,
+  "note": "P15 casual register with dates kept; P14 unchanged."
+ },
+ "d02-day-off": {
+  "pass14": 1,
+  "pass15": 1,
+  "note": "Both formal enough (Hello / Kind regards), reason kept."
+ },
+ "d03-book-club": {
+  "pass14": 0,
+  "pass15": 0,
+  "note": "Both: \"it's at Tom's house\" recorded as a new fact, not a correction; Lena's stays."
+ },
+ "d04-coach": {
+  "pass14": 0,
+  "pass15": 0,
+  "note": "Both add \"We get on well.\" as content; P15 does switch to a casual register."
+ },
+ "k01-vacuum": {
+  "pass14": 0,
+  "pass15": 1,
+  "note": "P15 picks the lighter Breeze for stairs, then keeps it within budget; P14 did not act on the stairs turn."
+ },
+ "k02-gym": {
+  "pass14": 1,
+  "pass15": 1,
+  "note": "Both PowerHouse for a 9:30pm visit."
+ },
+ "k03-phone-plan": {
+  "pass14": 0,
+  "pass15": 0,
+  "note": "Both: the options were read as a plan task (phone \"plans\"), so the streaming turn printed a checklist of the question. Budget turn right."
+ }
+}

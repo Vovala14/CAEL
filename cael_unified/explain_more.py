@@ -79,6 +79,13 @@ ENTRIES = [
 ]
 
 
+def _matches(term, question):
+    # Literal words and phrases must match on token boundaries. Keep deliberate regex fragments.
+    if re.fullmatch(r"[a-z ]+(?:\|[a-z ]+)*", term):
+        term = rf"\b(?:{term})(?:s|es)?\b"
+    return re.search(r'(?:' + term + r')', question)
+
+
 def respond(messages):
     users = [(m.get('content') or '').strip() for m in messages if m.get('role') == 'user']
     if not users:
@@ -95,7 +102,7 @@ def respond(messages):
     for terms, text in ENTRIES:
         if text.startswith('"') and not cue:
             continue                    # a usage note answers only a question about the words themselves
-        if all(re.search(r'(?:' + t + r')', q) for t in terms):
+        if all(_matches(term, q) for term in terms):
             if best is None or len(terms) > len(best[0]):
                 best = (terms, text)
     if best is None:

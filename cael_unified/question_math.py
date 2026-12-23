@@ -88,7 +88,7 @@ def relation_answer(body, q):
     """X did N more/fewer than Y: resolve each person's value, then answer a total or one person's value."""
     if not re.search(r'(?i)\b(?:more|fewer|less)\b[^.]*\bthan\b', body):
         return None
-    vals = {}
+    vals, exprs = {}, {}
     for s in re.split(r'(?<=[.!?])\s+', body):
         m = re.match(r'(?i)^(?:then |and )?([A-Z][a-z]+)\b.*?\b(\d+(?:\.\d+)?) (more|fewer|less) [\w-]+(?: [\w-]+)? than ([A-Z][a-z]+)', s)
         if m:
@@ -96,6 +96,7 @@ def relation_answer(body, q):
             if other not in vals:
                 return None
             vals[who] = vals[other] + (n if sign == 'more' else -n)
+            exprs[who] = f'{fmt(vals[other])} {"+" if sign == "more" else "-"} {fmt(n)}'
             continue
         m = re.match(r'(?i)^([A-Z][a-z]+)\b', s)
         nums = re.findall(r'\b\d+(?:\.\d+)?\b', s)
@@ -107,7 +108,7 @@ def relation_answer(body, q):
     if re.search(r'(?i)\b(?:altogether|in all|total|together|combined)\b', q) and len(names) >= 2:
         return sum(vals[n] for n in names), ' + '.join(fmt(vals[n]) for n in names), 'relation-total'
     if len(names) == 1 and not re.search(r'(?i)\b(?:more|fewer|less)\b', q):
-        return vals[names[0]], fmt(vals[names[0]]), 'relation-value'
+        return vals[names[0]], exprs.get(names[0], fmt(vals[names[0]])), 'relation-value'   # "5 + 3 = 8", not "8 = 8"
     return None
 
 
@@ -141,7 +142,7 @@ def solve(text):
         if target == u and len(others) == 1 and others[0].unit == c_unit:
             return others[0].v * n, f'{fmt(others[0].v)} × {fmt(n)}', 'each-total'
     ms_all = list(ms)
-    if re.search(r"(?i)not|n't", q):
+    if re.search(r"(?i)\bnot\b|n't\b", q):
         return None   # negated questions ("how many were not hiding") need the complement, not handled here
     if re.search(r'(?i)\b(?:so that|in order to|need to|needs to|have to|has to)\b', q):
         return None   # a goal to reach ("buy how many so that she has 140"): an inverse problem, not handled here
@@ -255,8 +256,52 @@ def solve(text):
 ENABLED = {'difference', 'each-count', 'share', 'groups', 'relation-value', 'relation-total'}
 
 
+# ------------------------------------------------------------------ unit and role checks before arithmetic (0.4.6)
+CNUM = (r'(?:\d+(?:\.\d+)?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|'
+        r'seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred)(?:-\w+)?')
+LIMIT = re.compile(r"(?i)\b(?:capacity|can\s+(?:hold|carry|seat|fit|take)|holds?\s+up\s+to|seats?\s+(?:up\s+to\s+)?\d|maximum|max(?:imum)?\s+of|"
+                   r"limit\s+of|room\s+for|fits?\s+up\s+to)\b")
+LIMIT_Q = re.compile(r"(?i)\b(?:capacity|room|space|spaces|seats?\s+(?:left|free|empty)|empty|free|full|fit|more\s+can|how\s+many\s+more|limit|left)\b")
+
+
+def drop_limits(text):
+    """A stated capacity ("the bus can hold 36") is a limit, not an amount to add: drop it unless the question asks
+    about room or capacity. John6666's 0.4.5 case: 12 on a bus, 4 board, capacity 36 -> 16, not 52."""
+    sents = re.split(r'(?<=[.!?])\s+', text.strip())
+    if len(sents) < 2:
+        return text
+    q = sents[-1]
+    if LIMIT_Q.search(q) or LIMIT.search(q):
+        return text
+    keep = [s for s in sents[:-1] if not LIMIT.search(s)]
+    return ' '.join(keep + [q]) if len(keep) < len(sents) - 1 else text
+
+
+def unit_mismatch(text):
+    """'Nora read fourteen pages, Felix read nine more books than Nora, how many pages?': a 'more Xs than' relation whose
+    unit differs from the unit of the amount it is compared with. Returns (stated, relation unit, name) or None."""
+    for m in re.finditer(rf'(?i)\b({CNUM})\s+(?:more|fewer|less)\s+([a-z]+)\s+than\s+([A-Z][a-z]+)\b', text):
+        rel_unit, name = lem(m[2]), m[3]
+        own = re.search(rf'\b{name}\b(?:\s+\w+){{0,3}}?\s+({CNUM})\s+([a-z]+)', text[:m.start()] + text[m.end():])
+        if not own:
+            continue
+        own_unit = lem(own[2])
+        if own_unit != rel_unit and own_unit not in STOP and rel_unit not in STOP:
+            return own_unit, rel_unit, name
+    return None
+
+
 def reply(text, messages=None):
-    if len(text) > 600 or not re.search(r'(?i)\bhow (?:many|much)\b', text) or not re.search(r'\d', text):
+    if len(text) > 600 or not re.search(r'(?i)\bhow (?:many|much)\b', text):
+        return None
+    mm = unit_mismatch(text)
+    if mm:
+        own, rel, name = mm
+        return {'response': f"I can't work that out as asked: {name}'s amount is in {own}s, but the comparison is in {rel}s "
+                            f"(\"more {rel}s than {name}\"). Those are different units, so adding them would be wrong. "
+                            f"Did you mean {rel}s both times, or how many {own}s are in a {rel}?",
+                'route': 'chat/question-math-unit-check', 'confidence': 0.8, 'kind': 'unit-mismatch'}
+    if not re.search(r'\d', text):
         return None
     try:
         r = solve(text)

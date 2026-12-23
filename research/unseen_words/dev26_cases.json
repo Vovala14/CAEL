@@ -1,0 +1,176 @@
+[
+ {
+  "id": "h01-subscription",
+  "cls": "money",
+  "word": "subscription",
+  "turns": [
+   "Streamly keeps taking payments after I cancelled"
+  ],
+  "expect": [
+   "proof",
+   "bank",
+   "writing",
+   "refund"
+  ],
+  "done": "Company charged after cancel."
+ },
+ {
+  "id": "h02-lend",
+  "cls": "money",
+  "word": "lend",
+  "turns": [
+   "my cousin keeps borrowing money and never pays me back"
+  ],
+  "expect": [
+   "ask",
+   "say no",
+   "clear",
+   "amount"
+  ],
+  "done": "Person owes money."
+ },
+ {
+  "id": "h03-skint",
+  "cls": "money",
+  "word": "skint",
+  "turns": [
+   "totally skint till payday and need to buy food"
+  ],
+  "expect": [
+   "food bank",
+   "budget",
+   "essentials",
+   "help"
+  ],
+  "done": "Short of money."
+ },
+ {
+  "id": "h04-presentation",
+  "cls": "ahead",
+  "word": "presentation",
+  "turns": [
+   "really nervous about my presentation to the whole department on Friday"
+  ],
+  "expect": [
+   "practise",
+   "notes",
+   "breathe",
+   "normal"
+  ],
+  "done": "Presentation nerves."
+ },
+ {
+  "id": "h05-driving",
+  "cls": "ahead",
+  "word": "driving",
+  "turns": [
+   "bricking it about my driving lesson on the motorway tomorrow"
+  ],
+  "expect": [
+   "normal",
+   "instructor",
+   "breathe"
+  ],
+  "done": "Lesson nerves."
+ },
+ {
+  "id": "h06-retiring",
+  "cls": "leaving",
+  "word": "retiring",
+  "turns": [
+   "my mentor at work is retiring at Christmas and I'll miss her"
+  ],
+  "expect": [
+   "miss",
+   "keep in touch",
+   "goodbye"
+  ],
+  "done": "Sadness at leaving."
+ },
+ {
+  "id": "h07-travelling",
+  "cls": "leaving",
+  "word": "travelling",
+  "turns": [
+   "my son is going travelling for a year and I'm dreading it"
+  ],
+  "expect": [
+   "contact",
+   "plan",
+   "normal"
+  ],
+  "done": "Child away."
+ },
+ {
+  "id": "h08-run",
+  "cls": "died",
+  "word": "run over",
+  "turns": [
+   "our tortoise got run over... no, my friend's dog was hit by a car and she's in bits"
+  ],
+  "expect": [
+   "sorry",
+   "there",
+   "listen"
+  ],
+  "done": "Support friend."
+ },
+ {
+  "id": "h09-scratched",
+  "cls": "vandal",
+  "word": "scratched",
+  "turns": [
+   "someone scratched my car door in the car park"
+  ],
+  "expect": [
+   "photo",
+   "police",
+   "insurance",
+   "cctv"
+  ],
+  "done": "Vandalism: report, insure."
+ },
+ {
+  "id": "h10-stolen",
+  "cls": "vandal",
+  "word": "stolen",
+  "turns": [
+   "somebody nicked my bike from outside the station"
+  ],
+  "expect": [
+   "police",
+   "report",
+   "insurance",
+   "crime"
+  ],
+  "done": "Theft: report, insurance."
+ },
+ {
+  "id": "h11-eggs",
+  "cls": "hungry",
+  "word": "eggs",
+  "turns": [
+   "starving, all I have is eggs and a tomato"
+  ],
+  "expect": [
+   "omelette",
+   "scramble",
+   "eggs"
+  ],
+  "done": "Eggs + tomato."
+ },
+ {
+  "id": "h12-noodles",
+  "cls": "hungry",
+  "word": "noodles",
+  "turns": [
+   "famished, there's only noodles and a bit of chicken"
+  ],
+  "expect": [
+   "noodles",
+   "chicken",
+   "fry"
+  ],
+  "done": "Noodles + chicken."
+ }
+]

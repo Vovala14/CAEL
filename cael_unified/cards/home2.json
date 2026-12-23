@@ -1,0 +1,242 @@
+[
+ {
+  "id": "home.damp-mould-walls",
+  "area": "home",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:walls?|ceiling|corner|bedroom|house|flat|wardrobe|basement|cellar|garage|bathroom|behind (?:the )?furniture)\\b",
+   "\\b(?:damp|mould|mold|mouldy|musty|black patches|wet patch)\\b"
+  ],
+  "avoid": [
+   "\\b(?:shower|grout|sealant|bath)\\b"
+  ],
+  "points": [
+   "Clean small patches with a mould spray (window open, gloves on), then dry the area.",
+   "Find the cause: condensation (worse in winter, in corners and behind furniture), a leak (a patch that grows or stains), or rising damp (low on walls, a tide mark).",
+   "Ventilate: open windows briefly every day, use extractor fans, keep furniture a little off outside walls, and heat steadily.",
+   "If it keeps coming back or there's a leak, get it checked; in a rented home, report it to the landlord in writing; they must deal with serious damp."
+  ],
+  "yes": [
+   "There's black mould in the corner of our bedroom.",
+   "The walls in our flat are damp."
+  ],
+  "no": []
+ },
+ {
+  "id": "home.boiler",
+  "area": "home",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:boiler|no hot water|heating|hot water|central heating)\\b",
+   "\\b(?:not working|isn't working|won't|stopped|broken|no hot water|cold|pressure|losing pressure|error code|lockout|keeps (?:turning off|cutting out)|noisy|bang\\w*)\\b"
+  ],
+  "points": [
+   "Check the simple things: power, gas supply (is the hob working?), thermostat and timer settings, and the boiler display for an error code.",
+   "Check the pressure gauge: most combi boilers need about 1 to 1.5 bar; top up with the filling loop if it's low, following the manual.",
+   "In freezing weather, a frozen condensate pipe (the plastic pipe outside) is common: pour warm (not boiling) water along it, then reset the boiler.",
+   "For anything else, call a qualified (Gas Safe in the UK) engineer; never open the casing. If you smell gas, leave and call the gas emergency number."
+  ],
+  "yes": [
+   "Our boiler stopped working.",
+   "We have no hot water."
+  ],
+  "no": []
+ },
+ {
+  "id": "home.leak",
+  "area": "home",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:leak\\w*|dripp\\w*|water (?:coming through|stain|damage|on the floor)|burst pipe|pipe (?:has )?burst)\\b",
+   "\\b(?:ceiling|pipe|tap|roof|sink|radiator|bathroom|kitchen|under|upstairs|floor)\\b"
+  ],
+  "avoid": [
+   "\\b(?:toilet|cistern|car|tyre|tire)\\b",
+   "\\b(?:taps?|faucet|mixer)\\b"
+  ],
+  "points": [
+   "Turn off the water at the stopcock (often under the kitchen sink) if it's more than a drip; turn off the electrics if water is near sockets or lights.",
+   "Catch the water with buckets and towels, and move valuables; for a bulging ceiling, a small hole at the lowest point lets it drain safely.",
+   "A dripping tap usually needs a new washer or cartridge; a leak under the sink is often a loose fitting you can tighten by hand.",
+   "Call a plumber for burst pipes or hidden leaks, take photos, and tell your insurer (and landlord if you rent)."
+  ],
+  "yes": [
+   "Water is leaking through the kitchen ceiling.",
+   "There's a burst pipe under the sink."
+  ],
+  "no": []
+ },
+ {
+  "id": "home.pests",
+  "area": "home",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:mice|mouse|rats?|ants|cockroach\\w*|moths|bed ?bugs|silverfish|wasps?'? nests?|fruit flies|flies)\\b",
+   "\\b(?:house|home|kitchen|flat|bedroom|loft|garden|carpet|everywhere|found|seen|got|have|infest\\w*|droppings)\\b"
+  ],
+  "points": [
+   "Remove what attracts them: food in sealed containers, crumbs cleared, bins closed, no pet food left out.",
+   "Block the way in: seal gaps around pipes and doors (wire wool and filler for mice), and repair fly screens.",
+   "Traps and baits from a hardware shop work for ants, mice and moths.",
+   "For rats, bed bugs, cockroaches or a wasp nest, call a pest control service (councils often offer one); in a rented home, tell the landlord."
+  ],
+  "yes": [
+   "We've got mice in the kitchen.",
+   "There are ants everywhere in the house."
+  ],
+  "no": []
+ },
+ {
+  "id": "home.noise-neighbours",
+  "area": "home",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:neighbou?rs?|upstairs|next door|downstairs|flat above)\\b",
+   "\\b(?:noise|noisy|loud|music|parties|party|bang\\w*|stomp\\w*|shout\\w*|dog barking|barks?|late at night)\\b"
+  ],
+  "points": [
+   "Talk to them first, calmly, at a good moment; they often don't realise how much carries through.",
+   "If it continues, write a polite note and keep a diary of dates, times and what you heard; recordings help.",
+   "Then contact the council's noise team (or your landlord or housing association); they can investigate and act.",
+   "Meanwhile, earplugs, white noise and rugs or soft furnishings can reduce what reaches you."
+  ],
+  "yes": [
+   "Our neighbours play loud music late at night.",
+   "The people upstairs are so noisy."
+  ],
+  "no": []
+ },
+ {
+  "id": "home.renting-repairs",
+  "area": "home",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:landlord|letting agent|rented|renting|tenant|tenancy)\\b",
+   "\\b(?:won't fix|not fixing|ignor\\w*|repair\\w*|broken|deposit|evict\\w*|rent increase|notice|mould|damp|heating)\\b"
+  ],
+  "points": [
+   "Report repairs in writing (email is fine) with photos and dates, and keep copies of everything.",
+   "Landlords must keep the structure, heating, hot water, water, gas and electrics in working order and deal with serious hazards like damp.",
+   "Keep paying rent while you chase repairs; withholding it can put you at risk.",
+   "If they don't act, contact the council's private housing team or a free tenancy advice service; your deposit should be in a protection scheme you can check."
+  ],
+  "yes": [
+   "My landlord won't fix the heating.",
+   "How do I get my deposit back from my landlord?"
+  ],
+  "no": []
+ },
+ {
+  "id": "home.moving",
+  "area": "home",
+  "goal": [
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:moving (?:house|home|out|in|flat)|move house|moving day|relocat\\w*|new house|new flat|moving to)\\b",
+   ".*"
+  ],
+  "points": [
+   "Start decluttering and booking (removals or a van) four to six weeks ahead; Fridays and month-ends book up first.",
+   "Pack room by room, label each box with its room and contents, and keep an 'open first' box: kettle, mugs, chargers, toilet roll, bedding, tools.",
+   "Update your address with the bank, doctor, employer, insurance, DVLA or licensing body, and set up post redirection.",
+   "Take meter readings and photos on both ends, and sort broadband early; it can take weeks."
+  ],
+  "yes": [
+   "We're moving house next month.",
+   "Any tips for moving day?"
+  ],
+  "no": [],
+  "avoid": [
+   "\\b(?:cat|cats|kitten|dog|dogs|puppy)\\b"
+  ]
+ },
+ {
+  "id": "home.declutter",
+  "area": "home",
+  "goal": [
+   "fix",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:declutter\\w*|clutter\\w*|messy|mess|too much stuff|organi[sz]\\w*|tidy\\w*|untidy|cleaning routine|keep the house clean)\\b",
+   "\\b(?:house|home|room|flat|bedroom|kitchen|wardrobe|garage|loft|i|we)\\b"
+  ],
+  "avoid": [
+   "\\b(?:kid'?s? room|teen\\w*|my son|my daughter)\\b"
+  ],
+  "points": [
+   "Start small: one drawer or one shelf, 15 minutes a day, rather than a whole weekend.",
+   "Sort into keep, donate or sell, and bin, and get the donate bag out of the house the same day.",
+   "Give everything a home; clutter grows where things have no place to go.",
+   "A short daily reset (10 minutes before bed) and one weekly clean keep it from building up again."
+  ],
+  "yes": [
+   "Our house is so cluttered.",
+   "How do I keep the house tidy?"
+  ],
+  "no": []
+ },
+ {
+  "id": "home.energy-cold",
+  "area": "home",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:house|home|flat|room|bedroom)\\b",
+   "\\b(?:cold|freezing|draughty|drafty|won't warm up|chilly|heat loss|keep (?:\\w+ ){0,2}warm|warm without|stay warm)\\b"
+  ],
+  "avoid": [
+   "\\b(?:radiator|boiler)\\b",
+   "\\b(?:brew\\w*|fridge|drinks?|coffee|tea)\\b"
+  ],
+  "points": [
+   "Stop draughts: draught excluders, foam strips around doors and windows, and keyhole and letterbox covers are cheap and quick.",
+   "Close curtains at dusk and keep them open on sunny days; thermal or lined curtains help a lot.",
+   "Heat the rooms you use, keep doors closed, and put foil panels behind radiators on outside walls.",
+   "Loft and wall insulation make the biggest difference; check for government or energy-company grants."
+  ],
+  "yes": [
+   "Our house is freezing in winter.",
+   "My bedroom is always cold."
+  ],
+  "no": []
+ },
+ {
+  "id": "home.diy-paint",
+  "area": "home",
+  "goal": [
+   "plan",
+   "make",
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:paint\\w*|decorat\\w*|wallpaper\\w*)\\b",
+   "\\b(?:room|wall|walls|ceiling|bedroom|kitchen|door|skirting|woodwork|fence|house)\\b"
+  ],
+  "points": [
+   "Preparation is most of the job: fill holes, sand lightly, wash walls with sugar soap, and tape edges.",
+   "Use a mist coat (watered-down emulsion) on new plaster, and two thin coats rather than one thick one.",
+   "Cut in around edges with a brush first, then roll in a W pattern, keeping a wet edge.",
+   "Ventilate, and don't rush drying times between coats."
+  ],
+  "yes": [
+   "I'm painting my bedroom walls.",
+   "How do I paint a ceiling?"
+  ],
+  "no": []
+ }
+]

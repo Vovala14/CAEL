@@ -323,7 +323,19 @@ def score(word, cand, dist, before, after, opening):
         s += 0.6                                       # a letter left out is the most common slip ("finsh" -> "finish")
     if re.search(r'q(?!u)', word) and 'qu' in cand:
         s += 5.0                                       # "q" is nearly always followed by "u" ("sqared" -> "squared")
+    if ' ' not in cand and not _has_meaning(cand):
+        s -= 1.0                                       # a surname or a bare list word ("plummer") is a weaker fix than a word with a meaning ("plumber")
     return s
+
+
+@lru_cache(maxsize=16384)
+def _has_meaning(word):
+    """The dictionary gives the word (or a base form of it) at least one sense."""
+    try:
+        from . import dictionary
+        return any((dictionary.senses(b)[0] or []) for b in dict.fromkeys([word] + list(dictionary.bases(word))))
+    except Exception:
+        return True
 
 
 @lru_cache(maxsize=8192)

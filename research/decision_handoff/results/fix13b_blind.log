@@ -1,0 +1,24 @@
+FAIL B01-ram-need state=False chat/completion-unavailable | I couldn't produce a reliable suggestions for this request.
+FAIL B02-ram-need-flip state=True chat/completion-unavailable | I couldn't produce a reliable suggestions for this request.
+FAIL B03-family-car state=True chat/record-decision | Civic and Sienna both meet what you've asked for (Civic $48, seats 5; Sienna $79, seats 8), so they both remain tied on what you've told me. Tell me what else m
+PASS B04-family-car-revised state=True chat/record-decision | I'd choose Sienna because it seats 8, which meets the minimum seating of 7. I ruled out Civic because it seats 5, outside the minimum seating of 7.
+PASS B05-after-work state=True chat/record-decision | I'd choose Brightsmile because it is open at 5 pm. I ruled out the lin's office because it closes at 4 pm, before 5 pm when you need it.
+FAIL B06-start-date state=True chat/record-decision | I can't yet check Hue Bros and Coatline against one thing you said: you need it finished within 10 days. Which of them fits that? Then I'll pick.
+PASS B07-dates-moved state=None chat/task-draft-revised | Dear Mrs. Patel,  Could you please water my plants while I'm away from the 5th to the 12th?  Kind regards, [Your name]
+FAIL B08-leave-out-reason state=None chat/dialogue-email | Hi HR,  I'd like to take Friday off for my sister's wedding.  Thanks, [Your name]
+PASS B09-minutes state=None chat/task-draft-revised | Hi Sam,  I'm running 25 minutes late to the cinema.  Thanks, [Your name]
+FAIL B10-flat-number state=None chat/general-answer-statement | Thanks, that helps. What would help most right now: some practical ideas, or talking it through?
+FAIL B11-add-number state=None chat/general-answer-statement | Thanks, that helps. A couple of things that usually help:  - Many online and phone contracts have a 14-day cooling-off period from the start. - If they keep cha
+PASS B12-invite-missing state=None chat/task-draft | Hi,  You're invited to my retirement lunch. [Day and date] Please let me know if you can come.  Thanks, [Your name]  What day is it?
+FAIL B13-meals-no-fish state=None chat/situation | Here's a cheap week built around a few ingredients that carry over, so nothing goes to waste:  1. **Monday:** chilli con carne with rice (make a double batch). 
+FAIL B14-theory-test state=None chat/task-plan | **2-week plan for the driving theory test** (a set time each day):  1. **Week 1**: Learn the basics: go through the official material for the driving theory tes
+FAIL B15-theory-test-revised state=None chat/task-plan-revised | **2-week plan for the driving theory test** (a set time each day):  1. **Week 1**: Learn the basics: go through the official material for the driving theory tes
+FAIL B16-kids-party state=None chat/completion-unavailable | I couldn't produce a reliable ordered steps for this request.
+FAIL B17-city-no-alcohol state=None chat/task-plan | **Checklist**  - [ ] Define done - [ ] Write what finished looks like, in one sentence - [ ] Decide how you will measure progress - [ ] Break it up - [ ] List t
+FAIL B18-surprise-missing state=None chat/ideas+reread | Here are a few ideas:  1. **Themed dinner party**: a meal around one country or decade, guests dress up a little. 2. **Games night**: board games, a quiz or cha
+FAIL B19-inflation state=None chat/task-explain | I don't have a reliable explanation of what inflation is in simple words offline, and I'd rather not guess. If you can go online, a good encyclopedia or school 
+PASS B20-vaccines state=None chat/explain | A vaccine shows your immune system a harmless piece or version of a germ. The immune system learns to recognise it and keeps memory cells, so if the real germ a
+PASS B21-simple-interest state=None chat/task-explain | Example: $2,000 at 3% simple interest for 4 years.  - Interest each year: $2,000 × 3% = $60, the same every year because it is always worked out on the original
+FAIL B22-simple-interest-revised state=None chat/followup-correction | Got it: **6**. I've updated that.
+PASS B23-leap-year state=None chat/topic-card | A normal year has 365 days (52 weeks + 1 day), so dates shift one weekday each year, two after a leap day. Leap years are divisible by 4, except century years n
+FAIL B24-mortgage-short state=None chat/task-explain-revised | A mortgage is a loan to buy a home, with the home as security. If the payments stop, the lender can take the home back, which is why lenders check what you can 

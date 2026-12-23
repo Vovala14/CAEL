@@ -1,0 +1,96 @@
+[
+ {
+  "id": "travel.drive-abroad",
+  "area": "travel",
+  "goal": [
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:driv\\w*|hire car|car hire|rental car|hir\\w* a car|rent\\w* a car|road trip)\\b",
+   "\\b(?:abroad|europe|france|spain|italy|germany|usa|america|overseas|another country|left-hand|right-hand side)\\b"
+  ],
+  "points": [
+   "Check your licence is valid there and whether you need an International Driving Permit.",
+   "Read the local rules: speed limits, required kit (warning triangle, hi-vis vests, breathalyser in France), and city low-emission zones.",
+   "For hire cars, photograph the car before you leave, check the fuel policy, and consider excess insurance bought separately (often much cheaper).",
+   "Take breaks every two hours, and plan the first drive off the plane for daylight if you can."
+  ],
+  "yes": [
+   "We're hiring a car in Spain.",
+   "I'm driving to France for the first time."
+  ],
+  "no": []
+ },
+ {
+  "id": "travel.visa",
+  "area": "travel",
+  "goal": [
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:visa|esta|etias|eta|entry requirements?|work permit|residence permit)\\b",
+   ".*"
+  ],
+  "points": [
+   "Check the destination government's official website for your nationality; rules change, and travel forums can be out of date.",
+   "Apply early, using only the official site; many lookalike sites charge extra fees.",
+   "Check your passport validity and blank pages, and keep copies of approvals.",
+   "For work or long stays abroad, the rules are stricter; get the right permit before you travel, not after."
+  ],
+  "yes": [
+   "Do I need a visa for the US?",
+   "How do I get a work permit for Canada?"
+  ],
+  "no": []
+ },
+ {
+  "id": "travel.cheap-holiday",
+  "area": "travel",
+  "goal": [
+   "plan",
+   "choose"
+  ],
+  "needs": [
+   "\\b(?:holiday|vacation|trip|flights?|getaway|break)\\b",
+   "\\b(?:cheap\\w*|budget|afford|save|saving|deal|book(?:ing)?|when to book)\\b"
+  ],
+  "avoid": [
+   "\\b(?:delay\\w*|cancel\\w*|lost|missing)\\b",
+   "\\b(?:save (?:up )?for|saving (?:up )?for|put money aside for)\\b"
+  ],
+  "points": [
+   "Be flexible: travelling outside school holidays and midweek, and comparing nearby airports, saves the most.",
+   "Set price alerts on a flight comparison site, and book flights and hotels separately as well as checking packages.",
+   "Look at self-catering, and travel insurance bought when you book.",
+   "Check the total price with bags and seat fees before comparing airlines."
+  ],
+  "yes": [
+   "How can we find a cheap holiday?",
+   "When is the best time to book flights?"
+  ],
+  "no": []
+ },
+ {
+  "id": "travel.fear-flying",
+  "area": "travel",
+  "goal": [
+   "fix",
+   "cope"
+  ],
+  "needs": [
+   "\\b(?:scared|afraid|fear|nervous|anxious|panic\\w*|terrified)\\b",
+   "\\b(?:fly|flying|flight|plane|turbulence)\\b"
+  ],
+  "points": [
+   "Learn how flying works: turbulence is uncomfortable but not dangerous to a modern aircraft.",
+   "Book an aisle or over-wing seat, tell the crew you're nervous, and have distractions ready.",
+   "Slow breathing (out longer than in) calms the body during take-off and bumps.",
+   "Fear-of-flying courses (some run by airlines) have high success rates; a GP can help if anxiety is severe."
+  ],
+  "yes": [
+   "I'm scared of flying.",
+   "I panic in turbulence."
+  ],
+  "no": []
+ }
+]

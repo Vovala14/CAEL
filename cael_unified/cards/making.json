@@ -1,0 +1,113 @@
+[
+ {
+  "id": "make.homebrew",
+  "area": "food",
+  "goal": [
+   "learn",
+   "make",
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:home ?brew\\w*|brewing (?:beer|cider|wine)|make (?:my own )?(?:beer|cider|wine|mead)|ferment\\w*|airlock|carbonat\\w*|priming sugar|demijohn)\\b",
+   ".*"
+  ],
+  "avoid": [
+   "\\b(?:sourdough|kimchi|sauerkraut|yogurt|kombucha)\\b",
+   "\\b(?:bread|dough|pizza)\\b"
+  ],
+  "points": [
+   "Start with a beginner kit or a simple cider from fresh apple juice; most problems are cleanliness, so sanitise everything that touches the brew.",
+   "Use brewing yeast, not baking yeast, and keep fermentation at a steady temperature suited to the yeast.",
+   "Fermentation is done when the gravity reading stays the same for a few days; bubbling alone isn't a reliable sign.",
+   "When bottling, measure priming sugar carefully; too much can make bottles burst."
+  ],
+  "yes": [
+   "I want to start home brewing beer.",
+   "How do I make cider at home?"
+  ],
+  "no": []
+ },
+ {
+  "id": "make.fermenting-food",
+  "area": "food",
+  "goal": [
+   "learn",
+   "make",
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:kimchi|sauerkraut|kombucha|kefir|yog(?:h)?urt|pickl\\w*|ferment\\w* (?:vegetables|food))\\b",
+   "\\b(?:make|making|homemade|home-?made|ferment\\w*|jar|jars|brine|culture|batch|scoby|starter|recipe|film|mould|mold|fizzy|sour)\\b"
+  ],
+  "points": [
+   "Use clean jars, the right amount of salt (often 2 percent of the vegetable weight for sauerkraut), and keep vegetables under the brine.",
+   "White film on top is often harmless kahm yeast; fuzzy, coloured mould means throw it out.",
+   "Ferment at room temperature until it tastes right, then move it to the fridge to slow it down.",
+   "When in doubt about safety, especially with garlic in oil or low-acid foods, follow a tested recipe."
+  ],
+  "yes": [
+   "How do I make sauerkraut?",
+   "My kombucha has a white film on top."
+  ],
+  "no": [],
+  "avoid": [
+   "{CHILD}|\\b(?:only (?:wants|eats)|won't eat|refuses)\\b"
+  ]
+ },
+ {
+  "id": "make.wood-finish",
+  "area": "home",
+  "goal": [
+   "make",
+   "fix",
+   "learn"
+  ],
+  "needs": [
+   "\\b(?:polyurethane|varnish|tung oil|danish oil|wood|timber|table|furniture|worktop|oak|pine|deck)\\b",
+   "\\b(?:stain\\w*|varnish\\w*|polyurethane|poly|oil(?:ing)?|tung oil|danish oil|wax\\w*|lacquer|finish\\w*|sand\\w* between coats|seal\\w*)\\b"
+  ],
+  "avoid": [
+   "\\b(?:fence|shed|decking is slippery|floorboards?)\\b",
+   "\\b(?:candle wax|candle|spilt|spilled|dripped|wax (?:off|out))\\b"
+  ],
+  "points": [
+   "Sand through the grits (for example 120 then 180 then 240), remove all dust, and test the finish on an offcut.",
+   "Oils (Danish, tung) give a natural look and are easy to repair; varnish or polyurethane is tougher for tables and worktops.",
+   "Apply thin coats, let each dry fully, and lightly sand or use fine wire wool between coats.",
+   "Water-based finishes can usually go over oil-based stain once it's completely dry; check the tins and test first."
+  ],
+  "yes": [
+   "How do I finish an oak table?",
+   "Can I put water-based polyurethane over oil-based stain?"
+  ],
+  "no": []
+ },
+ {
+  "id": "make.woodworking-basics",
+  "area": "home",
+  "goal": [
+   "learn",
+   "make",
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:woodwork\\w*|hand ?saw|jigsaw|circular saw|sawing|cut(?:ting)? (?:wood|a plank|a board|straight)|wood joints?|joinery|glue (?:wood|boards)|wobbl\\w*|chisel\\w*|wood plane|planing)\\b",
+   ".*"
+  ],
+  "avoid": [
+   "\\b(?:knee|hip|ankle|joint pain|pain)\\b",
+   "\\b(?:car|wheel|steering|bike|tooth|teeth|jelly)\\b"
+  ],
+  "points": [
+   "Mark lines with a square and pencil, cut on the waste side of the line, and let the saw do the work with long steady strokes.",
+   "For strong joints, glue plus screws or dowels beats glue alone on end grain; clamp until dry.",
+   "A wobbly table: check whether the floor or a leg is the problem; trim the long leg, add felt pads, or tighten and brace the joints.",
+   "Wear eye and ear protection, keep blades sharp, and clamp work rather than holding it."
+  ],
+  "yes": [
+   "How do I cut a straight line with a hand saw?",
+   "The table I built wobbles."
+  ],
+  "no": []
+ }
+]

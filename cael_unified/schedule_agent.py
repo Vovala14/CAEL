@@ -186,6 +186,12 @@ def day_line(entries, day):
     return f'**{day.capitalize()}**: ' + '; '.join(say(w, t) for _, w, t in items) + '.'
 
 
+PLAN_CUE = re.compile(r"(?i)\b(?:have|has|got|need to|needs to|going to|gonna|will|i'll|we'll|booked|meeting|appointment|"
+                      r"class|lesson|lecture|exam|test|interview|dinner with|lunch with|call with|due|deadline|party|match|"
+                      r"game|shift|doctor|dentist|gym|flight|train|work|working|visit\w*|pick(?:ing)? up|drop(?:ping)? off|"
+                      r"is on|are on|is at|starts?|until|remind)\b|^\s*(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)\s*:")
+
+
 def out(text, kind):
     return dict(route='chat/plus-schedule', response=text, sources=[], reasoning=True,
                 details=f'From the diary kept from this conversation ({kind}; schedule_agent.py).')
@@ -209,7 +215,9 @@ def respond(messages):
         if kind == 'cancelled':
             day, what, time = action[1]
             return out(f'Cancelled: {say(what, time)} on {day.capitalize()}.\n\n{day_line(entries, day)}', 'cancelled')
-        if kind == 'told' and '?' not in last:
+        if kind == 'told' and '?' not in last and PLAN_CUE.search(last):
+            # only plans go in the diary: "Making coffee at 11 a.m. on Sunday feels like breaking time" is a remark
+            # (batch 5, 8 December 2026)
             days = list(dict.fromkeys(e[0] for e in action[1]))
             lines = '\n'.join('- ' + day_line(entries, d) for d in sorted(days, key=DAYS.index))
             return out(f"Got it, I've noted those:\n\n{lines}\n\nAsk me what's on any day, or tell me to add, move or cancel something.", 'noted')

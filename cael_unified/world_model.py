@@ -21,6 +21,8 @@ DIRS = {'north': 'n', 'south': 's', 'east': 'e', 'west': 'w'}
 OPP = {'north': 'south', 'south': 'north', 'east': 'west', 'west': 'east'}
 NUMW = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten']
 PRONOUNS = {'he', 'she', 'they', 'him', 'her', 'them'}
+GENDER = {'woman': 'f', 'girl': 'f', 'lady': 'f', 'mother': 'f', 'sister': 'f', 'daughter': 'f', 'aunt': 'f', 'queen': 'f',
+          'man': 'm', 'boy': 'm', 'gentleman': 'm', 'father': 'm', 'brother': 'm', 'son': 'm', 'uncle': 'm', 'king': 'm'}
 MOTIVE_PLACE = {'hungry': 'kitchen', 'thirsty': 'kitchen', 'tired': 'bedroom', 'bored': 'garden', 'sleepy': 'bedroom'}
 MOTIVE_OBJ = {'hungry': 'apple', 'thirsty': 'milk', 'tired': 'pajamas', 'bored': 'football', 'sleepy': 'pajamas'}
 ART = r'(?:the |a |an |his |her |their )?'
@@ -66,19 +68,78 @@ class World:
         self.takes = []                     # (t, person, obj)
         self.edges = defaultdict(dict)      # place -> {direction: place}
         self.t = 0
+        self.block = 0                      # time block of the last time word: unmarked sentences stay in it
         self.last = []                      # last subject(s)
         self.people = set()
+        self.gender = {}                    # person -> 'f' | 'm', from "X is a woman" and the like
+        self.recent = []                    # people in order of mention (referent table)
+        self.last_obj = None                # antecedent of "it"
+        self.obj_events = []                # (t, seq, kind, actor, obj, receiver): replayed in time order
 
     # ---------------------------------------------------------------- statements
     def subjects(self, s):
         s = s.strip()
-        if s.lower() in PRONOUNS:
-            return list(self.last)
+        low = s.lower()
+        if low in PRONOUNS:
+            if low in ('they', 'them'):
+                return list(self.last)
+            who = self.antecedent('f' if low in ('she', 'her') else 'm')
+            return [who] if who else None
         parts = re.split(r'\s+and\s+', s)
         names = [p.strip() for p in parts]
         if all(re.fullmatch(r'[A-Z][a-z]+', n) for n in names):
-            return [n.lower() for n in names]
+            ps = [n.lower() for n in names]
+            for p in ps:
+                if p in self.recent:
+                    self.recent.remove(p)
+                self.recent.append(p)
+            return ps
         return None
+
+    def antecedent(self, g):
+        """Nearest mentioned person whose known gender does not rule them out; None if nobody fits, or if the last
+        sentence named two people who both fit ("Nora and Mia went in. She ..." stays unresolved)."""
+        fit_last = [p for p in self.last if self.gender.get(p, g) == g]
+        if len(fit_last) > 1:
+            return None
+        for p in reversed(self.recent):
+            if self.gender.get(p, g) == g:
+                if fit_last and p not in fit_last:
+                    return None      # "A gave it to B. She ..." with no genders known: the subject or B, unresolved
+                return p
+        return None
+
+    def obj(self, w):
+        o = norm(w)
+        if o in ('it', 'them'):
+            return self.last_obj
+        self.last_obj = o
+        return o
+
+    def complete_transfer(self, o, to):
+        """The one place possession changes: the object leaves whoever held it and goes to `to` (None = put down)."""
+        prev = self.holder.get(o)
+        if prev and o in self.carry[prev]:
+            self.carry[prev].remove(o)
+        self.holder[o] = to
+        if to and o not in self.carry[to]:
+            self.carry[to].append(o)
+
+    def replay(self):
+        """Rebuild possession from the object events in story time (time words first, then sentence order)."""
+        self.holder, self.carry = {}, defaultdict(list)
+        for t, _, kind, p, o, r in sorted(self.obj_events, key=lambda e: (e[0], e[1])):
+            if kind == 'take':
+                self.complete_transfer(o, p)
+            elif kind == 'drop':
+                if self.holder.get(o) in (p, None):
+                    self.complete_transfer(o, None)
+            else:
+                self.complete_transfer(o, r)
+
+    def obj_event(self, t, kind, p, o, r=None):
+        self.obj_events.append((t, len(self.obj_events), kind, p, o, r))
+        self.replay()
 
     def person_at(self, p, place, t):
         self.loc[p].append((t, place))
@@ -91,16 +152,16 @@ class World:
         s = sent.strip().rstrip('.!').strip()
         if not s:
             return True
-        t = self.t
         m = re.match(r'(?i)^(yesterday|this morning|this afternoon|this evening|tonight),?\s+(.*)$', s)
         if m:
-            t = TIME_ORDER[m.group(1).lower()] * 1000 + self.t
+            self.block = TIME_ORDER[m.group(1).lower()] * 1000
             s = m.group(2)
         s = re.sub(r'(?i)^(?:then|after that|afterwards|following that|next|later|finally)\s*,?\s+', '', s)
         m = re.match(r'(?i)^(.*?),?\s+(yesterday|this morning|this afternoon|this evening|tonight)$', s)   # time word at the end
         if m:
-            t = TIME_ORDER[m.group(2).lower()] * 1000 + self.t
+            self.block = TIME_ORDER[m.group(2).lower()] * 1000
             s = m.group(1)
+        t = self.block + self.t
         self.t += 1
         # movement
         m = re.match(rf'(?i)^(.+?)\s+{MOVE}(?:\s+back)?\s+(?:to|into|towards?)\s+{ART}(\w+)$', s)
@@ -145,11 +206,11 @@ class World:
         m = re.match(rf'(?i)^(.+?)\s+{TAKE}\s+{ART}(\w+)(?:\s+(?:up|there|from\s+.*))?$', s)
         if m and self.subjects(m.group(1)):
             p = self.subjects(m.group(1))[0]
-            o = norm(m.group(2))
+            o = self.obj(m.group(2))
+            if not o:
+                return False
             self.people.add(p)
-            self.holder[o] = p
-            if o not in self.carry[p]:
-                self.carry[p].append(o)
+            self.obj_event(t, 'take', p, o)
             here = self.where(p)
             if here:
                 self.obj_loc[o].append((t, here))
@@ -159,11 +220,11 @@ class World:
         m = re.match(rf'(?i)^(.+?)\s+{DROP}\s+(?:down\s+)?{ART}(\w+)(?:\s+(?:down|there|here|away))?$', s)
         if m and self.subjects(m.group(1)):
             p = self.subjects(m.group(1))[0]
-            o = norm(m.group(2))
+            o = self.obj(m.group(2))
+            if not o:
+                return False
             self.people.add(p)
-            if o in self.carry[p]:
-                self.carry[p].remove(o)
-            self.holder[o] = None
+            self.obj_event(t, 'drop', p, o)
             here = self.where(p)
             if here:
                 self.obj_loc[o].append((t, here))
@@ -194,7 +255,14 @@ class World:
             return True
         m = re.match(r'(?i)^(\w+)\s+is\s+an?\s+(\w+)$', s)
         if m:
-            self.isa[m.group(1).lower()] = singular(m.group(2))
+            x, kind = m.group(1).lower(), singular(m.group(2))
+            self.isa[x] = kind
+            g = GENDER.get(kind)
+            if g:
+                self.gender[x] = g
+                self.people.add(x)
+                if x not in self.recent:
+                    self.recent.append(x)
             return True
         m = re.match(r'(?i)^(\w+)\s+is\s+(white|gray|grey|green|yellow|red|blue|black|brown|pink|orange|purple)$', s)
         if m:
@@ -203,12 +271,11 @@ class World:
         return False
 
     def give(self, t, g, o, r):
+        o = self.obj(o)
+        if not o:
+            return False
         self.people.update((g, r))
-        if o in self.carry[g]:
-            self.carry[g].remove(o)
-        if o not in self.carry[r]:
-            self.carry[r].append(o)
-        self.holder[o] = r
+        self.obj_event(t, 'give', g, o, r)
         self.gives.append((t, g, o, r))
         self.last = [g]
         return True
@@ -352,11 +419,44 @@ def answer(world, q):
     return None
 
 
+QSTART = r'(?:what|where|who|whom|how|is|are|why|which|did|does)\b'
+
+
 def split_story(text):
     lines = [l.strip() for l in re.split(r'(?<=[.!?])\s+|\n+', text.strip()) if l.strip()]
+    if lines and lines[-1].endswith('?'):                       # "..., this morning she picked it up, what is she carrying?"
+        head, sep, q = lines[-1].rpartition(',')
+        if sep and re.match(rf'(?i){QSTART}', q.strip()) and head.strip():
+            lines[-1:] = [head.strip() + '.', q.strip()]
     if len(lines) < 2 or not lines[-1].endswith('?'):
         return None, None
     return lines[:-1], lines[-1]
+
+
+def read_statement(world, s):
+    """Read one sentence; a sentence of comma-joined clauses is read clause by clause, all or nothing."""
+    import copy
+    trial = copy.deepcopy(world)
+    if trial.read(s):
+        world.__dict__.update(trial.__dict__)
+        return True
+    parts = [p for p in re.split(r'\s*,\s*(?:and\s+(?:then\s+)?)?|\s+and\s+then\s+', s.strip().rstrip('.!')) if p]
+    if len(parts) < 2:
+        return False
+    trial = copy.deepcopy(world)
+    if all(trial.read(p) for p in parts):
+        world.__dict__.update(trial.__dict__)
+        return True
+    return False
+
+
+def resolve_question(world, q):
+    """Pronouns in the question refer to people in the story the same way they do in statements."""
+    def sub(m):
+        w = m.group(0).lower()
+        who = world.antecedent('f' if w in ('she', 'her') else 'm')
+        return who.capitalize() if who else m.group(0)
+    return re.sub(r'(?i)\b(?:she|he|her|him)\b', sub, q)
 
 
 def reply(text, messages=None):
@@ -364,10 +464,10 @@ def reply(text, messages=None):
     if not statements:
         return None
     world = World()
-    understood = sum(world.read(s) for s in statements)
+    understood = sum(read_statement(world, s) for s in statements)
     if understood < len(statements) or understood < 1:
         return None
-    a = answer(world, question)
+    a = answer(world, resolve_question(world, question))
     if a is None:
         return None
     return {'response': a[0].upper() + a[1:] if a and not a.islower() else a, 'route': 'chat/world-model', 'confidence': 0.85}

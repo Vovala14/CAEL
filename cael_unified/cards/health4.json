@@ -1,0 +1,152 @@
+[
+ {
+  "id": "health.blood-test",
+  "area": "health",
+  "goal": [
+   "learn",
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:blood tests?|blood results?|test results?|cholesterol levels?|vitamin d level|iron levels?|thyroid test|full blood count)\\b",
+   ".*"
+  ],
+  "points": [
+   "Ask the GP practice to explain your results; most will tell you what was checked and whether anything needs follow-up.",
+   "Results slightly outside the normal range are common and often fine, especially if you feel well; context matters.",
+   "Many health systems let you see results online in their app.",
+   "For a check-up, ask your GP or pharmacist about routine health checks offered at your age rather than paying for broad private panels."
+  ],
+  "yes": [
+   "What do my blood test results mean?",
+   "My cholesterol levels came back high."
+  ],
+  "no": []
+ },
+ {
+  "id": "health.teeth",
+  "area": "health",
+  "goal": [
+   "plan",
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:brush\\w* (?:my |your |his |her )?teeth|toothpaste|floss\\w*|gums? (?:bleed\\w*|bleeding)|bleeding gums|bad breath|plaque|mouthwash|electric toothbrush)\\b",
+   ".*"
+  ],
+  "points": [
+   "Brush twice a day for two minutes with fluoride toothpaste, and spit rather than rinse so the fluoride keeps working.",
+   "Clean between your teeth daily with floss or interdental brushes; bleeding gums usually improve within a couple of weeks.",
+   "Cut down on how often you have sugary food and drinks; frequency matters more than amount.",
+   "See a dentist for check-ups, and sooner for gums that keep bleeding, a loose tooth or persistent bad breath."
+  ],
+  "yes": [
+   "My gums bleed when I brush.",
+   "Should I brush my teeth before or after breakfast?"
+  ],
+  "no": []
+ },
+ {
+  "id": "health.vaccines-general",
+  "area": "health",
+  "goal": [
+   "learn",
+   "decide"
+  ],
+  "needs": [
+   "\\b(?:vaccin\\w*|jabs?|booster|flu jab|covid jab|mrna|immunis\\w*)\\b",
+   ".*"
+  ],
+  "avoid": [
+   "\\b(?:travel\\w*|trip|holiday|abroad|dog|cat|puppy|kitten)\\b"
+  ],
+  "points": [
+   "Vaccines are tested in large trials and monitored after approval; common side effects (sore arm, tiredness, mild fever) pass in a day or two.",
+   "mRNA vaccines don't change your DNA; the mRNA breaks down within days after teaching cells to make a harmless protein.",
+   "Your GP, practice nurse or pharmacist can talk through your own risks and which vaccines you're due.",
+   "Official health service sites give the current schedule and eligibility for flu, COVID and other vaccines."
+  ],
+  "yes": [
+   "Is the flu jab safe?",
+   "Do mRNA vaccines change your DNA?"
+  ],
+  "no": []
+ },
+ {
+  "id": "health.cancer-screening",
+  "area": "health",
+  "goal": [
+   "plan",
+   "learn"
+  ],
+  "needs": [
+   "\\b(?:cancer|screening|smear test|cervical screening|mammogram|bowel screening|lump|mole)\\b",
+   "\\b(?:screening|smear|mammogram|check\\w*|found|noticed|lump|mole|chang\\w*|worried|risk|should i|when should|invit\\w*|bleeding)\\b"
+  ],
+  "points": [
+   "Take up screening invitations (cervical, breast, bowel); they find problems early, when treatment works best.",
+   "Know what's normal for you and see a GP about a new lump, a changing mole, unexplained weight loss, a cough that won't go, or blood in urine or stools.",
+   "Lowering risk: not smoking, less alcohol, a healthy weight, being active, sun protection, and vaccines like HPV.",
+   "Most lumps and moles are harmless, but getting them checked early is always the right call."
+  ],
+  "yes": [
+   "I found a lump in my breast.",
+   "When should I have cervical screening?"
+  ],
+  "no": [],
+  "avoid": [
+   "\\b(?:(?:mum|mom|dad|father|mother|husband|wife|partner|friend|sister|brother|son|daughter) (?:has|has got|was diagnosed with|is dying of|died of) cancer|chemo\\w*|terminal)\\b"
+  ]
+ },
+ {
+  "id": "health.eyes",
+  "area": "health",
+  "goal": [
+   "fix",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:eyes?|eyesight|vision|glasses|contact lenses|floaters|blurry vision|eye test)\\b",
+   "\\b(?:blurry|blurred|worse|test|floaters|flashes|twitch\\w*|glasses|contacts?|long-?sighted|short-?sighted|reading|squint\\w*|headaches?)\\b"
+  ],
+  "avoid": [
+   "\\b(?:dry|gritty|strain|tired|itchy|red)\\b"
+  ],
+  "points": [
+   "Get an eye test every two years (more often if advised); an optician checks eye health too, not just glasses.",
+   "Gradually needing to hold things further away to read is very common after 40.",
+   "Eyelid twitches are usually from tiredness, stress or caffeine and settle on their own.",
+   "Get urgent help for sudden loss of vision, a curtain over your vision, or a sudden shower of new floaters or flashes."
+  ],
+  "yes": [
+   "My eyesight is getting worse.",
+   "I keep seeing floaters."
+  ],
+  "no": []
+ },
+ {
+  "id": "health.shift-sleep",
+  "area": "health",
+  "goal": [
+   "fix",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:night shifts?|nights|shift work\\w*|shifts|work nights|night work\\w*|work(?:ing)? at night|night nurse|night worker)\\b",
+   "\\b(?:sleep\\w*|tired\\w*|exhaust\\w*|rest|insomnia|awake|wake|body clock|daytime)\\b"
+  ],
+  "points": [
+   "Make the bedroom properly dark and quiet for daytime sleep: blackout blinds or an eye mask, earplugs or white noise, and a do-not-disturb note or phone setting.",
+   "Wear sunglasses on the way home after a night shift; morning light tells your body to wake up.",
+   "Keep a regular sleep block after each shift (for example 9am to 4pm), and a short nap before the first night helps.",
+   "Have caffeine early in the shift, not in the last four hours, and eat a light meal rather than a big one before sleeping.",
+   "On days off, shift back gradually rather than all at once; if you're always exhausted, a GP can check for shift work sleep problems."
+  ],
+  "yes": [
+   "I work night shifts and can't sleep during the day.",
+   "How can I sleep better when I work nights?"
+  ],
+  "no": [
+   "Can I change my shift pattern at work?"
+  ]
+ }
+]

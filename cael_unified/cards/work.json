@@ -1,0 +1,244 @@
+[
+ {
+  "id": "work.interview",
+  "area": "work",
+  "goal": [
+   "plan",
+   "fix"
+  ],
+  "needs": [
+   "\\binterviews?\\b",
+   ".*"
+  ],
+  "points": [
+   "Research the company and the role, and prepare three or four stories from your experience using situation, task, action, result.",
+   "Practise answers to the common ones out loud: tell me about yourself, why this job, a challenge you handled, your strengths and weaknesses.",
+   "Prepare two or three questions of your own, such as what success looks like in the first six months.",
+   "Plan the route or test the video call, arrive a little early, and remember nerves are normal; it's fine to pause before answering."
+  ],
+  "yes": [
+   "I have a job interview next week.",
+   "I'm nervous about my interview."
+  ],
+  "no": []
+ },
+ {
+  "id": "work.cv",
+  "area": "work",
+  "goal": [
+   "fix",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:cv|résumé|resume|cover letter|job applications?|applying for jobs|no (?:replies|interviews|callbacks)|rejected (?:for|from) (?:a |the |every )?(?:job|role|position)s?|job rejections?)\\b",
+   ".*"
+  ],
+  "avoid": [
+   "\\bresume (?:the|my|our|work|playing)\\b"
+  ],
+  "points": [
+   "Tailor your CV for each job: mirror the key words in the advert and put the most relevant experience first.",
+   "Use short bullet points that show results (\"cut processing time by 20 percent\"), not just duties.",
+   "Keep it to two pages, with a clean layout, no photo (in the UK and US), and no spelling mistakes.",
+   "Lots of applications with no replies usually means the CV isn't matching the roles; ask someone in the field to look at it."
+  ],
+  "yes": [
+   "How do I make my CV better?",
+   "I need help with my cover letter."
+  ],
+  "no": []
+ },
+ {
+  "id": "work.boss",
+  "area": "work",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:boss|manager|supervisor|line manager)\\b",
+   "\\b(?:micromanag\\w*|shout\\w*|rude|unfair|criticis\\w*|ignor\\w*|bully\\w*|doesn't like|picks on|takes credit|blames?|difficult|toxic|yell\\w*|impossible deadlines|unrealistic (?:deadlines|targets|expectations)|piles? (?:work|more) on)\\b"
+  ],
+  "points": [
+   "Keep a private, dated record of what happens, with emails and specifics.",
+   "Ask for a one-to-one and talk about what you need to do your job well, using examples rather than labels.",
+   "If it's bullying, discrimination or keeps happening, raise it with HR or your manager's manager, in writing.",
+   "Look after yourself: talk to someone you trust, and it's fine to start looking elsewhere at the same time."
+  ],
+  "yes": [
+   "My boss keeps criticising me in front of others.",
+   "My manager micromanages everything."
+  ],
+  "no": []
+ },
+ {
+  "id": "work.colleague",
+  "area": "work",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:colleague|coworker|co-worker|teammate|someone at work)\\b",
+   "\\b(?:credit|lazy|rude|interrupt\\w*|gossip\\w*|annoy\\w*|doesn't pull|takes|ignor\\w*|undermin\\w*|steal\\w*|blames?|loud|argu\\w*)\\b"
+  ],
+  "points": [
+   "Talk to them privately first, calmly and specifically: what happened, the effect, and what you'd like instead.",
+   "Make your own work visible: written updates, and naming who did what in meetings and emails.",
+   "Keep a short record of dates and examples in case it continues.",
+   "If talking doesn't work, raise it with your manager as a work problem, not a personal one."
+  ],
+  "yes": [
+   "A colleague keeps taking credit for my work.",
+   "My coworker is really rude to me."
+  ],
+  "no": []
+ },
+ {
+  "id": "work.pay-rise",
+  "area": "work",
+  "goal": [
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:pay rise|raise|salary increase|more money|underpaid|paid less|negotiat\\w* (?:my )?(?:salary|pay|offer))\\b",
+   ".*"
+  ],
+  "avoid": [
+   "\\braise (?:my|a|the) (?:child|kids|son|daughter|concern|issue)\\b"
+  ],
+  "points": [
+   "Find out the market rate for your role and area (job adverts, salary surveys, recruiters).",
+   "List what you've delivered in the last year with numbers, and any extra responsibility you've taken on.",
+   "Ask for a meeting, name a specific figure, and then stop talking and listen.",
+   "If the answer is no, ask what you'd need to achieve and by when, and agree a date to review it."
+  ],
+  "yes": [
+   "How do I ask for a pay rise?",
+   "I think I'm underpaid."
+  ],
+  "no": []
+ },
+ {
+  "id": "work.burnout",
+  "area": "work",
+  "goal": [
+   "fix",
+   "cope"
+  ],
+  "needs": [
+   "\\b(?:burn(?:ed|t)? ?out|overwhelm\\w*|too much work|workload|overwork\\w*|stressed at work|work stress|dread\\w* (?:going to )?work|can't switch off|(?:job|work) is making me (?:ill|sick|miserable|depressed))\\b",
+   ".*"
+  ],
+  "points": [
+   "Write down everything on your plate and ask your manager to help prioritise; saying what you can't do is part of the job.",
+   "Protect the basics: proper breaks, a finish time, sleep, and some movement every day.",
+   "Switch off notifications after hours and keep work apps off your phone if you can.",
+   "If it's affecting sleep, mood or health, see a GP; time off and support are available, and many employers have a free counselling line."
+  ],
+  "yes": [
+   "I'm completely burnt out at work.",
+   "My workload is overwhelming."
+  ],
+  "no": []
+ },
+ {
+  "id": "work.quit",
+  "area": "work",
+  "goal": [
+   "decide",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:quit (?:my|the|this) job|quitting (?:my|the) job|resign\\w*|leave my job|leaving my job|hand in my notice|change jobs?|hate my job)\\b",
+   ".*"
+  ],
+  "points": [
+   "Work out what exactly isn't working (the role, the manager, the pay, the hours) and whether a change inside the company could fix it.",
+   "Ideally line up the next job before resigning, or have three to six months of costs saved.",
+   "Check your notice period and contract, and leave on good terms: you'll want the reference.",
+   "If you're unsure, write down what you'd gain and lose either way; imagining saying no to each option shows which one you'd regret."
+  ],
+  "yes": [
+   "I hate my job and want to quit.",
+   "Should I hand in my notice?"
+  ],
+  "no": [],
+  "avoid": [
+   "{CHILD}|\\b(?:team|club|lessons|football|swimming|piano|scouts|guides)\\b"
+  ]
+ },
+ {
+  "id": "work.remote",
+  "area": "work",
+  "goal": [
+   "fix",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:work(?:ing)? from home|remote(?:ly)?|wfh|home office|hybrid)\\b",
+   "\\b(?:focus\\w*|lonely|isolat\\w*|distract\\w*|motivat\\w*|routine|productiv\\w*|switch off|boundaries|desk|setup|struggl\\w*|hard|tips|how)\\b"
+  ],
+  "points": [
+   "Keep a routine: a start time, getting dressed, and a proper end to the day.",
+   "Set up a separate workspace if you can, with a decent chair and the screen at eye level.",
+   "Get out of the house daily, and schedule some social contact with colleagues so you don't become invisible.",
+   "Agree with your household when you're working and when you're not."
+  ],
+  "yes": [
+   "I work from home and can't focus.",
+   "Working remotely is lonely."
+  ],
+  "no": [],
+  "avoid": [
+   "\\b(?:dog|puppy|cat|kitten|pet)\\b"
+  ]
+ },
+ {
+  "id": "work.new-job",
+  "area": "work",
+  "goal": [
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:new job|first day|started (?:a|my) (?:new )?job|start(?:ing)? (?:a|my) new (?:job|role)|first week|first (?:ever |proper |real )job)\\b",
+   ".*"
+  ],
+  "points": [
+   "Ask your manager early what success looks like at 30, 60 and 90 days.",
+   "Learn names, take notes, and ask questions freely in the first weeks; it's expected.",
+   "Get to know people over coffee or lunch; relationships make everything easier later.",
+   "Look for a quick, useful win, but don't try to change everything straight away."
+  ],
+  "yes": [
+   "I start a new job on Monday.",
+   "It's my first week at my new job."
+  ],
+  "no": [],
+  "avoid": [
+   "{PET}"
+  ]
+ },
+ {
+  "id": "work.study",
+  "area": "learning",
+  "goal": [
+   "plan",
+   "fix",
+   "learn"
+  ],
+  "needs": [
+   "\\b(?:exams?|revis\\w*|study\\w*|studies|homework|essay|assignment|dissertation|coursework|GCSEs?|A-?levels?|finals)\\b",
+   ".*"
+  ],
+  "points": [
+   "Make a simple timetable working back from the exam date, with short sessions (25 to 45 minutes) and breaks.",
+   "Test yourself instead of re-reading: past papers, flashcards and explaining it out loud stick far better.",
+   "Spread topics out and come back to them (spaced repetition); cramming fades fast.",
+   "Sleep, food and some exercise matter in exam season; a tired brain remembers less."
+  ],
+  "yes": [
+   "I have exams in three weeks and haven't started revising.",
+   "How do I study better?"
+  ],
+  "no": []
+ }
+]

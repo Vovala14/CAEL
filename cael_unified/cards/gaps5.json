@@ -1,0 +1,204 @@
+[
+ {
+  "id": "health.stomach-ache",
+  "area": "health",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:stomach (?:ache|cramps?|pains?)|tummy (?:ache|cramps?|pains?)|belly (?:ache|pain)|abdominal pain|pain in my (?:stomach|tummy|belly)|cramps? in my (?:stomach|tummy))\\b",
+   ".*"
+  ],
+  "avoid": [
+   "\\b(?:dog|cat|puppy|kitten)\\b",
+   "\\b(?:period|menstrual)\\b"
+  ],
+  "points": [
+   "Most stomach aches and cramps come from trapped wind, indigestion, a mild bug or something you ate, and settle within a day or two.",
+   "Rest, sip water often, try a hot water bottle on your tummy, and eat small plain meals; avoid alcohol, fatty and spicy food for now.",
+   "A pharmacist can suggest something for wind, indigestion or cramps; paracetamol is gentler on the stomach than ibuprofen.",
+   "Get urgent help (111, or 999 if severe) for sudden severe pain, pain that settles low on the right, a hard swollen tummy, vomiting blood, black poo, pain in pregnancy, or pain with a high temperature.",
+   "See a GP if it keeps coming back, lasts more than a few days, or comes with weight loss or a change in your bowel habits."
+  ],
+  "yes": [
+   "I've had stomach cramps all day.",
+   "I've got a bad tummy ache."
+  ],
+  "no": []
+ },
+ {
+  "id": "pet.eats-too-fast",
+  "area": "pet",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "{PET}",
+   "\\b(?:eats? (?:too |really |so )?(?:fast|quickly)|wolfs? (?:down )?(?:his|her|its|their) food|gulps? (?:down )?(?:his|her|its|their) food|inhales? (?:his|her|its) food)\\b"
+  ],
+  "points": [
+   "A slow-feeder bowl or a puzzle feeder makes them work around ridges, which slows eating a lot.",
+   "Split the daily amount into two or three smaller meals, or scatter dry food on a mat so they forage.",
+   "Feed pets apart if one is rushing because it's worried another will take its food.",
+   "Eating too fast can cause vomiting and, in large deep-chested dogs, bloat: a swollen tummy, retching without bringing anything up and restlessness after eating is an emergency, so call a vet straight away."
+  ],
+  "yes": [
+   "My dog eats too fast.",
+   "My cat wolfs her food and then throws it up."
+  ],
+  "no": []
+ },
+ {
+  "id": "pet.car-travel",
+  "area": "pet",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "{PET}",
+   "\\b(?:car (?:journeys?|rides?|trips?|travel)|in the car|travelling in the car|car ?sick)\\b"
+  ],
+  "avoid": [
+   "\\b(?:left (?:him|her|it|them) in the car|hot car)\\b"
+  ],
+  "points": [
+   "Build it up slowly: sit in the parked car with treats, then start the engine, then short trips to somewhere fun like a walk.",
+   "Keep them secure and comfortable: a crate or a dog seatbelt harness, a familiar blanket, and a cool, well-aired car.",
+   "Feed a small meal a few hours before rather than just before, and stop for breaks on long journeys.",
+   "For car sickness or real fear, ask your vet: there are anti-sickness and calming options for pets.",
+   "Never leave a pet alone in a car on a warm day, even with windows open."
+  ],
+  "yes": [
+   "My dog hates car journeys.",
+   "My dog gets car sick."
+  ],
+  "no": []
+ },
+ {
+  "id": "home.dishwasher",
+  "area": "home",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\bdishwasher\\b",
+   "\\b(?:dirty|not clean\\w*|doesn't clean|isn't cleaning|leaves? (?:the )?(?:plates|dishes|glasses|cups|residue|food)|cloudy|white film|smells?|gritty|stopped working)\\b"
+  ],
+  "points": [
+   "Clean the filter in the bottom (it twists out) and rinse it under the tap; a blocked filter is the most common cause of dirty dishes and standing water.",
+   "Check the spray arms spin freely and their holes aren't blocked; poke them clear with a cocktail stick.",
+   "Scrape food off but don't load too tightly, and face dirty sides toward the spray.",
+   "Top up rinse aid and dishwasher salt (in hard water areas), and run an empty hot cycle with a dishwasher cleaner every month or two.",
+   "If it still won't drain, check the drain hose for kinks and the sink waste it connects to for blockages before calling an engineer."
+  ],
+  "yes": [
+   "My dishwasher leaves the plates dirty.",
+   "My dishwasher leaves a white film on glasses."
+  ],
+  "no": []
+ },
+ {
+  "id": "cleaning.windows",
+  "area": "cleaning",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:windows?|glass|mirrors?|window panes?)\\b",
+   "\\b(?:clean\\w*|streak\\w*|smear\\w*|smudg\\w*)\\b"
+  ],
+  "avoid": [
+   "\\b(?:computer|laptop|screen|phone|browser|tab|condensation|mould|leak\\w*|broken|cracked|stuck|draught\\w*)\\b",
+   "\\b(?:tv|television|candle\\w*|moulds?|molds?|jar|bottle)\\b"
+  ],
+  "points": [
+   "Clean on a cloudy day or in the shade; sun dries the liquid before you can wipe it and leaves streaks.",
+   "Use warm water with a little washing-up liquid or a mix of half water, half white vinegar.",
+   "Wipe with a squeegee from top to bottom, drying the blade after each stroke, or dry with a microfibre cloth.",
+   "Finish streaks off with a dry microfibre cloth or scrunched newspaper; do frames and sills first so dirt doesn't run onto clean glass."
+  ],
+  "yes": [
+   "How do I clean windows without streaks?",
+   "My mirrors are always smeary after I clean them."
+  ],
+  "no": []
+ },
+ {
+  "id": "garden.lawn-mowing",
+  "area": "garden",
+  "goal": [
+   "plan",
+   "learn"
+  ],
+  "needs": [
+   "\\b(?:lawn|grass)\\b",
+   "\\b(?:mow\\w*|cut (?:the |my )?(?:lawn|grass)|cutting (?:the |my )?(?:lawn|grass)|first cut)\\b"
+  ],
+  "points": [
+   "Give the first cut of the year in early spring once the grass is growing and the ground is dry enough not to squelch, usually March or April in the UK.",
+   "Set the blades high for the first few cuts and never take off more than a third of the height at once.",
+   "Mow about once a week in spring and summer, less in dry spells; leave it longer in hot weather so it stays green.",
+   "Keep the blades sharp, and mow when the grass is dry for a cleaner cut."
+  ],
+  "yes": [
+   "When should I first mow the lawn?",
+   "How often should I cut the grass?"
+  ],
+  "no": [],
+  "avoid": [
+   "\\b(?:sneez\\w*|hay ?fever|allerg\\w*|nose|eyes|asthma)\\b"
+  ]
+ },
+ {
+  "id": "people.partner-homebody",
+  "area": "people",
+  "goal": [
+   "fix",
+   "cope"
+  ],
+  "needs": [
+   "\\b(?:partner|husband|wife|boyfriend|girlfriend|fiancée?|spouse|other half)\\b",
+   "\\b(?:never wants to (?:go out|do anything|socialise|see (?:my|our) friends)|won't (?:go out|come out|socialise)|always wants to stay in|doesn't want to go out|stays in all the time|homebody)\\b"
+  ],
+  "points": [
+   "Talk about it at a calm time, saying what you miss rather than criticising: 'I'd love us to do more together outside the house.'",
+   "Ask what's behind it: tiredness, money, social anxiety or low mood all show up as not wanting to go out.",
+   "Find a middle ground: a mix of nights in and out, smaller or quieter plans, or things you both enjoy.",
+   "It's fine to keep some of your own social life with friends; you don't have to do everything together.",
+   "If they've withdrawn from everything and seem low, gently encourage them to talk to their GP."
+  ],
+  "yes": [
+   "My boyfriend never wants to go out.",
+   "My husband always wants to stay in."
+  ],
+  "no": []
+ },
+ {
+  "id": "money.save-for-goal",
+  "area": "money",
+  "goal": [
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:save (?:up )?for|saving (?:up )?for|put (?:money|some money|something) aside for|start saving|how (?:do|can) (?:i|we) save (?:money|up|more|for))\\b",
+   "\\b(?:holiday|wedding|car|christmas|deposit|house|trip|baby|new|a|the|our|my|money|each month)\\b"
+  ],
+  "avoid": [
+   "\\b(?:pension|retire\\w*|debt|overdraft|credit card)\\b",
+   "\\b(?:house|deposit|home|flat|mortgage)\\b",
+   "\\b(?:emergenc\\w*|rainy day|buffer)\\b"
+  ],
+  "points": [
+   "Put a number and a date on it: divide the total by the months you have to get a monthly amount.",
+   "Pay yourself first: set a standing order into a separate savings account on payday so it's gone before you can spend it.",
+   "Find the money in your spending: check direct debits and subscriptions, and set a weekly limit for takeaways and treats.",
+   "Use an easy-access savings account with a decent interest rate (or a cash ISA in the UK), separate from your current account.",
+   "Build a small emergency buffer first so an unexpected bill doesn't wipe out your goal savings."
+  ],
+  "yes": [
+   "We want to save for a holiday.",
+   "How can I start saving each month?"
+  ],
+  "no": []
+ }
+]

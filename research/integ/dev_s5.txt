@@ -1,0 +1,182 @@
+===== v01-party-correct 
+  U: Write a text inviting the neighbours to drinks at ours on Friday at 7
+  t0 Hi neighbours, |  | You're invited to drinks at ours on Friday at 7. We'd love you to come. Please let me know if you can come. |  | Thanks, | [Your name]
+  U: actually make it Saturday, Friday clashes with the school disco
+  t1 Hi neighbours, |  | You're invited to drinks at ours on Saturday at 7. We'd love you to come. Please let me know if you can come. |  | Thanks, | [Your name]
+  U: and say it's bring a bottle
+  t2 Hi neighbours, |  | You're invited to drinks at ours on Saturday at 7. We'd love you to come. It's bring a bottle. Please let me know if you can come. |  | Thanks, | [Your name]
+===== v02-plan-then-switch-back 
+  U: Plan a 3 day trip to York for me and my mum, she can't walk far
+  t0 **3-day trip in York** |  | - **Day 1**: Morning: one museum or gallery the city is known for; Afternoon: a bus or boat tour of the main sights; Evening: dinner, then a bar, live music or a show | - **Day 2**: Morning: a local market or food hall; Afternoon: a long lunch somewhere with a view; Eveni
+  U: what's the weather usually like there in March?
+  t1 I don't have reliable facts about weather usually like there in March offline, so I can't explain it without guessing. What's missing is what weather usually like there in March actually is and how it works; if you can go online, a good encyclopedia or a trusted guide on it will cover it.
+  U: ok, for the plan, swap day 2 and day 3
+  t2 **3-day trip in York** |  | - **Day 1**: Morning: one museum or gallery the city is known for; Afternoon: a bus or boat tour of the main sights; Evening: dinner, then a bar, live music or a show | - **Day 2**: Morning: independent shops and cafés in the liveliest neighbourhood; Afternoon: a matinee 
+===== v03-compare-units 
+  U: Which is cheaper: a cleaner at £14 an hour for 3 hours a week, or an agency at £
+  t0 I couldn't work this out reliably.
+===== v04-budget-cap 
+  U: I need a laptop for uni, budget £500 max. Option A is £449 with 8GB, option B is
+  t0 With about $500 for a laptop: Around $500 to $700 you can get a solid all-rounder: a recent Intel Core i5 or AMD Ryzen 5, 8 to 16 GB of RAM, a 512 GB SSD and a 1080p IPS screen. |  | Tips: read two or three recent reviews of the exact model, buy from a shop with a good return policy, and check last 
+  U: which one?
+  t1 I'd choose **Option A** (£449.00): it's the only one that fits (option B is over your £500.00 limit). | - Option A: £449.00 = £449.00 | - option B: £529.00 = £529.00 (over your £500.00 limit)
+===== v05-split-correction 
+  U: The cabin is £900 for the weekend and there are 6 of us
+  t0 So the cabin is £900 for the weekend and there are 6 of you. Is there something about it you'd like a hand with, or were you just telling me?
+  U: wait, my brother can't come, so it's 5. How much each?
+  t1 I couldn't work this out reliably.
+  U: and if we add a £60 cleaning fee?
+  t2 A sensible way to handle it: |  | 1. Check your contract or agreement for the rules on rises, fees and notice. | 2. Compare with what others charge, so you know whether it's fair. | 3. Ask politely for a better deal or a discount (or appeal a fine) in writing, giving your reasons. | 4. If you're not
+===== v06-explain-follow 
+  U: Why does bread go stale?
+  t0 I don't have reliable facts about bread offline, so I can't explain it without guessing. What's missing is what bread actually is and how it works; if you can go online, a good encyclopedia or a trusted guide on it will cover it.
+  U: and why does putting it in the fridge make it worse?
+  t1 Here's what generally helps: |  | - Keep bread at room temperature in a bread bin or cloth bag; the fridge makes it go stale faster. | - Revive a stale loaf by running it under the tap briefly and warming it in a hot oven for 5 to 10 minutes. | - Freeze bread sliced, and toast straight from frozen. 
+===== v07-draft-no-instructions 
+  U: Email my manager asking to work from home on Thursdays, mention my commute is 90
+  t0 Hi, |  | Would it be all right if I work from home on Thursdays? My commute is 90 minutes each way. |  | Thanks, | [Your name]
+  U: make it shorter and don't mention the commute
+  t1 Hi, |  | Would it be all right if I work from home on Thursdays? |  | Thanks, | [Your name]
+===== v08-plan-constraint 
+  U: Make me a weekly meal plan, I'm vegetarian and I don't have an oven
+  t0 **Weekly meal prep plan** (vegetarian); include a vegetarian option for anyone vegetarian (no meat or fish) |  | **Prep day (Sunday, about 2 hours)**: cook chickpea and spinach curry with rice and lentil bolognese with pasta; prep lentil soup and overnight oats with fruit for the first few days. |  
+  U: add more protein
+  t1 **Weekly meal prep plan** (vegetarian); include a vegetarian option for anyone vegetarian (no meat or fish) |  | **Prep day (Sunday, about 2 hours)**: cook chickpea and spinach curry with rice and lentil bolognese with pasta; prep lentil soup and overnight oats with fruit for the first few days. |  
+===== v09-switch-calc-back-draft 
+  U: Write a message to the football parents saying training moves to Wednesday at 6
+  t0 Hi everyone, |  | Training moves to Wednesday at 6. |  | Thanks, | [Your name]
+  U: how much is 15 kids at £4 each?
+  t1 **£60.00**. |  | Working: 15 × 4 = 60 | (from 15 kids; kids at £4 each)
+  U: back to the message: training is at 5:30 not 6
+  t2 With that correction: **£60.00**. |  | Working: 15 × 4 = 60 | (from 15 kids; kids at £4 each)
+===== v10-choice-correction 
+  U: Hotels: the Grand is £120 a night and 10 minutes from the venue, the Lodge is £8
+  t0 Annoying, and car trouble is always stressful. When does it happen (starting, braking, turning, at speed), and are there any warning lights on the dashboard?
+  U: sorry, we do have a car now, my sister's lending hers. Which one?
+  t1 I'd choose Lodge. It costs £85, less than Grand at £120, and nothing else you've told me separates them.
+===== v11-hard-constraint-words 
+  U: Write a short bio for the parish newsletter: I'm Ann, retired nurse, love garden
+  t0 I'm Ann, a retired nurse. I love gardening and run the knitting group.
+===== v12-calc-per-week-vs-month 
+  U: Childminder A is £6.50 an hour and I need 20 hours a week. Childminder B is £560
+  t0 I'd choose **Childminder B** (£560.00 a month): it's cheaper, by £3.33 a month. | - Childminder A: £6.50 a hour × 20 a week × 4.333 = £563.33 a month | - Childminder B: £560.00 a month = £560.00 a month
+===== v13-indirect-followup 
+  U: Draft a note to the window cleaner saying we're away 3rd to 10th, so skip that w
+  t0 Hi, |  | We're away 3rd to 10th. So skip that week. |  | Thanks, | [Your name]
+  U: my partner says it's actually the 4th to the 11th
+  t1 Hi, |  | We're away the 4th to the 11th. So skip that week. |  | Thanks, | [Your name]
+===== v14-explain-then-draft 
+  U: What's the difference between a will and a lasting power of attorney?
+  t0 I don't have reliable facts about a will and a lasting power of attorney offline, so I can't explain it without guessing. What's missing is what a will and a lasting power of attorney actually is and how it works; if you can go online, a good encyclopedia or a trusted guide on it will cover it.
+  U: ok, write a message to my brother suggesting we help mum set up the second one
+  t1 Hi, |  | I think we should help mum set up a lasting power of attorney. |  | Thanks, | [Your name]
+===== v15-plan-day-removed 
+  U: Give me a 5 day revision plan for maths, English and science, science is my weak
+  t0 **5-day revision plan: maths, English and science** (two sessions a day), with extra time on science: |  | 1. **Day 1**: science (longer session): learn or re-read the main topics and make short notes; maths: learn or re-read the main topics and make short notes. | 2. **Day 2**: science (longer sess
+  U: I can't do Wednesday, I'm working
+  t1 **5-day revision plan: maths, English and science** (two sessions a day), with extra time on science: |  | - Wednesday is left free (busy). |  | 1. **Day 1**: science (longer session): learn or re-read the main topics and make short notes; maths: learn or re-read the main topics and make short notes
+===== v16-missing-fact-ask 
+  U: Write a message booking a table for my mum's birthday
+  t0 Hi, |  | I'm writing to book a table for my mum's birthday. |  | Thanks, | [Your name]
+===== v17-ask-not-needed 
+  U: Text Jo that I'll pick her up from the station at 6:15 tomorrow
+  t0 Hi Jo, I'll pick you up from the station at 6:15 tomorrow.
+===== v18-pref-vs-hard 
+  U: Help me choose a gym: Fit is £22 a month and 2 miles away, Core is £35 a month a
+  t0 I'd choose Fit because it costs £22, which meets the budget of £30. I ruled out Core because it costs £35, outside the budget of £30.
+===== v19-topic-switch-plain 
+  U: Write a thank you text to Sam for the lift
+  t0 Hi Sam, |  | Thank you for the lift. I really appreciate your time. |  | Thanks, | [Your name]
+  U: what's a good film for a rainy Sunday?
+  t1 I don't have reliable facts about good film for a rainy Sunday offline, so I can't explain it without guessing. What's missing is what good film for a rainy Sunday actually is and how it works; if you can go online, a good encyclopedia or a trusted guide on it will cover it.
+  U: how long do I boil an egg for a soft yolk?
+  t2 **Boiled egg**: lower into boiling water: 6 minutes for a runny yolk, 7-8 for jammy, 9-10 for hard; then cool in cold water to stop it cooking.
+===== v20-correction-not-elsewhere 
+  U: Write a reminder for the book club: we meet Tuesday at 7 at Priya's, bring the n
+  t0 Hi everyone, |  | We meet Tuesday at 7 at Priya's. Bring the novel. |  | Thanks, | [Your name]
+  U: change Priya's to Dev's
+  t1 Hi everyone, |  | We meet Tuesday at 7 at Dev's. Bring the novel. |  | Thanks, | [Your name]
+===== w01-phone-contract 
+  U: Phone A is £30 a month with no upfront cost, phone B is £22 a month plus £150 up
+  t0 I'd choose B because it costs £22.
+===== w02-floor-quotes 
+  U: Two quotes for flooring: Firm X charges £28 per square metre and the room is 18 
+  t0 I'd choose Firm X because it costs £28.
+===== w03-guests-correction 
+  U: Write a message to the caterer confirming food for 30 guests on Saturday 14th
+  t0 Hi, |  | Just confirming food for 30 guests on Saturday 14th. |  | Thanks, | [Your name]
+  U: sorry, it's 35 guests now
+  t1 Hi, |  | Just confirming food for 35 guests on Saturday 14th. |  | Thanks, | [Your name]
+  U: and add that two are gluten free
+  t2 Hi, |  | Just confirming food for 35 guests on Saturday 14th. |  | Thanks, | [Your name]
+===== w04-dont-say 
+  U: Write an email to my manager asking for Friday off for a family thing
+  t0 Hi, |  | Could I ask for Friday off for a family thing? |  | Thanks, | [Your name]
+  U: don't say it's a family thing, just say personal reasons
+  t1 Hi, |  | Could I ask for Friday off for a family thing? |  | Thanks, | [Your name]
+===== w05-switch-back-compare 
+  U: The gym near work is £40 a month, the one near home is £28 a month but I'd need 
+  t0 That's a really nice moment.
+  U: how do I stop my knees hurting when I run?
+  t1 Here's what tends to help: | - Mix in strength work twice a week (bodyweight squats, push-ups against a wall, a beginner gym programme). | - Start small and regular: 20 to 30 minutes, three times a week, beats an intense week followed by nothing. | - Pick something you enjoy (walking, cycling, swimm
+  U: ok back to the gyms, which works out cheaper?
+  t2 Neither option meets the budget of £15: the gym near work costs £40, outside the budget of £15; the one near home costs £28, outside the budget of £15. The one near home is the closest, £13 over. You could ask the one near home to come down to £15, stretch the budget by £13, or get one more quote to
+===== w06-split-bill 
+  U: Dinner came to £186 for 6 of us
+  t0 So dinner came to £186 for 6 of you. Is there something about it you'd like a hand with, or were you just telling me?
+  U: plus a 10% tip
+  t1 Thanks, that helps. What would help most right now: some practical ideas, or talking it through?
+  U: actually Sam left early and only had a drink, he's paying £10, split the rest be
+  t2 **£1.67 each** with 6 sharing. |  | Working: £10.00 ÷ 6 = £1.67.
+===== w07-word-cap-post 
+  U: Write a post for the street WhatsApp group saying we found a black cat with a re
+  t0 I'm happy to share that we found a black cat with a red collar near the park.
+===== w08-packing-plan 
+  U: Make me a packing list for 4 nights camping in Wales
+  t0 I don't have tested offline knowledge to decide what to Make you a packing list for 4 nights camping in Wales, so I won't guess. Which ones are you considering? Give me two or three and I'll check each against what you've told me.
+  U: we won't have electricity
+  t1 **Checklist** |  | - [ ] I don't have tested offline knowledge to decide what to Make you a packing list for 4 nights camping in Wales, so I won't guess. | - [ ] Which ones are you considering? | - [ ] Give me two or three and I'll check each against what you've told me. | - [ ] Kept so far: you won
+===== w09-correction-name 
+  U: Write a thank-you card to Mrs Patel for the lovely flowers
+  t0 Dear Mrs Patel, |  | Thank you for the lovely flowers. It was really kind of you. |  | Kind regards, | [Your name]
+  U: oh it was Mrs Shah, not Mrs Patel
+  t1 Dear Mrs Shah, |  | Thank you for the lovely flowers. It was really kind of you. |  | Kind regards, | [Your name]
+===== w10-plan-budget 
+  U: Plan a birthday party for my 6 year old, 12 kids, budget £150
+  t0 Here is a plan to **Plan a birthday party for your 6 year old, 12 kids, budget £150**: |  | 1. **Frame** |    - Date, budget and number of guests |    - Choose and book the venue | 2. **Book suppliers** |    - Food and drink |    - Music or entertainment, photos |    - Send invitations | 3. **Detail
+===== w11-explain-then-ask 
+  U: why do my windows get so much condensation in the morning?
+  t0 Air next to a cold surface can cool until some of its water vapor condenses into liquid droplets. A humid room supplies more vapor to that thin layer of air.
+  U: and what can I do about it?
+  t1 Here's what tends to help: | - Keep the heating at a low steady level rather than blasting it on and off; cold walls attract condensation. | - Open the windows a little for 10 to 15 minutes each morning, and wipe the glass and sills dry. | - Use extractor fans or a lid when cooking, shower with the 
+===== w12-rates-compare 
+  U: Dog walker A charges £12 a walk and we need 5 walks a week, dog walker B is £220
+  t0 I couldn't work this out reliably.
+===== w13-draft-after-calc 
+  U: If I save £85 a month, how long until I have £1,000?
+  t0 **12 months**. |  | Working: £85 a month; £1,000 ÷ £85 a month = 11.76, rounded up to 12.
+  U: thanks. Now write a text to my sister saying I'll pay her back by then
+  t1 Hi, |  | I'll pay you back by then. |  | Thanks, | [Your name]
+===== w14-hard-vs-pref 
+  U: Hotel Bay is £95 a night and has parking, Hotel Crest is £80 a night and is clos
+  t0 I'd choose Hotel Crest. It costs £80, less than Hotel Bay at £95, and nothing else you've told me separates them.
+===== w15-schedule-cant 
+  U: Make a cleaning rota for me, Jo and Sam for the week
+  t0 **Weekly cleaning rota** |  | **Jo**: | - Load or unload the dishwasher | - Take out the bins and recycling | - Sweep or mop the kitchen floor | - Change the bed sheets |  | **Sam**: | - Vacuum the living room | - Wipe the bathroom sink and mirror | - Clean the kitchen worktops and hob | - Do the fo
+  U: Sam's away at the weekend
+  t1 **Weekly cleaning rota** |  | **Jo**: | - Load or unload the dishwasher | - Wipe the bathroom sink and mirror | - Change the bed sheets |  | **Sam**: | - Vacuum the living room | - Sweep or mop the kitchen floor | - Do the food shop |  | **Sam**: | - Vacuum the living room | - Sweep or mop the kitch
+===== w16-topic-switch-chat 
+  U: Write a quick text to Dan saying I'm running 10 minutes late
+  t0 Hi Dan, |  | I'm running 10 minutes late. |  | Thanks, | [Your name]
+  U: unrelated, but what's a good way to remember people's names?
+  t1 Here's what tends to help: | - From a comfortable 5k, most people need around 10 to 12 weeks to get ready for a half marathon, with one longer run each week building up to about 16 to 18 km. | - Build up slowly: add no more than about 10 percent to your weekly distance, and keep most runs at an easy
+===== w17-unit-recipe 
+  U: A recipe for 4 needs 300g of pasta and 2 tins of tomatoes. How much for 10 peopl
+  t0 For 10 instead of 4, multiply everything by 2.5: | - 750g of pasta | - 5 tins of tomatoes
+===== w18-complaint-correction 
+  U: Write a complaint to the council about the bins not being collected for 3 weeks
+  t0 **Subject:** Complaint: the bins not being collected for 3 weeks |  | Dear Sir or Madam, |  | I'm writing to complain about the bins not being collected for 3 weeks. [Add the date, what happened and any order or booking reference.] This wasn't what I expected, and I'd appreciate it if you could look
+  U: it's actually been 4 weeks
+  t1 Hello, |  | I'm writing to make a complaint. The bins not being collected for 4 weeks. Please let me know how you will put this right. |  | Kind regards, | [Your name]
+  U: make it firmer
+  t2 Hello, |  | I'm writing to make a complaint. The bins not being collected for 4 weeks. Please reply by the end of this week with how you will resolve this. Please let me know how you will put this right. |  | Kind regards, | [Your name]

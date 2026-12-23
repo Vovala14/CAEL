@@ -1,0 +1,15 @@
+PASS A01-location state=None chat/record-decision | I'd choose Saltmarsh because it costs $750, which meets the budget of $800. I ruled out Bellwood because it costs $900, outside the budget of $800.
+PASS A02-described-deadline state=None chat/structured-message-tasks | I'd choose bookstore voucher because it costs $50, which meets the budget of $60 and it arrives Friday, by the Friday deadline.
+PASS A03-office-not-option state=None chat/local-decide | I'd choose Larkspur because only it qualifies. Larkspur: $25 per head (it has step-free access). Fenmoor: $20 per head (it lacks step-free access).
+PASS A04-all-constraints state=None chat/local-decide | I'd choose RoadRunner because it costs $280, which meets the budget of $300 and it seats 9, which meets the minimum seating of 8 and it arrives Friday, by the S
+PASS A05-fix-day state=None chat/record-decision | I'd choose Petalwise because it meets the requirements and costs $70.
+PASS A06-fix-price state=None chat/record-decision | With Riverbend at $70: neither option meets the budget of $50: Riverbend costs $70, outside the budget of $50; Clearwater costs $65, outside the budget of $50. 
+FAIL A07-location-followup state=None chat/record-decision | Oakline and Marsh & Co both meet what you've asked for (Oakline $200, arrives Friday; Marsh & Co $180, arrives Monday), so they both remain tied on what you've 
+PASS A08-budget-not-price state=None chat/record-decision | I'd choose Spinwell because it costs $350, which meets the budget of $400. I ruled out Groove Lab because it costs $420, outside the budget of $400.
+PASS A09-steam state=None chat/goal-general | A careful way to approach it:  - Pin down exactly what happens, when, and where it starts. - Check the simple causes first: dirt or debris, something loose, wor
+PASS A10-toast-stopped state=None chat/unseen-compose | - Clean the parts that trap dirt and water: the filter, the door seal or gasket, the drawer or tray, and any drain hole. - Run it empty on its hottest setting w
+PASS A11-heater-stopped state=None chat/electrical-status | The equipment was isolated. Keep it out of use and leave inspection and repairs to a qualified electrician.
+PASS A12-microwave-return state=None chat/general-answer-urgent | Get everyone outside now. Call local emergency services from a safe location and stay outside until responders say it is safe to return. Leave the equipment and
+PASS A13-switch-active state=None chat/general-answer-urgent | Get everyone outside now. Call local emergency services from a safe location and stay outside until responders say it is safe to return.
+PASS A14-iron-steam state=None chat/guard-unsure | I couldn't work this out reliably.
+PASS A15-pan-stopped state=None chat/general-answer-open | Here's what tends to help: - Heat the pan first, then the oil, then add the food; food in cold oil soaks it up and turns greasy. - Pat food dry to reduce spitti

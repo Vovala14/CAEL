@@ -1,0 +1,84 @@
+## test27: 0 changed
+## test28: 0 changed
+## test29: 0 changed
+## test30: 1 changed
+  a03-dentist t1 U: what's a good way to stop my teeth being sensitive?
+    P43: I couldn't produce reliable suggestions for this request.
+    P44: Here's what tends to help: | - For sensitive teeth, a sensitive toothpaste used for a few weeks often works. | - Book a dentist; toothache rarely goes
+## test31: 1 changed
+  f01-mixed t1 U: how long should I cook a 1.5kg chicken for?
+    P43: I couldn't produce a reliable answer for this request.
+    P44: Here's what usually helps: |  | - Use a meat thermometer: chicken, turkey, pork, sausages and burgers should reach 75 C in the thickest part; steaks a
+## test33: 0 changed
+## test34: 4 changed
+  a06-dinner-plan t0 U: Plan a dinner party for 6 on Saturday, starting at 7
+    P43: Here is a plan to **Plan a dinner party for 6** over 7 days: |  | 1. **Frame** (Saturday to Sunday) |    - Date, budget and number of guests |    - Ch
+    P44: Here is a plan to **Plan a dinner party for 6** over 6 days: |  | 1. **Frame** (Saturday to Sunday) |    - Date, budget and number of guests |    - Ch
+  a06-dinner-plan t1 U: one guest is vegan and we've only got a 2 hour window in the kitchen beforehand
+    P43: Here is a plan for **a dinner party for 6** over 7 days, leading up to Saturday: |  | - **Day 1**: Date, budget and number of guests (2 hours). | - **
+    P44: Here is a plan for **a dinner party for 6** over 6 days, leading up to Saturday: |  | - **Day 1**: Date, budget and number of guests (2 hours). | - **
+  b03-bill-split t0 U: The holiday cottage is £840 for 4 of us for the week
+    P43: So the holiday cottage is £840 for 4 of you for the week. Is there something about it you'd like a hand with, or were you just telling me?
+    P44: Noted: **£210.00 each with 4 sharing**. Tell me if anyone else pays a set amount or anything is added.
+  f02-switch-back t1 U: how long does a 2kg chicken take to roast?
+    P43: I couldn't produce a reliable answer for this request.
+    P44: Here's what usually helps: |  | - Use a meat thermometer: chicken, turkey, pork, sausages and burgers should reach 75 C in the thickest part; steaks a
+## test35: 0 changed
+## test36: 1 changed
+  b03-hen-do t0 U: The hen do house is £1,200 for 8 of us
+    P43: That's a common one, and it can usually be trained out of them. What usually helps with your hen: |  | 1. Rule out health first: a sudden change in be
+    P44: Noted: **£150.00 each with 8 sharing**. Tell me if anyone else pays a set amount or anything is added.
+## test37: 2 changed
+  a03-quiz-night t1 U: what's a good team name for a pub quiz?
+    P43: Here are 5 name ideas for a whats a good team name for a pub quiz: |  | 1. Copper Examine | 2. The examination & test | 3. Golden Test | 4. The Examin
+    P44: Here are 5 name ideas for a whats a good team name for a pub quiz: |  | 1. The Humble Examination | 2. The Examine Room | 3. The Daily Test | 4. Wild 
+  b03-meal-split t0 U: Dinner came to £186 for 6 of us
+    P43: So dinner came to £186 for 6 of you. Is there something about it you'd like a hand with, or were you just telling me?
+    P44: Noted: **£31.00 each with 6 sharing**. Tell me if anyone else pays a set amount or anything is added.
+## test38: 0 changed
+## test39: 1 changed
+  b03-gift-split t0 U: The leaving present cost £96 and 12 of us are chipping in
+    P43: That sounds hard. Here's what usually helps: |  | - Think about what they love doing, and what would make that easier or more enjoyable. | - Experienc
+    P44: Noted: **£8.00 each with 12 sharing**. Tell me if anyone else pays a set amount or anything is added.
+## test40: 1 changed
+  b03-taxi-split t0 U: The taxi home was £48 for 4 of us
+    P43: So the taxi home was £48 for 4 of you. Is there something about it you'd like a hand with, or were you just telling me?
+    P44: Noted: **£12.00 each with 4 sharing**. Tell me if anyone else pays a set amount or anything is added.
+## dev19: 2 changed
+  p06-move t0 U: We're moving flat on the 28th. What needs to happen and when? Two adults, a cat, and we're renting a
+    P43: Here is a plan for **moving flat** over 9 days, leading up to the 28th: |  | - **Day 1**: |    - Fix the moving date. |    - Get two or three quotes f
+    P44: Here is a plan for **moving flat** over 8 days, leading up to the 28th: |  | - **Day 1**: |    - Fix the moving date. |    - Get two or three quotes f
+  p06-move t1 U: the new place has no parking outside so the van has to unload from the next street
+    P43: Here is a plan for **moving flat** over 9 days, leading up to the 28th: |  | - First: you said you don't have a parking, so borrow, hire or buy a park
+    P44: Here is a plan for **moving flat** over 8 days, leading up to the 28th: |  | - First: you said you don't have a parking, so borrow, hire or buy a park
+## dev27: 0 changed
+## dev28: 0 changed
+## dev29: 0 changed
+## smoke19: 0 changed
+## dev41: 2 changed
+  v05-split-correction t0 U: The cabin is £900 for the weekend and there are 6 of us
+    P43: So the cabin is £900 for the weekend and there are 6 of you. Is there something about it you'd like a hand with, or were you just telling me?
+    P44: Noted: **£150.00 each with 6 sharing**. Tell me if anyone else pays a set amount or anything is added.
+  v11-hard-constraint-words t0 U: Write a short bio for the parish newsletter: I'm Ann, retired nurse, love gardening and run the knit
+    P43: I'm Ann. I retired nurse. I love gardening and run the knitting group.
+    P44: I'm Ann, a retired nurse. I love gardening and run the knitting group.
+## dev42: 2 changed
+  w06-split-bill t0 U: Dinner came to £186 for 6 of us
+    P43: So dinner came to £186 for 6 of you. Is there something about it you'd like a hand with, or were you just telling me?
+    P44: Noted: **£31.00 each with 6 sharing**. Tell me if anyone else pays a set amount or anything is added.
+  w06-split-bill t1 U: plus a 10% tip
+    P43: Thanks, that helps. What would help most right now: some practical ideas, or talking it through?
+    P44: Noted: **£34.10 each with 6 sharing**. Tell me if anyone else pays a set amount or anything is added.
+## dev43: 4 changed
+  x04 t0 U: Our dinner bill was £138 for 6 people
+    P43: So your dinner bill was £138 for 6 people. Is there something about it you'd like a hand with, or were you just telling me?
+    P44: Noted: **£23.00 each with 6 sharing**. Tell me if anyone else pays a set amount or anything is added.
+  x04 t1 U: add 10% tip
+    P43: I couldn't produce reliable suggestions for this request.
+    P44: Noted: **£25.30 each with 6 sharing**. Tell me if anyone else pays a set amount or anything is added.
+  x23 t0 U: The cabin is £600 for 4 of us
+    P43: So the cabin is £600 for 4 of you. Is there something about it you'd like a hand with, or were you just telling me?
+    P44: Noted: **£150.00 each with 4 sharing**. Tell me if anyone else pays a set amount or anything is added.
+  x23 t1 U: actually 6, two friends are joining
+    P43: So actually 6, two friends are joining. Is there something about it you'd like a hand with, or were you just telling me?
+    P44: Noted: **£100.00 each with 6 sharing** (it was £150.00 each with 4). Tell me if anyone else pays a set amount or anything is added.

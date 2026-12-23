@@ -1,0 +1,458 @@
+[
+ {
+  "id": "G01-draft-new-day",
+  "group": "draft",
+  "kind": "deliver",
+  "must": [
+   "lin",
+   "extension",
+   "essay",
+   "monday"
+  ],
+  "must_not": [
+   "friday"
+  ],
+  "min_words": 15,
+  "turns": [
+   "Write an email to Professor Lin asking for an extension on my essay until Friday.",
+   "Make it next Monday."
+  ]
+ },
+ {
+  "id": "G02-draft-add",
+  "group": "draft",
+  "kind": "deliver",
+  "must": [
+   "joe",
+   "late",
+   "pizza"
+  ],
+  "min_words": 10,
+  "turns": [
+   "Write a text to my flatmate Joe saying I'll be home late tonight.",
+   "Add that I'll bring pizza."
+  ]
+ },
+ {
+  "id": "G03-draft-date-change",
+  "group": "draft",
+  "kind": "deliver",
+  "must": [
+   "19th",
+   "maple"
+  ],
+  "must_not": [
+   "12th"
+  ],
+  "min_words": 10,
+  "turns": [
+   "Draft a message to my book club announcing that our next meeting is on the 12th at Maple Café.",
+   "It's moved to the 19th."
+  ]
+ },
+ {
+  "id": "G04-draft-less-formal",
+  "group": "draft",
+  "kind": "deliver",
+  "must": [
+   "priya",
+   "presentation",
+   [
+    "sorry",
+    "apologies",
+    "apologise",
+    "apologize"
+   ]
+  ],
+  "must_not": [
+   "dear priya",
+   "kind regards"
+  ],
+  "min_words": 10,
+  "turns": [
+   "Write a short apology to my colleague Priya for missing her presentation.",
+   "Less formal."
+  ]
+ },
+ {
+  "id": "G05-draft-missing",
+  "group": "draft",
+  "kind": "partial",
+  "must": [
+   "ben",
+   "retirement",
+   "friday"
+  ],
+  "ask_any": [
+   "time",
+   "where",
+   "place",
+   "venue"
+  ],
+  "min_words": 12,
+  "turns": [
+   "Write an invitation to Ben's retirement lunch on Friday."
+  ]
+ },
+ {
+  "id": "G06-draft-three-turns",
+  "group": "draft",
+  "kind": "deliver",
+  "must": [
+   "rosa",
+   "scarf",
+   "lily"
+  ],
+  "min_words": 10,
+  "turns": [
+   "Write a thank-you card to my aunt Rosa for the birthday gift.",
+   "Mention it was the blue scarf.",
+   "Sign it from Lily."
+  ]
+ },
+ {
+  "id": "G07-plan-fewer-days",
+  "group": "plan",
+  "kind": "deliver",
+  "shape": "list",
+  "items": 3,
+  "must": [
+   "paris",
+   "louvre",
+   "seine",
+   [
+    "day 3",
+    "day three"
+   ]
+  ],
+  "must_not": [
+   "day 4",
+   "day 5"
+  ],
+  "min_words": 25,
+  "turns": [
+   "Plan a 5-day trip to Paris with the Louvre and a Seine cruise.",
+   "Make it 3 days."
+  ]
+ },
+ {
+  "id": "G08-plan-weeks",
+  "group": "plan",
+  "kind": "deliver",
+  "shape": "list",
+  "items": 2,
+  "must": [
+   [
+    "week 2",
+    "week two"
+   ],
+   [
+    "15 minutes",
+    "15 min",
+    "15-minute"
+   ]
+  ],
+  "must_not": [
+   "week 3"
+  ],
+  "min_words": 20,
+  "turns": [
+   "Give me a 3-week plan to learn basic Spanish, 15 minutes a day.",
+   "Make it 2 weeks."
+  ]
+ },
+ {
+  "id": "G09-plan-earlier-finish",
+  "group": "plan",
+  "kind": "deliver",
+  "shape": "list",
+  "items": 3,
+  "must": [
+   [
+    "11am",
+    "11 am",
+    "11:00"
+   ]
+  ],
+  "must_not": [
+   "12pm",
+   "12 pm",
+   "12:00"
+  ],
+  "min_words": 15,
+  "turns": [
+   "Make a schedule for a team workshop from 9am to 12pm.",
+   "It now finishes at 11am."
+  ]
+ },
+ {
+  "id": "G10-plan-two-conditions",
+  "group": "plan",
+  "kind": "deliver",
+  "shape": "list",
+  "items": 4,
+  "must": [
+   "monday"
+  ],
+  "must_not": [
+   "fish",
+   "salmon",
+   "tuna",
+   "chicken",
+   "beef",
+   "pork",
+   "turkey",
+   "ham"
+  ],
+  "min_words": 25,
+  "turns": [
+   "Create a weekly meal plan for two people.",
+   "No fish, and one of us is vegetarian."
+  ]
+ },
+ {
+  "id": "G11-plan-later-start",
+  "group": "plan",
+  "kind": "deliver",
+  "shape": "list",
+  "items": 3,
+  "must": [
+   [
+    "7pm",
+    "7 pm",
+    "7:00pm"
+   ]
+  ],
+  "must_not": [
+   "6pm",
+   "6 pm"
+  ],
+  "min_words": 15,
+  "turns": [
+   "Make an evening routine for me from 6pm to 10pm.",
+   "Start it at 7pm instead."
+  ]
+ },
+ {
+  "id": "G12-plan-single",
+  "group": "plan",
+  "kind": "deliver",
+  "shape": "list",
+  "items": 4,
+  "must": [
+   [
+    "week 4",
+    "week four"
+   ],
+   "10k"
+  ],
+  "min_words": 25,
+  "turns": [
+   "Give me a 4-week running plan for a 10k, 4 runs a week."
+  ]
+ },
+ {
+  "id": "G13-plan-skip-room",
+  "group": "plan",
+  "kind": "deliver",
+  "shape": "list",
+  "items": 4,
+  "must": [
+   "kitchen",
+   "bathroom",
+   "bedroom 3"
+  ],
+  "must_not": [
+   "living room"
+  ],
+  "min_words": 20,
+  "turns": [
+   "Give me a cleaning schedule for a three-bedroom house.",
+   "Skip the living room."
+  ]
+ },
+ {
+  "id": "G14-explain-two-sentences",
+  "group": "explain",
+  "kind": "deliver",
+  "must": [
+   "credit"
+  ],
+  "max_sentences": 2,
+  "min_words": 12,
+  "turns": [
+   "Explain what a credit score is.",
+   "In two sentences."
+  ]
+ },
+ {
+  "id": "G15-explain-worked",
+  "group": "explain",
+  "kind": "deliver",
+  "must": [
+   [
+    "154.3",
+    "154.32"
+   ]
+  ],
+  "min_words": 3,
+  "turns": [
+   "Explain how to convert kilograms to pounds.",
+   "Show me 70 kg."
+  ]
+ },
+ {
+  "id": "G16-explain-loan-example",
+  "group": "explain",
+  "kind": "deliver",
+  "must": [
+   [
+    "15000",
+    "$15000"
+   ],
+   [
+    "297",
+    "$297"
+   ]
+  ],
+  "min_words": 15,
+  "turns": [
+   "Explain how a car loan works.",
+   "Give an example with $15,000 over 5 years at 7%."
+  ]
+ },
+ {
+  "id": "G17-explain-simpler",
+  "group": "explain",
+  "kind": "deliver",
+  "must": [
+   [
+    "tilt",
+    "tilted",
+    "lean",
+    "leans",
+    "tipped"
+   ],
+   "sun"
+  ],
+  "min_words": 15,
+  "turns": [
+   "Why do we have seasons?",
+   "Simpler, for a child."
+  ]
+ },
+ {
+  "id": "G18-explain-shorter",
+  "group": "explain",
+  "kind": "deliver",
+  "must": [
+   "crocodile",
+   "alligator"
+  ],
+  "max_words": 70,
+  "min_words": 10,
+  "turns": [
+   "What's the difference between a crocodile and an alligator?",
+   "Shorter."
+  ]
+ },
+ {
+  "id": "G19-choice-fact-and-pref",
+  "group": "choice",
+  "kind": "choose",
+  "winner": "Peak",
+  "loser": "Core",
+  "terms": [],
+  "turns": [
+   "Two gyms: Peak is $30 a month and open until 10pm; Core is $45 and open 24 hours. I train at 11pm, max $50. Which?",
+   "Peak is now open until midnight, and cheaper is better."
+  ]
+ },
+ {
+  "id": "G20-choice-missing",
+  "group": "choice",
+  "kind": "partial",
+  "must": [
+   "kindle",
+   "ipad"
+  ],
+  "ask_any": [
+   "budget",
+   "price",
+   "matters",
+   "important",
+   "use",
+   "priorit",
+   "need",
+   "looking for",
+   "prefer"
+  ],
+  "min_words": 12,
+  "turns": [
+   "Help me decide between a Kindle and an iPad."
+  ]
+ },
+ {
+  "id": "G21-choice-none-after-change",
+  "group": "choice",
+  "kind": "none",
+  "options": [
+   "Swift",
+   "Atlas"
+  ],
+  "terms": [],
+  "turns": [
+   "Movers: Swift charges $800, Atlas charges $650. Budget $700. Which?",
+   "Atlas just raised their price to $750."
+  ]
+ },
+ {
+  "id": "G22-draft-two-edits",
+  "group": "draft",
+  "kind": "deliver",
+  "must": [
+   "hale",
+   "mia",
+   "wednesday",
+   "doctor"
+  ],
+  "must_not": [
+   "thursday"
+  ],
+  "min_words": 12,
+  "turns": [
+   "Write a note to my kid's teacher, Mrs. Hale, saying Mia will miss school on Thursday for a doctor's appointment.",
+   "Change Thursday to Wednesday.",
+   "Make it more formal."
+  ]
+ },
+ {
+  "id": "G23-draft-toast-name",
+  "group": "draft",
+  "kind": "deliver",
+  "must": [
+   "marco",
+   "birthday"
+  ],
+  "min_words": 10,
+  "turns": [
+   "Write a short toast for my best friend's birthday.",
+   "His name is Marco."
+  ]
+ },
+ {
+  "id": "G24-explain-place",
+  "group": "explain",
+  "kind": "deliver",
+  "must": [
+   "ohio",
+   "city",
+   "town"
+  ],
+  "min_words": 20,
+  "turns": [
+   "What's the difference between a city and a town?",
+   "Explain it with an example about Ohio."
+  ]
+ }
+]

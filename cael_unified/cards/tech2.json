@@ -1,0 +1,122 @@
+[
+ {
+  "id": "tech.phone-storage",
+  "area": "tech",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:phone|iphone|android|tablet|ipad|laptop|computer)\\b",
+   "\\b(?:storage (?:is )?full|out of (?:storage|space)|no space|running out of space|memory full)\\b"
+  ],
+  "points": [
+   "Check Settings > Storage to see what's using the space; photos, videos and messaging apps are usually the biggest.",
+   "Back up photos to a cloud service or computer, then remove them from the device.",
+   "Delete apps you don't use, clear large WhatsApp or messaging attachments, and remove downloaded videos and podcasts.",
+   "Clear browser and app caches; on Android, a microSD card can add space."
+  ],
+  "yes": [
+   "My phone storage is full.",
+   "My iPhone says I'm out of storage."
+  ],
+  "no": []
+ },
+ {
+  "id": "tech.printer",
+  "area": "tech",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\bprinters?\\b",
+   "\\b(?:won't print|not printing|offline|paper jam|jamm\\w*|streaks|faded|ink|not connecting|won't connect)\\b"
+  ],
+  "points": [
+   "Turn the printer and computer off and on, and check it's on the same wifi network.",
+   "Clear the print queue on the computer and remove and re-add the printer.",
+   "For streaks or faded prints, run the head-cleaning tool and check ink or toner levels.",
+   "For jams, open every door and pull paper out gently in the direction it travels; fan the paper before reloading."
+  ],
+  "yes": [
+   "My printer says it's offline.",
+   "The printer keeps jamming."
+  ],
+  "no": []
+ },
+ {
+  "id": "tech.old-parent-tech",
+  "area": "tech",
+  "goal": [
+   "plan",
+   "fix"
+  ],
+  "needs": [
+   "{OLDER}",
+   "\\b(?:phone|smartphone|tablet|ipad|computer|laptop|video call|whatsapp|facetime|email|online banking|internet)\\b"
+  ],
+  "avoid": [
+   "\\b(?:driv\\w*|car|dementia)\\b"
+  ],
+  "points": [
+   "Choose a simple device and set it up for them: large text, fewer apps on the home screen, and their key contacts saved.",
+   "Teach one thing at a time and let them do it with their own hands, while you watch.",
+   "Write short step-by-step notes in their words, with screenshots if that helps.",
+   "Local libraries and charities often run free digital skills sessions for older people; warn them about scam calls and texts."
+  ],
+  "yes": [
+   "How do I teach my mum to use a smartphone?",
+   "My dad wants to learn video calls on his tablet."
+  ],
+  "no": []
+ },
+ {
+  "id": "tech.backup",
+  "area": "tech",
+  "goal": [
+   "plan",
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:back ?up|backing up|lost (?:my|all my) (?:photos|files)|deleted (?:my )?(?:photos|files)|recover\\w* (?:files|photos))\\b",
+   "\\b(?:photos|files|phone|computer|laptop|documents|data|icloud|google|cloud|drive|how|should|best)\\b"
+  ],
+  "points": [
+   "Turn on automatic cloud backup for your phone's photos (Google Photos, iCloud or similar).",
+   "Back up computers with an external drive (Time Machine on Mac, File History on Windows) plus a cloud copy of important files.",
+   "If you've just deleted something, check the 'recently deleted' folder or recycle bin first.",
+   "Stop using the drive if files are lost; recovery tools or a repair shop have a better chance before data is overwritten."
+  ],
+  "yes": [
+   "How should I back up my photos?",
+   "I deleted my photos by accident."
+  ],
+  "no": []
+ },
+ {
+  "id": "tech.new-laptop",
+  "area": "tech",
+  "goal": [
+   "choose"
+  ],
+  "needs": [
+   "\\b(?:laptop|computer|pc|tablet|phone)\\b",
+   "\\b(?:buy\\w*|choose|which|recommend|new one|get a new|looking for a)\\b"
+  ],
+  "avoid": [
+   "\\b(?:worth (?:fixing|repairing)|repair or replace)\\b"
+  ],
+  "points": [
+   "Start from what you'll do on it: browsing and documents need far less than video editing or gaming.",
+   "For a laptop, an SSD (256 GB or more) and 8 to 16 GB of memory matter more than the processor badge for everyday speed.",
+   "Check battery life reviews, weight and the screen in person if you can.",
+   "Last year's model or a certified refurbished one is often much better value."
+  ],
+  "yes": [
+   "Which laptop should I buy for university?",
+   "I need to choose a new phone."
+  ],
+  "no": [
+   "My laptop is old. Is it worth fixing?"
+  ]
+ }
+]

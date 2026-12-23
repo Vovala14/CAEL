@@ -143,6 +143,8 @@ def opening(messages, seed=0):
         or re.fullmatch(r'(?:hi|hello|hey|anything new|not much(?:,? just relaxing)?|same old,? same old|just a long day,? honestly)', clean(prior[-1]))
         or re.search(r"(?i)how (?:has|is|was) your day|what are you up to|what would you like to talk about|what do you like to do to relax", previous)))
     if CHECK_IN.fullmatch(text):
+        if re.search(r'\b(?:day|weekend)\b', text):     # "How was your day?": honest that CAEL has no day of its own
+            return out("I don't have a day like a person does, but I'm here and ready to chat. How has yours been?", 'how-are-you')
         return out(ask_day("I'm here chatting with you and ready to listen."), 'how-are-you')
     if text in {'anything new', 'any news', "what's new with you", 'whats new with you'}:
         if prior and not social_prior:
@@ -150,7 +152,7 @@ def opening(messages, seed=0):
         return out("No personal news from me. I'm here for our conversation.", 'check-in-followup')
     invitation = re.sub(r' (?:for )?(?:a bit|a while|a little while)$', '', text)
     if INVITE.fullmatch(invitation):
-        return out(ask_day('Of course. We can just chat.'), 'invite')
+        return out('Of course. We can just chat. ' + MENU, 'invite')     # a few topics to pick from, so the next turn has context
     if re.fullmatch(r"(?:please )?ask me (?:a |something )?(?:light|casual|easy|fun|interesting)(?: question)?", text):
         fresh = [q for q in FUN if q not in recent]
         return out(random.Random(f'{seed}:{text}').choice(fresh or FUN), 'fun-question')

@@ -701,7 +701,10 @@ class FactLookup:
         score_definition = re.fullmatch(r'(?i)(?:what is|define|explain) (?:an? |the )?(?:score|fixture|fixtures|standings)[?.!]*', text)
         # A result from a past year is history, not a live score: "Who won the 2022 World Cup?".
         past_year = any(int(y) < datetime.now(timezone.utc).year for y in re.findall(r'\b(19\d\d|20\d\d)\b', text))
-        if sport_result and not score_definition and not past_year:
+        # "How do I brighten a hallway without rewiring light fixtures?" asks how to do something, not for a score
+        how_to = re.match(r"(?i)\s*(?:how (?:do|can|should|would) (?:i|we)|suggest|give me|if (?:i|we) can't|what should (?:i|we))\b",
+                          text)
+        if sport_result and not score_definition and not past_year and not how_to:
             return result('I cannot verify live scores, fixtures or standings with the connected sources. Ask for sports news instead.', 'unsupported-sports', [])
         if re.search(r'\b(?:stock|crypto|bitcoin|ethereum|btc|eth)\b.*\b(?:price|worth|value)\b|\b(?:price|value)\b.*\b(?:stock|crypto|bitcoin|ethereum|btc|eth)\b|\b(?:live score|last game|next game|f1 results)\b', text, re.I):
             return result('I do not have a verified free commercial feed for live prices or sports results. I will not substitute an old encyclopedia entry for live data.', 'unsupported', [])
@@ -758,7 +761,7 @@ class FactLookup:
                 return local
         conceptual = bool(parsed_question and parsed_question['kind'] in ('definition', 'cause', 'mechanism')
                           and re.match(r'(?i)^(?:what (?:is|are|causes)|why|how (?:does|do)|explain|define)\b', text)
-                          and not re.search(r'(?i)\b(?:today|tomorrow|tonight|now|forecast for|weather in|weather like|weather outside)\b', text))
+                          and not re.search(r'(?i)\b(?:today|tomorrow|tonight|now|forecast for|weather in|weather like|weather outside|temperature (?:in|at|for) [A-Z])\b', text))
         # Founding/invention date questions are encyclopedic, even when the
         # learned request classifier guesses weather from "when ... formed".
         conceptual = conceptual or bool(parsed_question and parsed_question.get('event'))
@@ -767,7 +770,12 @@ class FactLookup:
         guessed = (request['intent'] == 'weather' and len(text.split()) <= 12 and not re.search(r'[.!?]\s+\S', text.strip())
                    and re.search(r'(?i)\b(?:rain(?:ing|y)?|snow(?:ing|y)?|sunny|cloudy|windy|storm(?:y)?|umbrella|degrees|hot outside|cold outside|warm outside)\b', text)
                    and not re.search(r'(?i)^\s*(?:if|why|can|does|do|is the following)\b', text))
-        if not conceptual and (guessed or re.search(r'\b(?:weather|forecast|temperature)\b', text, re.I)):
+        # "temperature" asks for the weather only when it points at a place or a time ("temperature in Oslo",
+        # "temperature tomorrow"); "liquid at room temperature" or "what temperature to cook chicken" is not weather.
+        temp_weather = (re.search(r'(?i)\btemperature\s+(?:(?:like\s+)?(?:in|at|for)\s+(?!(?:the\s+)?(?:oven|fridge|freezer|room|water|body|pan|core)\b)|'
+                                  r'(?:today|tomorrow|tonight|outside|now|right now|this (?:week|weekend|morning|afternoon|evening)))', text)
+                        and not re.search(r'(?i)\b(?:room|body|boiling|melting|freezing|cooking|oven|core|water) temperature\b', text))
+        if not conceptual and (guessed or temp_weather or re.search(r'\b(?:weather|forecast)\b', text, re.I)):
             method = self.weather
         elif re.search(r'\b(?:news|headlines)\b', text, re.I):
             return None  # Creative/code/definition requests containing "news" are not current-news lookups.

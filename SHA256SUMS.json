@@ -1,7 +1,7 @@
 {
   ".gitattributes": "0b6397249da49d7499e174c7d361d158bcdccc42f5ae6eb286c7166d63aa057c",
   ".github/workflows/atomspace.yml": "d688801eadf7b2a475de7d34d0d7c0bd4665051c567327d9eb05785bb3c039e8",
-  ".github/workflows/tests.yml": "c3616143d8bc97dbe5467f8db6d3f38d1f4038b2458bdb95c5dd1c2c0f8e6a33",
+  ".github/workflows/tests.yml": "ad1ba4b8776687a5215ea2a3bb82871646ef5ddc39d0e2e443bb0df78022ea31",
   ".gitignore": "f07e72396ee2a3d7201f910232570cb3dede43103e0dacc42fb67b9dbc09fe5f",
   "ASTRA_DATA.md": "8b5d952739e420c6bcbcebb8bbe389966b2195721fee50249757d38162c14f38",
   "CAEL_TOOLS.bat": "085b710c43c93b22281b318fc42ec597890312c7d1297f7e4939f8727d6f931a",
@@ -3049,7 +3049,7 @@
   "results/portability.json": "81c9df8e5027e8f705dcdf934c46a6863c6bcdbb16372c9a31ff761936ff6085",
   "results/reasoning_0.4.5.json": "a7c09e34a7cd95f110f6677afe7d49d92ab6df3945541e70efd79ba8565e1356",
   "tests/conftest.py": "9557e6e7cd9b565e8490494fb005fe63969073ca17b5b4a4118fc28bf780d841",
-  "tests/known_differences_0_4_6.json": "f862809373de66f7fd44639b83c3fb4d1c77d522196af606d5ce22d9eb7694f2",
+  "tests/known_differences_0_4_6.json": "58d37c1edb837e6bada6afac041040104e0edbd009ae59bb06e442a207300c7a",
   "tests/replay_comparison_diagnostic.py": "25194f818eaa2f9ef28fc2d8dcbf53709205cb703239665204e3b5a849a88dd8",
   "tests/test_038_checked_boundaries.py": "badac37662eeb581eb5f365a1b66125e745b3b8a4c27a18a4cbf387fa8ffc01a",
   "tests/test_038_coding_composition.py": "39facfb4078e55cf2ddbd2470e8e4813d64f96820efbce223aba4b0f883243b1",

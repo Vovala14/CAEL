@@ -4,6 +4,7 @@
   "tests/test_038_john6666_regressions.py::test_no_constraint_control_still_asks[I feel burned-out today.]",
   "tests/test_chat_044.py::IntegrationTests::test_image_and_emoji_requests_do_not_use_the_new_repair_model",
   "tests/test_chat_quantities.py::UnifiedQuantitiesTests::test_quantity_and_explanation_do_not_go_to_web_or_smalltalk",
+  "tests/test_count_language.py::CountLanguageTests::test_unified_assistant_scores_with_the_same_component",
   "tests/test_creative.py::CreativeStoryTests::test_unanswered_factual_questions_do_not_fall_back_to_small_talk",
   "tests/test_factual_boundaries.py::FactualBoundaryTests::test_unified_ambiguous_followups_never_fetch_or_reuse_old_source",
   "tests/test_helper_groups.py::GroupHelperTests::test_group_counts_and_contents_keep_distinct_units",

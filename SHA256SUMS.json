@@ -1166,7 +1166,7 @@
   "examples/opencog_interop/REPRESENTATION.md": "793a7a31b779ca18c96b1f564e2fe5ecafbecbca2b93bf85c4d5ec3d9a0f1ca3",
   "examples/opencog_interop/UPSTREAM_PINS.json": "b3da91d67fab8a7031da5ce507352070e4213b991b0a29f4809ee974c69121e6",
   "examples/opencog_interop/VALIDATION.json": "97e937e903d690e17b70f4433f99c017b2de70b78e46f421478e9a3171b54a6b",
-  "examples/opencog_interop/bridge.py": "4065d1c8d751ce94d4267975a8e3ef7d7dd9eeb46ef654c46e62d2e75fb2e5df",
+  "examples/opencog_interop/bridge.py": "4b29d45c9d7ff4267eb409d56d2737cdb93a843d36766ae112760470f92e065b",
   "examples/opencog_interop/build_atomspace.sh": "a696d63376cb3c83f6d10aeb8d8295823c389e56ab044c7aab997dd6334014eb",
   "examples/opencog_interop/demos.py": "e2d1d0350d688f14a5f6e3a0c80f589c60fdf0367be363123ac43fdcb9adf088",
   "examples/opencog_interop/run_demo.py": "b656dcd48d1536d401700ecb4916c60d00948b48f90c787e520c85750baa5b69",

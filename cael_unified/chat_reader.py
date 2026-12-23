@@ -399,7 +399,7 @@ def detail(f, text, details):
     if m and len(t.split()) <= 3 and not re.match(r"(?i)^\s*(?:yes|yeah|yep|no|nope|ok|okay|thanks|thank you|cool|nice|great|sure|maybe|lol|haha|hmm|right)\b", t):
         x = m['x'].strip()
         if e == 'wants' and re.match(r"(?i)learn", o):
-            return (f"{_cap(x)}, great choice! It's fun and social, and you pick up the basics fast. Have you done any {re.sub(r"(?i)^to ", '', _bare(' '.join(o.split()[1:]))) or 'of it'} before, or would you be starting from scratch?", False)
+            return (f"{_cap(x)}, great choice! It's fun and social, and you pick up the basics fast. Have you done any {re.sub('(?i)^to ', '', _bare(' '.join(o.split()[1:]))) or 'of it'} before, or would you be starting from scratch?", False)
         if re.match(r"(?i)^(?:mostly |mainly |usually |just )?(?:online|at home|in person|with friends|alone|on my own|by myself|at work|at school)$", x):
             return (f"{_cap(x)}, nice. That's a good way to keep at it. How long have you been at it so far?", False)
     return None

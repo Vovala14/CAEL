@@ -9,7 +9,7 @@ from html.parser import HTMLParser
 import http.client,ipaddress,re,socket,ssl,time,threading
 from urllib.parse import urlparse,urljoin,parse_qsl,quote
 
-MAX_BYTES=1_000_000
+MAX_BYTES=2_000_000
 MAX_TEXT=120_000
 UA='CAEL/0.3.9-conversation (+https://github.com/Vovala14/CAEL; non-neural)'
 DNS_SLOTS=threading.BoundedSemaphore(4)
@@ -90,7 +90,11 @@ def fetch(url,timeout=6):
                 chunk=response.read1(min(65536,MAX_BYTES+1-len(body)))
                 if not chunk:break
                 body.extend(chunk)
-            if len(body)>MAX_BYTES:return {**result,'status':'too_large','bytes':len(body),'url':url}
+            # A heavy page (scripts and markup inline) is read up to the limit, not refused: its article text comes
+            # first in the HTML far more often than not. The cut is reported as truncation.
+            cut=len(body)>MAX_BYTES
+            if cut:body=body[:MAX_BYTES]
+            if cut and kind!='text/html':return {**result,'status':'too_large','bytes':len(body),'url':url}
             charset=response.headers.get_content_charset() or 'utf-8'
             if charset.casefold().replace('_','-') not in ('utf-8','utf8','iso-8859-1','latin-1','windows-1252'):charset='utf-8'
             text=body.decode(charset,errors='replace')
@@ -101,7 +105,7 @@ def fetch(url,timeout=6):
             if kind!='text/plain':parser=Text();parser.feed(text);text=''.join(parser.parts)
             text=re.sub(r'[ \t]+',' ',text);text=re.sub(r'\n\s*\n+','\n',text).strip()
             return {**result,'status':'read' if text else 'empty','url':url,'bytes':len(body),'text':text[:MAX_TEXT],
-                    'text_truncated':len(text)>MAX_TEXT,'seconds':time.monotonic()-started}
+                    'text_truncated':cut or len(text)>MAX_TEXT,'seconds':time.monotonic()-started}
         except Blocked as e:return {**result,'status':'blocked','reason':str(e),'url':url}
         except (OSError,ValueError,http.client.HTTPException) as e:return {**result,'status':'error','reason':type(e).__name__,'error_number':getattr(e,'errno',None),'url':url}
         finally:

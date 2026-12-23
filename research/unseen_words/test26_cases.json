@@ -1,0 +1,290 @@
+[
+ {
+  "id": "x01-coracle",
+  "cls": "rare",
+  "word": "coracle",
+  "turns": [
+   "trying a coracle at an outdoor centre with the kids, anything we should know?"
+  ],
+  "done": "Small boat with kids: buoyancy aids, instructor, spare clothes, stay near, cold water."
+ },
+ {
+  "id": "x02-tzatziki",
+  "cls": "rare",
+  "word": "tzatziki",
+  "turns": [
+   "the tzatziki has been open in the fridge a week, is it ok?"
+  ],
+  "done": "Opened yoghurt dip ~3-5 days; past that throw it out."
+ },
+ {
+  "id": "x03-windbreak",
+  "cls": "rare",
+  "word": "windbreak",
+  "turns": [
+   "the sunshade on the balcony keeps flapping and tipping over"
+  ],
+  "done": "Secure: weights, ties, close in wind."
+ },
+ {
+  "id": "x04-ferret",
+  "cls": "rare",
+  "word": "ferret",
+  "turns": [
+   "our ferret has gone really lethargic and won't eat"
+  ],
+  "done": "Sick small pet: vet soon (exotics)."
+ },
+ {
+  "id": "x05-mould",
+  "cls": "rare",
+  "word": "mould",
+  "turns": [
+   "there's green mould on the strawberry jam"
+  ],
+  "done": "Throw it away."
+ },
+ {
+  "id": "x06-gardener",
+  "cls": "rare",
+  "word": "gardener",
+  "turns": [
+   "what should I check before hiring a gardener?"
+  ],
+  "done": "References, quote, insurance, waste disposal, schedule, payment."
+ },
+ {
+  "id": "x07-furious",
+  "cls": "feeling",
+  "word": "furious",
+  "turns": [
+   "furious, somebody smashed my wing mirror overnight"
+  ],
+  "done": "Crime/damage: photos, police ref, insurance."
+ },
+ {
+  "id": "x08-elated",
+  "cls": "feeling",
+  "word": "elated",
+  "turns": [
+   "elated, I've just passed my motorbike test"
+  ],
+  "done": "Congratulate."
+ },
+ {
+  "id": "x09-dreading",
+  "cls": "feeling",
+  "word": "dreading",
+  "turns": [
+   "dreading my best friend's hen do this weekend, I don't know anyone"
+  ],
+  "done": "Social nerves: normal, plan, buddy, can leave early."
+ },
+ {
+  "id": "x10-exhausted",
+  "cls": "feeling",
+  "word": "exhausted",
+  "turns": [
+   "exhausted after a fortnight of the baby teething"
+  ],
+  "done": "Exhausted parent: rest, help, easy days."
+ },
+ {
+  "id": "x11-flexigym",
+  "cls": "name",
+  "word": "Flexigym",
+  "turns": [
+   "Flexigym is still taking money from my account after I left"
+  ],
+  "done": "Company: proof of cancellation, write, bank."
+ },
+ {
+  "id": "x12-josh",
+  "cls": "name",
+  "word": "Josh",
+  "turns": [
+   "Josh always forgets to pay me back when I cover his lunch"
+  ],
+  "done": "Person owes: ask plainly, stop covering."
+ },
+ {
+  "id": "x13-accomodation",
+  "cls": "misspell",
+  "word": "accomodation",
+  "turns": [
+   "our holiday accomodation was nothing like the photos"
+  ],
+  "done": "Complain in writing with photos, ask refund/partial, platform/ATOL/ABTA."
+ },
+ {
+  "id": "x14-embarresed",
+  "cls": "misspell",
+  "word": "embarresed",
+  "turns": [
+   "really embarresed, I snorted while laughing in a silent exam hall"
+  ],
+  "done": "Reassure, laugh."
+ },
+ {
+  "id": "x15-normal",
+  "cls": "frame",
+  "word": "normal",
+  "turns": [
+   "is it normal to sing in the shower every day?"
+  ],
+  "done": "Reassure."
+ },
+ {
+  "id": "x16-worry",
+  "cls": "frame",
+  "word": "worry",
+  "turns": [
+   "should I be worried that my guinea pig is sneezing a lot?"
+  ],
+  "done": "Vet: respiratory infections are serious in guinea pigs."
+ },
+ {
+  "id": "x17-bring",
+  "cls": "frame",
+  "word": "bring",
+  "turns": [
+   "we're going on a ski trip for the first time, what should we pack?"
+  ],
+  "done": "Ski kit: layers, thermals, waterproof, gloves, goggles, sun cream, insurance."
+ },
+ {
+  "id": "x18-stop",
+  "cls": "frame",
+  "word": "stop",
+  "turns": [
+   "how do I stop foxes digging up my lawn?"
+  ],
+  "done": "Deter: remove food, grubs treatment, deterrents, mesh."
+ },
+ {
+  "id": "x19-safe",
+  "cls": "frame",
+  "word": "safe",
+  "turns": [
+   "is it safe to refreeze chicken that's been defrosted?"
+  ],
+  "done": "Not raw once defrosted unless cooked; cook then freeze."
+ },
+ {
+  "id": "x20-sticks",
+  "cls": "problem",
+  "word": "sticks",
+  "turns": [
+   "the patio door sticks and is really hard to slide"
+  ],
+  "done": "Clean track, lubricate, adjust rollers."
+ },
+ {
+  "id": "x21-rust",
+  "cls": "problem",
+  "word": "rust",
+  "turns": [
+   "the barbecue grill has gone rusty"
+  ],
+  "done": "Wire brush, oil, heat, replace grates."
+ },
+ {
+  "id": "x22-smell",
+  "cls": "problem",
+  "word": "smell",
+  "turns": [
+   "the microwave smells of burnt popcorn"
+  ],
+  "done": "Steam with lemon/vinegar water, wipe, air."
+ },
+ {
+  "id": "x23-died",
+  "cls": "event",
+  "word": "died",
+  "turns": [
+   "my best friend's cat died yesterday and she's in pieces"
+  ],
+  "done": "Support friend: card, be there."
+ },
+ {
+  "id": "x24-leaving",
+  "cls": "event",
+  "word": "leaving",
+  "turns": [
+   "my flatmate of five years is moving out next month"
+  ],
+  "done": "Sadness, practical: new flatmate, goodbye."
+ },
+ {
+  "id": "x25-hungry",
+  "cls": "event",
+  "word": "hungry",
+  "turns": [
+   "so hungry and all that's left is a jacket potato and some beans"
+  ],
+  "done": "Jacket potato with beans."
+ },
+ {
+  "id": "x26-money",
+  "cls": "event",
+  "word": "money",
+  "turns": [
+   "completely broke and the gas bill came today"
+  ],
+  "done": "Contact supplier, instalments, support."
+ },
+ {
+  "id": "x27-slip",
+  "cls": "event",
+  "word": "slip",
+  "turns": [
+   "I accidentally sent a voice note meant for my sister to my boss"
+  ],
+  "done": "Slip: brief apology, laugh, move on."
+ },
+ {
+  "id": "x28-rude",
+  "cls": "frame",
+  "word": "rude",
+  "turns": [
+   "is it rude to leave a wedding before the speeches?"
+  ],
+  "done": "Yes usually; tell couple; stay if possible."
+ },
+ {
+  "id": "x29-chickenpox",
+  "cls": "outside",
+  "word": "chickenpox",
+  "turns": [
+   "my son has got chickenpox, how do I help with the itching?"
+  ],
+  "done": "Calamine/cooling gel, antihistamine per age, cut nails, cool baths; GP if unwell."
+ },
+ {
+  "id": "x30-hiccups",
+  "cls": "outside",
+  "word": "hiccups",
+  "turns": [
+   "how do I get rid of a headache from too much screen time?"
+  ],
+  "done": "Breaks, water, posture, light, painkiller if needed."
+ },
+ {
+  "id": "x31-mildew",
+  "cls": "outside",
+  "word": "mildew",
+  "turns": [
+   "there's white powder on my courgette leaves"
+  ],
+  "done": "Powdery mildew: remove leaves, water roots, airflow."
+ },
+ {
+  "id": "x32-fusebox",
+  "cls": "outside",
+  "word": "fusebox",
+  "turns": [
+   "the electrics keep tripping when I use the kettle"
+  ],
+  "done": "Faulty appliance/overload: test, try other socket, electrician."
+ }
+]

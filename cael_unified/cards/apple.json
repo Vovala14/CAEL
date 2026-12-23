@@ -1,0 +1,118 @@
+[
+ {
+  "id": "tech.imessage",
+  "area": "tech",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:imessage|imessages|facetime|messages app|blue bubble|green bubble)\\b",
+   ".*"
+  ],
+  "points": [
+   "No 'Delivered' usually means the other phone is off, out of signal, or not using iMessage any more; green bubbles mean it went as a normal text.",
+   "To sync across iPhone, iPad and Mac, sign in with the same Apple ID and turn on Messages in iCloud on each device.",
+   "To stop messages on a Mac, turn off the Apple ID or phone number in Messages > Settings on the Mac.",
+   "If someone switched to Android, they should deregister their number from iMessage so texts reach them."
+  ],
+  "yes": [
+   "My iMessage doesn't say delivered.",
+   "How do I stop iMessages coming to my Mac?"
+  ],
+  "no": []
+ },
+ {
+  "id": "tech.mac-basics",
+  "area": "tech",
+  "goal": [
+   "learn",
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:mac|macbook|imac|macos|finder)\\b",
+   "\\b(?:force quit|frozen|ctrl ?\\+? ?alt ?\\+? ?del\\w*|task manager|shortcut\\w*|screenshot|right[- ]click|switch from windows|new to mac|spinning wheel|beach ?ball|keyboard)\\b"
+  ],
+  "points": [
+   "Force quit: Cmd + Option + Esc (the Mac's Ctrl + Alt + Delete); Activity Monitor is the Task Manager.",
+   "Screenshots: Cmd + Shift + 4 for an area, Cmd + Shift + 3 for the whole screen; right-click is two-finger click on a trackpad.",
+   "Spotlight (Cmd + Space) finds apps and files fast.",
+   "A constant spinning wheel usually means low storage, too many apps open, or an app needing an update; restart and check free space."
+  ],
+  "yes": [
+   "What's the Mac version of Ctrl Alt Delete?",
+   "How do I take a screenshot on my MacBook?"
+  ],
+  "no": []
+ },
+ {
+  "id": "tech.apple-id",
+  "area": "tech",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:apple id|icloud|itunes|app store account)\\b",
+   "\\b(?:verification failed|can't sign in|forgot|locked|disabled|password|error|storage full|full|payment|two-factor|trusted (?:number|device))\\b"
+  ],
+  "points": [
+   "Check the date, time and internet connection; many 'verification failed' errors are a clock or network problem.",
+   "Reset the password at Apple's official account site, or from another trusted device under Settings > your name.",
+   "If you've lost your trusted devices or number, use Apple's account recovery; it takes time by design.",
+   "iCloud storage full: delete old backups and large videos, turn off photo sync, or move to a bigger plan."
+  ],
+  "yes": [
+   "Verification failed when I sign in to my Apple ID.",
+   "My iCloud storage is full."
+  ],
+  "no": []
+ },
+ {
+  "id": "tech.block-calls",
+  "area": "tech",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:block|blocking|stop|unknown|spam|nuisance|scam|withheld)\\b",
+   "\\b(?:numbers?|calls?|callers?|texts?|messages from)\\b"
+  ],
+  "avoid": [
+   "\\b(?:whatsapp|instagram|facebook|ad ?blocker|wifi)\\b",
+   "\\b(?:parcel|pay a (?:small )?fee|click(?:ed)? (?:a|the|on a) link|gave (?:them|him|her) (?:a|the|my) code|bank details)\\b"
+  ],
+  "points": [
+   "iPhone: open the recent call or contact, tap the info button and 'Block this Caller'; turn on 'Silence Unknown Callers' in Phone settings.",
+   "Android: open the call log, long-press the number and choose Block; the Phone app's spam protection filters many nuisance calls.",
+   "In the UK, register with the Telephone Preference Service; report scam texts by forwarding to 7726.",
+   "Never call back unknown numbers that left a vague voicemail; it can be a premium-rate scam."
+  ],
+  "yes": [
+   "How do I block a number on my iPhone?",
+   "I keep getting spam calls."
+  ],
+  "no": []
+ },
+ {
+  "id": "tech.wifi-password",
+  "area": "tech",
+  "goal": [
+   "fix",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:wi-?fi password|network password|router password|wifi network|my wi-?fi)\\b",
+   "\\b(?:find|see|view|forgot|share|change|saved|hacked|someone using|secure|neighbou?rs?)\\b"
+  ],
+  "points": [
+   "iPhone: Settings > Wi-Fi > tap the network > Password (with Face ID); Android: Wi-Fi settings > the network > Share shows a QR code and often the password.",
+   "The router's default password is often on a sticker on the back.",
+   "Change it in the router's settings page (address on the sticker) and use WPA2 or WPA3 with a long password.",
+   "If you think someone is using it, change the password and the router's admin password, and check the connected devices list."
+  ],
+  "yes": [
+   "How do I see the saved wifi password on my iPhone?",
+   "I think my neighbours are using my wifi."
+  ],
+  "no": []
+ }
+]

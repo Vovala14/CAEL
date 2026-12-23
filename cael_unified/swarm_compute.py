@@ -179,8 +179,16 @@ def run(messages, single, engine, options):
             return name, None
         finally:
             NESTED.active = False
-    with ThreadPoolExecutor(max_workers=min(LIMIT, len(found))) as pool:
-        results = list(pool.map(work, found))
+    # The readings run one after another, not on parallel threads: they share module state (web_check.STATE, memory
+    # notes, caches), and on threads the reply picked depended on which reading finished first, so the same
+    # conversation could get a different answer from run to run (found 2026-12-05: "Something under 20 pounds please."
+    # after a gardening gift question got the budget list in some runs and a stock "That detail matters" in others).
+    inside = getattr(meesix.INSIDE, 'task', False)
+    try:
+        results = [work(item) for item in found]
+    finally:
+        meesix.INSIDE.task = inside
+        NESTED.active = False
     reply, picked, board = choose(results, messages)
     if reply is None:
         return None

@@ -121,6 +121,37 @@ RECALL = re.compile(r"(?i)\b(?:do|did) you (?:still )?remember\b|\bremind me\b|\
 NOT_RECALL = re.compile(r"(?i)\bwhat (?:should|can|could|would) i\b|\bhow (?:do|can|should) i\b|\bwhat do i need\b|\bwhat am i doing wrong\b")
 
 
+_RECALL_WRAPPER = re.compile(
+    r"^(?:please )?(?:do|did|can|could) you (?:still )?(?:remember|recall) "
+    r"(?P<question>(?:what|where|who)\b[^?.!]+)\s*\??$", re.I)
+_EMBEDDED_NAME = re.compile(
+    r"what (?:i (?:named|called) (?:my|our) (?P<object>" + REL + r")|"
+    r"(?:my|our) (?P<owner>" + REL + r")(?:['\u2019]s)? name (?:is|was))", re.I)
+_EMBEDDED_PROFILE = re.compile(
+    r"where i (?:live|am living|am based|am from)|what (?:i do for work|my job (?:is|was)|my name (?:is|was))",
+    re.I)
+
+
+def requested_fact(messages):
+    """Resolve a supported personal fact inside 'do you remember ...?'."""
+    match = _RECALL_WRAPPER.fullmatch(messages[-1]['content'].strip())
+    if not match:
+        return None
+    question = match['question']
+    name = _EMBEDDED_NAME.fullmatch(question)
+    if name:
+        relation = (name['object'] or name['owner']).lower()
+        question = f"What is the name of my {relation}?"
+    elif _EMBEDDED_PROFILE.fullmatch(question):
+        question = re.sub(r"^where i (live|am )", lambda part: 'where do i live' if part[1] == 'live'
+                          else 'where am i ', question, flags=re.I)
+        question = re.sub(r"^what (my (?:job|name)) (is|was)$", r"what \2 \1", question, flags=re.I) + "?"
+    else:
+        return None
+    found = recall([*messages[:-1], dict(messages[-1], content=question)])
+    return found or reply("I couldn't find that in what you've told me in this conversation.", 'unknown')
+
+
 def turned(s):
     s = re.sub(r'^(?:(?:so|well|anyway|actually|also|and|but|oh|ok|okay|yeah|by the way|not much|nothing much|hey|hi|hmm|um|cool|good|great|'
                r'just so you know|just to let you know|fyi|honestly|to be honest|quick update|update|oh and|and also|for the record|'
@@ -406,7 +437,8 @@ def persona(messages):
         topic = m[1].strip().lower()
         why = LIKES.get(topic) or LIKES.get(topic.rstrip('s')) or LIKES.get(topic + 's')
         if why:
-            return persona_reply(f"I do! I can't experience it the way you do, but {topic} is something I really enjoy talking about; {why}. "
+            verb = 'are things' if topic.endswith('s') and not topic.endswith(('ss', 'ics', 'news')) else 'is something'
+            return persona_reply(f"I do! I can't experience it the way you do, but {topic} {verb} I really enjoy talking about; {why}. "
                                  f"What about you?", 'like')
         return None
     m = READ_Q.search(q)
@@ -672,7 +704,9 @@ def reassure(messages):
     strengths = '; '.join(turned(s) for s in said[:2])
     if re.search(r"(?i)\b(?:at my age|too old|too late|learn)\b", q):
         age = re.search(r"(?i)\bi(?:'m| am) (\d{2})\b", ' '.join(s for _, s in statements(messages)))
-        text = (f"Yes, I really think so{', at ' + age[1] if age else ''}. People pick up new skills at every age, and what matters most is "
+        head = (f"No, not at all{', at ' + age[1] if age else ''}." if re.search(r"(?i)\btoo old\b|\btoo late\b", q)
+                else f"Yes, I really think so{', at ' + age[1] if age else ''}.")   # "Am I too old?" -> "No", not "Yes"
+        text = (f"{head} People pick up new skills at every age, and what matters most is "
                 f"steady practice, not when you start. Even short, regular sessions add up quickly.")
         busy = [s for _, s in statements(messages) if re.search(r"(?i)\bonly have\b|\bfree\b|\bbusy\b", s)]
         if busy:

@@ -75,13 +75,14 @@ def from_record(moves_text):
     return b
 
 
-def current_game(messages):
-    """(board, human_colour) from the last game record in the chat, or None."""
+def current_game(messages, finished_too=False):
+    """(board, human_colour) from the last game record in the chat, or None. A finished game counts only with
+    finished_too (so the move that ended it can be taken back)."""
     for m in reversed(messages or []):
         if m.get('role') != 'assistant':
             continue
         c = m.get('content') or ''
-        if 'Game over' in c or 'game is over' in c:
+        if ('Game over' in c or 'game is over' in c) and not (finished_too and RECORD.search(c)):
             return None
         g = RECORD.search(c)
         if g:
@@ -158,15 +159,47 @@ def show_game(board, human, head):
     return '\n'.join(lines)
 
 
+UNDO = re.compile(r'\b(take ?back|takeback|undo)\b')
+NUMBER_WORDS = {'one': 1, 'two': 2, 'three': 3, 'four': 4, 'five': 5}
+
+
+def undo_count(low):
+    m = re.search(r'\b(\d+|one|two|three|four|five)\s+(?:of my\s+)?moves?\b', low)
+    if not m:
+        return 1
+    n = int(m.group(1)) if m.group(1).isdigit() else NUMBER_WORDS[m.group(1)]
+    return max(1, min(n, 50))
+
+
+def take_back(board, human, n):
+    """Take back the human's last n moves and CAEL's replies, so it is the human's turn again. Returns how many of
+    the human's moves were taken back (0 leaves the board as it was). python-chess pops restore castling rights, the
+    en-passant square and the repetition history exactly."""
+    import chess
+    me = chess.WHITE if human == 'White' else chess.BLACK
+    first = 0 if me == chess.WHITE else 1       # index of the human's first half-move in the move stack
+    done = 0
+    for _ in range(n):
+        if len(board.move_stack) <= first:
+            break                               # no move of the human's is left on the board
+        while board.move_stack:
+            board.pop()
+            if board.turn == me:                # the move just removed was the human's
+                done += 1
+                break
+    return done
+
+
 def play(text, low, board, human):
     import chess
     if re.search(r'\b(resign|i give up|i quit)\b', low):
         return out(f'You resigned. **CAEL wins.** Game over.\n\nGame record: {san_record(board)}', 'end')
-    if re.search(r'\b(take ?back|undo)\b', low):
-        if len(board.move_stack) >= 2:
-            board.pop()
-            board.pop()
-        return out(show_game(board, human, 'Took back the last move pair.'), 'undo')
+    if UNDO.search(low):
+        n = take_back(board, human, undo_count(low))
+        if n == 0:
+            return out(show_game(board, human, 'There is no move of yours to take back yet.'), 'undo')
+        what = 'your last move' if n == 1 else f'your last {n} moves'
+        return out(show_game(board, human, f'Took back {what} (and my replies). Your move again.'), 'undo')
     if re.search(r'\b(hint|what should i play|best move here|help)\b', low):
         res = engine().go(moves=[m.uci() for m in board.move_stack], movetime=THINK_MS, use_book=False)
         mv = chess.Move.from_uci(res['move'])
@@ -268,6 +301,8 @@ def reply(text, messages=None):
     low = text.lower()
     has_chess_words = 'chess' in low or FEN.search(text) or (PGN_MOVES.search(text) and re.search(r'\b(review|analy[sz]e|mistakes?|check)\b', low))
     state = current_game(messages)
+    if state is None and UNDO.search(low):
+        state = current_game(messages, finished_too=True)     # taking back the move that ended the game
     if not has_chess_words and state is None:
         return None
     if not available():

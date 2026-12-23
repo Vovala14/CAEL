@@ -1,0 +1,141 @@
+[
+ {
+  "id": "travel.sim-abroad",
+  "area": "travel",
+  "goal": [
+   "plan",
+   "choose"
+  ],
+  "needs": [
+   "\\b(?:sim|esim|sim card|roaming|phone plan|mobile data)\\b",
+   "\\b(?:abroad|travel\\w*|europe|holiday|trip|overseas|another country|japan|usa|thailand)\\b"
+  ],
+  "points": [
+   "Check your own provider's roaming deal first; some include EU or other countries at no extra cost.",
+   "Travel eSIMs (bought online before you go) are often the cheapest way to get data in many countries, if your phone supports eSIM.",
+   "A local SIM from an official shop at the destination is usually cheapest for longer stays; you may need your passport.",
+   "Turn off data roaming until your plan is sorted, and download offline maps before you go."
+  ],
+  "yes": [
+   "Should I get a SIM card in Japan?",
+   "How do I avoid roaming charges in Europe?"
+  ],
+  "no": []
+ },
+ {
+  "id": "travel.insurance",
+  "area": "travel",
+  "goal": [
+   "plan",
+   "choose",
+   "fix"
+  ],
+  "needs": [
+   "\\btravel insurance\\b",
+   ".*"
+  ],
+  "points": [
+   "Buy it when you book, so cancellation cover starts straight away.",
+   "Check the medical cover limit (especially for the US), cancellation, baggage and delays, and declare any pre-existing medical conditions.",
+   "Annual multi-trip policies are often cheaper if you travel more than twice a year; check adventure activities are covered if you'll do them.",
+   "UK residents travelling in Europe should carry a GHIC as well; it's free and complements, not replaces, insurance."
+  ],
+  "yes": [
+   "Do I need travel insurance?",
+   "What should travel insurance cover?"
+  ],
+  "no": []
+ },
+ {
+  "id": "travel.name-booking",
+  "area": "travel",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:name|surname|spelling|misspelt|misspelled|typo)\\b",
+   "\\b(?:ticket|booking|flight|passport|reservation|airline)\\b"
+  ],
+  "points": [
+   "Contact the airline or travel agent as soon as possible; minor spelling corrections are often free or cheap if done early.",
+   "The name on the ticket must match your passport; a name change after marriage needs the passport (or a document trail) to match.",
+   "Don't wait until check-in; changes at the airport cost more or may be refused.",
+   "Keep the confirmation of any correction with your travel documents."
+  ],
+  "yes": [
+   "I misspelled my name on my flight booking.",
+   "My passport is in my maiden name but the ticket isn't."
+  ],
+  "no": []
+ },
+ {
+  "id": "travel.money-abroad",
+  "area": "travel",
+  "goal": [
+   "plan",
+   "choose"
+  ],
+  "needs": [
+   "\\b(?:currency|cash|card|money|exchange rate|travel money|atm|cash machine|euros|dollars|pesos|yen)\\b",
+   "\\b(?:abroad|holiday|trip|travel\\w*|overseas|foreign|euros|dollars)\\b"
+  ],
+  "avoid": [
+   "\\b(?:save|saving|cheap holiday|budget)\\b"
+  ],
+  "points": [
+   "A card with no foreign transaction fees usually gives the best rate; tell your bank you're travelling if they ask.",
+   "When a machine or shop asks whether to pay in your home currency or the local one, choose local currency; the 'home' option has a worse rate.",
+   "Avoid airport exchange desks; take a little cash and withdraw more from bank ATMs as needed.",
+   "Keep a backup card separately from your main wallet."
+  ],
+  "yes": [
+   "Should I take cash or card on holiday?",
+   "What's the best way to get euros for my trip?"
+  ],
+  "no": []
+ },
+ {
+  "id": "travel.airport-layover",
+  "area": "travel",
+  "goal": [
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:layover|stopover|connecting flight|connection|transfer|transit)\\b",
+   "\\b(?:airport|flight|hours?|minutes|enough time|miss\\w*|leave the airport|visa)\\b"
+  ],
+  "points": [
+   "On one ticket, the airline must rebook you if a delay makes you miss a connection; separate tickets put the risk on you, so allow plenty of time.",
+   "Check whether your bags are checked through and whether you need a transit visa to change planes.",
+   "For long layovers, check entry rules before leaving the airport, and leave at least three hours to get back through security.",
+   "Lounges (day passes), airport hotels and quiet zones make long waits easier."
+  ],
+  "yes": [
+   "Is a 50 minute layover enough time?",
+   "Can I leave the airport on a 10 hour layover?"
+  ],
+  "no": []
+ },
+ {
+  "id": "travel.trains-europe",
+  "area": "travel",
+  "goal": [
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:train|trains|rail|interrail|eurail|railcard)\\b",
+   "\\b(?:europe|travel\\w*|ticket\\w*|book\\w*|cheap\\w*|pass|route|across|trip|worth)\\b"
+  ],
+  "points": [
+   "Book long-distance and high-speed trains early for the cheapest fares; local and regional trains are usually fixed price.",
+   "Rail passes like Interrail pay off for lots of long journeys; check seat reservation fees on high-speed and night trains.",
+   "Railcards and off-peak times cut fares a lot in the UK.",
+   "Use the national operator's site or app; it's usually cheaper than resellers."
+  ],
+  "yes": [
+   "Is Interrail worth it?",
+   "How do I book cheap train tickets in Europe?"
+  ],
+  "no": []
+ }
+]

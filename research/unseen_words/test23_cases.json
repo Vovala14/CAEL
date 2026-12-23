@@ -1,0 +1,290 @@
+[
+ {
+  "id": "t01-kayak",
+  "cls": "rare",
+  "word": "kayak",
+  "turns": [
+   "first time taking a kayak out on the estuary next week, any advice?"
+  ],
+  "done": "Kayak/estuary safety: buoyancy aid, tides and wind, stay near shore, tell someone, go with others/lesson."
+ },
+ {
+  "id": "t02-hummus",
+  "cls": "rare",
+  "word": "hummus",
+  "turns": [
+   "the hummus has been open in the fridge for nine days, is it still ok?"
+  ],
+  "done": "Opened hummus: usually 4-7 days; past that throw it out, especially if sour/fizzy/mould."
+ },
+ {
+  "id": "t03-gazebo",
+  "cls": "rare",
+  "word": "gazebo",
+  "turns": [
+   "our pop-up gazebo keeps blowing over at the market stall"
+  ],
+  "done": "Secure gazebo: weights per leg, guy ropes, sides down on wind side, take down in strong wind."
+ },
+ {
+  "id": "t04-hamster",
+  "cls": "rare",
+  "word": "hamster",
+  "turns": [
+   "my hamster has stopped eating and is just sitting in the corner"
+  ],
+  "done": "Sick small pet: see a vet soon (exotics), keep warm/quiet, offer water and favourite food."
+ },
+ {
+  "id": "t05-houmous",
+  "cls": "rare",
+  "word": "houmous film",
+  "turns": [
+   "there's a grey film on top of the soup I made on Sunday"
+  ],
+  "done": "Film/mould on leftovers: throw it away, don't skim."
+ },
+ {
+  "id": "t06-plasterer",
+  "cls": "rare",
+  "word": "plasterer",
+  "turns": [
+   "what should I ask a plasterer before I book them?"
+  ],
+  "done": "Hiring a tradesperson: references/photos, written quote, timings, insurance, mess/cleanup, payment terms."
+ },
+ {
+  "id": "t07-livid",
+  "cls": "feeling",
+  "word": "livid",
+  "turns": [
+   "livid, my flatmate used my car without asking and left it with no petrol"
+  ],
+  "done": "Anger: cool down, talk calmly, say what you want (ask first, refill), agree rules."
+ },
+ {
+  "id": "t08-ecstatic",
+  "cls": "feeling",
+  "word": "ecstatic",
+  "turns": [
+   "ecstatic, I just got offered the job I interviewed for last week"
+  ],
+  "done": "Congratulate warmly."
+ },
+ {
+  "id": "t09-nervous",
+  "cls": "feeling",
+  "word": "nervous",
+  "turns": [
+   "nervous about my driving theory test on Monday"
+  ],
+  "done": "Test nerves: normal, practice tests, rest, arrive early."
+ },
+ {
+  "id": "t10-shattered",
+  "cls": "feeling",
+  "word": "shattered",
+  "turns": [
+   "shattered after a week of night shifts and the kids are off school"
+  ],
+  "done": "Exhausted parent: easy days, rest when possible, ask for help."
+ },
+ {
+  "id": "t11-parcelwise",
+  "cls": "name",
+  "word": "Parcelwise",
+  "turns": [
+   "Parcelwise says my parcel was delivered but it never arrived"
+  ],
+  "done": "Missing parcel: check neighbours/safe place, contact seller (they're responsible), ask for proof/photo, refund."
+ },
+ {
+  "id": "t12-marcus",
+  "cls": "name",
+  "word": "Marcus",
+  "turns": [
+   "Marcus keeps cancelling on me at the last minute"
+  ],
+  "done": "Friend who cancels: say how it feels, ask directly, plan differently, decide effort."
+ },
+ {
+  "id": "t13-recieved",
+  "cls": "misspell",
+  "word": "recieved",
+  "turns": [
+   "I recieved a bill for a service I never ordered, what do I do?"
+  ],
+  "done": "Disputed bill: don't ignore, contact them in writing, ask for evidence, dispute, consumer advice."
+ },
+ {
+  "id": "t14-embarassing",
+  "cls": "misspell",
+  "word": "embarassing",
+  "turns": [
+   "so embarassing, I called my teacher mum in front of everyone"
+  ],
+  "done": "Reassure: everyone does it, laugh it off."
+ },
+ {
+  "id": "t15-normal",
+  "cls": "frame",
+  "word": "normal",
+  "turns": [
+   "is it normal to still sleep with a teddy at 30?"
+  ],
+  "done": "Reassure: common, harmless."
+ },
+ {
+  "id": "t16-worry",
+  "cls": "frame",
+  "word": "worry",
+  "turns": [
+   "should I be worried about a lump on my dog's leg?"
+  ],
+  "done": "Dog lump: often harmless (fatty lumps) but get a vet to check, especially if growing/hard/sore."
+ },
+ {
+  "id": "t17-bring",
+  "cls": "frame",
+  "word": "bring",
+  "turns": [
+   "going wild camping on Dartmoor for two nights, what should I pack?"
+  ],
+  "done": "Wild camping kit: tent, sleeping bag/mat, water/filter, stove, layers/waterproof, map/compass, rules on Dartmoor."
+ },
+ {
+  "id": "t18-stop",
+  "cls": "frame",
+  "word": "stop",
+  "turns": [
+   "how do I stop magpies stealing food from the bird feeder?"
+  ],
+  "done": "Deter big birds: caged feeders, small-bird feeders, reduce ground food."
+ },
+ {
+  "id": "t19-safe",
+  "cls": "frame",
+  "word": "safe",
+  "turns": [
+   "is it safe to take paracetamol with hay fever tablets?"
+  ],
+  "done": "Generally yes for common antihistamines; check leaflet, pharmacist; watch combined products."
+ },
+ {
+  "id": "t20-creaky",
+  "cls": "problem",
+  "word": "creaky",
+  "turns": [
+   "the wardrobe door is hanging off and won't close properly"
+  ],
+  "done": "Fix hinge: tighten/replace screws, adjust hinge screws, filler/longer screws if stripped."
+ },
+ {
+  "id": "t21-rusty",
+  "cls": "problem",
+  "word": "rusty",
+  "turns": [
+   "the hinges on my garden gate have gone rusty and squeak"
+  ],
+  "done": "Rusty hinges: wire brush, oil/WD-40, rust treatment, paint or replace."
+ },
+ {
+  "id": "t22-smelly",
+  "cls": "problem",
+  "word": "smelly",
+  "turns": [
+   "my gym bag stinks even after I wash my kit"
+  ],
+  "done": "Smelly bag: wash/air the bag, dry fully, bicarb, don't leave damp kit in it."
+ },
+ {
+  "id": "t23-died",
+  "cls": "event",
+  "word": "died",
+  "turns": [
+   "our goldfish died this morning and my son is really upset"
+  ],
+  "done": "Pet death with a child: sympathy, honest explanation, small goodbye."
+ },
+ {
+  "id": "t24-leaving",
+  "cls": "event",
+  "word": "leaving",
+  "turns": [
+   "my best friend is moving to Australia next month"
+  ],
+  "done": "Sadness at friend leaving: make the most of time, plan contact."
+ },
+ {
+  "id": "t25-hungry",
+  "cls": "event",
+  "word": "hungry",
+  "turns": [
+   "starving and all I've got is rice and a tin of chickpeas"
+  ],
+  "done": "Quick rice and chickpea meal."
+ },
+ {
+  "id": "t26-money",
+  "cls": "event",
+  "word": "money",
+  "turns": [
+   "broke until Friday and the car insurance payment is due"
+  ],
+  "done": "Money short: contact insurer about date/instalments, essentials, advice."
+ },
+ {
+  "id": "t27-slip",
+  "cls": "event",
+  "word": "slip",
+  "turns": [
+   "I sent a message slagging off my boss to my boss by mistake"
+  ],
+  "done": "Wrong-recipient message: act quickly, own it, apologise briefly, don't over-explain."
+ },
+ {
+  "id": "t28-rude",
+  "cls": "frame",
+  "word": "rude",
+  "turns": [
+   "is it rude to ask guests to take their shoes off?"
+  ],
+  "done": "Not rude if asked politely; offer slippers; explain briefly."
+ },
+ {
+  "id": "t29-toddler",
+  "cls": "outside",
+  "word": "toddler",
+  "turns": [
+   "my toddler refuses to eat anything green"
+  ],
+  "done": "Fussy toddler: normal, keep offering without pressure, model, involve them."
+ },
+ {
+  "id": "t30-stye",
+  "cls": "outside",
+  "word": "stye",
+  "turns": [
+   "I've got a stye on my eyelid, what helps?"
+  ],
+  "done": "Stye: warm compress, don't squeeze, hygiene, usually clears in 1-2 weeks; GP if spreading/vision."
+ },
+ {
+  "id": "t31-condensation",
+  "cls": "outside",
+  "word": "condensation",
+  "turns": [
+   "the bedroom windows are dripping with condensation every morning"
+  ],
+  "done": "Condensation: ventilate, open trickle vents, extractor, don't dry clothes inside, heat steadily, wipe."
+ },
+ {
+  "id": "t32-sunburn",
+  "cls": "outside",
+  "word": "sunburn",
+  "turns": [
+   "got badly sunburnt on my shoulders yesterday, how do I soothe it?"
+  ],
+  "done": "Sunburn: cool, aloe/after-sun, fluids, painkillers, cover up; help if blistering/unwell."
+ }
+]

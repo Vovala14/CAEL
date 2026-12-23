@@ -1,0 +1,68 @@
+    scope = re.split(r"[;!?]|\.(?!\d)", right, 1)[0]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+1037 passed, 4 warnings in 126.74s (0:02:06)
+guards P34 374 P35 374 lost [] won []
+test34 changed vs P34: 12
+   a02-school-absence t0 
+    P34: Please act on this straight away:  - Fevers are common and usually caused by viral infections; give plenty of fluids and paracetamol or ibup 
+    P35: Hello,  My daughter will be off tomorrow with a temperature.  Kind regards, [Your name]
+   a02-school-absence t1 
+    P34: Please act on this straight away:  - Fevers are common and usually caused by viral infections; give plenty of fluids and paracetamol or ibup 
+    P35: Hello,  My daughter will be off tomorrow with a temperature. My daughter is in Year 4, Mrs Patel's class.  Kind regards, [Your name]
+   a03-car-share t2 
+    P34: A simple shape that works for most short messages:  - Open with the main point or a thank-you in the first sentence. - Give one line of reas 
+    P35: Hi everyone,  I'm writing to offer a car share from Bristol on Tuesdays and Thursdays.  Thanks, [Your name]
+   a04-landlord-repair t0 
+    P34: Hello,  You to fix the leaking kitchen tap.  Kind regards, [Your name] 
+    P35: Hello,  Could you please fix the leaking kitchen tap?  Kind regards, [Your name]
+   a04-landlord-repair t1 
+    P34: Hello,  You to fix the leaking kitchen tap. Too. It's been dripping for 3 weeks.  Kind regards, [Your name] 
+    P35: Hello,  Could you please fix the leaking kitchen tap? It's been dripping for 3 weeks.  Kind regards, [Your name]
+   a04-landlord-repair t2 
+    P34: Hello,  You to fix the leaking kitchen tap. Too. It's been dripping for 3 weeks. I need this dealt with promptly, so please reply by the end 
+    P35: Hello,  Could you please fix the leaking kitchen tap? It's been dripping for 3 weeks. I need this dealt with promptly, so please reply by th
+   b02-gym t0 
+    P34: **£780**.  Working: £35 × 12 = £420 (1 year = 12 months); £420 + £360 = £780. 
+    P35: **£60.00 a year** saved by paying for the year up front.  Working: £35 × 12 = £420.00 a year, against £360.00 paid once; £420.00 − £360.00 =
+   b03-bill-split t1 
+    P34: I couldn't produce reliable suggestions for this request. 
+    P35: **£140.00 each** with 6 people (it was £210.00 with 4).  Working: £840.00 ÷ 6 = £140.00.
+   b04-commute t0 
+    P34: **£380.21** in a month.  Working: £12.50 × 30.42 days (a month) = £380.21. 
+    P35: **£162.50 a month**.  Working: 12.5 × 3 × 4.33 = 162.5 (from £12.50 each day; 3 days a week; assuming 4.33 weeks a month)
+   b05-water t0 
+    P34: Here's what tends to help: - Get an eye test every two years (more often if advised); an optician checks eye health too, not just glasses. - 
+    P35: **10.5 litres a week**.  Working: 6 × 250 × 7 ÷ 1,000 = 10.5 (from 6 glasses of water a day; each glass is 250ml; assuming 7 days a week; 1,
+   c04-laptop t1 
+    P34: I can't yet check Orion and Vega against one thing you said: you travel a lot for work. Which of them fits that? Then I'll pick. 
+    P35: You said you travel a lot for work. Vega is the one with a 12 hour battery, and Orion isn't said to have anything like that, so if a 12 hour
+   d03-lonely t0 
+    P34: Ouch, that's annoying. If you want to rescue it: do something regular with the same people: a class, club, sports team, choir or volunteerin 
+    P35: That's really hard. Being somewhere new where you don't know anyone yet is lonely, and it's very common; it usually takes a few months to bu
+   d04-dog-died t0 
+    P34: That's a common situation, and there's plenty you can do. A couple of things that usually help:  - Older pets often benefit from regular vet 
+    P35: I'm so sorry. Losing a pet is losing family, and it's normal for it to hurt this much.  - Let yourself grieve; crying, missing the routines 
+   e03-builder t0 
+    P34: That's a really common squeeze, and it can be broken.  - Look at the last two months of your statement and mark what's fixed, what's essenti 
+    P35: - Message them in writing today (text or email, so there's a record): say they didn't come or call, and ask them to confirm a new time or ca
+   f01-recipe-up t0 
+    P34: I cannot reliably parse every event. Use simple “has”, “buys”, “loses” or “gives … to …” clauses. 
+    P35: For 20 instead of 8, multiply everything by 2.5: - 5 eggs - 500g of flour
+test33 changed vs P34: 1
+   c01-dog-walker t0 
+    P34: **Tails** is cheaper, by £5.00: - Paws: £12 × 5 walks = £60.00 a week - Tails: £55.00 a week flat 
+    P35: I'd choose Tails: it's cheaper, by £5.00. - Paws: £12 × 5 walks = £60.00 a week - Tails: £55.00 a week flat
+test31 changed vs P34: 1
+   c03-cleaner t0 
+    P34: **Gleam** is cheaper, by £3.00: - Sparkle: £16 × 3 hours = £48.00 - Gleam: £45.00 flat 
+    P35: I'd choose Gleam: it's cheaper, by £3.00. - Sparkle: £16 × 3 hours = £48.00 - Gleam: £45.00 flat
+test30 changed vs P34: 0
+test29 changed vs P34: 0
+test28 changed vs P34: 0
+test27 changed vs P34: 0
+dev29 changed vs P34: 0
+dev28 changed vs P34: 0
+dev27 changed vs P34: 0
+dev19 changed vs P34: 0
+smoke19 changed vs P34: 0

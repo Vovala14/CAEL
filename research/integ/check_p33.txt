@@ -1,0 +1,42 @@
+1037 passed, 4 warnings in 129.44s (0:02:09)
+guards P32 374 P33 374 lost [] won []
+test31 changed vs P32: 3
+   a03-kit-list t0 
+    P32: I couldn't produce a reliable sendable text for this request. 
+    P33: Hi everyone,  Training is Saturday at 9 on the top pitch.  Thanks, [Your name]
+   a03-kit-list t1 
+    P32: I couldn't produce a reliable suggestions for this request. 
+    P33: I couldn't produce reliable suggestions for this request.
+   a03-kit-list t2 
+    P32: So back to the reminder, add that they need shin pads. Is there something about it you'd like a hand with, or were you just telling me? 
+    P33: Hi everyone,  Training is Saturday at 9 on the top pitch. You need shin pads.  Thanks, [Your name]
+   a06-rota t0 
+    P32: **Weekly cleaning schedule**  **Every day (10 minutes)**: wash up, wipe the kitchen worktops, quick tidy of the main rooms.  - **Monday**: Kitchen: wi 
+    P33: **Weekly rota: kitchen, bathroom, hoovering, bins**  - **Week 1**: **Flatmate 1**: kitchen, bins; **Flatmate 2**: bathroom; **Flatmate 3**: hoovering 
+   a06-rota t1 
+    P32: **Weekly cleaning schedule**  **Every day (10 minutes)**: wash up, wipe the kitchen worktops, quick tidy of the main rooms.  - **Monday**: Kitchen: wi 
+    P33: **Weekly rota: kitchen, bathroom, hoovering, bins**  - **Week 1** (Sam away): **Flatmate 2**: kitchen, hoovering; **Flatmate 3**: bathroom, bins - **W
+   c04-train t0 
+    P32: What is Leeds: an app or website, a shop or company, a place, or a person? I'll go from there. 
+    P33: I'd take **the 8:05** (£42.00): it gets in at 10:40, before 11. The 8:35 is £29.00 but gets in at 11:15, after 11.
+   c04-train t1 
+    P32: Weigh it on the facts you already have:  - Rule out any option a stated fact makes impossible or impractical. - Compare what's left on cost, time and  
+    P33: I'd take **the 8:05** (£42.00): it gets in at 10:40, before 11. The 8:35 is £29.00 but gets in at 11:15, after 11.
+test30 changed vs P32: 1
+   a03-dentist t1 
+    P32: I couldn't produce a reliable suggestions for this request. 
+    P33: I couldn't produce reliable suggestions for this request.
+test29 changed vs P32: 1
+   d03-twins t0 
+    P32: Congratulations, that's lovely news! Two new babies for your best. Please pass on congratulations; how are they all doing? 
+    P33: Congratulations, that's lovely news! Two new babies for your best mate. Please pass on congratulations; how are they all doing?
+test28 changed vs P32: 0
+test27 changed vs P32: 0
+dev29 changed vs P32: 0
+dev28 changed vs P32: 0
+dev27 changed vs P32: 0
+dev19 changed vs P32: 0
+smoke19 changed vs P32: 1
+   s05 t0 
+    P32: I couldn't produce a reliable suggestions for this request. 
+    P33: I couldn't produce reliable suggestions for this request.

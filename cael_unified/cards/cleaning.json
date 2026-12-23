@@ -1,0 +1,165 @@
+[
+ {
+  "id": "cleaning.kettle-limescale",
+  "area": "cleaning",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:kettle|kettles)\\b",
+   "\\b(?:limescale|scale|chalky|white (?:flakes|flecks|bits|deposits?)|furred|crusty|bits floating)\\b"
+  ],
+  "avoid": [
+   "\\b(?:buy|which kettle|best kettle|new kettle)\\b"
+  ],
+  "points": [
+   "Half-fill it with equal parts water and white vinegar (or a sachet of citric acid in water), boil it, then leave it for an hour.",
+   "Pour it away, rinse well, then boil fresh water once or twice and throw that away too, so nothing tastes of vinegar.",
+   "Wipe the filter in the spout; it can usually be pulled out and soaked separately.",
+   "The white bits are calcium from hard water, not harmful; descaling every month or two keeps it from building up, and a filter jug slows it down."
+  ],
+  "yes": [
+   "My kettle has limescale.",
+   "There are white flakes in my kettle. How do I get rid of them?"
+  ],
+  "no": [
+   "My kettle doesn't have any limescale.",
+   "Which kettle should I buy? Mine is full of limescale."
+  ]
+ },
+ {
+  "id": "cleaning.blinds-dust",
+  "area": "cleaning",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:blinds?|venetian|slats?)\\b",
+   "\\b(?:dust\\w*|dirty|grimy|greasy|filthy|clean|cleaning|grubby|cobwebs?)\\b"
+  ],
+  "avoid": [
+   "\\b(?:fit|fitting|install\\w*|measure|buy|broken|stuck|cord|won't (?:open|close|go))\\b"
+  ],
+  "points": [
+   "Close the slats flat and wipe each one with a microfibre cloth or an old sock over your hand; then turn them the other way and do the back.",
+   "Vacuum with the brush attachment once a week to stop dust building up.",
+   "For greasy kitchen blinds, wipe with warm water and a little washing-up liquid, then dry; aluminium or plastic blinds can go in the bath to soak.",
+   "Wooden or fabric blinds shouldn't get wet: dust them, and spot-clean marks with a barely damp cloth."
+  ],
+  "yes": [
+   "My blinds are dusty.",
+   "How do I clean greasy kitchen blinds?"
+  ],
+  "no": [
+   "My blinds aren't dusty any more.",
+   "She said her blinds are dusty.",
+   "How do I fit new blinds? The old ones were dusty."
+  ]
+ },
+ {
+  "id": "cleaning.glitter",
+  "area": "cleaning",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\bglitter\\b",
+   "\\b(?:carpet|rug|floor|sofa|couch|everywhere|spill\\w*|spilt|stuck|clean\\w*|get rid|remove|off|out)\\b"
+  ],
+  "avoid": [
+   "\\b(?:craft|card|decorat\\w*|nails?|make-?up|slime|use (?:it|glitter))\\b"
+  ],
+  "points": [
+   "Pick up the loose glitter first with a lint roller, or wide sticky tape wrapped round your hand, before you vacuum; it spreads less that way.",
+   "Then vacuum slowly in several directions; for a rug, also vacuum the back or give it a shake outside.",
+   "A slightly damp sponge or a ball of play dough lifts the last specks from hard floors and sofas.",
+   "Wash glittery clothes inside out and clean the washing machine filter afterwards."
+  ],
+  "yes": [
+   "The kids spilled glitter all over the rug.",
+   "How do I get glitter out of the carpet?"
+  ],
+  "no": [
+   "How do I use glitter for a craft?",
+   "There's no glitter on the carpet."
+  ]
+ },
+ {
+  "id": "cleaning.oven",
+  "area": "cleaning",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:oven|hob|grill pan|baking trays?|roasting tins?)\\b",
+   "\\b(?:dirty|greas\\w*|burnt|burned|baked[- ]on|grime|clean\\w*|black|smok\\w*)\\b"
+  ],
+  "avoid": [
+   "\\b(?:buy|which oven|won't (?:heat|turn)|not heating|recipe|temperature for)\\b"
+  ],
+  "points": [
+   "Mix bicarbonate of soda with a little water into a paste, spread it over the inside (not the heating elements) and leave it overnight.",
+   "Next day, wipe it off with a damp cloth and a plastic scraper, then spray a little white vinegar on any white residue and wipe again.",
+   "Soak the racks in the bath in hot water with a dishwasher tablet or biological washing powder for a few hours.",
+   "If it's very bad, a heavy-duty oven cleaner works fast: gloves on, windows open, and follow the label."
+  ],
+  "yes": [
+   "My oven is really greasy inside.",
+   "How do I clean burnt-on grease off baking trays?"
+  ],
+  "no": [
+   "My oven won't heat up and it's greasy."
+  ]
+ },
+ {
+  "id": "cleaning.mould-bathroom",
+  "area": "cleaning",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:bathroom|shower|grout|sealant|silicone|tiles?|bath|window|walls?|ceiling)\\b",
+   "\\b(?:mould|mold|mouldy|moldy|black (?:spots|marks)|mildew)\\b"
+  ],
+  "points": [
+   "Clean small patches with a mould spray or diluted bleach (with the window open and gloves on), and don't brush dry mould: it spreads spores.",
+   "Black marks inside silicone sealant usually won't come out; cutting it out and resealing is the lasting fix.",
+   "The cause is moisture: run the extractor fan during and for 20 minutes after a shower, crack a window, and squeegee or wipe the walls.",
+   "If mould keeps coming back on walls or ceilings around the house, look for damp: a leak, a blocked gutter or poor ventilation. In a rented home, tell the landlord in writing."
+  ],
+  "yes": [
+   "There's black mould on the bathroom ceiling.",
+   "The shower grout has gone mouldy."
+  ],
+  "no": [
+   "There's no mould in the bathroom any more."
+  ]
+ },
+ {
+  "id": "cleaning.stain-clothes",
+  "area": "cleaning",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:shirt|top|dress|jeans|trousers|clothes|t-shirt|jumper|blouse|carpet|sofa|tablecloth|sheets?|bedding|pillow\\w*|duvet|towels?|uniform)\\b",
+   "\\b(?:stain\\w*|red wine|coffee|grease|oil|blood|ink|grass stain|mark)\\b"
+  ],
+  "avoid": [
+   "\\b(?:paint (?:a|the|my) (?:room|wall)|buy)\\b"
+  ],
+  "points": [
+   "Act fast and blot, don't rub: rubbing pushes the stain deeper.",
+   "Rinse from the back with cold water; hot water sets blood, egg and many food stains.",
+   "Grease: rub in a little washing-up liquid, leave ten minutes, then wash. Blood: cold water and salt or a biological detergent. Red wine and coffee: cold water, then a stain remover.",
+   "Check it's gone before tumble drying; heat makes stains permanent."
+  ],
+  "yes": [
+   "I spilled red wine on my shirt.",
+   "How do I get a grease stain out of jeans?"
+  ],
+  "no": [
+   "My shirt doesn't have a stain."
+  ]
+ }
+]

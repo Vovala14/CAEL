@@ -45,7 +45,8 @@ FRAMES = [
                                r"cries|clings|says (?:he'?s|she'?s)|"
                                r"thinks (?:he'?s|she'?s)|left out|failed|bullied|anxious|worried)\b|\b(?:he|she) says (?:he'?s|she'?s) (?:just )?(?:stupid|useless|"
                                r"rubbish|thick|dumb|a failure|not good)\b")),
-    ('setback', re.compile(r"(?i)\b(?:didn'?t get|did not get|didn'?t pass|failed|rejected|turned down|wasn'?t (?:chosen|picked|selected)|"
+    # a car or boiler failing an inspection is a repair job, not a personal setback
+    ('setback', re.compile(r"(?i)^(?!.*\b(?:car|van|vehicle|mot|inspection|boiler|smoke alarm|gas safety|service)\b).*\b(?:didn'?t get|did not get|didn'?t pass|failed|rejected|turned down|wasn'?t (?:chosen|picked|selected)|"
                            r"got (?:a |the )?(?:rejection|no)|lost (?:the|my) (?:job|place|match|competition))\b")),
     ('dispute', re.compile(r"(?i)\b(?:builder|plumber|landlord|garage|tradesman|contractor|company|shop|seller|electrician|roofer|decorator)\b.*\b(?:won'?t|hasn'?t|"
                            r"refuses|ignor\w*|left|kept|stopped|disappeared|answer)\b|\b(?:paid (?:him|her|them)|already paid|kept (?:our|my) (?:deposit|money))\b")),
@@ -79,7 +80,7 @@ ACK = {
 }
 SECOND = {
     'waiting': "Most people come out of an exam sure they did worse than they did; the feeling is not a result.",
-    'grief': "Grief often comes in waves, and small things (a bowl, a spot on the sofa, a sound) can set it off.",
+    'grief': "Grief often comes in waves, and small things (a photo, a song, a place, a habit you shared) can set it off.",
     'leaving': "Friendships that matter usually survive distance; they just need a bit more planning than before.",
     'nerves': "Nerves are your body getting ready, and a little of it actually helps you perform.",
     'setback': "Results like this often come down to small margins and things you can't see, not to whether you're good enough.",
@@ -104,10 +105,10 @@ OFFER = {
 NORMAL = {
     'waiting': "Yes, completely. Waiting is often harder than the exam itself, because there's nothing left you can do. Replaying answers and "
                "expecting the worst are very common, and they say little about the real result.",
-    'grief': "Yes, completely. For many people a pet is family: there every day, part of every routine, and losing them is real grief. "
+    'grief': "Yes, completely. Losing someone who was part of your life, a person or a much-loved pet, is real grief. "
              "Feeling this sad, the house feeling empty, even expecting to see them: all of that is normal, and it usually softens with time "
              "rather than all at once. If it stays this heavy for many weeks, or stops you getting through the day, talking to someone (a friend, "
-             "your GP, or a pet bereavement line) can really help.",
+             "your GP, or a bereavement support line) can really help.",
     'leaving': "Yes. Missing someone before they've even gone is very common, because you're already picturing the gap. It usually eases once "
                "you've found a new rhythm of keeping in touch.",
     'nerves': "Yes, very. Almost everyone is nervous before something that matters to them, and it often peaks the night before. It doesn't mean "
@@ -130,7 +131,7 @@ DO = {
                 "Plan something for the day the results come out, whatever they are, so it isn't only about the grade."],
     'grief': ["Let yourself be sad: there's no right amount of time.", "Keep a little routine going (meals, a walk), even if it feels pointless.",
               "Do something to remember them: photos, a small memorial, or writing down favourite memories.",
-              "Talk about them with someone who knew them; many people find a pet bereavement line helpful too.",
+              "Talk about them with someone who knew them; many people find a bereavement support line helpful too (there are ones for pets as well).",
               "Put away their things when you feel ready, not before."],
     'leaving': ["Set a regular time to talk (a video call every week or two) so it doesn't depend on remembering.",
                 "Work out the time difference early and pick a slot that suits you both.",

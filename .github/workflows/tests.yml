@@ -8,14 +8,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python-version: ['3.11', '3.12']
+        python-version: ['3.12']   # 0.4.6 needs 3.12 or newer
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
       - run: python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
-      - run: python -m pip install -r requirements-unified.txt
+      - run: python -m pip install -r requirements-unified.txt -r requirements-astro.txt
+      - run: python -m pip install -r requirements-local-tools.txt   # PDF reader tests
       - run: python -m pip install 'pytest>=8,<9'
       # A release publishes its checksum-pinned asset immediately after the source push.
       - run: |
@@ -24,7 +25,8 @@ jobs:
             if [ "$attempt" = 6 ]; then exit 1; fi
             sleep 10
           done
-      - run: python -m unittest discover -s tests -v
+      # pytest also runs every unittest class. Known 0.4.6 differences: tests/known_differences_0_4_6.json
+      - run: python -m pytest tests -q -rx
       - name: Optional OpenCog bridge tests
         env:
           CAEL040_ROOT: ${{ github.workspace }}

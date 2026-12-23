@@ -1,0 +1,146 @@
+[
+ {
+  "id": "money.retirement-accounts",
+  "area": "money",
+  "goal": [
+   "plan",
+   "choose"
+  ],
+  "needs": [
+   "\\b(?:ira|roth|401\\(?k\\)?|403b|sipp|isa|lisa|tax[- ]free account|retirement account)\\b",
+   ".*"
+  ],
+  "points": [
+   "Tax-advantaged accounts (a 401(k) or IRA in the US; a workplace pension, SIPP or ISA in the UK) are usually the first place to invest for retirement.",
+   "Get any employer match first; it's an instant return.",
+   "Roth or ISA-style accounts are taxed now and tax-free later; traditional accounts give tax relief now and are taxed later; which suits you depends on your tax rate now versus in retirement.",
+   "Check the yearly limits and fees, and choose low-cost diversified funds inside the account. For big decisions, a fee-only adviser or free government guidance helps."
+  ],
+  "yes": [
+   "Should I open a Roth IRA?",
+   "What's the difference between an ISA and a pension?"
+  ],
+  "no": []
+ },
+ {
+  "id": "money.capital-gains",
+  "area": "money",
+  "goal": [
+   "plan",
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:capital gains?|cgt|sold (?:shares|stocks|crypto|my house|property)|sell(?:ing)? (?:shares|stocks|crypto)|crypto\\w* (?:is )?tax\\w*|tax on (?:shares|stocks|crypto|profits?|investments?))\\b",
+   ".*"
+  ],
+  "points": [
+   "Profit from selling investments or a second property is usually taxed as a capital gain; your main home is often exempt.",
+   "Many countries have a yearly tax-free allowance, and holding longer can lower the rate (in the US, over a year).",
+   "Crypto is generally treated like other assets: selling, swapping or spending it can be a taxable event.",
+   "Keep records of what you paid and when, and check the tax authority's guidance or an accountant for larger gains."
+  ],
+  "yes": [
+   "Do I pay tax when I sell shares?",
+   "How is crypto taxed?"
+  ],
+  "no": []
+ },
+ {
+  "id": "money.pay-off-or-save",
+  "area": "money",
+  "goal": [
+   "decide",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:pay off|overpay\\w*|pay down|clear)\\b",
+   "\\b(?:loan|car loan|mortgage|student loan|debt|finance|credit card)\\b"
+  ],
+  "avoid": [
+   "\\b(?:struggl\\w*|can't (?:afford|pay)|behind|arrears)\\b"
+  ],
+  "points": [
+   "Compare interest rates: paying off debt earns you its interest rate, risk-free; saving earns the savings rate.",
+   "Clear high-interest debt (credit cards, overdrafts) before investing; keep a small emergency fund first.",
+   "0% or very low-rate loans usually aren't worth paying off early; check for early repayment fees.",
+   "Student loans in some countries (like the UK) work more like a tax and are often not worth overpaying."
+  ],
+  "yes": [
+   "Should I pay off my car loan early?",
+   "Should I overpay my mortgage or save?"
+  ],
+  "no": []
+ },
+ {
+  "id": "money.card-online",
+  "area": "money",
+  "goal": [
+   "choose",
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:credit card|debit card|card details|paypal|apple pay|google pay|bnpl|buy now pay later|klarna)\\b",
+   "\\b(?:online|shopping|safe\\w*|which|better|use|pay|purchase|protection)\\b"
+  ],
+  "avoid": [
+   "\\b(?:debt|owe|struggl\\w*|can't pay|minimum payment)\\b"
+  ],
+  "points": [
+   "Credit cards give the strongest protection on purchases (in the UK, section 75 for items over £100), if you pay the balance in full each month.",
+   "Debit cards have chargeback protection but the money leaves your account straight away.",
+   "Buy now, pay later is credit: missed payments can cost fees and affect your credit record.",
+   "Shop only on secure sites you trust, and never send card details by email or message."
+  ],
+  "yes": [
+   "Should I use a credit card or debit card online?",
+   "Is buy now pay later a good idea?"
+  ],
+  "no": []
+ },
+ {
+  "id": "money.overpayment-scam",
+  "area": "money",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:overpaid|send (?:the )?(?:rest|difference) back|pay (?:my|your) (?:credit card|bills?)|gift cards?|western union|money mule|transfer money for|investment opportunity|guaranteed returns?)\\b",
+   ".*"
+  ],
+  "points": [
+   "Someone offering to pay your bills, overpaying and asking for the difference back, or wanting gift-card payments is almost always a scam.",
+   "Never move money through your account for someone else; it can make you a 'money mule', which is a crime.",
+   "Guaranteed high returns, pressure to act fast, or crypto 'investments' through social media are classic investment-scam signs.",
+   "If you've sent money, call your bank at once on the number on your card, and report it to the fraud reporting service."
+  ],
+  "yes": [
+   "A buyer overpaid me and wants me to send the difference back.",
+   "Someone online wants to pay my credit card bill."
+  ],
+  "no": [],
+  "verdict": "No, please don't. This is a very common scam: the original payment usually bounces or is reversed later, and the money you send back is lost."
+ },
+ {
+  "id": "money.couple-finances",
+  "area": "money",
+  "goal": [
+   "plan",
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:joint account|money with my (?:partner|husband|wife|boyfriend|girlfriend)|split (?:bills|costs|expenses)|share (?:bills|costs|finances)|couple'?s finances)\\b",
+   ".*"
+  ],
+  "points": [
+   "Talk openly about income, debts and goals; money is one of the most common sources of couple arguments.",
+   "Many couples use 'yours, mine and ours': a joint account for shared bills and separate accounts for personal spending.",
+   "Splitting in proportion to income often feels fairer than 50/50 when earnings differ.",
+   "Review it together every few months, and make sure both of you know where the important accounts and documents are."
+  ],
+  "yes": [
+   "Should my partner and I get a joint account?",
+   "How should we split bills fairly?"
+  ],
+  "no": []
+ }
+]

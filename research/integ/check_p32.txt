@@ -1,0 +1,93 @@
+1037 passed, 4 warnings in 124.58s (0:02:04)
+guards P31 374 P32 374 lost [] won []
+test31 changed vs P31: 10
+   a01-book-club t1 
+    P31: Hi everyone,  We're meeting on the 3rd at 7:30 at Jenny's. Jenny's got builders in so we'll do it at mine instead.  Thanks, [Your name] 
+    P32: Hi everyone,  We're meeting on the 3rd at 7:30 at mine.  Thanks, [Your name]
+   a04-apology t0 
+    P31: Hello,  I'm so sorry I'm sorry for the noise from the party on Saturday. I hope I can make it up to you.  Kind regards, [Your name] 
+    P32: Hello,  I'm so sorry for the noise from the party on Saturday. I hope I can make it up to you.  Kind regards, [Your name]
+   a04-apology t1 
+    P31: Hi,  I'm so sorry I'm sorry for the noise from the party on Saturday. I hope I can make it up to you. It won't happen again. Sending you lots of love. 
+    P32: Hi,  I'm so sorry for the noise from the party on Saturday. I hope I can make it up to you. It won't happen again. Sending you lots of love.  Lots of 
+   a05-order-change t1 
+    P31: Hi,  I'd like to order 12 18 and pink roses for delivery on Tuesday.  Thanks, [Your name] 
+    P32: Hi,  I'd like to order 18 pink roses for delivery on Tuesday.  Thanks, [Your name]
+   b02-fence t0 
+    P31: I couldn't work this out reliably. 
+    P32: **£320.00**.  Working: 18 × 32 ÷ 1.8 = 320 (from 18 metres; each panel is 1.8 metres; Panels are £32 each)
+   b04-holiday-split t1 
+    P31: I couldn't produce a reliable suggestions for this request. 
+    P32: **£300.00 each** with 8 people (it was £400.00 with 6).  Working: £2,400.00 ÷ 8 = £300.00.
+   c02-hall t1 
+    P31: Thanks, that helps. What would help most right now: some practical ideas, or talking it through? 
+    P32: I'd choose Elm Hall because it seats 80, which meets the minimum seating of 70. I ruled out Rose Hall because it seats 60, outside the minimum seating
+   c03-cleaner t0 
+    P31: I'd choose Sparkle because it costs £16. 
+    P32: **Gleam** is cheaper, by £3.00: - Sparkle: £16 × 3 hours = £48.00 - Gleam: £45.00 flat
+   d03-50th t0 
+    P31: Happy 50th birthday! That's a real milestone. How are you celebrating? 
+    P32: Happy 50th to your mum! That's a real milestone. How are you celebrating?
+   d04-stressed t0 
+    P31: Ouch, that's annoying. If you want to rescue it: keep the same wake-up time every day, even after a bad night; it resets your body clock. 
+    P32: That's a lot at once, and it makes sense you're feeling it.  - Write everything down, then pick the one deadline that's soonest or matters most and do
+   e01-boiler-noise t0 
+    P31: - Switch it off and unplug it; a new noise usually means something caught, loose or worn. - Check for something stuck where the noise comes from: a fi 
+    P32: - Banging or kettling when the heating comes on is common, and usually air, low pressure or limescale in the system. - Check the pressure gauge on the
+test30 changed vs P31: 11
+   a01-quiz-night t1 
+    P31: Hi,  Quiz night is on Thursday at 8 at the Fox. It's actually at the Crown, the Fox is shut for a refurb.  Thanks, [Your name] 
+    P32: Hi,  Quiz night is on Thursday at 8 at the Crown.  Thanks, [Your name]
+   a03-dentist t2 
+    P31: Thanks, that helps. A couple of things that usually help:  - In the UK, register with the Telephone Preference Service; report scam texts by forwardin 
+    P32: Hi,  I'll be in at half 11 tomorrow because of a dentist appointment.  Thanks, [Your name]
+   b02-split-bill t0 
+    P31: **£162.80**  Working (in the order given): 148 + 10% = £162.80 
+    P32: **£40.70 each.**  Working: £148.00 + 10% tip (£14.80) = £162.80; ÷ 4 people = £40.70 each.
+   b02-split-bill t1 
+    P31: I couldn't work this out reliably. 
+    P32: Everyone's share is still £40.70, so the person who already paid £20.00 owes **£20.70** more, and the other 3 owe **£40.70 each**.  Check: £20.70 + 3 
+   b03-paint t0 
+    P31: **1 tin**.  Working: 4 m × 2.5 m = 10 m²; 10 ÷ 12 = 0.83, rounded up to 1 because you cannot buy part of a tin. 
+    P32: **7 tins** (6.67 worked out, rounded up because you can't buy part of a tin).  Working: 10 × 4 × 2 ÷ 12 = 6.67 (from 4m by 2.5m each; 4 walls; one tin
+   b05-mileage t0 
+    P31: I couldn't work this out reliably. 
+    P32: **£25.69 a week**.  Working: 34 × 5 × 6.8 ÷ 45 = 25.69 (from 34 miles a day; 5 days a week; 45 miles per gallon; £6.80 a gallon)
+   c03-broadband t0 
+    P31: I'd choose Beam because it costs £24. 
+    P32: **Swift** is cheaper overall, by £72.00 even though its monthly price is higher, because the Beam contract runs longer: - Swift: £28.00 × 18 months = 
+   d02-grandad t0 
+    P31: So your grandad turned 90 yesterday and you threw him a surprise party. Is there something about it you'd like a hand with, or were you just telling m 
+    P32: Happy 90th to your grandad! That's a real milestone. And a surprise party, that's lovely; how did they take it?
+   e03-electrican t0 
+    P31: So the electrican said he'd come on Monday and he's not answering his phone. Is there something about it you'd like a hand with, or were you just tell 
+    P32: - Message them in writing today (text or email, so there's a record): say they didn't come or call, and ask them to confirm a new time or cancel. - Do
+   e04-parcel-neighbour t0 
+    P31: That's a common situation, and there's plenty you can do. A couple of things that usually help:  - Contact the seller, not the courier: in the UK the  
+    P32: - Check the name and address on the parcel: if it's for a neighbour or a nearby number, just drop it round. - If not, contact the courier or Royal Mai
+   f01-switch t1 
+    P31: Hello,  Ella will be off on Wednesday for a hospital appointment.  Kind regards, [Your name] 
+    P32: It's not weird at all; lots of people do exactly that, and more admit to it than you'd think. Habits like this are usually a way of settling or comfor
+   f01-switch t2 
+    P31: - Could you for school saying Ella will be off on Wednesday for a hospital appointment? 
+    P32: Hello,  Ella will be off on Thursday for a hospital appointment.  Kind regards, [Your name]
+   f02-recipe-scale t0 
+    P31: Multiply every ingredient by the same factor: for 6 servings from a 4-serving recipe, multiply by 1.5. 
+    P32: For 6 instead of 4, multiply everything by 1.5: - 450g of pasta - 3 tins of tomatoes
+   f02-recipe-scale t1 
+    P31: I couldn't work this out reliably. 
+    P32: With 1 tin you can make it for **2** (the 2 tins of tomatoes is what limits it), so scale everything by 0.5: - 150g of pasta - 1 tin of tomatoes
+test29 changed vs P31: 1
+   d03-twins t0 
+    P31: Congratulations, that's lovely news! Two new babies for your best mate. Please pass on congratulations; how are they all doing? 
+    P32: Congratulations, that's lovely news! Two new babies for your best. Please pass on congratulations; how are they all doing?
+test28 changed vs P31: 0
+test27 changed vs P31: 0
+dev29 changed vs P31: 0
+dev28 changed vs P31: 0
+dev27 changed vs P31: 0
+dev19 changed vs P31: 1
+   p02-sourdough-rephrase t1 
+    P31: Tell me more about that. 
+    P32: Here is a plan for **Lay out a timetable for making a sourdough bread over the weekend, starter is al**:  - **Saturday**:    - Pink, orange or fuzzy m
+smoke19 changed vs P31: 0

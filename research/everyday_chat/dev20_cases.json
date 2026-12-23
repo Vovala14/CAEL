@@ -1,0 +1,41 @@
+[
+ {"id": "a01-time-moved", "kind": "draft", "turns": [
+   "Write a message to the team saying the planning meeting is on Thursday at 3pm in room 4",
+   "it's moved to 4pm"],
+  "done": "Message says Thursday at 4pm in room 4; 3pm appears nowhere."},
+ {"id": "a02-place-changed", "kind": "draft", "turns": [
+   "Write a note to my neighbour Gill asking her to water the tomatoes while we're in Devon next week",
+   "actually we're going to Cornwall, not Devon"],
+  "done": "Note to Gill about watering tomatoes while away in Cornwall; Devon appears nowhere."},
+ {"id": "a03-count-changed", "kind": "draft", "turns": [
+   "Email the restaurant to book a table for 6 on Saturday at 7pm",
+   "make it 8 people"],
+  "done": "Booking request for 8 on Saturday at 7pm; 6 appears nowhere as the party size."},
+ {"id": "a04-reason-changed", "kind": "draft", "turns": [
+   "Draft a message to my manager saying I'll be late tomorrow because of a dentist appointment",
+   "it's a doctor's appointment, not the dentist"],
+  "done": "Late-tomorrow message giving a doctor's appointment; dentist appears nowhere."},
+ {"id": "a05-two-edits", "kind": "draft", "turns": [
+   "Write a text to Mo asking if he can pick up the kids at 5 on Friday",
+   "make it Thursday",
+   "and 5:30 not 5"],
+  "done": "Text to Mo asking to pick up the kids at 5:30 on Thursday; Friday and 'at 5 ' gone."},
+ {"id": "a06-keep-untouched", "kind": "draft", "turns": [
+   "Write an email to the school office saying Aisha will miss Monday's swimming lesson because she has an ear infection, signed Rachel",
+   "it's Tuesday's lesson"],
+  "done": "Email says Aisha misses Tuesday's swimming lesson with an ear infection, signed Rachel; Monday gone."},
+ {"id": "b01-hours-need", "kind": "choice", "turns": [
+   "Two power banks: the Volt at £40 lasts 10 hours, the Pip at £25 lasts 6 hours. I need it to last an 8 hour shift.",
+   "which one?"],
+  "done": "Picks Volt and says why: Pip's 6 hours is less than the 8 hours needed."},
+ {"id": "b02-weight-reason", "kind": "choice", "turns": [
+   "Choosing a tent: the Ridge weighs 1.2kg and costs £180, the Dale weighs 2.5kg and costs £110. My budget is £200 and I'm backpacking so weight matters most."],
+  "done": "Picks Ridge and gives the weight comparison (1.2kg vs 2.5kg) as the reason, within budget."},
+ {"id": "b03-budget-reason", "kind": "choice", "turns": [
+   "Should I get the Orbit for £320 or the Nova for £410? Both have the features I need and my limit is £350."],
+  "done": "Picks Orbit, saying Nova's £410 is over the £350 limit."},
+ {"id": "b04-changed-limit", "kind": "choice", "turns": [
+   "Venue A costs £500 and holds 60, Venue B costs £800 and holds 100. We have 50 guests and £900.",
+   "update: it's now 80 guests"],
+  "done": "Picks Venue B because Venue A holds only 60, fewer than 80; the 50-guest figure is gone."}
+]

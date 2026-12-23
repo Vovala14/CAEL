@@ -327,6 +327,22 @@ def clock(t):
             v += sign * d; steps.append(('− ' if sign < 0 else '+ ') + span(d))
         if not style and v >= 1440:
             return None
+        # Leaving exactly in time for an appointment means arriving with no margin: say so, and give a time with one,
+        # unless the person already built a margin in ("15 minutes early", "a buffer").
+        # (a flight time is not an arrival time, so flights are left to the plain sum)
+        fixed = re.search(r'\b(interview|appointment|meeting|exam|train|bus|ferry|class|lecture|wedding|'
+                          r'ceremony|doctor|dentist|shift)\b', t.lower())
+        whole = t.lower()
+        if back and fixed and v >= 30 and not re.search(r'\b(early|earlier|buffer|margin|spare|including|includes|'
+                                                         r'flight|check-in)\b', whole):
+            margin = 30 if re.search(r'\b(train|bus|ferry)\b', whole) else 20
+            article = 'an' if fixed[1][0] in 'aeiou' else 'a'
+            transit = re.search(r'\b(train|bus|ferry)\b', whole)
+            allow = 'getting to the station or stop, delays' if transit else 'traffic or delays'
+            return (f'**{show(v)}** at the very latest ({" ".join(steps)} = {show(v)}), but that only works if '
+                    f'everything runs on time and you arrive with no margin. For {article} {fixed[1]} I’d leave about '
+                    f'{margin} minutes earlier, around **{show(v - margin)}**, to allow for {allow}, and arriving a '
+                    f'little early.')
         return f'**{show(v)}** ({" ".join(steps)} = {show(v)}).'
     return None
 
@@ -835,7 +851,8 @@ def rectangle(t):
 # ---------------------------------------------------------------- entry points
 def solve(text):
     """The worked answer to an arithmetic word problem, or None when it is not one or cannot be solved safely."""
-    t = norm(text)
+    from .question_math import drop_limits
+    t = drop_limits(norm(text))         # a stated capacity is a limit, not an amount to add (0.4.6)
     if not re.search(r'\d', t) or len(t) > 900 or not re.search(WH + r'|\?', t, re.I):
         return None
     if re.search(r'\b(my|his|her|your) (phone number|number|pin|code|password|address|postcode|zip)\b|\b(19|20)\d\d\b', t, re.I):
@@ -908,8 +925,18 @@ def follow_up(messages):
     return None
 
 
+ASKS_AMOUNT = re.compile(r"(?i)\bhow (?:many|much|long|old|far|often|fast|tall|heavy|big)\b|\bwhat(?:'s| is| was| will be| are)?\b|\bwhich\b|\bwhen\b|\bwho\b|\bcan (?:i|we) afford\b|\benough\b|"
+                         r"\bcheaper\b|\bmore expensive\b|\bfaster\b|\bsooner\b|\bdoes it\b|\bis it\b|\bfind\b|\bcalculate\b|"
+                         r"\bwork out\b|\btotal\b|\baltogether\b|\bleft\b|\bremain|\beach\b|\bper\b|\bshow\b|\bsolve\b|\d|=")
+
+
 def respond(messages):
     text = messages[-1]['content']
+    # the question itself must ask for an amount: "How do I ask for it?" after "I lent my friend 500 ... six months"
+    # is not a sum (dev loop 9)
+    tail = [s for s in re.split(r'(?<=[.!?])\s+', text.strip()) if s.strip()]
+    if tail and not ASKS_AMOUNT.search(tail[-1]):
+        return None
     try:
         reply = solve(text) or follow_up(messages)
     except Exception:

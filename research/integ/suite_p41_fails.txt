@@ -1,0 +1,64 @@
+E       assert 'chat/state-compare' == 'chat/structu...message-tasks'
+E         + chat/state-compare
+E        +  where 0 = <function test_timed_plan_uses_current_budget_and_explains_it.<locals>.minutes at 0x000001A50C0F5DD0>({'replaced_route': 'chat/time-budgeted-plan', 'response': 'Here is a plan for **a 20-minute study session**:\n\n1. **G... past papers, flashcards and explaining it out loud stick far better.', 'route': 'chat/state-plan', 'sources': [], ...})
+FAILED tests/test_chat_roles.py::test_addressed_request[13-Wing-$13] - assert...
+FAILED tests/test_chat_roles.py::test_addressed_request[30-Jet-$22] - assert ...
+FAILED tests/test_chat_roles.py::test_both_prices - assert (True and 'Acorn: ...
+FAILED tests/test_choice_and_message_sprint.py::test_frozen_choice_and_message[turns15-required15-forbidden15]
+FAILED tests/test_choice_and_message_sprint.py::test_choice_recheck[30-30-Prefer the cheaper option.-None]
+FAILED tests/test_choice_and_message_sprint.py::test_choice_recheck[30-45--None]
+FAILED tests/test_choice_speech_act.py::test_choice_speech_chat[reported-turns2-None-terms2]
+FAILED tests/test_choice_speech_act.py::test_choice_speech_chat[quoted-turns3-None-terms3]
+FAILED tests/test_choice_speech_act.py::test_choice_speech_chat[ambiguous-turns8-?-terms8]
+FAILED tests/test_choice_speech_frozen.py::test_fresh_choice_speech[fresh-reported-turns1-None-terms1]
+FAILED tests/test_choice_speech_frozen.py::test_fresh_choice_speech[fresh-cap-ambiguous-turns4-?-terms4]
+FAILED tests/test_comparison_edits.py::test_one_field[Actually make that 7.-expected0-$36]
+FAILED tests/test_comparison_edits.py::test_one_field[My budget is $34.-expected1-choose]
+FAILED tests/test_comparison_edits.py::test_one_field[How much would I save?-expected2-choose]
+FAILED tests/test_comparison_edits.py::test_one_field[Echo now charges $14 per ride.-expected3-$36]
+FAILED tests/test_comparison_edits.py::test_preview_then_reason - assert ('ch...
+FAILED tests/test_comparison_edits.py::test_transcript_alone - assert False
+FAILED tests/test_correction_and_constraints_frozen.py::test_frozen_choice[Elm is wheelchair accessible. Maple is not wheelchair accessible. Elm costs $75. Maple costs $40. Nothing over $60. Wheelchair access is required. Pick Elm or Maple.-None-no option|neither]
+FAILED tests/test_decision_diagnostics_rc7.py::test_decision_pipeline[incompatible-Pier costs $75 and is wheelchair accessible. Loft costs $35 and has no wheelchair access. My spending ceiling is $60. Wheelchair access is required. Which option works?-options4-limits4-None-reason4]
+FAILED tests/test_goal_completion.py::test_grounded_deliverables[turns1-parts1-absent1]
+FAILED tests/test_goal_completion.py::test_window_and_step_revision - Asserti...
+FAILED tests/test_local_contract.py::test_ask_only_for_count_then_update_only_price
+FAILED tests/test_local_contract.py::test_capacity_still_applies - assert False
+FAILED tests/test_local_contract.py::test_comparison_then_explicit_sum - asse...
+FAILED tests/test_local_contract.py::test_flat_price_before_number - assert (...
+FAILED tests/test_local_contract.py::test_billing_unit_forms[child-children]
+FAILED tests/test_local_contract.py::test_billing_unit_forms[mouse-mice] - as...
+FAILED tests/test_local_contract.py::test_billing_unit_forms[foot-feet] - ass...
+FAILED tests/test_local_contract.py::test_billing_unit_forms[box-boxes] - ass...
+FAILED tests/test_local_contract.py::test_billing_unit_forms[shelf-shelves]
+FAILED tests/test_local_contract.py::test_billing_unit_forms[class-classes]
+FAILED tests/test_local_contract.py::test_billing_unit_forms[sheep-sheep] - a...
+FAILED tests/test_local_contract.py::test_billing_unit_forms[bus-buses] - ass...
+FAILED tests/test_local_contract.py::test_billing_unit_forms[status-statuses]
+FAILED tests/test_mic_choice_routing.py::test_budget_mic_routes_to_choice[Nothing over $60. Atlas costs $75, Cedar costs $70, and Flint costs $90. Which one should I buy?--$60]
+FAILED tests/test_price_relations.py::test_no_assumed_preference - assert ('?...
+FAILED tests/test_price_relations.py::test_operation[What are the separate totals for 8 seats?-required3-forbidden3]
+FAILED tests/test_price_relations.py::test_operation[How much for 8 seats?-required4-forbidden4]
+FAILED tests/test_price_relations.py::test_operation[What's the combined cost?-required5-forbidden5]
+FAILED tests/test_price_relations.py::test_operation[Draft a message to Rosa listing both prices for 8 seats.-required6-forbidden6]
+FAILED tests/test_price_relations.py::test_followup_binding - assert ('choose...
+FAILED tests/test_price_relations.py::test_relation_slot[Together.-$87-choose]
+FAILED tests/test_price_relations.py::test_relation_slot[Separately.-$48-$87]
+FAILED tests/test_price_relations.py::test_missing_dimension - AssertionError...
+FAILED tests/test_release_candidate_046_rc2.py::test_natural_decisions[Our ceiling is $65, and it must get here by Friday. Cobalt: $80, delivery Thu; Hazel: $58, delivery Sat; Larch: $55, delivery Sat. What would you pick?-None-Friday]
+FAILED tests/test_release_candidate_046_rc2.py::test_natural_decisions[Wheelchair access is required. Option Pine: $50, wheelchair accessible. Option Sage: $55, no wheelchair access. Recommend one and give me a reason.-Pine-wheelchair access]
+FAILED tests/test_release_candidate_046_rc3.py::test_choice_and_draft_fully_specified[Pick Oak or Ash and write an invite]
+FAILED tests/test_release_candidate_046_rc3.py::test_choice_and_draft_fully_specified[Choose between Oak and Ash, and draft an invitation]
+FAILED tests/test_release_candidate_046_rc3.py::test_choice_settled_while_missing_draft_time_is_filled_and_corrected
+FAILED tests/test_release_candidate_046_rc3.py::test_required_venue_waits_for_upstream_price
+FAILED tests/test_release_candidate_046_rc3.py::test_arithmetic_and_independent_draft_are_separate
+FAILED tests/test_release_candidate_046_rc3.py::test_undefined_arithmetic_does_not_block_independent_draft
+FAILED tests/test_release_candidate_046_rc3.py::test_draft_with_result_depends_on_completed_calculation
+FAILED tests/test_release_candidate_046_rc3.py::test_timed_plan_uses_current_budget_and_explains_it[Plan a 20-minute study session.]
+FAILED tests/test_release_candidate_046_rc3.py::test_compound_calculation_explains_its_own_result
+FAILED tests/test_release_candidate_046_rc4.py::test_constrained_plan_draft_and_revision
+FAILED tests/test_reply_completion.py::test_timed_plan_visible[Plan a 20-minute study session.-20]
+FAILED tests/test_reply_completion.py::test_timed_plan_visible[Plan a 35-minute study session.-35]
+FAILED tests/test_request_clause_rc7.py::test_clause_record_transfer[constraint-revised-turns3-options3-mandatory3-Cedar]
+FAILED tests/test_scope_chat.py::test_scope_chat[turns0-required0-forbidden0]
+FAILED tests/test_scope_performance.py::test_scope[turns6-required6-forbidden6]

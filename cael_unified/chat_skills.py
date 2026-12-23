@@ -162,6 +162,11 @@ def cap(s):
     return s[0].upper() + s[1:] if s else s
 
 
+UNKNOWN_CHANGE = re.compile(r'(?i)\b(?:receive[sd]?|get|gets|got|find|finds|found|buy|buys|bought|lose|loses|lost|give|gives|gave|'
+                            r'spend|spends|spent|eat|eats|ate|use|uses|used|sell|sells|sold)\s+(?:away\s+)?'
+                            r'(?:some|a few|several|many|a lot|lots|more|a bunch|loads)\b(?!\s+of\s+\d)')
+
+
 def quantities(messages):
     turns = user_turns(messages)
     q = turns[-1]
@@ -174,6 +179,8 @@ def quantities(messages):
     first = min(i for i, t in enumerate(turns) if HAS.search(t) or THERE.search(t))
     if not any(re.search(r'\d|\b(?:one|two|three|four|five|six|seven|eight|nine|ten)\b', t) for t in turns[first:]):
         return None
+    if any(UNKNOWN_CHANGE.search(t) for t in turns[first:]):
+        return None             # "receive some": a change of unknown size, so the count cannot be known (0.4.6)
     h = holdings(turns[first:])
     if h is None or not h.count or h.mixed or any(v < 0 for v in h.count.values()):
         return None

@@ -1,0 +1,79 @@
+[
+ {
+  "id": "health.cold",
+  "area": "health",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:(?:a|bad|heavy|horrible|stinking|head|chest|this|the) cold\\b|colds\\b|flu\\b|blocked nose|runny nose|cough\\w*|congest\\w*|sniffl\\w*|chesty|come down with (?:something|a bug|a virus)|aching all over|achy and (?:hot|shivery)|shivery)",
+   ".*"
+  ],
+  "avoid": [
+   "\\b(?:cold (?:weather|house|room|radiator|hands|feet|water|caller)|feel(?:ing)? cold|catch(?:ing)? a cold\\?)\\b",
+   "\\b(?:cat|cats|dog|dogs|kitten|puppy|rabbit|horse)\\b"
+  ],
+  "points": [
+   "Rest, drink plenty, and use paracetamol or ibuprofen for aches and fever (check the label, especially for children).",
+   "Honey and lemon in warm water soothes a sore throat and cough (not for babies under one); steam or a saline spray helps a blocked nose.",
+   "Most colds clear in a week to ten days, though a cough can hang on for three weeks.",
+   "See a doctor if you're struggling to breathe, have a high temperature that won't come down, chest pain, or it's not improving after three weeks."
+  ],
+  "yes": [
+   "I've had a cold for two weeks.",
+   "My son has a cough and a runny nose."
+  ],
+  "no": [
+   "The house is cold.",
+   "My hands are always cold."
+  ]
+ },
+ {
+  "id": "health.headache",
+  "area": "health",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:headaches?|migraines?|head (?:hurts|aches|is pounding))\\b",
+   ".*"
+  ],
+  "points": [
+   "Common triggers are not drinking enough, skipped meals, poor sleep, screens, stress, and too much (or suddenly less) caffeine.",
+   "Drink a large glass of water, eat something, rest somewhere quiet and dark, and take simple painkillers if you need them (not more than two or three days a week).",
+   "Keep a short diary of when they happen; patterns show up quickly. An eye test is worth it if they come with screen work or reading.",
+   "Get urgent help for a sudden, severe 'worst ever' headache, or one with a stiff neck, fever, confusion, weakness or after a head injury."
+  ],
+  "yes": [
+   "I keep getting headaches.",
+   "I get migraines every week."
+  ],
+  "no": [
+   "She said she gets headaches."
+  ]
+ },
+ {
+  "id": "health.heartburn",
+  "area": "health",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:heartburn|acid reflux|reflux|indigestion|burning (?:in my )?(?:chest|throat))\\b",
+   ".*"
+  ],
+  "points": [
+   "Eat smaller meals, and leave three hours between eating and lying down.",
+   "Common triggers are fatty or spicy food, coffee, alcohol, chocolate, smoking and tight waistbands.",
+   "Raise the head of the bed by 10 to 20 cm; a pharmacist can suggest an antacid.",
+   "See a GP if it happens most days for three weeks or more, food gets stuck when you swallow, or you're losing weight. Chest pain with breathlessness or sweating needs emergency help."
+  ],
+  "yes": [
+   "I get heartburn after dinner.",
+   "I've got acid reflux at night."
+  ],
+  "no": [
+   "My heartburn is gone."
+  ]
+ }
+]

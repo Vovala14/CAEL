@@ -1,0 +1,122 @@
+[
+ {
+  "id": "learning.university-choice",
+  "area": "learning",
+  "goal": [
+   "choose",
+   "plan",
+   "decide"
+  ],
+  "needs": [
+   "\\b(?:university|uni|college|degree|course|apprenticeship)\\b",
+   "\\b(?:choose|choosing|which|pick|apply\\w*|personal statement|ucas|worth it|go to|not sure what to study|gap year)\\b"
+  ],
+  "points": [
+   "Start with the subject you'd enjoy studying for years, then look at course content, teaching style and graduate outcomes, not just rankings.",
+   "Visit open days (or virtual ones) and talk to current students.",
+   "Compare the full cost and support: fees, accommodation, bursaries and part-time work options.",
+   "Apprenticeships and gap years are real alternatives; earning while learning suits many people better."
+  ],
+  "yes": [
+   "How do I choose a university?",
+   "Is going to uni worth it?"
+  ],
+  "no": [],
+  "avoid": [
+   "\\b(?:laptop|computer|phone|tablet)\\b"
+  ]
+ },
+ {
+  "id": "learning.student-money",
+  "area": "learning",
+  "goal": [
+   "plan",
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:student|university|uni|college)\\b",
+   "\\b(?:money|budget\\w*|loan|broke|skint|afford|finance|rent|maintenance)\\b"
+  ],
+  "points": [
+   "Budget term by term: list rent and bills first, then food, transport and course costs, and divide what's left by the weeks.",
+   "Check every grant, bursary and hardship fund your university offers; many go unclaimed.",
+   "Cook in batches with housemates, use student discounts and a railcard, and buy second-hand books.",
+   "A part-time job of 10 to 15 hours a week is manageable for most students; the university's money advice team is free."
+  ],
+  "yes": [
+   "I'm a student and always broke.",
+   "How do I budget my student loan?"
+  ],
+  "no": []
+ },
+ {
+  "id": "learning.public-speaking",
+  "area": "learning",
+  "goal": [
+   "plan",
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:presentation|public speaking|speak in front of|give a talk|presenting|speak(?:ing)? up in meetings|talk(?:ing)? in meetings)\\b",
+   "\\b(?:nervous|scared|terrified|hate|prepare|tips|how|give|giving|tomorrow|next week|anxious|dread\\w*|blank)\\b"
+  ],
+  "avoid": [
+   "\\b(?:eulogy|best man|wedding speech|toast)\\b"
+  ],
+  "points": [
+   "Know your opening and closing lines by heart; the middle can be notes or bullet points.",
+   "Keep slides simple (a few words or one picture each) and practise out loud, timing yourself.",
+   "Slow down, pause, and look at a few friendly faces; nerves are normal and rarely visible to the audience.",
+   "Prepare for likely questions, and it's fine to say \"good question, I'll check and come back to you.\""
+  ],
+  "yes": [
+   "I have to give a presentation at work.",
+   "I hate public speaking."
+  ],
+  "no": []
+ },
+ {
+  "id": "learning.coding",
+  "area": "learning",
+  "goal": [
+   "learn",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:learn\\w*|start\\w*|teach myself|get into|become a)\\b",
+   "\\b(?:coding|code|programming|python|javascript|web development|developer|software)\\b"
+  ],
+  "points": [
+   "Pick one language and stick with it for a few months; Python is a common first choice.",
+   "Build small projects you care about (a budget tracker, a simple website) as soon as you can; projects teach more than tutorials.",
+   "Practise little and often, and get stuck on purpose: searching and reading error messages is the real skill.",
+   "Free courses and communities are excellent; share your work and ask questions."
+  ],
+  "yes": [
+   "I want to learn coding.",
+   "How do I start learning Python?"
+  ],
+  "no": []
+ },
+ {
+  "id": "learning.reading-habit",
+  "area": "learning",
+  "goal": [
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:read more|reading habit|read books|start reading|can't finish books|stopped reading)\\b",
+   ".*"
+  ],
+  "points": [
+   "Read a few pages at a fixed time (bed, commute, lunch) and keep the book where you'll see it.",
+   "It's fine to stop a book you're not enjoying; pick what you actually want to read.",
+   "Audiobooks and e-readers count, and the library is free.",
+   "A book club or reading with a friend keeps you going."
+  ],
+  "yes": [
+   "I want to read more books."
+  ],
+  "no": []
+ }
+]

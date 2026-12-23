@@ -1,0 +1,104 @@
+{
+  "schema": 1,
+  "source_sha256": "671360867a92750914cbc4e351e80c023974b24debf8a229b1dc4114c224b560",
+  "licence": "CC0-1.0",
+  "rows": 48,
+  "cues": {
+    "actually": {
+      "move": "correction",
+      "support": 2
+    },
+    "by that i mean": {
+      "move": "clarify",
+      "support": 2
+    },
+    "change of plan": {
+      "move": "correction",
+      "support": 2
+    },
+    "different topic": {
+      "move": "switch",
+      "support": 2
+    },
+    "go back to the previous version": {
+      "move": "undo",
+      "support": 2
+    },
+    "got it": {
+      "move": "acknowledge",
+      "support": 2
+    },
+    "ignore that last change": {
+      "move": "undo",
+      "support": 2
+    },
+    "instead": {
+      "move": "correction",
+      "support": 2
+    },
+    "just to clarify": {
+      "move": "correction",
+      "support": 2
+    },
+    "makes sense": {
+      "move": "acknowledge",
+      "support": 2
+    },
+    "new question": {
+      "move": "switch",
+      "support": 2
+    },
+    "on second thought": {
+      "move": "correction",
+      "support": 2
+    },
+    "one change": {
+      "move": "correction",
+      "support": 2
+    },
+    "one more thing": {
+      "move": "correction",
+      "support": 2
+    },
+    "quick correction": {
+      "move": "correction",
+      "support": 2
+    },
+    "small correction": {
+      "move": "correction",
+      "support": 2
+    },
+    "sounds good": {
+      "move": "acknowledge",
+      "support": 2
+    },
+    "thanks": {
+      "move": "acknowledge",
+      "support": 2
+    },
+    "that works": {
+      "move": "acknowledge",
+      "support": 2
+    },
+    "turns out": {
+      "move": "correction",
+      "support": 2
+    },
+    "understood": {
+      "move": "acknowledge",
+      "support": 2
+    },
+    "undo that change": {
+      "move": "undo",
+      "support": 2
+    },
+    "we should adjust that": {
+      "move": "correction",
+      "support": 2
+    },
+    "what i meant was": {
+      "move": "clarify",
+      "support": 2
+    }
+  }
+}

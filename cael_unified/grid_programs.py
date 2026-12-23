@@ -219,12 +219,21 @@ def reply(task):
             # description length and pooled over the 8 symmetries; the best answer is given, the second kept as an alternative
             from . import arc_solver
             tried=arc_solver.attempts(task['examples'],task['query'],seconds=8.0)
+            rules=list(arc_solver.LAST_RULES)
             if not tried:raise legacy
             result=dict(prediction=tried[0],alternative=tried[1] if len(tried)>1 else None,engine='arc-solver-mdl-vote',neural=False,
+                rule=rules[0] if rules else None,alternative_rule=rules[1] if len(rules)>1 else None,
+                verification_status='each-candidate-fits-all-demonstrations',
                 assumptions='Shortest checked description among many solver families, pooled over grid symmetries; fitting the demonstrations is not proof of the hidden rule.',
                 native_stream_unsupported=native_limit,legacy_unsupported=str(legacy))
     except (Unsupported,KeyError,TypeError,RecursionError,OverflowError) as exc:
         return dict(route='chat/grid-clarify',response='Please clarify the grid task: '+str(exc),sources=[],
             grid_reasoning=dict(status='unsupported-or-ambiguous',neural=False,engine='legacy-compositional-grid',native_stream_unsupported=locals().get('native_limit')))
+    # 0.4.6: an answer that is the query unchanged needs demonstrations that are unchanged too
+    if [list(r) for r in task['query']]==result['prediction'] and not all(e.get('input')==e.get('output') for e in task['examples']):
+        return dict(route='chat/grid-clarify',response='Please clarify the grid task: the only rule found leaves the query unchanged, '
+            'but every demonstration changes its grid, so that answer would not be backed by a checked program.',sources=[],
+            grid_reasoning=dict(status='no-op-rejected',neural=False,engine=result.get('engine')))
     return dict(route='chat/grid-induction',response=json.dumps(result['prediction']),sources=[],grid_reasoning=result,
-        verification=dict(status='all-demonstrations-replayed',check=result['assumptions']))
+        verification=dict(status=result.get('verification_status','all-demonstrations-replayed'),check=result['assumptions'],
+                          rule=result.get('rule') or result.get('program')))

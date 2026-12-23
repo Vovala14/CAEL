@@ -1,0 +1,94 @@
+[
+ {
+  "id": "security.employer-monitoring",
+  "area": "tech",
+  "goal": [
+   "learn"
+  ],
+  "needs": [
+   "\\b(?:employer|company|work|school|university|boss)\\b",
+   "\\b(?:see what i (?:do|browse)|monitor\\w*|track\\w*|spy\\w*|watching my|see my (?:browsing|history|messages)|company (?:network|laptop|wifi))\\b"
+  ],
+  "points": [
+   "Assume anything on a work device, work account or work network can be monitored; many employers log browsing and use device-management software.",
+   "HTTPS hides page content from the network, but not which sites you visit; a company-managed device can see far more.",
+   "Keep personal browsing, banking and messages on your own device and mobile data.",
+   "Your employer's IT or acceptable-use policy says what's monitored; data protection rules usually require them to tell you."
+  ],
+  "yes": [
+   "Can my employer see what I browse on the company wifi?"
+  ],
+  "no": []
+ },
+ {
+  "id": "security.vpn-public-wifi",
+  "area": "tech",
+  "goal": [
+   "learn",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:vpn|public wi-?fi|hotel wi-?fi|cafe wi-?fi|airport wi-?fi|incognito|private browsing)\\b",
+   ".*"
+  ],
+  "points": [
+   "Most sites use HTTPS now, so public wifi is far safer than it used to be; avoid ignoring browser security warnings.",
+   "A VPN hides your traffic from the local network and your internet provider, but the VPN company can see it, and sites can still track you by account or cookies.",
+   "Incognito mode only stops your own device saving history; it doesn't make you anonymous.",
+   "Use a reputable paid VPN if you need one; many free ones sell your data."
+  ],
+  "yes": [
+   "Do I need a VPN?",
+   "Is it safe to use hotel wifi for banking?"
+  ],
+  "no": []
+ },
+ {
+  "id": "security.virus",
+  "area": "tech",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:virus|viruses|malware|ransomware|infected|spyware|pop-?ups|hacked computer|antivirus|anti-virus)\\b",
+   ".*"
+  ],
+  "points": [
+   "Disconnect from the internet if you see ransomware or a fake 'call this number' warning; never call numbers in pop-ups.",
+   "Run a full scan with the built-in protection (Windows Security on Windows) or a reputable scanner, and update everything.",
+   "Remove unfamiliar browser extensions and programs, and change important passwords from a clean device.",
+   "Built-in protection plus updates and care with downloads is enough for most people; restore from backup or get a repair shop's help if it persists."
+  ],
+  "yes": [
+   "I think my laptop has a virus.",
+   "Do I need antivirus on Windows?"
+  ],
+  "no": []
+ },
+ {
+  "id": "security.passwords",
+  "area": "tech",
+  "goal": [
+   "plan",
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:passwords?|password manager|two[- ]factor|2fa|passkeys?|authenticator)\\b",
+   "\\b(?:remember|manage|strong|safe|same password|reuse|forget|forgot|best way|need|use|should|set up|keep)\\b"
+  ],
+  "avoid": [
+   "\\b(?:wi-?fi|router|apple id|hacked|stolen)\\b"
+  ],
+  "points": [
+   "Use a different password for every account; a password manager remembers them for you.",
+   "Make passwords long: three or four random words beats short complex ones.",
+   "Turn on two-step verification (an authenticator app is better than texts) for email, banking and social media first.",
+   "Passkeys, where offered, are even safer and easier than passwords."
+  ],
+  "yes": [
+   "How do I remember all my passwords?",
+   "Should I use a password manager?"
+  ],
+  "no": []
+ }
+]

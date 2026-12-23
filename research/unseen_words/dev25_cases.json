@@ -1,0 +1,268 @@
+[
+ {
+  "id": "g01-furious",
+  "cls": "anger",
+  "word": "furious",
+  "turns": [
+   "sliced my finger chopping onions and it won't stop bleeding"
+  ],
+  "expect": [
+   "pressure",
+   "raise",
+   "clean",
+   "help"
+  ],
+  "done": "Cut first aid, not anger."
+ },
+ {
+  "id": "g02-fed",
+  "cls": "anger",
+  "word": "fed up",
+  "turns": [
+   "fed up that my partner never does the washing up"
+  ],
+  "expect": [
+   "talk",
+   "share",
+   "rota",
+   "calm"
+  ],
+  "done": "Chore pattern: talk, share."
+ },
+ {
+  "id": "g03-dishwasher",
+  "cls": "smell",
+  "word": "dishwasher",
+  "turns": [
+   "the dishwasher smells of old food"
+  ],
+  "expect": [
+   "filter",
+   "clean",
+   "hot",
+   "vinegar"
+  ],
+  "done": "Clean filter, hot cycle."
+ },
+ {
+  "id": "g04-fridge",
+  "cls": "smell",
+  "word": "fridge",
+  "turns": [
+   "the fridge smells awful even after I cleared it out"
+  ],
+  "expect": [
+   "bicarb",
+   "wipe",
+   "drain",
+   "seal"
+  ],
+  "done": "Fridge smell: clean, bicarb, drain hole."
+ },
+ {
+  "id": "g05-cat",
+  "cls": "died",
+  "word": "cat",
+  "turns": [
+   "our cat died last night and I can't stop crying"
+  ],
+  "expect": [
+   "sorry",
+   "grief",
+   "real",
+   "time"
+  ],
+  "done": "Pet grief, adult."
+ },
+ {
+  "id": "g06-hamster",
+  "cls": "died",
+  "word": "hamster",
+  "turns": [
+   "my sister's hamster died and she's devastated"
+  ],
+  "expect": [
+   "sorry",
+   "there",
+   "listen",
+   "grief"
+  ],
+  "done": "Supporting someone else."
+ },
+ {
+  "id": "g07-pasta",
+  "cls": "hungry",
+  "word": "pasta",
+  "turns": [
+   "starving, only got pasta and a bit of cheese"
+  ],
+  "expect": [
+   "pasta",
+   "cheese",
+   "cook"
+  ],
+  "done": "Pasta with cheese."
+ },
+ {
+  "id": "g08-bread",
+  "cls": "hungry",
+  "word": "bread",
+  "turns": [
+   "really hungry and there's just bread and a tin of beans"
+  ],
+  "expect": [
+   "beans",
+   "toast"
+  ],
+  "done": "Beans on toast."
+ },
+ {
+  "id": "g09-gate",
+  "cls": "door",
+  "word": "gate",
+  "turns": [
+   "the garden gate creaks really loudly"
+  ],
+  "expect": [
+   "oil",
+   "hinge",
+   "screw"
+  ],
+  "done": "Oil hinges."
+ },
+ {
+  "id": "g10-drawer",
+  "cls": "door",
+  "word": "drawer",
+  "turns": [
+   "the kitchen drawer keeps sticking"
+  ],
+  "expect": [
+   "runner",
+   "clean",
+   "wax",
+   "screw"
+  ],
+  "done": "Drawer runners: clean, wax, adjust."
+ },
+ {
+  "id": "g11-window",
+  "cls": "door",
+  "word": "window",
+  "turns": [
+   "the bedroom window rattles in the wind"
+  ],
+  "expect": [
+   "seal",
+   "strip",
+   "latch",
+   "draught"
+  ],
+  "done": "Draught strip, adjust latch."
+ },
+ {
+  "id": "g12-keys",
+  "cls": "lost",
+  "word": "keys",
+  "turns": [
+   "I think I left my keys on the bus"
+  ],
+  "expect": [
+   "lost property",
+   "bus",
+   "company",
+   "spare"
+  ],
+  "done": "Bus lost property; spare key."
+ },
+ {
+  "id": "g13-laptop",
+  "cls": "lost",
+  "word": "laptop",
+  "turns": [
+   "left my laptop bag in a taxi last night"
+  ],
+  "expect": [
+   "taxi",
+   "firm",
+   "receipt",
+   "lost property",
+   "police"
+  ],
+  "done": "Contact taxi firm, lost property."
+ },
+ {
+  "id": "g14-dog",
+  "cls": "pet",
+  "word": "dog",
+  "turns": [
+   "should I be worried that my dog keeps scratching his ears?"
+  ],
+  "expect": [
+   "vet",
+   "ear",
+   "infection",
+   "mites"
+  ],
+  "done": "Ear scratching: vet."
+ },
+ {
+  "id": "g15-rabbit",
+  "cls": "pet",
+  "word": "rabbit",
+  "turns": [
+   "is it a worry that my rabbit is losing fur?"
+  ],
+  "expect": [
+   "vet",
+   "moult",
+   "mites"
+  ],
+  "done": "Fur loss: moult vs mites; vet."
+ },
+ {
+  "id": "g16-umbrella",
+  "cls": "wind",
+  "word": "umbrella",
+  "turns": [
+   "the rotary washing line keeps blowing over"
+  ],
+  "expect": [
+   "base",
+   "weight",
+   "ground",
+   "spike"
+  ],
+  "done": "Secure base."
+ },
+ {
+  "id": "g17-trampoline",
+  "cls": "wind",
+  "word": "trampoline",
+  "turns": [
+   "worried the trampoline will blow away in the storm"
+  ],
+  "expect": [
+   "anchor",
+   "weigh",
+   "pegs",
+   "flip"
+  ],
+  "done": "Anchor trampoline."
+ },
+ {
+  "id": "g18-carer",
+  "cls": "tired",
+  "word": "carer",
+  "turns": [
+   "so drained from looking after my dad and working full time"
+  ],
+  "expect": [
+   "help",
+   "carer",
+   "rest",
+   "break"
+  ],
+  "done": "Carer burnout: help, break, support."
+ }
+]

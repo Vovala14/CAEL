@@ -56,8 +56,8 @@ def test_actual_assistant_defaults_are_isolated_but_explicit_session_works(tmp_p
     from cael_unified.assistant import Assistant
     from cael_unified.bundle import ROOT
     store=ltm.Memory(persistent=False);seed(store)
-    anonymous=Assistant(ROOT/'models/cael-0.3.7.cael',tmp_path/'anonymous')
-    explicit=Assistant(ROOT/'models/cael-0.3.7.cael',tmp_path/'explicit',learning_memory=store)
+    anonymous=Assistant(ROOT/'models/cael-0.4.6.cael',tmp_path/'anonymous')
+    explicit=Assistant(ROOT/'models/cael-0.4.6.cael',tmp_path/'explicit',learning_memory=store)
     message=[dict(role='user',content='Run sprout_total on 9')]
     first=anonymous.respond(message,n=1,seed=71,mode='chat')
     owned=explicit.respond(message,n=1,seed=71,mode='chat')

@@ -1,0 +1,26 @@
+## test27: 0 changed
+## test28: 0 changed
+## test29: 0 changed
+## test30: 0 changed
+## test31: 0 changed
+## test33: 0 changed
+## test34: 0 changed
+## test35: 0 changed
+## test36: 0 changed
+## test37: 1 changed
+  a03-quiz-night t1 U: what's a good team name for a pub quiz?
+    P42: Here are 5 name ideas for a whats a good team name for a pub quiz: |  | 1. Examination Corner | 2. Examineworks | 3. The Test Room | 4. The Humble Examination | 5. Golden Examine |  | Want a different style: playful, elegant or sh
+    P43: Here are 5 name ideas for a whats a good team name for a pub quiz: |  | 1. Copper Examine | 2. The examination & test | 3. Golden Test | 4. The Examine Room | 5. Examination House |  | Want a different style: playful, elegant or s
+## test38: 0 changed
+## test39: 0 changed
+## test40: 0 changed
+## dev19: 0 changed
+## dev27: 0 changed
+## dev28: 0 changed
+## dev29: 0 changed
+## smoke19: 0 changed
+## dev41: 1 changed
+  v11-hard-constraint-words t0 U: Write a short bio for the parish newsletter: I'm Ann, retired nurse, love gardening and run the knitting group
+    P42: I'm Ann, a retired nurse. I love gardening and run the knitting group.
+    P43: I'm Ann. I retired nurse. I love gardening and run the knitting group.
+## dev42: 0 changed

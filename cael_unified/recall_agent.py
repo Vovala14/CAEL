@@ -153,8 +153,7 @@ def is_a(word, cls, depth=4):
         for _ in range(depth):
             nxt = []
             for w in frontier:
-                for (ups,) in wn.execute('SELECT s.hypernyms FROM lemma l JOIN synset s ON s.id = l.synset WHERE lower(l.word) = ? AND l.pos = "noun" '
-                                         'ORDER BY l.rank LIMIT 2', (w,)).fetchall():
+                for (ups,) in oc.noun_parents(wn, w, 2).fetchall():
                     for u in json.loads(ups or '[]'):
                         u = u.lower()
                         if u == cls or u.split('.')[0] == cls:

@@ -45,3 +45,5 @@ Unicode attribution above. Public fitting references are included for numerical
 rejection and silhouette statistics. Private portrait photos and alignments,
 endpoint credentials and private chat logs are not included.
 
+
+Chess opening-book move aggregates derived from Lichess Broadcasts are distributed separately under CC BY-SA 4.0. See licenses/CHESS-OPENING-BOOK-NOTICE.md.

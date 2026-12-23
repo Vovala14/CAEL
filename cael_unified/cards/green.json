@@ -1,0 +1,96 @@
+[
+ {
+  "id": "green.recycling",
+  "area": "home",
+  "goal": [
+   "fix",
+   "learn"
+  ],
+  "needs": [
+   "\\b(?:recycl\\w*|recyclable|which bin|black plastic|plastic bags?|soft plastics|tetra ?pak)\\b",
+   ".*"
+  ],
+  "points": [
+   "Check your own council's rules; what's accepted varies a lot by area, and the guidance is usually on their website.",
+   "Rinse containers and keep recycling loose and dry; food-soiled items can spoil a whole load.",
+   "Black plastic and soft plastic film often can't go in household recycling; many supermarkets collect soft plastics and batteries.",
+   "Reducing and reusing beats recycling: buy less packaging, use refills, and repair things."
+  ],
+  "yes": [
+   "Can black plastic be recycled?",
+   "Which bin do batteries go in?"
+  ],
+  "no": [],
+  "avoid": [
+   "\\b(?:cats?|dogs?|kitten|puppy)\\b"
+  ]
+ },
+ {
+  "id": "green.carbon-footprint",
+  "area": "home",
+  "goal": [
+   "plan",
+   "learn"
+  ],
+  "needs": [
+   "\\b(?:carbon footprint|climate change|greener|eco[- ]friendly|sustainab\\w*|environment\\w*|emissions|go green)\\b",
+   "\\b(?:reduce|lower|cut|help|live|lifestyle|my|i|we|best way|what can)\\b"
+  ],
+  "points": [
+   "The biggest personal levers are usually travel (fewer flights, less driving), home heating and electricity, and diet (less red meat and dairy).",
+   "Insulate, turn the heating down a degree, and switch to a renewable tariff or heat pump where you can.",
+   "Buy less, keep things longer, and repair or buy second-hand.",
+   "Keeping a working car until it needs replacing is often greener than buying new; when you do change, a smaller or electric car helps."
+  ],
+  "yes": [
+   "How can I reduce my carbon footprint?",
+   "What's the most eco-friendly lifestyle change I can make?"
+  ],
+  "no": []
+ },
+ {
+  "id": "green.solar",
+  "area": "home",
+  "goal": [
+   "plan",
+   "choose",
+   "decide"
+  ],
+  "needs": [
+   "\\b(?:solar panels?|solar pv|solar power|home battery|wind turbine)\\b",
+   ".*"
+  ],
+  "points": [
+   "Solar works best on a south, east or west-facing roof with little shade; get at least three quotes from accredited installers.",
+   "Payback depends on how much electricity you use during the day, export payments, and your electricity price; often 8 to 15 years.",
+   "A battery helps you use more of your own power but adds cost; it pays off best with a time-of-use tariff.",
+   "Small home wind turbines rarely pay back except in very exposed rural sites."
+  ],
+  "yes": [
+   "Are solar panels worth it?",
+   "Should we get a home battery with our solar panels?"
+  ],
+  "no": []
+ },
+ {
+  "id": "green.less-plastic",
+  "area": "home",
+  "goal": [
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:less plastic|plastic[- ]free|reduce plastic|single[- ]use|reusable|zero waste|ziploc|cling film)\\b",
+   ".*"
+  ],
+  "points": [
+   "Start with the big everyday items: a reusable bottle, coffee cup and shopping bags.",
+   "Buy loose fruit and veg, and refill shops or bigger packs for staples.",
+   "Swap cling film and freezer bags for containers, beeswax wraps or reusing bags you already have.",
+   "Don't throw out plastic you already own to replace it; use it until it wears out."
+  ],
+  "yes": [
+   "How can we use less plastic at home?"
+  ],
+  "no": []
+ }
+]

@@ -1,0 +1,163 @@
+[
+ {
+  "id": "write.complaint",
+  "area": "people",
+  "goal": [
+   "make",
+   "plan",
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:complain\\w*|complaint|letter of complaint|formal complaint)\\b",
+   "\\b(?:write|writing|letter|email|how (?:do|to|should)|company|shop|council|airline|hotel|restaurant|service|make)\\b"
+  ],
+  "points": [
+   "Keep it short and factual: what happened, when, any reference numbers, and how it affected you.",
+   "Say exactly what you want (a refund, a repair, an apology) and give a reasonable deadline, often 14 days.",
+   "Stay polite and firm; attach copies of receipts and photos, not originals.",
+   "If they don't resolve it, escalate to their formal complaints process and then the relevant ombudsman or regulator."
+  ],
+  "yes": [
+   "How do I write a complaint letter to the council?",
+   "I want to complain to the airline."
+  ],
+  "no": []
+ },
+ {
+  "id": "write.condolence",
+  "area": "people",
+  "goal": [
+   "make",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:condolence\\w*|sympathy card|what (?:to|do i|should i) (?:say|write)|message)\\b",
+   "\\b(?:died|passed away|death|lost (?:her|his|their)|funeral|grieving|bereave\\w*|sympathy)\\b"
+  ],
+  "points": [
+   "Simple and sincere is best: \"I'm so sorry to hear about your mum. I'm thinking of you.\"",
+   "If you knew the person, add a short memory or something you admired about them.",
+   "Avoid explaining the loss ('everything happens for a reason') or comparing it with your own.",
+   "Offer something specific if you can ('I'll drop a meal round on Thursday'), and check in again in a few weeks, when support often fades."
+  ],
+  "yes": [
+   "What should I write in a sympathy card?",
+   "My colleague's father died; what do I say?"
+  ],
+  "no": []
+ },
+ {
+  "id": "write.thank-you",
+  "area": "people",
+  "goal": [
+   "make"
+  ],
+  "needs": [
+   "\\b(?:thank[- ]you (?:note|card|message|email|letter)|say thank you|thank (?:my|our|a|the) (?:teacher|boss|colleague|host|friend|neighbou?r|nurse|doctor|team))\\b",
+   ".*"
+  ],
+  "points": [
+   "Be specific about what they did and the difference it made.",
+   "Keep it short: two or three sentences is plenty for most notes.",
+   "Send it soon, while it's fresh; handwritten cards feel especially personal.",
+   "For a teacher or team, a small shared gift or a group card with everyone's message works well."
+  ],
+  "yes": [
+   "How do I write a thank-you note to my child's teacher?"
+  ],
+  "no": []
+ },
+ {
+  "id": "write.resignation",
+  "area": "work",
+  "goal": [
+   "make"
+  ],
+  "needs": [
+   "\\b(?:resignation (?:letter|email)|resign\\w*|hand(?:ing)? in my notice|quit(?:ting)? my job)\\b",
+   "\\b(?:write|letter|email|how (?:do|to|should)|tell my (?:boss|manager)|what to say)\\b"
+  ],
+  "points": [
+   "Tell your manager in person or on a call first, then follow up in writing.",
+   "The letter needs only: that you're resigning, your last working day (based on your notice period), and a brief thank you.",
+   "You don't have to explain why; keep criticism for an exit interview, if at all.",
+   "Offer to help with the handover, and keep a copy of the letter."
+  ],
+  "yes": [
+   "How do I write a resignation letter?",
+   "How do I tell my boss I'm quitting my job?"
+  ],
+  "no": []
+ },
+ {
+  "id": "life.gift-ideas",
+  "area": "people",
+  "goal": [
+   "choose",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:gift|gifts|present|presents|what (?:should|can|do) (?:i|we) (?:get|buy) (?:my|for|her|him|them))\\b",
+   "\\b(?:ideas?|what (?:to|should i) (?:get|buy|give)|birthday|christmas|anniversary|retirement|leaving|secret santa|for (?:my|a|her|him|them)|budget)\\b"
+  ],
+  "avoid": [
+   "\\b(?:wedding gift|how much (?:money )?should (?:we|i) give)\\b"
+  ],
+  "points": [
+   "Think about what they love doing, and what would make that easier or more enjoyable.",
+   "Experiences often beat things: tickets, a class, a meal out, a day trip together.",
+   "Personal touches go a long way: a photo book, a handwritten letter, something tied to a shared memory.",
+   "Set a budget first, and it's fine to ask a partner or family member for hints."
+  ],
+  "yes": [
+   "What should I get my mum for her birthday?",
+   "I need gift ideas for my boyfriend."
+  ],
+  "no": []
+ },
+ {
+  "id": "life.party-planning",
+  "area": "people",
+  "goal": [
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:party|birthday party|celebration|dinner party|bbq|barbecue|hosting|host (?:a|our|the)|get-together|baby shower|hen do|stag do)\\b",
+   "\\b(?:plan\\w*|organi[sz]\\w*|throw\\w*|ideas?|how|budget|food|games|first|guests|kids'?)\\b"
+  ],
+  "points": [
+   "Decide the budget, guest numbers and date first; they shape everything else.",
+   "Keep food simple and prepare ahead: one main dish, a few sides, and things guests can help themselves to.",
+   "For children's parties, two hours is plenty, with a couple of simple games and food in the middle.",
+   "Send invitations two to four weeks ahead with a reply date, and check dietary needs."
+  ],
+  "yes": [
+   "I'm throwing a birthday party for my son.",
+   "I'm hosting my first dinner party."
+  ],
+  "no": []
+ },
+ {
+  "id": "life.christmas-stress",
+  "area": "people",
+  "goal": [
+   "cope",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:christmas|holidays|thanksgiving|festive season|xmas|eid|diwali|hanukkah)\\b",
+   "\\b(?:stress\\w*|overwhelm\\w*|lonely|alone|family (?:arguments|tension)|in-laws?|hosting|budget|afford|dread\\w*|too much)\\b"
+  ],
+  "points": [
+   "Lower the bar: pick the two or three traditions that matter most and let the rest go.",
+   "Share the load: ask guests to bring a dish, and split the jobs.",
+   "Set a budget and stick to it; secret santa or 'one gift each' helps big families.",
+   "If you'll be alone, plan something for the day (a walk, a film, volunteering), and know that helplines are open over the holidays."
+  ],
+  "yes": [
+   "Christmas with my in-laws always stresses me out.",
+   "I'll be alone this Christmas."
+  ],
+  "no": []
+ }
+]

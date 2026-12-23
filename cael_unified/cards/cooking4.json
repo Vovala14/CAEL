@@ -1,0 +1,121 @@
+[
+ {
+  "id": "food.adapt-recipe",
+  "area": "food",
+  "goal": [
+   "make",
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:recipe|cake|bake|baking|cupcakes?|tin|pan|tray|batch)\\b",
+   "\\b(?:halve|half|double|scale|adapt|convert|bigger|smaller|different (?:tin|pan|size)|round tin|square tin|into cupcakes|for cupcakes|cups? to grams|grams to cups|fahrenheit|celsius|fan oven)\\b"
+  ],
+  "points": [
+   "To scale a recipe, multiply every ingredient by the same factor; eggs can be beaten and weighed (about 50 g each) if you need a part egg.",
+   "Changing tin size changes baking time: a shallower tin bakes faster, a deeper one slower at a slightly lower temperature; cupcakes usually take 18 to 22 minutes.",
+   "Weigh rather than use cups where you can; 1 cup of plain flour is about 125 g, sugar about 200 g, butter about 225 g.",
+   "Fan ovens: reduce the temperature by about 20 C compared with conventional."
+  ],
+  "yes": [
+   "How do I change a cake recipe into cupcakes?",
+   "Can I double this recipe?"
+  ],
+  "no": []
+ },
+ {
+  "id": "food.mince-meat",
+  "area": "food",
+  "goal": [
+   "fix",
+   "make"
+  ],
+  "needs": [
+   "\\b(?:mince|ground beef|minced (?:beef|meat|pork|lamb)|burger meat)\\b",
+   "\\b(?:fridge|freez\\w*|thaw\\w*|defrost\\w*|brown|grey|gray|smell\\w*|safe|off|use[- ]by|cook\\w*|instead|substitut\\w*|pink|how long)\\b"
+  ],
+  "points": [
+   "Mince is fine browned on the outside but grey inside; throw it out if it smells sour, feels slimy, or is past its use-by date.",
+   "Keep raw mince in the fridge for a day or two at most, or freeze it in flat bags so it thaws quickly.",
+   "Quick thawing: cold water in a sealed bag (changed every 30 minutes) or the microwave's defrost setting, then cook straight away.",
+   "Cook mince right through until no pink remains; lentils or beans can replace some or all of it in many dishes."
+  ],
+  "yes": [
+   "My ground beef turned brown in the fridge. Is it safe?",
+   "How do I thaw mince quickly?"
+  ],
+  "no": []
+ },
+ {
+  "id": "food.cookies-texture",
+  "area": "food",
+  "goal": [
+   "make",
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:cookies|biscuits|brownies|flapjacks)\\b",
+   "\\b(?:chewy|crispy|crunchy|soft|cakey|gooey|fudgy|thin|thick)\\b"
+  ],
+  "points": [
+   "For chewy cookies: more brown sugar than white, melted butter, an extra egg yolk, and take them out while the centres look underdone.",
+   "For crisp cookies: more white sugar, a little less flour, and bake a few minutes longer.",
+   "Fudgy brownies come from more chocolate and fat and less flour; cakey ones from more flour and baking powder.",
+   "Chill the dough for thicker cookies; they keep baking on the hot tray for a few minutes after the oven."
+  ],
+  "yes": [
+   "How can I get chewy chocolate chip cookies?",
+   "My brownies are too cakey."
+  ],
+  "no": []
+ },
+ {
+  "id": "food.dutch-oven-bread",
+  "area": "food",
+  "goal": [
+   "make",
+   "learn",
+   "choose"
+  ],
+  "needs": [
+   "\\b(?:dutch oven|cast iron pot|casserole dish|no[- ]knead|crusty bread|artisan bread)\\b",
+   ".*"
+  ],
+  "points": [
+   "For no-knead bread, preheat the empty Dutch oven in a very hot oven (about 230 to 250 C) for 30 to 45 minutes.",
+   "Bake with the lid on for about 30 minutes to trap steam, then lid off for 10 to 20 minutes to brown the crust.",
+   "Lower the dough in on baking paper to avoid burns.",
+   "Enamelled cast iron is the most versatile pot; plain cast iron is cheaper but needs seasoning."
+  ],
+  "yes": [
+   "Do I preheat the Dutch oven for no-knead bread?",
+   "What should I look for when choosing a Dutch oven?"
+  ],
+  "no": []
+ },
+ {
+  "id": "food.citrus-acid",
+  "area": "food",
+  "goal": [
+   "learn",
+   "make"
+  ],
+  "needs": [
+   "\\b(?:lemons?|limes?|lemon juice|lime juice|vinegar|citrus|zest)\\b",
+   "\\b(?:how much|substitute|instead|juice|acid\\w*|sour|store|keep|zest\\w*|marinade|curdl\\w*)\\b"
+  ],
+  "avoid": [
+   "\\b(?:limescale|kettle|clean\\w*|descal\\w*|stain\\w*|mould)\\b"
+  ],
+  "points": [
+   "One lemon gives roughly 2 to 3 tablespoons of juice; a lime a little less.",
+   "Lemon and lime juice are close enough to swap in most recipes; vinegar works in dressings but tastes sharper.",
+   "Roll citrus on the worktop before juicing to get more out; zest before you cut it.",
+   "Acid can curdle milk and 'cook' fish (as in ceviche); add it at the end of cooking for the freshest flavour."
+  ],
+  "yes": [
+   "How much juice is in a lemon?",
+   "Can I use lime juice instead of lemon juice?"
+  ],
+  "no": []
+ }
+]

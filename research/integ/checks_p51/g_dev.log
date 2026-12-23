@@ -1,0 +1,23 @@
+PASS D01-direct state=None chat/structured-message-tasks | I'd choose Flexi because it costs $380, which meets the budget of $450.
+PASS D02-reported state=None chat/guard-unsure | I couldn't work this out reliably.
+PASS D03-quoted state=None chat/reported-choice | From what you said, Flexi ($380) is within the $450 limit, and Uplift ($520) is over it. It's their call; do you want help with anything else they should weigh?
+PASS D04-explain state=None chat/guard-unsure | I couldn't work this out reliably.
+PASS D05-paraphrase state=None chat/structured-message-tasks | I'd choose Flexi because it costs $380, which meets the budget of $450.
+PASS D06-paraphrase state=None chat/local-decide | I'd choose Flexi because it costs $380. Compared with $520 for Uplift, $450 for Option 3.
+PASS D07-ready state=None chat/structured-message-tasks | I'd choose Lumen because it arrives Thursday, by the Friday deadline.
+PASS D08-ready-order state=None chat/structured-message-tasks | I'd choose Lumen because it arrives Thursday, by the Friday deadline.
+PASS D09-flip-ready state=None chat/structured-message-tasks | I'd choose Brite because it arrives Thursday, by the Friday deadline.
+PASS D10-flip-price state=None chat/structured-message-tasks | I'd choose Uplift because it costs $430, which meets the budget of $450.
+PASS D11-correction state=None chat/record-decision | With Uplift at $430, I'd choose Uplift because it costs $430, which meets the budget of $450. I ruled out Flexi because it costs $480, outside the budget of $45
+PASS D12-unknown state=None chat/record-decision | Ridge is over your $400 limit, so it comes down to Meadow, and I can't compare Meadow until I know its price. What is Meadow's price?
+PASS D13-none state=None chat/structured-message-tasks | Neither option meets the budget of $250. Vex: it costs $310, outside the budget of $250. Orbit: it costs $295, outside the budget of $250.
+PASS D14-conflict state=None chat/record-decision | The answer depends on your budget: with $250 only Orbit fits; with $320 both fit and they stay tied. Which budget applies, $250 or $320?
+PASS D15-lowercase state=None chat/offer-solver | I'd choose blue backpack ($60): it's the only one that meets everything you need. - blue backpack: $60 - grey backpack: $85 — ruled out: $85 is over your $70 bu
+PASS D16-seats state=None chat/structured-message-tasks | I'd choose Walnut table because it seats 8, which meets the minimum seating of 6.
+PASS D17-access state=None chat/record-decision | I'd choose Rosa's because it has wheelchair access. I ruled out Luigi's because it lacks wheelchair access.
+PASS C01-chat state=None chat/task-explain | I don't have reliable facts about good way to keep basil alive indoors offline, so I can't explain it without guessing. What's missing is what good way to keep 
+PASS C02-arith state=None chat/reason-expr | **391** (17 times 23 = 391).
+PASS C03-multipart state=None chat/structured-message-tasks | 380 + 145 = 525.  I'd choose Flexi because it costs $380, which meets the budget of $450.
+PASS C04-active state=None chat/general-answer-urgent | Get everyone outside now. Call local emergency services from a safe location and stay outside until responders say it is safe to return. Leave the equipment and
+PASS C05-cleared state=None chat/electrical-status | The smoke incident has cleared, but equipment safety still needs confirmation. Keep it out of use and leave inspection and repairs to a qualified electrician.
+PASS C06-recurrence state=None chat/general-answer-urgent | Get everyone outside now. Call local emergency services from a safe location and stay outside until responders say it is safe to return. Leave the equipment and

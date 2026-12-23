@@ -1,0 +1,192 @@
+[
+ {
+  "id": "people.dating",
+  "area": "people",
+  "goal": [
+   "plan",
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:dating|first date|dating apps?|tinder|hinge|bumble|find (?:a partner|someone (?:special|to date)|love|a girlfriend|a boyfriend)|(?:i'm|being|still|been) single|ask (?:her|him|them) out|crush)\\b",
+   ".*"
+  ],
+  "points": [
+   "Be yourself and curious: ask questions and listen; a good first date is a conversation, not an interview.",
+   "Keep first dates short, public and low-cost (coffee, a walk), and tell a friend where you'll be.",
+   "On apps, use recent clear photos and a profile that says something specific about you; move to a date fairly soon rather than endless messaging.",
+   "Rejection is part of it and usually isn't personal; meeting people through hobbies and friends works well too."
+  ],
+  "yes": [
+   "I have a first date on Friday.",
+   "I'm trying dating apps but getting nowhere."
+  ],
+  "no": []
+ },
+ {
+  "id": "people.jealous-partner",
+  "area": "people",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:jealous\\w*|checks my phone|controlling|doesn't trust me|don't trust (?:him|her)|cheat\\w*|affair|texting (?:another|someone else))\\b",
+   ".*"
+  ],
+  "points": [
+   "Talk calmly about what's happened and what each of you needs to feel secure, without accusations.",
+   "Trust is rebuilt by consistent actions over time: openness, keeping promises, no secrecy.",
+   "Couples counselling helps many people work through jealousy or infidelity.",
+   "Checking your phone, controlling who you see or money, or making you afraid is not normal jealousy: contact a domestic abuse helpline for confidential advice."
+  ],
+  "yes": [
+   "My partner is really jealous and checks my phone.",
+   "I think my husband is cheating."
+  ],
+  "no": []
+ },
+ {
+  "id": "people.wedding-planning",
+  "area": "people",
+  "goal": [
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:we(?:'re| are) getting married|i'm getting married|our wedding|planning (?:a|our|my) wedding|(?:we|i) (?:just )?got engaged|wedding budget|wedding venue|guest list)\\b",
+   ".*"
+  ],
+  "points": [
+   "Agree the budget and rough guest numbers first; they decide almost everything else.",
+   "Book the venue and date, then the key suppliers (photographer, caterer, celebrant), usually 9 to 18 months ahead.",
+   "Keep a spreadsheet of costs, deposits and deadlines, and leave a 10 percent buffer.",
+   "Decide what matters most to you two and spend there; cut what you won't remember."
+  ],
+  "yes": [
+   "We just got engaged and are planning our wedding.",
+   "How do we set a wedding budget?"
+  ],
+  "no": []
+ },
+ {
+  "id": "people.new-parent-couple",
+  "area": "people",
+  "goal": [
+   "fix",
+   "cope"
+  ],
+  "needs": [
+   "\\b(?:since (?:the|our) baby|new baby|new parents?|since we had)\\b",
+   "\\b(?:argu\\w*|row\\w*|exhausted|tired|distant|no time|resent\\w*|struggl\\w*|partner|husband|wife)\\b"
+  ],
+  "points": [
+   "The first year with a baby is one of the hardest times for couples; tiredness makes everything feel bigger.",
+   "Share the load visibly: split nights and jobs, and say what you need rather than hoping it's noticed.",
+   "Find small moments for each other (a walk together, a meal after bedtime) and accept help from family and friends.",
+   "If low mood or anxiety in either of you lasts more than two weeks, talk to a GP or health visitor; postnatal depression affects dads too."
+  ],
+  "yes": [
+   "Since the baby arrived my partner and I keep arguing."
+  ],
+  "no": []
+ },
+ {
+  "id": "people.carer",
+  "area": "people",
+  "goal": [
+   "cope",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:carer|caring for|look(?:ing)? after (?:my )?(?:mum|mom|dad|husband|wife|partner|parent|son|daughter))\\b",
+   ".*"
+  ],
+  "points": [
+   "Ask the council for a carer's assessment and a needs assessment for the person you care for; it can unlock support and respite.",
+   "Check carer benefits and allowances, and tell your GP you're a carer.",
+   "Carers' centres and online forums give practical help and people who understand.",
+   "Look after your own health and take breaks; you can't keep caring if you burn out."
+  ],
+  "yes": [
+   "I'm caring for my mum who has dementia.",
+   "I'm a carer for my husband."
+  ],
+  "no": []
+ },
+ {
+  "id": "people.awkward-conversation",
+  "area": "people",
+  "goal": [
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:how (?:do|can|should) i (?:tell (?:my|him|her|them|someone|people|a|the)|bring up|talk to|raise|ask)|difficult conversation|awkward conversation|don't know how to tell)\\b",
+   ".*"
+  ],
+  "avoid": [
+   "\\b(?:landlord|boss|manager|colleague|pay rise)\\b",
+   "\\b(?:divorc\\w*|separat\\w*|died|death|passed away|adopted|dying)\\b",
+   "\\b(?:sex|sex life|libido\\w*|intimacy)\\b",
+   "\\b(?:space|personal space)\\b",
+   "\\b(?:owes?|owed|money|pay (?:me )?back|lent|loan|£\\d+|\\$\\d+|\\d+ pounds)\\b"
+  ],
+  "points": [
+   "Choose a private, unhurried moment, and open simply: \"There's something I'd like to talk about.\"",
+   "Say it clearly and kindly, in a sentence or two, using \"I\" rather than \"you always\".",
+   "Then stop and listen; their first reaction isn't usually their last.",
+   "It's fine to write down your main point beforehand, and to continue another day if it gets heated."
+  ],
+  "yes": [
+   "How do I tell my parents I'm dropping out of university?",
+   "I don't know how to tell my friend she hurt me."
+  ],
+  "no": []
+ },
+ {
+  "id": "people.neighbour-dispute",
+  "area": "people",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:neighbou?rs?)\\b",
+   "\\b(?:tree|hedge|fence|boundary|overhang\\w*|light|cctv|camera|smoke|bonfire|rubbish|cat|dog barking|extension)\\b"
+  ],
+  "avoid": [
+   "\\b(?:park\\w*|driveway|gate|bins?|access|blocks?|noise|noisy|loud|music|parties)\\b",
+   "\\b(?:on (?:our|my|the) car|branch (?:fell|dropped)|dropped a branch)\\b"
+  ],
+  "points": [
+   "Talk to them first in a friendly way; many disputes come from not knowing it bothers you.",
+   "Check the facts: deeds for boundaries, and local rules for high hedges, bonfires or building work.",
+   "Keep a record of dates and photos, and put your request in a polite letter if talking doesn't work.",
+   "Community mediation is often free and works well; the council deals with high hedges, smoke and rubbish."
+  ],
+  "yes": [
+   "Our neighbour's tree overhangs our garden.",
+   "The neighbours have a camera pointing at our house."
+  ],
+  "no": []
+ },
+ {
+  "id": "people.retirement",
+  "area": "people",
+  "goal": [
+   "plan",
+   "cope"
+  ],
+  "needs": [
+   "\\b(?:retir\\w*)\\b",
+   "\\b(?:bored|lonely|what to do|purpose|adjust\\w*|miss work|plan\\w*|next year|soon|just)\\b"
+  ],
+  "points": [
+   "Give your week some shape: a few fixed commitments (volunteering, a class, a club) and time with people.",
+   "Try things you never had time for; many groups exist for exactly this stage.",
+   "Look after body and mind: daily movement, and learning something new.",
+   "It's normal for the first months to feel unsettled; most people find a new rhythm."
+  ],
+  "yes": [
+   "I just retired and I'm bored.",
+   "I'm retiring next year; how do I plan for it?"
+  ],
+  "no": []
+ }
+]

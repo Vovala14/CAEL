@@ -1,0 +1,148 @@
+[
+ {
+  "id": "bike.stolen",
+  "area": "bike",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:bike|bicycle|e-?bike|scooter)\\b",
+   "\\b(?:stolen|stole|nicked|taken|theft|thief|went missing)\\b"
+  ],
+  "points": [
+   "Report it to the police straight away to get a crime reference number; you'll need it for insurance.",
+   "Check the station's CCTV request process and tell the station staff or transport police.",
+   "Register the frame number on a bike register and post on local social media groups and second-hand selling sites; stolen bikes often turn up there.",
+   "Check your home or bike insurance; next time, use a sturdy D-lock through the frame plus a second lock, and register the bike."
+  ],
+  "yes": [
+   "My bike got stolen from outside the station.",
+   "Someone nicked my e-bike."
+  ],
+  "no": [
+   "How do I lock my bike?"
+  ]
+ },
+ {
+  "id": "work.wrong-message",
+  "area": "work",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:sent|send|sending|replied|reply all)\\b",
+   "\\b(?:to (?:the wrong|my boss|my manager|the group|everyone|the whole)|wrong (?:person|chat|group|number)|meant for|reply all)\\b"
+  ],
+  "points": [
+   "Act quickly: delete or unsend it if you still can, but assume it's been seen.",
+   "Own it rather than hiding it: a short, honest apology in person or by message works best (\"I'm sorry, that was unprofessional and not how I want to talk about you\").",
+   "Don't over-explain or blame the friend; keep it brief and then show it through your work.",
+   "If there's a real issue behind the message, ask for a proper conversation about it later, once things have calmed down."
+  ],
+  "yes": [
+   "I accidentally sent a rude message about my boss to my boss.",
+   "I sent a message meant for my friend to the work group."
+  ],
+  "no": []
+ },
+ {
+  "id": "child.first-sleepover",
+  "area": "child",
+  "goal": [
+   "decide",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:sleepover|stay(?:ing)? (?:the night|over)|first night away|overnight)\\b",
+   "{CHILD}|\\b(?:she|he|they)\\b"
+  ],
+  "avoid": [
+   "\\b(?:teen\\w*|1[3-8]|festival|concert|party|parties)\\b"
+  ],
+  "points": [
+   "Many children are ready somewhere between 6 and 9, and it depends more on the child than the age: are they excited or anxious about it?",
+   "Get to know the host family a little first, and check who'll be there and the plan for the evening.",
+   "A 'late-over' (staying until bedtime, then being collected) is a good middle step for a first time.",
+   "Agree that she can call you any time, pack a familiar toy, and keep the pick-up the next morning relaxed."
+  ],
+  "yes": [
+   "My daughter has been invited to a sleepover. She's seven.",
+   "Should I let my son stay the night at a friend's?"
+  ],
+  "no": [
+   "My 16-year-old wants to go to a festival."
+  ]
+ },
+ {
+  "id": "child.teen-job",
+  "area": "child",
+  "goal": [
+   "decide",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:teen\\w*|son|daughter|1[3-8]|fifteen|sixteen)\\b",
+   "\\b(?:part[- ]time job|weekend job|saturday job|paper round|get a job|wants a job|first job|babysitting job)\\b"
+  ],
+  "points": [
+   "A small weekend job can build confidence, money skills and a CV; around 6 to 10 hours a week is usually manageable alongside school.",
+   "In exam years, agree limits: fewer hours near exams, and schoolwork comes first.",
+   "Check the local rules for under-16s (hours, permitted jobs, and sometimes a work permit from the council).",
+   "Talk with them about saving part of what they earn, and review after a term how it's going."
+  ],
+  "yes": [
+   "My teenage son wants to get a part-time job.",
+   "My 15-year-old wants a Saturday job."
+  ],
+  "no": []
+ },
+ {
+  "id": "car.repair-or-replace",
+  "area": "car",
+  "goal": [
+   "decide",
+   "choose"
+  ],
+  "needs": [
+   "\\b(?:car|van)\\b",
+   "\\b(?:worth (?:fixing|repairing|it)|repair or replace|failed (?:its|the|my) mot|failed inspection|scrap (?:it|the car)|new car or|keep (?:it|my car) or|years old)\\b"
+  ],
+  "points": [
+   "Compare the repair bill with what the car is worth and what a replacement would cost; a common rule is to repair if it's less than the car's value and it's otherwise reliable.",
+   "Brakes and tyres are normal wear items, not a sign the car is dying; a big engine, gearbox or rust repair on an old car is a different story.",
+   "Get a second quote, and ask the garage what else is likely to need doing in the next year.",
+   "Factor in reliability, safety and running costs; a well-maintained older car is often cheaper to keep than to replace."
+  ],
+  "yes": [
+   "My car failed its MOT. Is it worth fixing? It's twelve years old.",
+   "Should I repair or replace my old car?"
+  ],
+  "no": []
+ },
+ {
+  "id": "pet.getting-dog",
+  "area": "pet",
+  "goal": [
+   "decide",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:dog|puppy|pup)\\b",
+   "\\b(?:thinking (?:about|of) getting|want(?:ing)? to get|should (?:i|we) get|getting a|get a|ready for|enough time|work (?:from home|full[- ]time|three days|part[- ]time))\\b"
+  ],
+  "avoid": [
+   "\\b(?:alone|separation|howl\\w*|bark\\w*|pee\\w*|bit\\w*)\\b"
+  ],
+  "points": [
+   "Most dogs shouldn't be left alone for more than about four hours, so plan for the days you're out: a dog walker, daycare, family, or a dog that copes well alone.",
+   "Think about time (walks, training, play), cost (food, insurance, vet bills) and the next 10 to 15 years.",
+   "Match the dog to your life: energy level, size and age; adult rescue dogs often settle into working households more easily than puppies.",
+   "Spend time with the breed or the individual dog first, and talk to the rescue about their needs."
+  ],
+  "yes": [
+   "I'm thinking about getting a dog. I work from home three days a week.",
+   "Should we get a puppy?"
+  ],
+  "no": []
+ }
+]

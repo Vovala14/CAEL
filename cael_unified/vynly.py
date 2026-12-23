@@ -23,9 +23,22 @@ from .bundle import ROOT
 
 CHUNKS = ROOT / 'models' / 'cael-vynly-v1' / 'chunks.json'
 SITE = 'https://vynly.co'
-OWN_WORDS = re.compile(r"(?i)\bvynly\b|\bsparks?\b|\btrails?\b|\bflares?\b|\bprovenance\b|\bc2pa\b|\bsynthid\b|\bdemo[ -]token\b|"
+# Sparks, Trails and Flares are also ordinary words ("solar flares", "backcountry trails", "bright sparks"): they name the
+# Vynly features only beside an app word.
+FEATURE = re.compile(r"(?i)\b(?:sparks?|trails?|flares?)\b")
+APP_WORD = re.compile(r"(?i)\b(?:post|posts|posting|posted|upload|uploading|app|feed|profile|account|delete|tab|page|site|website|clip|clips|story|stories|"
+                      r"followers?|likes?|caption|generate|disappear|expire|24 ?hours?|ai)\b")
+OWN_WORDS = re.compile(r"(?i)\bvynly\b|\bprovenance\b|\bc2pa\b|\bsynthid\b|\bdemo[ -]token\b|"
                        r"\bagent tokens?\b|\bvln_|@vynly/mcp|\bvia agent\b|\bparascene\b|\bdeclared ?source\b|\bai (?:image )?(?:detector|checker)\b|"
                        r"\bagent leaderboard\b|\bvynly publisher\b")
+
+
+def own_words(text):
+    """Vynly's own words; its feature names (Sparks, Trails, Flares) count only beside an app word."""
+    bare = re.fullmatch(r"(?i)\s*(?:what|how)(?:'s| is| are| do| does)\s+(?:the\s+)?(?:sparks?|trails?|flares?)(?:\s+work)?\s*\??\s*", text)
+    return bool(OWN_WORDS.search(text) or bare or FEATURE.search(text) and (APP_WORD.search(text) or re.search(r"\b(?:Sparks?|Trails?|Flares?)\b", text[1:])))
+
+
 # "a.i.", "A I", "a. i." written for "AI".
 SPACED_AI = re.compile(r"(?i)\ba\s*\.\s*i\b\.?|\ba\s+i\b\.?")
 # "Why does an AI-art site detect AI?" is about Vynly even without its name.
@@ -178,7 +191,7 @@ class VynlyHelp:
 
     def about_vynly(self, text, messages=None):
         text = SPACED_AI.sub('ai', text)
-        if OWN_WORDS.search(text) or WHY_CHECK.search(text) and re.search(r'(?i)\bai\b', text):
+        if own_words(text) or WHY_CHECK.search(text) and re.search(r'(?i)\bai\b', text):
             return True
         # A proxy marker describes the host, not the subject of every request.
         # Implicit site questions must match a complete authored help intent;
@@ -226,7 +239,7 @@ class VynlyHelp:
     def answer(self, text, messages=None):
         """A response dict for a Vynly question, or None (then normal chat answers)."""
         text = SPACED_AI.sub('ai', text)
-        explicit = bool(OWN_WORDS.search(text))
+        explicit = bool(own_words(text))
         f = self.faq(text)
         if f:
             return self.reply(f['answer'], f['url'], f['title'], 'chat/vynly-faq', 'Authored Vynly help answer.')

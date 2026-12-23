@@ -1,0 +1,24 @@
+PASS F01-draft-day state=None chat/task-draft-revised | Dear Ms. Okafor,  Could I ask for Monday off for a family wedding?  Kind regards, [Your name]
+PASS F02-draft-time-and-detail state=None chat/task-draft-revised | Hi Sam,  Just a reminder to pick up Mum from the airport at 7:30pm. Your flight number is BA 245.  Thanks, [Your name]
+PASS F03-draft-remove-time state=None chat/task-draft-revised | Hi everyone,  You're invited to a picnic at Riverside Park on Sunday. We'd love you to come. We'll confirm it later. The time will follow. Please let me know if
+PASS F04-draft-formal-sign state=None chat/task-draft-revised | Dear Tom,  Thank you for watering my plants. I really appreciate your time.  Kind regards, Elena
+PASS F05-draft-missing-day state=None chat/task-draft | Hi,  You're invited to our housewarming party at 14 Elm Street. [Day and date] Please let me know if you can come.  Thanks, [Your name]  What day is it?
+PASS F06-draft-three-turns state=None chat/task-draft-revised | Hello,  The heating is broken. Can you tell me when someone can come to fix it?  Thanks, [Your name]
+PASS F07-plan-cut-days state=None chat/task-plan-revised | **3 days in Rome**  **Day 1**: **Ancient Rome**: the Colosseum, the Roman Forum and Palatine Hill (book one combined ticket ahead), then the Capitoline Hill at 
+PASS F08-plan-fewer-weeks state=None chat/task-plan-revised | **4-week plan for a 5k** (3 runs a week, a rest day between runs):  1. **Week 1**: 3 runs: run 2 min, walk 2 min, repeat 7 times. 2. **Week 2**: 3 runs: run 5 m
+FAIL F09-plan-list-situation state=None chat/task-plan-revised | Here is a plan for **Give you a packing list for a beach holiday**:  1. **Decide**    - Dates, budget and who is coming    - Pick the destination and a rough ro
+PASS F10-plan-later-end state=None chat/task-plan-revised | **Birthday party schedule for 10 kids** (2pm to 5pm):  1. **2pm**: Guests arrive: free play and a simple craft table 2. **2:35pm**: Organised games (musical sta
+PASS F11-plan-routine-time state=None chat/task-plan-revised | **Bedtime routine for a 4-year-old** (7pm to 7:45pm):  1. **7pm**: Tidy away toys and quiet play 2. **7:10pm**: Bath 3. **7:25pm**: Pyjamas and brush teeth 4. *
+PASS F12-plan-single state=None chat/task-plan | **Weekly cleaning schedule**  **Every day (10 minutes)**: wash up, wipe the kitchen worktops, quick tidy of the main rooms.  - **Monday**: Kitchen: wipe worktop
+PASS F13-plan-diet state=None chat/task-plan-revised | **Weekly meal prep plan**  **Prep day (Sunday, about 2 hours)**: cook chickpea and spinach curry with rice and lentil bolognese with pasta; prep lentil soup and
+PASS F14-explain-example-loan state=None chat/task-explain-revised | A mortgage is a loan to buy a home, with the home as security.  Example: you borrow $200,000 (assuming 5% a year over 25 years; rates and terms vary).  - Monthl
+PASS F15-explain-one-sentence state=None chat/followup-shorter | Inflation is when prices in general go up over time, so the same amount of money buys a bit less each year.
+PASS F16-explain-simpler state=None chat/task-explain-revised | Leaves are green because of chlorophyll. In autumn, shorter days make trees stop producing it. As the green breaks down, yellow and orange pigments that were th
+PASS F17-explain-worked state=None chat/task-explain-revised | **42.1648 kilometres** (26.2 miles = 42.1648 kilometres).
+PASS F18-explain-shorter state=None chat/task-explain-revised | Bacteria are tiny single-celled living organisms that can live on their own; most are safe or helpful, some cause illness, and antibiotics can kill them. Viruse
+PASS F19-choice-fact-update state=None chat/local-decide | I'd choose Zest because it has the lowest unit price. Zest: $25 per month. Pulse: $35 per month. GB: $40 per month.
+PASS F20-choice-missing state=None chat/task-choose | I can't fairly pick between the Corolla and the Civic yet: nothing you've told me sets them apart. Compare them on price, on how well each fits what you need it
+PASS F21-choice-availability state=None chat/record-decision | I'd choose Leo because it meets the requirements and costs $15.
+PASS F22-draft-two-edits state=None chat/task-draft-revised | Hi,  Just a heads-up: the office will be closed on Tuesday for maintenance. Everyone should work from home.  Thanks, [Your name]
+PASS F23-draft-toast-name state=None chat/draft-edit | Here is a short wedding toast you can adapt (about a minute out loud):  > Good evening, everyone. For those I haven't met, I'm [your name], and I've been [name]
+PASS F24-explain-level-length state=None chat/task-explain-revised | Solar panels are made of cells, usually silicon, that release tiny charged bits (electrons) when sunlight hits them. The cells are wired so those tiny charged b

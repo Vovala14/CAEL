@@ -1,0 +1,198 @@
+[
+ {
+  "id": "car.oil",
+  "area": "car",
+  "goal": [
+   "fix",
+   "learn"
+  ],
+  "needs": [
+   "\\b(?:engine oil|oil level|oil change|dipstick|burn(?:ing|s)? oil|too much oil|low (?:on )?oil|oil leak|overfill\\w*|motor oil|oil)\\b",
+   "\\b(?:car|engine|van|dipstick|change|level|leak\\w*|burn\\w*|too much|low|overfill\\w*|which|top up|how often|blue smoke)\\b"
+  ],
+  "avoid": [
+   "\\b(?:frying|cooking|olive|chip pan|heating oil|essential oil)\\b"
+  ],
+  "points": [
+   "Check the oil on level ground with the engine cold: pull the dipstick, wipe, dip again, and read between the min and max marks.",
+   "Top up with the grade in the handbook (for example 5W-30) a little at a time; a small overfill isn't harmful, but well over max should be drained.",
+   "Needing to top up between services, blue smoke or oil spots under the car mean a leak or the engine burning oil: get it checked.",
+   "Running very low on oil can wreck an engine quickly; if the red oil warning comes on, stop and turn the engine off."
+  ],
+  "yes": [
+   "How do I check my car's oil level?",
+   "I put too much oil in my car."
+  ],
+  "no": [
+   "Which oil is best for frying?"
+  ]
+ },
+ {
+  "id": "car.paint-scratch",
+  "area": "car",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:car|van|bumper|paint|bodywork|door)\\b",
+   "\\b(?:scratch\\w*|scuff\\w*|dent\\w*|chip\\w*|keyed|bird (?:poo|droppings)|tree sap|swirl\\w*|rust spots?)\\b"
+  ],
+  "avoid": [
+   "\\b(?:accident|crash|insurance claim)\\b"
+  ],
+  "points": [
+   "Light scuffs and transfer marks often polish out with a scratch remover or polishing compound and a soft cloth.",
+   "If your fingernail catches in the scratch, it's through the clear coat: a touch-up pen in your car's paint code (on a plate in the door frame or engine bay) helps.",
+   "Small dents without paint damage can be fixed cheaply by a paintless dent repair service.",
+   "Wash off bird droppings and tree sap quickly; they etch the paint."
+  ],
+  "yes": [
+   "Someone scratched my car door.",
+   "How do I get a scuff off my bumper?"
+  ],
+  "no": []
+ },
+ {
+  "id": "car.battery-care",
+  "area": "car",
+  "goal": [
+   "fix",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:car battery|battery terminals?|jump ?start\\w*|jump leads|booster|corrosion on (?:the )?battery)\\b",
+   ".*"
+  ],
+  "points": [
+   "White or green crust on the terminals: disconnect (negative first), clean with a baking-soda solution and a brush, dry, and reconnect (positive first).",
+   "Jump-starting another car is safe if you follow the order: red to both positives, black to the good battery's negative, then to bare metal on the other car.",
+   "After a jump start, drive for 30 minutes or more; if it goes flat again, get the battery and charging system tested.",
+   "Cars left unused for weeks drain their batteries; a trickle charger or a weekly 20-minute drive keeps them healthy."
+  ],
+  "yes": [
+   "There's white corrosion on my car battery terminals.",
+   "Can I damage my car by jump starting someone else?"
+  ],
+  "no": []
+ },
+ {
+  "id": "car.steering-shake",
+  "area": "car",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:steering(?: wheel)?|car|wheel)\\b",
+   "\\b(?:shak\\w*|vibrat\\w*|wobbl\\w*|pulls? to (?:the )?(?:left|right|one side)|off cent(?:re|er)|alignment|heavy steering)\\b"
+  ],
+  "avoid": [
+   "\\b(?:brak\\w*)\\b"
+  ],
+  "points": [
+   "A shake at motorway speeds is most often an unbalanced wheel (a lost balance weight); a tyre shop can rebalance cheaply.",
+   "Pulling to one side or a crooked steering wheel usually means alignment, uneven tyre pressures or worn tyres.",
+   "Check tyres for bulges and uneven wear, especially after hitting a pothole or kerb.",
+   "If it shakes when braking, it's more likely the brake discs; get any new vibration checked soon."
+  ],
+  "yes": [
+   "My steering wheel shakes at high speed.",
+   "The car pulls to the left."
+  ],
+  "no": []
+ },
+ {
+  "id": "car.air-con",
+  "area": "car",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:air ?con\\w*|a/c|ac|heater|blower|fan|vents?)\\b",
+   "\\b(?:car|smell\\w*|musty|not cold|blowing (?:warm|hot)|not working|weak|noise)\\b"
+  ],
+  "avoid": [
+   "\\b(?:house|home|bedroom|office|window unit|laptop)\\b"
+  ],
+  "points": [
+   "A musty smell is mould on the evaporator: replace the cabin (pollen) filter and use an air-con cleaning spray, or ask a garage for an antibacterial clean.",
+   "Turn the AC off a few minutes before you arrive but keep the fan running, to dry the system.",
+   "Air not cold usually means low refrigerant; a regas every couple of years is normal maintenance.",
+   "Run the AC regularly, even in winter, to keep the seals healthy and demist faster."
+  ],
+  "yes": [
+   "My car air con smells musty.",
+   "The car AC isn't blowing cold."
+  ],
+  "no": []
+ },
+ {
+  "id": "car.storage-unused",
+  "area": "car",
+  "goal": [
+   "plan",
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:car|van|motorbike)\\b",
+   "\\b(?:not driv\\w*|leave it|left it|sitting|unused|haven't driven|store|storage|months without|lay(?:ing)? up)\\b"
+  ],
+  "points": [
+   "A car left for weeks or months mainly risks a flat battery: use a trickle charger or disconnect the negative terminal.",
+   "Pump the tyres up a little, fill the tank to reduce condensation, and don't leave the handbrake on for long periods if it can stick (use wheel chocks in gear or park).",
+   "In the UK, a car kept off the road needs to be declared SORN if it isn't taxed and insured.",
+   "Before driving again, check tyres, oil, brakes and lights, and drive gently for the first few miles."
+  ],
+  "yes": [
+   "Is it okay to leave my car for five months without driving it?"
+  ],
+  "no": []
+ },
+ {
+  "id": "car.wrong-fuel",
+  "area": "car",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:wrong fuel|petrol in (?:a |my )?diesel|diesel in (?:a |my )?petrol|misfuel\\w*|put (?:the )?wrong)\\b",
+   ".*"
+  ],
+  "points": [
+   "Don't start the engine or even turn the ignition on; that circulates the wrong fuel.",
+   "Push the car somewhere safe (in neutral), and call a fuel-drain service or your breakdown cover.",
+   "If you've already driven and the car splutters, pull over safely and switch off straight away.",
+   "Tell your insurer if there's damage; some policies cover misfuelling."
+  ],
+  "yes": [
+   "I put petrol in my diesel car.",
+   "I filled up with the wrong fuel."
+  ],
+  "no": []
+ },
+ {
+  "id": "car.ev-charging",
+  "area": "car",
+  "goal": [
+   "plan",
+   "choose"
+  ],
+  "needs": [
+   "\\b(?:electric car|ev|evs|hybrid|plug-in|charging point|charger|home charger|range anxiety)\\b",
+   ".*"
+  ],
+  "avoid": [
+   "\\b(?:phone|laptop|e-?bike|battery (?:dies|drains))\\b"
+  ],
+  "points": [
+   "Most EV owners charge at home overnight; a home charger and a cheap overnight electricity tariff make running costs very low.",
+   "Without a driveway, check for on-street, workplace and supermarket charging near you before buying.",
+   "Real-world range is lower in winter and at motorway speeds; plan long trips with a charging app.",
+   "Compare total cost: purchase, insurance, electricity versus fuel, servicing and grants, not just the sticker price."
+  ],
+  "yes": [
+   "Should I get an electric car?",
+   "Where can I charge an EV without a driveway?"
+  ],
+  "no": []
+ }
+]

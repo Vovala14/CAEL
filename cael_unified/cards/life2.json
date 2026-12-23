@@ -1,0 +1,123 @@
+[
+ {
+  "id": "life.wedding-role",
+  "area": "people",
+  "goal": [
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:maid of honou?r|bridesmaid|best man|groomsman|usher|matron of honou?r|chief bridesmaid)\\b",
+   ".*"
+  ],
+  "avoid": [
+   "\\b(?:speech|toast)\\b"
+  ],
+  "points": [
+   "Ask the couple early what they'd actually like from you; roles vary a lot.",
+   "Usual jobs: help plan the hen or stag do, support the couple in the run-up, help on the day with timings, rings or the dress, and look after guests.",
+   "On the day: keep an emergency kit (tissues, safety pins, plasters, painkillers, snacks), and be the calm point of contact so the couple don't have to be.",
+   "A short, warm speech or toast is often part of it; keep it to a few minutes."
+  ],
+  "yes": [
+   "I'm the maid of honour. What do I actually have to do?",
+   "I've been asked to be best man."
+  ],
+  "no": []
+ },
+ {
+  "id": "life.job-abroad-couple",
+  "area": "work",
+  "goal": [
+   "decide",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:job|role|offer|work|transfer|posting)\\b",
+   "\\b(?:abroad|overseas|another country|relocat\\w*|move (?:to|across))\\b"
+  ],
+  "points": [
+   "Make it a joint decision: list what each of you would gain and lose, including career, family, friends and money.",
+   "Check whether your partner could work there (visa rights, demand for their job, remote options) before deciding.",
+   "Ask the employer about relocation support, a trial period, or help for partners; it's often negotiable.",
+   "It doesn't have to be forever: agree a time frame and a review point, and what would make you come back."
+  ],
+  "yes": [
+   "I've been offered a job abroad. My partner would have to give up their job.",
+   "Should I accept a transfer overseas?"
+  ],
+  "no": []
+ },
+ {
+  "id": "child.quit-activity",
+  "area": "child",
+  "goal": [
+   "decide",
+   "fix"
+  ],
+  "needs": [
+   "{CHILD}",
+   "\\b(?:quit|stop|give up|drop out of|doesn't want to go to|no longer enjoys)\\b.{0,30}\\b(?:team|club|football|swimming|piano|lessons|ballet|dance|scouts|guides|karate|music|sport)\\b"
+  ],
+  "points": [
+   "Find out why first: lost interest, a falling-out, a coach, pressure, or something else they haven't said.",
+   "Agree a fair ending (the season, the term) so they learn to finish commitments, unless something is genuinely wrong.",
+   "It's normal for interests to change at that age; trying new things is healthy.",
+   "Keep them active or involved in something, and leave the door open to go back."
+  ],
+  "yes": [
+   "My son wants to quit his football team.",
+   "My daughter wants to give up piano lessons."
+  ],
+  "no": []
+ },
+ {
+  "id": "home.rent-increase",
+  "area": "home",
+  "goal": [
+   "fix",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:rent)\\b",
+   "\\b(?:increase\\w*|put (?:the |our |my )?rent up|rais\\w*|going up|went up|hike|higher)\\b|\\bput (?:the |our |my )?rent up\\b"
+  ],
+  "points": [
+   "Check your tenancy agreement: during a fixed term, rent can usually only rise if the agreement says so.",
+   "In many places the landlord must give written notice (often a month or more) and the increase must be in line with local market rents; rules differ by country and region.",
+   "You can negotiate: ask for a smaller rise or a stepped increase, pointing to your record as a good tenant and similar local rents.",
+   "If it seems unfair, get free advice from a housing advice service; in England you can challenge some increases at a tribunal."
+  ],
+  "yes": [
+   "Our landlord wants to put the rent up by 20 percent.",
+   "Can my landlord raise the rent mid-tenancy?"
+  ],
+  "no": []
+ },
+ {
+  "id": "health.forgetful",
+  "area": "health",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:forget\\w*|forgetful|memory|brain fog|losing track|absent-minded|mind goes blank)\\b",
+   "\\b(?:work|things|names|meetings|deadlines|keys|everything|lately|keep|always|getting worse|weeks|days|months)\\b"
+  ],
+  "avoid": [
+   "\\b(?:dementia|grandma|grandad|grandmother|grandfather|mum|dad|mother|father|parent)\\b",
+   "\\b(?:vocab\\w*|grammar|french|spanish|german|italian|japanese|chinese|language)\\b",
+   "\\b(?:people's names|remember names|names better|forget names)\\b"
+  ],
+  "points": [
+   "Stress, poor sleep, too much on and low mood are the most common causes of forgetfulness at work; they usually improve when those do.",
+   "Use external memory: one task list, calendar reminders for meetings and deadlines, and notes straight after conversations.",
+   "Single-task where you can, and take short breaks; constant switching makes everything harder to remember.",
+   "See a GP if it's getting worse, comes with confusion or other symptoms, or worries you; thyroid, vitamin B12 and medication side effects can be checked."
+  ],
+  "yes": [
+   "I keep forgetting things at work.",
+   "I've had brain fog for weeks."
+  ],
+  "no": []
+ }
+]

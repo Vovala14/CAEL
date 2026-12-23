@@ -1,0 +1,118 @@
+[
+ {
+  "id": "pet.dog-barking",
+  "area": "pet",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:dog|puppy|pup)\\b",
+   "\\b(?:bark\\w*|howl\\w*|whin\\w*)\\b"
+  ],
+  "avoid": [
+   "\\b(?:alone|left|leave (?:him|her|them|it)|when (?:i|we) (?:go|leave))\\b",
+   "\\b(?:neighbou?r\\w*|next door)\\b"
+  ],
+  "points": [
+   "Work out what triggers it: people passing, the doorbell, boredom, or wanting attention.",
+   "For window barking, block the view with frosted film or move furniture; more walks and puzzle toys help bored dogs.",
+   "Don't shout (it sounds like joining in); reward quiet moments, and teach a calm 'settle' or 'quiet' cue.",
+   "If it's anxiety-driven or sudden, a vet check and a qualified behaviourist help."
+  ],
+  "yes": [
+   "My dog barks at everyone who walks past.",
+   "Our puppy whines for attention."
+  ],
+  "no": []
+ },
+ {
+  "id": "pet.dog-aggression",
+  "area": "pet",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:dog|puppy)\\b",
+   "\\b(?:growl\\w*|snap\\w*|bit (?:me|someone|my|a)|bites? (?:people|visitors|other dogs)|aggressive|lunge\\w*|reactive|guarding)\\b"
+  ],
+  "points": [
+   "Take it seriously and keep everyone safe: avoid the triggers for now, and use a lead (and a basket muzzle if needed) around others.",
+   "Don't punish growling; it's a warning. Punishment can lead to biting without warning.",
+   "Get a vet check, since pain is a common cause of sudden aggression.",
+   "Work with a qualified behaviourist; most reactive and guarding dogs improve with gradual training."
+  ],
+  "yes": [
+   "My dog growls when we go near his food.",
+   "Our dog is reactive to other dogs."
+  ],
+  "no": []
+ },
+ {
+  "id": "pet.cat-new-home",
+  "area": "pet",
+  "goal": [
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:cat|kitten)\\b",
+   "\\b(?:moving|move house|new home|new house|let (?:\\w+ ){0,3}(?:out|outside)|go outside|outdoors|indoor|another cat|second cat)\\b"
+  ],
+  "points": [
+   "Start in one quiet room with litter, food, water, a bed and hiding places; let them explore the rest gradually.",
+   "Keep a cat indoors for two to four weeks in a new home before letting them out, ideally before a meal so they come back hungry.",
+   "Introduce a new cat slowly: separate rooms first, swap scents, then short supervised meetings.",
+   "Make sure they're microchipped with your new address."
+  ],
+  "yes": [
+   "We're moving house with our cat.",
+   "When can I let my new cat outside?"
+  ],
+  "no": []
+ },
+ {
+  "id": "pet.fleas-worms",
+  "area": "pet",
+  "goal": [
+   "fix",
+   "plan"
+  ],
+  "needs": [
+   "{PET}",
+   "\\b(?:fleas?|worms?|ticks?|itch\\w*|scratching a lot|mites)\\b"
+  ],
+  "points": [
+   "Use a vet-recommended flea and worm treatment regularly; some shop products don't work well, and dog products can poison cats.",
+   "Treat every pet in the house at the same time.",
+   "Wash bedding hot and vacuum daily for a few weeks; most of the flea life cycle is in the home, not on the pet.",
+   "Remove ticks with a tick hook by twisting, not pulling; see a vet for skin sores, hair loss or constant scratching."
+  ],
+  "yes": [
+   "My cat has fleas.",
+   "I found a tick on my dog."
+  ],
+  "no": []
+ },
+ {
+  "id": "pet.old-pet",
+  "area": "pet",
+  "goal": [
+   "cope",
+   "plan"
+  ],
+  "needs": [
+   "{PET}",
+   "\\b(?:old|elderly|senior|getting on|arthritis|stiff|slowing down|put (?:\\w+ ){0,2}(?:down|to sleep)|euthanasia|end of life|dying|quality of life)\\b"
+  ],
+  "points": [
+   "Older pets often benefit from regular vet checks, softer beds, ramps or steps, and shorter, more frequent walks.",
+   "Pain relief for arthritis can transform an older dog or cat; ask your vet.",
+   "When thinking about quality of life, keep a daily record of good and bad days: eating, comfort, enjoyment, mobility.",
+   "Your vet can talk you through end-of-life choices kindly; grieving a pet is real grief."
+  ],
+  "yes": [
+   "Our dog is getting old and stiff.",
+   "How do I know when it's time to put my cat down?"
+  ],
+  "no": []
+ }
+]

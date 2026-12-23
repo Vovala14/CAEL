@@ -165,6 +165,16 @@ def that_math(messages):
     if len(turns) < 2:
         return None
     q = turns[-1].strip().lower().rstrip('?.! ')
+    # "Now add 10." / "Then divide by 4" / "times 3": the operation on the last result, with "that" left out.
+    bare = re.sub(r'^(?:now|then|and|ok,?|okay,?|next,?)\s+', '', q)
+    num = r'\d+(?:\.\d+)?'
+    for pat, form in ((rf'(?:add|plus) ({num})', r'add \1 to that'), (rf'(?:subtract|take away) ({num})', r'subtract \1 from that'),
+                      (rf'minus ({num})', r'that minus \1'), (rf'(?:times|multiply by|multiplied by) ({num})', r'that times \1'),
+                      (rf'(?:divide by|divided by|split by) ({num})', r'divide that by \1'), (r'(double|triple|halve)', r'\1 that'),
+                      (rf'({num})\s*(?:%|percent) of', r'\1% of that')):
+        if re.fullmatch(pat, bare):
+            q = re.sub(pat, form, bare)
+            break
     if len(q.split()) > 10 or not re.search(r'\b(?:that|it|this|the result|the answer)\b', q):
         return None
     base = last_result(messages)
@@ -247,6 +257,16 @@ def anchored(messages, engine):
     if re.search(r'(?i)\b(?:you|your|me|my|i|we)\b', new) or NUMBER.search(new) and WHAT_IF.search(q) and re.search(r'\d', prev_last):
         return None
     rebuilt = None
+    # "What about its population?" after "What is the capital of France?" -> the attribute of what the answer named
+    # (Paris), or of the question's object when the answer names nothing.
+    own = re.match(r"(?i)^(?:its|their)\s+([a-z][a-z ]{1,30})$", new)
+    if own:
+        asked = re.match(r"(?i)^\s*what(?:'s| is| are)\s+(?:the\s+)?([a-z][a-z ]{1,30}?)\s+of\s+(?:the\s+)?([A-Z][\w'-]*(?:\s+[A-Z][\w'-]*)*)\s*\??$", prev_last)
+        said = re.search(r"\bis\s+(?:called\s+)?\*{0,2}([A-Z][\w'-]*(?:\s+[A-Z][\w'-]*)*)", last_reply(messages) or '')
+        entity = said[1] if asked and said else asked[2] if asked else None
+        if not entity:
+            return None
+        return solve_again(engine, f"What is the {own[1].strip()} of {entity}?", lead=f'Taking "{new.split()[0].lower()}" to mean {entity}: ')
     pm = re.match(r'(?i)(' + PREP + r')\s+(.+)$', new)
     if pm:
         spots = list(re.finditer(r'(?i)\b' + pm[1] + r'\s+(?:(?:a|an|the|my|our)\s+)?[\w\' -]+?(?=\s+(?:' + PREP + r')\b|[?,.]|$)', prev_last))
@@ -283,8 +303,20 @@ PEOPLE = (r"(?:(" + NUM[1:-1] + r") of us|the (" + NUM[1:-1] + r") of us|(?:betw
 MONEY = r'(?:euros?|dollars?|pounds?|€|\$|£|bucks|quid|francs?|kr|yen|rupees?|pesos?)'
 
 
+TENS_W = dict(twenty=20, thirty=30, forty=40, fifty=50, sixty=60, seventy=70, eighty=80, ninety=90)
+ONES_W = dict(one=1, two=2, three=3, four=4, five=5, six=6, seven=7, eight=8, nine=9)
+UNEQUAL = re.compile(r"(?i)\b(?:different|differing|unequal|varying|various)\s+(?:amounts?|numbers?|shares?|portions?|sizes?)\b|"
+                     r"\bnot\s+(?:all\s+)?(?:the\s+same|equal(?:ly)?|evenly)\b|\bunevenly\b|\bsome\s+(?:get|got|getting)\s+more\b")
+
+
+def compound_numbers(text):
+    """'forty-two' / 'forty two' -> '42', so the tens word is not read alone (0.4.6: 'Forty-two oranges' was read as 2)."""
+    return re.sub(r'(?i)\b(%s)(?:[- ](%s))?\b' % ('|'.join(TENS_W), '|'.join(ONES_W)),
+                  lambda m: str(TENS_W[m[1].lower()] + (ONES_W[m[2].lower()] if m[2] else 0)), text)
+
+
 def shares(messages):
-    turns = user_turns(messages)
+    turns = [compound_numbers(t) for t in user_turns(messages)]
     q = turns[-1]
     base_i = next((i for i in range(len(turns) - 1, -1, -1)
                    if re.search(r'(?i)\b(?:shar\w+|split\w*|divid\w+|distribut\w+)\b', turns[i]) and re.search(r'(?i)\bhow (?:many|much)\b|\beach\b', turns[i])
@@ -356,6 +388,11 @@ def shares(messages):
             return None
     if not people or people < 2 or total is None:
         return None
+    if UNEQUAL.search(' '.join(turns[base_i:])):      # "... who get different amounts": total ÷ people is only the average
+        what = f'{unit}{fmt(total)}' if unit and len(unit) == 1 else f'{fmt(total)} {unit or item}'.strip()
+        return out('shares', f"There's no single answer: you said they get different amounts, so each share can't be worked out "
+                             f"from this. Together they get **{what}**, which is {fmt(total / people) if total % people == 0 else f'{total / people:.2f}'} "
+                             f"each **on average**, but individual shares depend on how it was split.", 'unequal')
     if unit:
         each = total / people
         sym = unit if len(unit) == 1 else ''
@@ -726,7 +763,8 @@ KINDS = [
     ('invite', r'invit\w*'),
     ('remind', r'remind\w*'),
     ('late', r'running late|be(?:ing)? late|will be late|arrive late'),
-    ('cancel', r'cancel\w*|can\'?t make it|won\'?t be able to (?:come|make|attend)|declin\w*|reschedul\w*|postpon\w*'),
+    ('cancel', r'cancel\w*|can\'?t make it|won\'?t be able to (?:come|make|attend)|reschedul\w*|postpon\w*|'
+               r'declin\w* (?:the |an? |your |their |his |her |my |our )?(?:\w+ )?(?:invit\w*|meeting|party|event|dinner|lunch|wedding|call|drinks)'),
     ('absence', r'day off|sick (?:day|leave)|call(?:ing)? in sick|won\'?t be in|out of (?:the )?office|time off|take .* off'),
     ('farewell', r'farewell|goodbye|leaving (?:the|my|our)|retir\w*|last day'),
     ('welcome', r'welcom\w*'),
@@ -797,6 +835,9 @@ def writing_request(text):
     tail = re.sub(r"(?i)^(?:to|for) (?:my |our |the )?(?:" + RELATION + r")(?:,? (?-i:[A-Z][a-z]+))?\b\s*", '', tail)
     tail = re.sub(r"(?i)^(?:him|her|them|my \w+|our \w+|(?-i:[A-Z][a-z]+))\s+(?=on|for|to|about|that|because|if|know)", '', tail)
     tail = re.sub(r"(?i)^(?:to|for) (?:him|her|them)\s*", '', tail)
+    if kind == 'invite' and to and name:
+        # The addressee belongs in the greeting; the following purpose belongs in the body.
+        tail = re.sub(rf"(?i)^(?:to|for)\s+{re.escape(to[1])}\s+(?:for|to)\s+(?=\S)", '', tail)
     # "... to my landlord asking him to fix the heating": the purpose may also sit before the recipient
     reason = second_person(tail.strip())
     reason = re.sub(r'(?i)^(?:on|for|about|that|because|to|if)\s+', lambda mm: mm.group(0) if kind in ('request', 'tell', 'invite', 'remind') else '', reason).strip()
@@ -826,9 +867,21 @@ def clause(reason, lead):
 
 def body(req, tone):
     k, r = req['kind'], req['reason']
+    if r and req.get('name'):
+        # "to Tom on passing his test": the name was who it is to, not part of what it is about
+        r = re.sub(rf"^{re.escape(req['name'])}\s+(?=(?:on|for|about)\b)", '', r)
     formal, casual, funny = tone == 'formal', tone == 'casual', tone == 'funny'
     if k == 'congrats':
         on = clause(r, 'on')
+        # a life event is celebrated, not earned: no "you've worked hard for this" for a baby or a wedding
+        life = re.search(r"(?i)\b(?:baby|babies|twins|newborn|birth|arrival|wedding|married|engage(?:d|ment)|pregnan\w*|expecting|new\s+(?:home|house)|anniversary|retire\w*)\b", r or '')
+        if life and not formal:
+            event = life[0].lower()
+            wish = ("Wishing you both a lifetime of happiness together." if re.match(r"wedding|married|engage|anniversary", event) else
+                    "I hope you're all doing well and getting a little sleep." if re.match(r"bab|twin|newborn|birth|arrival", event) else
+                    "I hope the next few months go smoothly and you're feeling well." if re.match(r"pregnan|expecting", event) else
+                    "Wishing you lots of happy times there." if re.match(r"new", event) else "Enjoy every minute of the next chapter.")
+            return [f"{'Huge c' if casual else 'C'}ongratulations{on}!", wish, "I'm so happy for you." if not casual else "We have to celebrate soon!"]
         if formal:
             return [f"Please accept my warmest congratulations{on}.", "It is a well-deserved recognition of your hard work and dedication.",
                     "I wish you every success in what comes next, and I look forward to continuing to work with you." if req['rel'] in ('coworker', 'co-worker', 'colleague', 'boss', 'manager', 'team', 'employee')
@@ -1215,6 +1268,48 @@ def second_part(messages, result):
 
 # ----------------------------------------------------------------------------------------------- 12. questions of judgement
 
+_WAIT = re.compile(r"(?i)^(?P<act>.+)\s+(?P<link>after|once|until|when)\s+(?P<cond>.+)$")
+
+
+def _waits_for(a, b):
+    """'Ship on Friday, or wait until Monday after the last bug fix?': when one option waits for something the question
+    itself names, and that thing removes a problem or is good to have (its leaning from the dictionary, valence.py),
+    the question already holds the reason. Going first means living without it; waiting costs only time."""
+    try:
+        from . import valence
+    except Exception:
+        return None
+    for waits, other in ((b, a), (a, b)):
+        m = _WAIT.match(waits)
+        if not m or _WAIT.match(other):
+            continue
+        cond = m['cond'].strip(' ?.!')
+        words = valence.WORD.findall(cond)
+        removes = any(valence.removes(w) or valence.secures(w) for w in words)
+        score = valence.sentence(cond)[0]
+        # the things the condition names, read as things: "the storm", "my other interview"
+        named = [(x[0], x[1]) for x in re.finditer(r"(?i)\b(?:the|my|your|our|their|his|her|its|this|that|a|an)\s+"
+                                                    r"(?:other\s+|next\s+)?([a-z][a-z-]+)", cond)]
+        things = [t for _, t in named]
+        binds = any(valence.commits(w) for w in valence.WORD.findall(other)[:3])
+        bad = [p for p, t in named if valence.noun_leaning(t) <= -0.15]
+        if binds and any(valence.informs(t) for t in things):
+            risk = f"going ahead first means deciding before you know how {cond} goes"   # its outcome is information
+        elif not (removes or score >= 0.3) and m['link'].lower() in ('after', 'until') and bad:
+            risk = f"going ahead first means doing it with {bad[0]} still in the way"     # a bad thing to wait out
+        elif removes or score >= 0.3:
+            risk = f"going ahead first means doing without {cond}"             # something good to wait for
+        elif score <= -0.3 and m['link'].lower() in ('after', 'until'):
+            risk = f"going ahead first means doing it with {cond} still in the way"   # a bad thing to wait out
+        else:
+            continue
+        return (f"I'd lean towards waiting: {waits}. You named the reason yourself: {risk}, and if that turns out to "
+                f"matter it's usually harder to undo than a short delay. The case for "
+                f"the other option ({other}) is a firm deadline or a cost to waiting that's bigger than that risk. "
+                f"Is there a hard reason it can't move?")
+    return None
+
+
 def judgement(messages):
     """Used only when no route had an answer: questions that ask for a view or a plan ('Is it worth learning Latin?',
     'Should I get a tutor?', 'Can you recommend a book?', 'Help me plan a trip') get a way to think about it and one
@@ -1234,6 +1329,8 @@ def judgement(messages):
     m = re.search(start + r"(?:should (?:i|we)|do you think (?:i|we) should|would you|is it a good idea to|is it better to) (.+?) or (.+)$", low)
     if m:
         a, b = you(m[1]), you(m[2])
+        if leaned := _waits_for(a, b):
+            return out('view', leaned, 'either-or-condition')
         return out('view', f"There's no single right answer, but here's how I'd weigh it. Ask which choice is easier to undo, and which one you'd regret "
                            f"more a year from now. If you can try one cheaply first, do that before committing. "
                            f"Between the two ({a}, or {b}), which way are you leaning, and what's holding you back?", 'either-or')

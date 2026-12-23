@@ -1,0 +1,99 @@
+## test27: 0 changed
+## test28: 3 changed
+  a08-lessons t0 U: Message the swimming coach asking to book 6 lessons for my daughter starting in May
+    P40: Hi, |  | Could you please book 6 lessons for my daughter starting in May? |  | Thanks, | [Your name]
+    P41: Hi, |  | Would it be all right if I book 6 lessons for my daughter starting in May? |  | Thanks, | [Your name]
+  a08-lessons t1 U: let's do 10 instead
+    P40: Hi, |  | Could you please book 10 lessons for my daughter starting in May? |  | Thanks, | [Your name]
+    P41: Hi, |  | Would it be all right if I book 10 lessons for my daughter starting in May? |  | Thanks, | [Your name]
+  b05-venue-booked t1 U: the Golf Club double booked, it's at the Masonic Hall now
+    P40: Hi, |  | You're invited for Grandad's 80th at the Masonic Hall on the 3rd of August at 1pm. Please let me know if you can come. |  | Thanks, | [Your name]
+    P41: Here's an invite you could send: |  | Hi Grandad, I'd love for you to come for Grandad's 80th at the Masonic Hall on the 3rd of August at 1pm. It would be great to see you there. Please let me know if you can make it. |  | Want it
+## test29: 1 changed
+  b05-venue-flood t1 U: the Scout hut flooded so it's at the community centre now
+    P40: Hi, |  | You're invited for Mia's christening party at the community centre on Sunday 14th at 2pm. Please let me know if you can come. |  | Thanks, | [Your name]
+    P41: Here's an invite you could send: |  | Hi Mia, I'd love for you to come for Mia's christening party at the community centre on Sunday 14th at 2pm. It would be great to see you there. Please let me know if you can make it. |  | Want
+## test30: 3 changed
+  a04-van-hire t0 U: Draft an email to the van hire place asking to book a van for Friday the 14th for one day
+    P40: Hi, |  | Could you please book a van for Friday the 14th for one day? |  | Thanks, | [Your name]
+    P41: Hi, |  | Would it be all right if I book a van for Friday the 14th for one day? |  | Thanks, | [Your name]
+  a04-van-hire t1 U: make that two days, we won't finish in one
+    P40: Hi, |  | Could you please book a van for Friday the 14th for two days? |  | Thanks, | [Your name]
+    P41: Hi, |  | Would it be all right if I book a van for Friday the 14th for two days? |  | Thanks, | [Your name]
+  c03-broadband t0 U: Broadband deals: Swift is £28 a month for 18 months, Beam is £24 a month for 24 months. Which is cheaper overa
+    P40: **Swift** is cheaper overall, by £72.00 even though its monthly price is higher, because the Beam contract runs longer: | - Swift: £28.00 × 18 months = £504.00 | - Beam: £24.00 × 24 months = £576.00
+    P41: I'd choose **Beam** (£24.00 a month): it's cheaper, by £4.00 a month. | - Swift: £28.00 a month = £28.00 a month | - Beam: £24.00 a month = £24.00 a month
+## test31: 1 changed
+  c01-phone t0 U: Phone contracts: Nova is £18 a month for 24 months, Pulse is £22 a month for 12 months. Which costs less overa
+    P40: **Pulse** is cheaper overall, by £168.00 even though its monthly price is higher, because the Nova contract runs longer: | - Nova: £18.00 × 24 months = £432.00 | - Pulse: £22.00 × 12 months = £264.00
+    P41: I'd choose **Nova** (£18.00 a month): it's cheaper, by £4.00 a month. | - Nova: £18.00 a month = £18.00 a month | - Pulse: £22.00 a month = £22.00 a month
+## test33: 0 changed
+## test34: 3 changed
+  a06-dinner-plan t0 U: Plan a dinner party for 6 on Saturday, starting at 7
+    P40: Here is a plan to **Plan a dinner party for 6** over 1 day: |  | 1. **Frame** (Saturday) |    - Date, budget and number of guests |    - Choose and book the venue | 2. **Book suppliers** (Sunday) |    - Food and drink |    - Music
+    P41: Here is a plan to **Plan a dinner party for 6** over 7 days: |  | 1. **Frame** (Saturday to Sunday) |    - Date, budget and number of guests |    - Choose and book the venue | 2. **Book suppliers** (Monday to Tuesday) |    - Food 
+  a06-dinner-plan t1 U: one guest is vegan and we've only got a 2 hour window in the kitchen beforehand
+    P40: Here is a plan for **a dinner party for 6** over 1 day, leading up to Saturday: |  | - **Day 1**: Set-up list and who does what (2 hours). |  | First step, today: fix the date, the budget and a guest count. | - Food: include a veg
+    P41: Here is a plan for **a dinner party for 6** over 7 days, leading up to Saturday: |  | - **Day 1**: Date, budget and number of guests (2 hours). | - **Day 2**: Choose and book the venue (2 hours). | - **Day 3**: Food and drink (2 h
+  c01-broadband t0 U: Broadband: Fibrely is £28 a month on an 18 month contract, Netco is £32 a month on a 12 month contract. Which 
+    P40: I'd choose Netco: it's cheaper, by £120.00. | - Fibrely: £28 × 18 month = £504.00 | - Netco: £32 × 12 month = £384.00
+    P41: I'd choose **Fibrely** (£28.00 a month): it's cheaper, by £4.00 a month. | - Fibrely: £28.00 a month = £28.00 a month | - Netco: £32.00 a month = £32.00 a month
+## test35: 2 changed
+  b03-taxi-split t0 U: The taxi to the airport is £64 split between 4 of us
+    P40: So the taxi to the airport is £64 split between 4 of you. Is there something about it you'd like a hand with, or were you just telling me?
+    P41: **£16.00 each with 4 sharing**. |  | Working: £64.00 ÷ 4 = £16.00.
+  c04-energy t0 U: Energy deals: Bright is £95 a month fixed for 12 months, Volt is £88 a month for 12 months but has a £60 exit 
+    P40: I'd choose Bright: it's cheaper, by £18.00 over the time you expect. | - Bright: £95 × 6 = £570.00 for the 6 months you expect | - Volt: £88 × 6 + £60 exit fee = £588.00 for the 6 months you expect
+    P41: I'd choose **Volt** (£88.00 a month): it's cheaper, by £7.00 a month. | - Bright: £95.00 a month = £95.00 a month | - Volt: £88.00 a month = £88.00 a month
+## test36: 1 changed
+  a03-book-club t2 U: back to the message, change the time to 8
+    P40: Thanks, that helps. What would help most right now: some practical ideas, or talking it through?
+    P41: Hi everyone, |  | We're meeting at mine on the 3rd at 7:30. |  | Thanks, | [Your name]
+## test37: 2 changed
+  a03-quiz-night t1 U: what's a good team name for a pub quiz?
+    P40: Here are 5 name ideas for a whats a good team name for a pub quiz: |  | 1. Little Examine | 2. Wild Test | 3. The examination & examine | 4. Golden Examine | 5. Copper Test |  | Want a different style: playful, elegant or short?
+    P41: Here are 5 name ideas for a whats a good team name for a pub quiz: |  | 1. The Daily Examination | 2. Examine Street | 3. The Humble Test | 4. Golden Examination | 5. The Examine Room |  | Want a different style: playful, elegant 
+  c04-broadband2 t0 U: Broadband: Swift is £25 a month for 24 months, Beam is £30 a month for 12 months with a £50 setup fee. We're o
+    P40: I'd choose Beam: it's cheaper, by £190.00 overall. | - Swift: £25 × 24 = £600.00 | - Beam: £50 + £30 × 12 = £410.00
+    P41: I'd choose **Swift** (£600.00 over 24 months): it's cheaper, by £170.00 over 24 months. | - Swift: £25.00 a month × 24 = £600.00 over 24 months | - Beam: £30.00 a month × 24 + £50.00 upfront = £770.00 over 24 months
+## test38: 2 changed
+  b03-holiday-share t0 U: The villa is £2,400 for the week split between 8 of us
+    P40: So the villa is £2,400 for the week split between 8 of you. Is there something about it you'd like a hand with, or were you just telling me?
+    P41: **£300.00 each with 8 sharing**. |  | Working: £2,400.00 ÷ 8 = £300.00.
+  c04-energy-move t0 U: Energy: Spark is £110 a month fixed for 12 months with a £75 exit fee, Glow is £118 a month with no exit fee. 
+    P40: I'd choose Glow: it's cheaper, by £43.00 over the time you expect. | - Spark: £110 × 4 + £75 exit fee = £515.00 for the 4 months you expect | - Glow: £118 × 4 = £472.00 for the 4 months you expect
+    P41: I'd choose **Spark** (£110.00 a month): it's cheaper, by £8.00 a month. | - Spark: £110.00 a month = £110.00 a month | - Glow: £118.00 a month = £118.00 a month
+## test39: 1 changed
+  c04-gym-move t0 U: Gyms: Flex is £25 a month on a 12 month contract with a £50 cancellation fee, Move is £32 a month with no cont
+    P40: I'd choose Move: it's cheaper, by £15.00 over the time you expect. | - Flex: £25 × 5 + £50 exit fee = £175.00 for the 5 months you expect | - Move: £32 × 5 = £160.00 for the 5 months you expect
+    P41: I'd choose **Flex** (£25.00 a month): it's cheaper, by £7.00 a month. | - Flex: £25.00 a month = £25.00 a month | - Move: £32.00 a month = £32.00 a month
+## test40: 4 changed
+  a03-street-party t2 U: back to the flyer, add that the road will be closed from noon
+    P40: So back to the flyer, add that the road will be closed from noon. Is there something about it you'd like a hand with, or were you just telling me?
+    P41: Hi, |  | For our street party on Saturday 21st from noon. Everyone bring a dish. |  | Thanks, | [Your name]
+  b03-taxi-split t1 U: actually one person paid separately, so it's 3 sharing. How much each?
+    P40: I couldn't work this out reliably.
+    P41: **£16.00 each with 3 sharing** (it was £12.00 each with 4). |  | Working: £48.00 ÷ 3 = £16.00.
+  c01-ironing t0 U: Ironing services: Press charge £15 a basket and I'd need 2 baskets a week, Crease charge £110 a month. Which i
+    P40: I'd choose Press because it costs £15.
+    P41: I'd choose **Crease** (£1,320.00 a year): it's cheaper, by £240.00 a year. | - Press: £15.00 a basket × 2 a week × 52 = £1,560.00 a year | - Crease: £110.00 a month × 12 = £1,320.00 a year
+  c04-broadband-move t0 U: Broadband: Fibre1 is £28 a month on an 18 month contract with an £80 exit fee, NetGo is £33 a month with no co
+    P40: I'd choose NetGo: it's cheaper, by £50.00 over the time you expect. | - Fibre1: £28 × 6 + £80 exit fee = £248.00 for the 6 months you expect | - NetGo: £33 × 6 = £198.00 for the 6 months you expect
+    P41: I'd choose **Fibre1** (£28.00 a month): it's cheaper, by £5.00 a month. | - Fibre1: £28.00 a month = £28.00 a month | - NetGo: £33.00 a month = £33.00 a month
+## dev19: 2 changed
+  r02-days-change t0 U: Plan a three-day city break in Edinburgh for me and my mum, she can't walk long distances
+    P40: **3-day trip in Edinburgh** |  | - **Day 1**: Morning: a walk through the old town or main square to get your bearings; Afternoon: lunch somewhere local (ask for the regional dish); Evening: dinner, then a bar, live music or a sho
+    P41: **3-day trip in Edinburgh** |  | - **Day 1**: Morning: one museum or gallery the city is known for; Afternoon: a bus or boat tour of the main sights; Evening: dinner, then a bar, live music or a show | - **Day 2**: Morning: a loca
+  r02-days-change t1 U: make it two days instead
+    P40: **2-day trip in Edinburgh** |  | - **Day 1**: Morning: a walk through the old town or main square to get your bearings; Afternoon: lunch somewhere local (ask for the regional dish); Evening: dinner, then a bar, live music or a sho
+    P41: **2-day trip in Edinburgh** |  | - **Day 1**: Morning: one museum or gallery the city is known for; Afternoon: a bus or boat tour of the main sights; Evening: dinner, then a bar, live music or a show | - **Day 2**: Morning: a loca
+## dev27: 2 changed
+  e05-swap-day t0 U: Email the dentist asking to move my check-up to Wednesday
+    P40: Hi, |  | Could you please move my check-up to Wednesday? |  | Thanks, | [Your name]
+    P41: Hi, |  | Would it be all right if I move my check-up to Wednesday? |  | Thanks, | [Your name]
+  e05-swap-day t1 U: swap Wednesday for Friday please
+    P40: Hi, |  | Could you please move my check-up to Friday? |  | Thanks, | [Your name]
+    P41: Hi, |  | Would it be all right if I move my check-up to Friday? |  | Thanks, | [Your name]
+## dev28: 0 changed
+## dev29: 0 changed
+## smoke19: 0 changed

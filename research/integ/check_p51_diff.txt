@@ -1,0 +1,36 @@
+## test27: 0 changed
+## test28: 0 changed
+## test29: 0 changed
+## test30: 0 changed
+## test31: 0 changed
+## test33: 0 changed
+## test34: 2 changed
+  a06-dinner-plan t1 U: Plan a dinner party for 6 on Saturday, starting at 7
+    P50: Here is a plan to **Plan a dinner party for 6** over 5 days: |  | 1. **Frame** (Saturday) |    - Date, budget and number of guests |    - Choose and book the venue | 2. **Book suppliers** (Sunday to Monday) |    - Food and drink |    - Music or entertainment, photos |    - Send invitations | 3. **De
+    P51: Here is a plan to **Plan a dinner party for 6** over 3 days: |  | 1. **Frame** (Saturday) |    - Date, budget and number of guests |    - Choose and book the venue | 2. **Book suppliers** (Sunday) |    - Food and drink |    - Music or entertainment, photos |    - Send invitations | 3. **Details** (M
+  a06-dinner-plan t2 U: one guest is vegan and we've only got a 2 hour window in the kitchen beforehand
+    P50: Here is a plan for **a dinner party for 6** over 5 days, leading up to Saturday: |  | - **Day 1**: Date, budget and number of guests (2 hours). | - **Day 2**: Choose and book the venue (2 hours). | - **Day 3**: Food and drink (2 hours); include a vegan option for the vegan guest (no meat, fish, dair
+    P51: Here is a plan for **a dinner party for 6** over 3 days, leading up to Saturday: |  | - **Day 1**: Confirm every supplier a week before (2 hours). | - **Day 2**: Food and drink (2 hours); include a vegan option for the vegan guest (no meat, fish, dairy or eggs) | - **Day 3**: Set-up list and who doe
+## test35: 0 changed
+## test36: 0 changed
+## test37: 1 changed
+  a03-quiz-night t2 U: what's a good team name for a pub quiz?
+    P50: Here are 5 name ideas for a whats a good team name for a pub quiz: |  | 1. The Humble Test | 2. Examination House | 3. Copper Examine | 4. Test Corner | 5. Morning Examination |  | Want a different style: playful, elegant or short?
+    P51: Here are 5 name ideas for a whats a good team name for a pub quiz: |  | 1. Morning Examination | 2. The Examine Room | 3. Golden Test | 4. Examination and Examine | 5. The Humble Examine |  | Want a different style: playful, elegant or short?
+## test38: 0 changed
+## test39: 0 changed
+## test40: 0 changed
+## dev19: 2 changed
+  p06-move t1 U: We're moving flat on the 28th. What needs to happen and when? Two adults, a cat, and we're renting a van ourselves.
+    P50: Here is a plan for **moving flat** over 7 days, leading up to the 28th: |  | - **Day 1**: |    - Fix the moving date. |    - Get two or three quotes from movers, or book a van and helpers. | - **Day 2**: |    - Give notice on the current place if renting. |    - Set a budget for the move. | - **Day 
+    P51: Here is a plan for **moving flat** over 5 days, leading up to the 28th: |  | - **Day 1**: |    - Fix the moving date. |    - Get two or three quotes from movers, or book a van and helpers. |    - Give notice on the current place if renting. | - **Day 2**: |    - Set a budget for the move. |    - Sel
+  p06-move t2 U: the new place has no parking outside so the van has to unload from the next street
+    P50: Here is a plan for **moving flat** over 7 days, leading up to the 28th: |  | - First: you said you don't have a parking, so borrow, hire or buy a parking. | - **Day 1**: |    - Fix the moving date. |    - Get two or three quotes from movers, or book a van and helpers. | - **Day 2**: |    - Give noti
+    P51: Here is a plan for **moving flat** over 5 days, leading up to the 28th: |  | - First: you said you don't have a parking, so borrow, hire or buy a parking. | - **Day 1**: |    - Fix the moving date. |    - Get two or three quotes from movers, or book a van and helpers. |    - Give notice on the curre
+## dev27: 0 changed
+## dev28: 0 changed
+## dev29: 0 changed
+## smoke19: 0 changed
+## dev41: 0 changed
+## dev42: 0 changed
+## dev43: 0 changed

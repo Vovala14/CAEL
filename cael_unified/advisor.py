@@ -72,8 +72,7 @@ def general(word, depth=3):
     import json
     w = word
     for _ in range(depth):
-        row = wn.execute('SELECT s.hypernyms FROM lemma l JOIN synset s ON s.id = l.synset WHERE lower(l.word) = ? AND l.pos = "noun" '
-                         'ORDER BY l.rank LIMIT 1', (w,)).fetchone()
+        row = oc.noun_parents(wn, w, 1).fetchone()
         if not row:
             break
         ups = json.loads(row[0] or '[]')

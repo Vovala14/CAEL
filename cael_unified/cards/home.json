@@ -1,0 +1,161 @@
+[
+ {
+  "id": "home.condensation",
+  "area": "home",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:windows?|walls?|bedroom|flat|house|glass|sills?)\\b",
+   "\\b(?:condensation|wet|steam\\w* up|water running|dripping|water runs? down|runs? down the (?:inside|windows?|walls?))\\b"
+  ],
+  "avoid": [
+   "\\b(?:leak\\w* from|roof|ceiling)\\b"
+  ],
+  "points": [
+   "Open the windows a little for 10 to 15 minutes each morning, and wipe the glass and sills dry.",
+   "Use extractor fans or a lid when cooking, shower with the door shut and the fan on, and avoid drying clothes on radiators.",
+   "Keep the heating at a low steady level rather than blasting it on and off; cold walls attract condensation.",
+   "A dehumidifier helps in a damp room; if it doesn't settle, or there's mould, look for a leak or ventilation problem (in a rented home, tell the landlord in writing)."
+  ],
+  "yes": [
+   "My bedroom windows are wet with condensation every morning.",
+   "We get condensation on the walls."
+  ],
+  "no": [
+   "There's no condensation on the windows."
+  ]
+ },
+ {
+  "id": "home.radiator-cold",
+  "area": "home",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\bradiators?\\b",
+   "\\b(?:cold|(?:not|isn't|aren't) (?:heating|warm|getting warm|getting hot)|warm at the bottom|cold at the top|lukewarm|gurgl\\w*|bleed\\w*)\\b"
+  ],
+  "points": [
+   "Cold at the top, warm at the bottom means trapped air: with the heating off, open the bleed valve with a radiator key until water appears, then close it.",
+   "After bleeding, check the boiler pressure; most combi boilers want about 1 to 1.5 bar, topped up with the filling loop.",
+   "Cold at the bottom but warm at the top usually means sludge; a heating engineer can flush the system.",
+   "If one radiator stays cold, check its valve (TRV) isn't stuck: turn it fully open and tap the pin underneath gently."
+  ],
+  "yes": [
+   "My radiator is cold at the top.",
+   "One radiator isn't getting warm."
+  ],
+  "no": [
+   "The radiator is fixed now."
+  ]
+ },
+ {
+  "id": "home.drain-blocked",
+  "area": "home",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:sink|plughole|drain|shower|bath|basin)\\b",
+   "\\b(?:block\\w*|slow\\w*|draining slowly|clog\\w*|unclog\\w*|unblock\\w*|won't drain|smell\\w*|gurgl\\w*|standing water)\\b"
+  ],
+  "avoid": [
+   "\\b(?:garden|lawn|toilet)\\b",
+   "{PET}"
+  ],
+  "points": [
+   "Pull out hair from the plughole with gloves or a cheap plastic drain snake; that fixes most shower and bath blockages.",
+   "Pour in half a cup of bicarbonate of soda, then a cup of white vinegar, wait 15 minutes, and flush with a kettle of hot (not boiling, for plastic pipes) water.",
+   "Use a plunger with the overflow covered by a damp cloth.",
+   "Under a kitchen sink, put a bowl down and unscrew the U-bend to clear it. If several drains are slow at once, call a plumber or your water company."
+  ],
+  "yes": [
+   "The shower is draining slowly.",
+   "My kitchen sink is blocked.",
+   "How do I unclog a bathroom sink without chemicals?"
+  ],
+  "no": [
+   "The garden drain is blocked.",
+   "The sink isn't blocked."
+  ]
+ },
+ {
+  "id": "home.toilet-running",
+  "area": "home",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:toilet|loo|cistern)\\b",
+   "\\b(?:running|keeps (?:running|filling)|won't stop|trickl\\w*|hiss\\w*|won't flush|weak flush|leak\\w*|overflow\\w*)\\b"
+  ],
+  "points": [
+   "Take the cistern lid off: if water runs into the overflow pipe, the float is set too high; lower it with the adjusting screw.",
+   "If water trickles into the bowl, the flush valve seal (the washer at the bottom) is worn; a replacement costs a few pounds.",
+   "Turn the water off at the isolation valve on the pipe to the cistern (a flat-head screwdriver turns it) while you work.",
+   "If you're not comfortable with it, a plumber can usually fix it in under an hour."
+  ],
+  "yes": [
+   "My toilet keeps running.",
+   "The cistern keeps filling and hissing."
+  ],
+  "no": [
+   "The toilet doesn't leak any more."
+  ]
+ },
+ {
+  "id": "home.squeaky-door",
+  "area": "home",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:door|doors|hinges?|cupboard|wardrobe|gate)\\b",
+   "\\b(?:squeak\\w*|creak\\w*|stick\\w*|sticks|won't (?:close|shut|latch)|rub\\w*|scrap\\w*|drop\\w*)\\b"
+  ],
+  "avoid": [
+   "\\b(?:car door|fridge door|oven door|locked out)\\b"
+  ],
+  "points": [
+   "For squeaks, lift each hinge pin a little and add a drop of oil or a squirt of silicone spray, then open and close the door a few times.",
+   "If it sticks or rubs, look for the shiny worn spot; tightening loose hinge screws often fixes it (a longer screw grips better).",
+   "A door that won't latch usually needs the strike plate moved a few millimetres, or filed slightly.",
+   "Doors often swell in damp weather and fit again when it's drier, so plane only as a last resort."
+  ],
+  "yes": [
+   "The bedroom door squeaks.",
+   "Our back door sticks in wet weather."
+  ],
+  "no": [
+   "The car door squeaks."
+  ]
+ },
+ {
+  "id": "home.fridge-smell",
+  "area": "home",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:fridge|freezer)\\b",
+   "\\b(?:smell\\w*|stink\\w*|whiff|odou?r|leak\\w*|water at the bottom|ic(?:e|ing) up|frost\\w*|noisy|loud|not cold|warm)\\b"
+  ],
+  "avoid": [
+   "\\b(?:buy|which fridge|best fridge)\\b"
+  ],
+  "points": [
+   "Empty it, throw out anything past it, and wash the shelves and drawers in warm water with a little bicarbonate of soda.",
+   "Water in the bottom usually means the drain hole at the back is blocked: clear it with a cotton bud or a pipe cleaner.",
+   "Keep the fridge at 3 to 5 degrees and don't overfill it; air needs to circulate. Ice build-up means a defrost and checking the door seal.",
+   "If it's warm or noisy, pull it out, vacuum the coils at the back and leave a gap for air; if it stays warm, call a repairer before the food spoils."
+  ],
+  "yes": [
+   "My fridge smells awful.",
+   "There's water at the bottom of the fridge."
+  ],
+  "no": [
+   "Which fridge should I buy? Mine smells."
+  ]
+ }
+]

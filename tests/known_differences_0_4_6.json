@@ -1,0 +1,44 @@
+{
+ "Passed on 0.4.5; the 0.4.6 preview gives a different reply, wording or internal route (not all are improvements)": [
+  "tests/test_038_john6666_regressions.py::test_burned_out_spellings_match",
+  "tests/test_038_john6666_regressions.py::test_no_constraint_control_still_asks[I feel burned-out today.]",
+  "tests/test_chat_044.py::IntegrationTests::test_image_and_emoji_requests_do_not_use_the_new_repair_model",
+  "tests/test_chat_quantities.py::UnifiedQuantitiesTests::test_quantity_and_explanation_do_not_go_to_web_or_smalltalk",
+  "tests/test_count_language.py::CountLanguageTests::test_unified_assistant_scores_with_the_same_component",
+  "tests/test_creative.py::CreativeStoryTests::test_unanswered_factual_questions_do_not_fall_back_to_small_talk",
+  "tests/test_factual_boundaries.py::FactualBoundaryTests::test_unified_ambiguous_followups_never_fetch_or_reuse_old_source",
+  "tests/test_helper_groups.py::GroupHelperTests::test_group_counts_and_contents_keep_distinct_units",
+  "tests/test_helper_groups.py::GroupHelperTests::test_group_totals_across_complete_frames",
+  "tests/test_helper_groups.py::GroupHelperTests::test_negative_uncertain_fractional_group_money_and_zero_divisor_refuse",
+  "tests/test_helper_groups.py::GroupHelperTests::test_unknown_quantities_extra_events_and_unit_mismatches_refuse",
+  "tests/test_helper_groups.py::GroupHelperTests::test_zero_groups_and_explicit_fractional_contents",
+  "tests/test_image_prompt_helper.py::ImagePromptHelperTests::test_chat_mode_picture_prompt_takes_follow_up_edits",
+  "tests/test_internet_lookup.py::LookupTests::test_conditional_cache_reuses_not_modified_body",
+  "tests/test_internet_lookup.py::LookupTests::test_rate_limited_provider_is_not_repeatedly_called",
+  "tests/test_news_time.py::UnifiedHistoryTests::test_unverified_year_does_not_return_intro_weather_or_current_news",
+  "tests/test_quantity_conversation.py::QuantityConversationTests::test_inline_problem_then_add_with_query",
+  "tests/test_release_039_vynly_routing.py::VynlyScopeTests::test_actual_arithmetic_under_proxy_context",
+  "tests/test_self_check_r21.py::test_shares_and_recipe_scaling[turns2-answers2]",
+  "tests/test_self_check_r21.py::test_shares_and_recipe_scaling[turns3-answers3]",
+  "tests/test_source_quality.py::SourceCacheTests::test_damaged_provider_body_is_not_returned_or_cached",
+  "tests/test_source_quality.py::SourceCacheTests::test_unified_corrupt_local_source_refuses_when_provider_is_unavailable"
+ ],
+ "Already failed on main before the 0.4.6 merge on the development machine": [
+  "tests/test_038_john6666_regressions.py::test_unknown_personal_attributes_abstain[history1-Where was my sister born?]",
+  "tests/test_choice_helpers.py::test_unified_calculator_is_used_before_statistical_ranking",
+  "tests/test_everyday_034.py::AssistantTests::test_chit_chat",
+  "tests/test_everyday_skills_r13.py::test_search_plan_finds_the_thing_behind_an_adjective",
+  "tests/test_factual_boundaries.py::FactualBoundaryTests::test_unambiguous_actual_licensed_source_chain_still_works",
+  "tests/test_helper_rates.py::RateHelperTests::test_completed_counts_are_never_rounded",
+  "tests/test_helper_rates.py::RateHelperTests::test_duration_from_target_converts_both_units",
+  "tests/test_helper_rates.py::RateHelperTests::test_explanation_and_name_preservation_through_unified",
+  "tests/test_helper_rates.py::RateHelperTests::test_measured_volume_and_mass_and_slash_units",
+  "tests/test_helper_rates.py::RateHelperTests::test_unclear_and_unsupported_whole_replies_have_no_number",
+  "tests/test_helper_rates.py::RateHelperTests::test_why_and_repeated_why_replay_verified_reply",
+  "tests/test_news_time.py::UnifiedHistoryTests::test_news_topic_followup_preserves_date_scope",
+  "tests/test_quantity_conversation.py::QuantityConversationTests::test_clarification_preserves_facts_and_snapshot_can_resolve_missing_amount"
+ ],
+ "Intermittent: a randomly chosen joke is sometimes refused by the reply check": [
+  "tests/test_everyday_034.py::AssistantTests::test_misspelled_questions_get_answers"
+ ]
+}

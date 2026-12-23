@@ -67,6 +67,22 @@ def direct(cells):
             scope=0; start=1; pos=0
     if scope: closedq+=1
     return dict(cnt=cnt,start=start,scope=scope,closedq=closedq,impstart=impstart,youmod=youmod,prevmod=prev,pos=pos,qbare=qbare)
+CODE_SURE=re.compile(r"(?i)\b(?:javascript|typescript|sql|html|css|c\+\+|regex|json|docker|linux|bash|api|git|coding|programming|"
+                     r"compile\w*|python (?:script|code|function|error|library|package)|pip install|npm|stack ?trace|syntax|"
+                     r"variable|debug\w*|repo(?:sitory)?|github|function\(|def |import )")
+CODE_CONTEXT=re.compile(r"(?i)\b(?:code|script|program|function|error|bug|crate|cargo|compiler|library|module|install|"
+                        r"write|run(?:ning)?|loop|array|string|class|method|syntax|in (?:rust|java|python|lua))\b")
+
+
+def _codey(text):
+    """True when the text is about programming: an unambiguous word, or an ambiguous one ("rust", "java", "python",
+    "program") with programming context around it."""
+    if CODE_SURE.search(text):
+        return True
+    words=[w for w in re.findall(r"[a-z+]+",text.lower()) if w in CUE['code']]
+    return len(set(words))>=2 or bool(words and CODE_CONTEXT.search(text))
+
+
 def route(messages):
     text=messages[-1]['content']; cells=cells_of(text); st=RouterCA(cells).run()
     k=st['cnt']; g=lambda c:k[C[c]]
@@ -78,10 +94,14 @@ def route(messages):
     talk=talk+2*min(g('feel'),2)+min(g('past'),3)+(3 if multiturn else 0)+(1 if g('fp')>=2 and not st['closedq'] else 0)
     if g('greet') and len(cells)<=4: typ='greet'
     elif req<=talk: typ='smalltalk'
-    elif re.search(r"\b(chest pain|fever|temperature|bleeding|symptom|symptoms|heart attack|overdose|poison|suicid|can't breathe|pain in)\b",text.lower()): typ='health'
+    elif re.search(r"\b(chest pain|bleeding|symptom|symptoms|heart attack|overdose|suicid|can't breathe|pain in)\b",text.lower()) or \
+            re.search(r"\b(fever|temperature|poison\w*)\b",text.lower()) and \
+            re.search(r"\b(i|i'm|i've|my|me|we|our|he|she|his|her|child|kid|kids|baby|toddler|son|daughter|someone|somebody|swallowed|ate|drank|ingested|bitten|stung)\b",text.lower()): typ='health'   # "daffodils poison other flowers" is not about a person
     elif g('ident') and g('you') or re.search(r"\b(what are you|who are you|your name|what can you do|are you an? )",text.lower()): typ='ident'
-    elif g('code'): typ='code'
-    elif g('rt') and (g('wh') or g('imp')) and re.search(r"\b(weather|today|current|latest|news|schedule|scheduled|tonight|look up|search|link|stock|price)\b",text.lower()): typ='realtime'
+    elif g('code') and _codey(text): typ='code'   # "rust on my skillet", "java beans": one ambiguous word is not code (batch 5)
+    elif g('rt') and (g('wh') or g('imp')) and re.search(r"\b(weather|today|current|latest|news|schedule|scheduled|tonight|look up|search|link|"
+                                                         r"stock price|share price|stock market|price of|prices? (?:today|now))\b",text.lower()) \
+            and not re.match(r"\s*(?:how (?:do|does|did|can|should|would|is|are)\b|why\b|what (?:makes|causes|happens)\b|suggest|if (?:i|we) can't)\b",text.lower()): typ='realtime'   # "how do I stop chapping in windy weather" is a how-to
     elif g('write') and (g('imp') or g('you')): typ='write'
     elif re.search(r"\d+\s*[-+*/x]\s*\d+",text) : typ='math'
     elif g('compare') and re.search(r"\b(difference|vs\.?|versus|compare)\b",text.lower()): typ='compare'

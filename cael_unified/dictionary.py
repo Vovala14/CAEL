@@ -214,17 +214,38 @@ def define(word):
 
 def synonyms(word):
     found, base = senses(word)
+    from .thesaurus import SYNONYMS
+    key = (base or word or '').lower().strip()
+    if key in SYNONYMS:      # hand-checked list for the most asked words
+        return out(f'Synonyms of **{key}**: {", ".join(SYNONYMS[key][:8])}.', 'synonyms')
     if not found:
         return None
     # Candidates from the main part of speech: words sharing a meaning, then words close in meaning ("similar to"),
     # earlier senses first; shown most common first, so "glad, cheerful" beats "felicitous".
     rank = {w: i for i, w in enumerate(frequent()[:50000])}
 
+    def content(gloss):
+        return {w[:5] for w in re.findall('[a-z]{4,}', gloss.lower())} - {'somet', 'being', 'havin', 'which', 'marke'}
+
+    def close(w, pos_wanted, gloss):
+        # A "similar to" word counts only when its own main sense in that part of speech shares a content word with
+        # this sense ("glad": joy, pleasure); "golden" (a colour) and "bright" (light) do not, for happy.
+        own = senses(w, pos_wanted)[0] or []
+        rows = [r for r in own if r[0] == pos_wanted][:1]
+        return bool(rows) and bool(content(rows[0][1]) & content(gloss))
+
     def pool_for(pos_wanted):
-        rows = [r for r in found if r[0] == pos_wanted][:5]
-        return [(i, w) for i, (pos, gloss, _, words, _, _, similar, _) in enumerate(rows)
-                for w in words + similar if w.lower() != base and ' ' not in w and w.lower() in rank
-                and base not in bases(w.lower())]          # not the word's own forms ("bigger" for big)
+        rows = [r for r in found if r[0] == pos_wanted][:3]
+        ok = lambda w: w.lower() != base and ' ' not in w and rank.get(w.lower(), 10 ** 6) < 30000 and base not in bases(w.lower())  # common words; not "bigger" for big
+        main_gloss = rows[0][1] if rows else ''
+        pool = []
+        for i, (pos, gloss, _, words, _, _, similar, _) in enumerate(rows):
+            # the main sense's own words always; other words only when their main sense matches this one's meaning
+            pool += [(i, w) for w in words if ok(w) and (i == 0 or close(w, pos_wanted, main_gloss))]
+            pool += [(i, w) for w in similar if ok(w) and close(w, pos_wanted, gloss if i == 0 else main_gloss)]
+        if len(set(w for _, w in pool)) < 3 and rows:      # too strict for this word: the main sense's links, unfiltered
+            pool += [(0, w) for w in rows[0][3] + rows[0][6] if ok(w)]
+        return pool
 
     # The word's most common part of speech, unless it has hardly any synonyms there ("fast" as an adverb).
     pools = {pos: pool_for(pos) for pos in dict.fromkeys(r[0] for r in found)}
@@ -242,6 +263,9 @@ def antonyms(word):
     found, base = senses(word)
     if not found:
         return None
+    from .thesaurus import ANTONYMS
+    if base.lower() in ANTONYMS:
+        return out(f'The opposite of **{base}** is **{", ".join(ANTONYMS[base.lower()])}**.', 'antonyms')
     direct = [b for row in found for a, b in row[4] if a.lower() == base]
     if not direct:
         # Satellite adjectives ("ancient") have no direct opposite; the head adjectives of their first meanings do
@@ -262,9 +286,14 @@ def sentence(word):
     found, base = senses(word)
     if not found:
         return None
+    stem = re.compile(r'(?i)\b' + re.escape(base[:max(4, len(base) - 3)]))
+    usable = [(k, row, ex) for k, row in enumerate(found[:4]) for ex in row[2] if stem.search(ex)]
+    usable.sort(key=lambda r: (len(r[2].split()) < 6, r[0]))     # a full sentence from a main sense first
+    for _, row, example in usable[:1]:
+        return out(f'"{example[0].upper() + example[1:]}." ({row[0]}: {row[1]})', 'sentence')
     for row in found:
         for example in row[2]:
-            if re.search(r'(?i)\b' + re.escape(base[:max(4, len(base) - 3)]), example):
+            if stem.search(example):
                 return out(f'"{example[0].upper() + example[1:]}." ({row[0]}: {row[1]})', 'sentence')
     pos, gloss = found[0][0], found[0][1]
     return out(f'My dictionary has no example sentence for "{base}". It means: {gloss} ({pos}). For instance, '

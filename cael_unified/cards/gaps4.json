@@ -1,0 +1,108 @@
+[
+ {
+  "id": "child.teething",
+  "area": "child",
+  "goal": ["fix", "cope"],
+  "needs": ["\\b(?:teething|cutting (?:a |her |his )?(?:tooth|teeth)|new tooth coming|teeth coming through|first tooth)\\b", ".*"],
+  "avoid": ["\\b(?:dog|puppy|cat|kitten)\\b"],
+  "points": [
+   "Teething usually starts around six months and comes in waves: sore gums, dribbling, chewing everything and broken sleep for a few days at a time.",
+   "Something cold and firm to chew helps: a chilled (not frozen) teething ring, or for babies on solids, cold cucumber or a breadstick under supervision.",
+   "Rubbing the gum gently with a clean finger soothes; sugar-free paediatric paracetamol or ibuprofen (by age and weight) helps on bad nights.",
+   "Avoid teething necklaces (a choking and strangling risk) and numbing gels for under-fours unless a pharmacist advises.",
+   "Teething doesn't cause a high temperature, diarrhoea or real illness: if your baby has a fever over 38C, is unusually floppy or not feeding, get them checked by a GP or 111."
+  ],
+  "yes": ["My baby is teething and so grumpy.", "How can I help my son with teething pain?"],
+  "no": []
+ },
+ {
+  "id": "child.school-refusal",
+  "area": "child",
+  "goal": ["fix", "cope"],
+  "needs": ["\\b(?:won't go to school|refuses to go to school|refusing to go to school|doesn't want to go to school|don't want to go to school|school refusal|cries (?:every morning |before school|at the school gate)|scared of going to school|anxious about (?:going to )?school|tummy ache every (?:school )?morning)\\b", ".*"],
+  "points": [
+   "Stay calm and curious rather than cross: ask when it started and what part of the day is hardest (the journey, a lesson, break time, a person).",
+   "Talk to the class teacher or head of year soon; they often know about friendship trouble, bullying or learning worries you can't see from home.",
+   "Keep the morning routine predictable and keep going in, even for part of the day with a plan agreed with school; long absences make the fear bigger.",
+   "Regular tummy aches or headaches on school mornings are often worry; see the GP if they continue at weekends or there are other symptoms.",
+   "If it goes on for weeks, ask school about their pastoral or SENCO support and the GP about anxiety help for children."
+  ],
+  "yes": ["My son cries every morning and won't go to school.", "My daughter refuses to go to school."],
+  "no": []
+ },
+ {
+  "id": "pet.puppy-biting",
+  "area": "pet",
+  "goal": ["fix"],
+  "needs": ["\\b(?:puppy|puppies|pup)\\b", "\\b(?:nips?|nipping|bit(?:e|es|ing)?|mouthing|chews? (?:our |my )?(?:hands|fingers|ankles|feet)|grabs? (?:our |my )?(?:hands|ankles|feet|trousers))\\b"],
+  "points": [
+   "Puppy biting is normal play and teething; it usually eases by about six months if you teach gentle mouths now.",
+   "When teeth touch skin, stop the game: go still, say a calm word, and turn away or step out for a few seconds; then go back to calm play.",
+   "Always have a toy ready to put in the mouth instead of your hand, and praise when they chew it.",
+   "Over-tired puppies bite more: most need 18 to 20 hours of sleep, so give quiet nap time in a crate or pen.",
+   "Don't hit, hold the mouth shut or roll the puppy over; it makes biting worse. Ask a reward-based trainer if it gets harder rather than easier."
+  ],
+  "yes": ["Our puppy nips our hands constantly.", "How do I stop my puppy biting?"],
+  "no": []
+ },
+ {
+  "id": "travel.motion-sickness",
+  "area": "travel",
+  "goal": ["fix", "plan"],
+  "needs": ["\\b(?:car ?sick\\w*|travel ?sick\\w*|motion sickness|sea ?sick\\w*|sick (?:in|on) (?:the|a) (?:car|boat|ferry|coach|bus|plane)|feel sick (?:in|on) (?:the|a) (?:car|boat|ferry|coach|bus))\\b", ".*"],
+  "points": [
+   "Sit where motion is least: the front seat of a car (for adults), over the wings on a plane, the middle of a ferry on a lower deck.",
+   "Look out at the horizon rather than at a phone, book or tablet, and keep fresh air coming in.",
+   "Eat a light, plain meal before travelling, avoid greasy food, and take regular breaks on long drives.",
+   "Travel sickness tablets work best taken before setting off; ask a pharmacist which suit a child's age. Acupressure bands help some people.",
+   "Children often grow out of it; distractions like audiobooks, music and car games help."
+  ],
+  "yes": ["My kids get car sick on long journeys.", "I get seasick on ferries."],
+  "no": []
+ },
+ {
+  "id": "work.career-change",
+  "area": "work",
+  "goal": ["plan", "decide"],
+  "needs": ["\\b(?:retrain\\w*|career change|change (?:my )?careers?|new career|switch(?:ing)? careers?|change (?:of )?career|go back to (?:college|university|uni) to become|become a (?:nurse|teacher|plumber|electrician|programmer|developer|midwife|paramedic|counsellor))\\b", ".*"],
+  "points": [
+   "Test the new career before leaping: talk to people who do it, shadow or volunteer for a day, or take a short course.",
+   "Check the route in: many roles (nursing, teaching, trades) have funded or salaried training, apprenticeships or conversion courses for adults.",
+   "Work out the money: how long you'd train, what you'd earn at first, and what savings or part-time work would bridge the gap.",
+   "List what transfers from your current work (people skills, management, organisation) and lead with it in applications.",
+   "It's common to change career at 30, 40 or 50; employers in shortage fields often welcome life experience."
+  ],
+  "yes": ["I want to retrain as a nurse at 40.", "Is it too late to change careers?"],
+  "no": []
+ },
+ {
+  "id": "work.paid-less",
+  "area": "work",
+  "goal": ["fix", "plan"],
+  "needs": ["\\b(?:earns? more than me|paid more than me|on more (?:money )?than me|gets? more than me|earn less than|paid less than|equal pay|same (?:job|work|role) for less)\\b", ".*"],
+  "points": [
+   "Check the facts first: same job title is not always the same role, experience or responsibilities, so compare what you each actually do.",
+   "Gather your case: your results, extra duties and the market rate for the role (job adverts, salary surveys).",
+   "Ask for a meeting with your manager and ask for a pay review based on your work, without naming or blaming the colleague.",
+   "If you suspect the gap is because of sex, race, disability or another protected characteristic, equal pay law may apply: ask HR in writing and get free advice (ACAS in the UK).",
+   "Keep notes and emails; if the answer is no, ask what you'd need to do to reach the higher rate and when it will be reviewed."
+  ],
+  "yes": ["I found out a colleague earns more than me for the same job.", "I'm paid less than my coworker doing the same work."],
+  "no": []
+ },
+ {
+  "id": "cleaning.vomit",
+  "area": "cleaning",
+  "goal": ["fix"],
+  "needs": ["\\b(?:sick|vomit\\w*|puke\\w*|threw up|thrown up)\\b", "\\b(?:carpet|rug|sofa|mattress|car seat|duvet|bedding|upholstery)\\b"],
+  "points": [
+   "Wear gloves, lift solids off with paper towels or a scraper, and blot (don't rub) the wet patch.",
+   "Sprinkle bicarbonate of soda over the damp area, leave it 15 to 30 minutes to soak up moisture and smell, then vacuum.",
+   "Clean with a little washing-up liquid in warm water, blot, then rinse with clean water and blot dry; an enzyme cleaner breaks down any lingering smell.",
+   "Test cleaners on a hidden spot first and avoid very hot water, which can set protein stains.",
+   "If it was a stomach bug, wash hands well and clean hard surfaces nearby with a bleach-based cleaner to stop it spreading."
+  ],
+  "yes": ["The dog was sick on the carpet.", "My son threw up on the sofa."],
+  "no": []
+ }
+]

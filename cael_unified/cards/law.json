@@ -1,0 +1,200 @@
+[
+ {
+  "id": "law.recording",
+  "area": "law",
+  "goal": [
+   "fix",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:record(?:ing)?|secretly record|tape)\\b",
+   "\\b(?:call|calls|phone call|conversation|meeting|boss|neighbou?r|legal|allowed|illegal)\\b"
+  ],
+  "avoid": [
+   "\\b(?:music|song|video for youtube|podcast)\\b"
+  ],
+  "points": [
+   "The rules differ by country and state: some allow recording a conversation you're part of, others need everyone's consent.",
+   "Even where it's legal to record for your own records, sharing or publishing it can break privacy or data rules.",
+   "For workplace disputes, a written note made straight after a meeting, and asking for things in email, is often safer.",
+   "If it's evidence for a legal case, ask a free legal advice service how it can be used where you live."
+  ],
+  "yes": [
+   "Is it legal to secretly record a phone call?",
+   "Can I record a meeting with my boss?"
+  ],
+  "no": []
+ },
+ {
+  "id": "law.photos-privacy",
+  "area": "law",
+  "goal": [
+   "fix",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:photo|photos|picture|pictures|video|filming|film\\w*)\\b",
+   "\\b(?:without (?:my|their|his|her) permission|without consent|posted (?:a )?(?:photo|picture)|post(?:ing)? (?:a )?(?:photo|picture) of|took (?:a )?(?:photo|picture) of me|take it down|remove it)\\b"
+  ],
+  "points": [
+   "Rules vary by country; in many places photographing people in public is allowed, but publishing images can raise privacy or harassment issues.",
+   "Ask the person to take it down first; most platforms also have a privacy reporting form for images of you.",
+   "Intimate images shared without consent are a crime in many countries; report to the police and to specialist helplines.",
+   "Images of children, or used to harass, should be reported to the platform and, if needed, the police."
+  ],
+  "yes": [
+   "Someone posted a photo of me without my permission.",
+   "Is it legal to post a picture of someone without consent?"
+  ],
+  "no": []
+ },
+ {
+  "id": "law.misdelivered",
+  "area": "law",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:mail|post|parcel|package|letters?|delivery|item)\\b",
+   "\\b(?:wrong address|not (?:for|addressed to) me|previous (?:tenant|owner|occupant)|misdeliver\\w*|by mistake|someone else'?s|keep it)\\b"
+  ],
+  "points": [
+   "Mail for previous occupants: write 'not at this address, return to sender' on it and post it back; opening or destroying someone else's mail can be an offence.",
+   "A parcel delivered to you by mistake should be returned or reported to the sender or courier; keeping it can count as theft in many places.",
+   "Unsolicited goods sent to you deliberately are different, and in some countries you can keep them.",
+   "If mail keeps coming, contact the senders, or your postal service, to update their records."
+  ],
+  "yes": [
+   "I keep getting mail for the previous tenant.",
+   "A parcel was delivered to me by mistake. Can I keep it?"
+  ],
+  "no": []
+ },
+ {
+  "id": "law.police-stop",
+  "area": "law",
+  "goal": [
+   "fix",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:police|officer|cop|stopped by|pulled over|stop and search|arrested)\\b",
+   "\\b(?:stopped|pulled over|search\\w*|arrest\\w*|rights|questioned|interview\\w* by|caution|do i have to|can (?:they|the police))\\b"
+  ],
+  "avoid": [
+   "\\b(?:report (?:a|it to)|call the police|tell the police)\\b"
+  ],
+  "points": [
+   "Stay calm and polite, keep your hands visible, and don't resist even if you think the stop is unfair.",
+   "You can ask why you've been stopped and, in many places, decline to answer questions beyond giving basic details; rules differ by country.",
+   "If arrested, ask for a lawyer (in the UK, free legal advice at the station) and say little until you've spoken to one.",
+   "Note the officer's details and time, and make a complaint afterwards if you need to."
+  ],
+  "yes": [
+   "What are my rights if I get pulled over by police?",
+   "I was stopped and searched by the police."
+  ],
+  "no": []
+ },
+ {
+  "id": "law.contracts",
+  "area": "law",
+  "goal": [
+   "fix",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:contract|agreement|signed|sign|terms|clause|small print|deposit)\\b",
+   "\\b(?:get out of|cancel\\w*|break\\w*|binding|forged|without reading|unfair|cooling[- ]off|witness|verbal|refund)\\b"
+  ],
+  "avoid": [
+   "\\b(?:gym|subscription|phone contract|mobile contract|employment|tenancy|landlord)\\b"
+  ],
+  "points": [
+   "Read the cancellation or termination clause first; many contracts allow exit with notice or a fee.",
+   "Many purchases made at a distance or on your doorstep have a 14-day cooling-off period in the UK and EU.",
+   "Verbal agreements can be binding too, but are harder to prove; confirm key terms in writing.",
+   "Unfair terms may not be enforceable against consumers; get free advice (Citizens Advice) before signing anything big or disputing one."
+  ],
+  "yes": [
+   "Can I get out of a contract I signed last week?",
+   "Is a verbal agreement legally binding?"
+  ],
+  "no": []
+ },
+ {
+  "id": "law.will-inheritance",
+  "area": "law",
+  "goal": [
+   "plan",
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:(?:a|my|your|the|his|her|their|our|living|new)\\s+will\\b|wills|inheritance|inherit\\w*|estate|probate|executor|power of attorney|lasting power)\\b",
+   "\\b(?:make|making|write|writing|need|died|passed|left|dispute\\w*|deal with|sort out|mum|dad|parent|family)\\b"
+  ],
+  "avoid": [
+   "\\b(?:will (?:you|i|it|they|we|he|she)|free will)\\b"
+  ],
+  "points": [
+   "Make a will, especially with children, a home or a partner you're not married to; without one, the law decides who inherits.",
+   "Simple wills are inexpensive through a solicitor or will-writing service; charities sometimes offer free will schemes.",
+   "Set up a lasting power of attorney while you're well, so someone you trust can act if you can't.",
+   "Executors usually need probate to deal with the estate; government guidance and a solicitor can help with disputes."
+  ],
+  "yes": [
+   "I need to make a will.",
+   "My dad died and I'm the executor."
+  ],
+  "no": []
+ },
+ {
+  "id": "law.small-claims",
+  "area": "law",
+  "goal": [
+   "fix",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:sue|suing|take (?:them|him|her) to court|small claims|court|money back|owe\\w* me|claim against)\\b",
+   "\\b(?:builder|company|trader|seller|landlord|friend|customer|business|money|refund|deposit|pay|paid)\\b"
+  ],
+  "avoid": [
+   "\\b(?:pay (?:me )?back|owes? me £?\\d+|lent)\\b"
+  ],
+  "points": [
+   "First send a clear letter before action: what's owed, why, and a deadline (often 14 days).",
+   "Keep evidence: contracts, receipts, photos, messages.",
+   "Small claims courts handle smaller disputes cheaply, often online, without needing a lawyer (in England, up to £10,000).",
+   "Check the other side can actually pay, and consider mediation, which courts often offer free."
+  ],
+  "yes": [
+   "Can I take a builder to small claims court?",
+   "How do I sue a company for my money back?"
+  ],
+  "no": []
+ },
+ {
+  "id": "law.copyright-streaming",
+  "area": "law",
+  "goal": [
+   "fix",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:copyright\\w*|pirat\\w*|illegal streams?|torrent\\w*|download\\w* (?:films|movies|music)|use (?:someone'?s|a) (?:photo|image|music|song))\\b",
+   ".*"
+  ],
+  "points": [
+   "Using someone else's photo, music or video usually needs permission or a licence, even if it's online and you credit them.",
+   "Look for content under free licences (Creative Commons, public domain) or royalty-free libraries, and follow their credit rules.",
+   "Unofficial streaming and torrent sites can be illegal and often carry malware.",
+   "If your own work is copied, you can send a takedown request to the platform hosting it."
+  ],
+  "yes": [
+   "Can I use a song in my YouTube video?",
+   "Is it illegal to use torrent sites?"
+  ],
+  "no": []
+ }
+]

@@ -1,0 +1,390 @@
+[
+ {
+  "id": "people.elder-driving",
+  "area": "people",
+  "needs": [
+   "{OLDER}",
+   "\\b(?:driv\\w*|car|clipped|scraped|bumped|motorway)\\b"
+  ],
+  "points": [
+   "Pick a calm, private moment, and start from worry for their safety, not their age: \"I've noticed... and I'm worried about you.\"",
+   "Talk about specific things you've seen (a scrape, a missed junction, eyesight), not \"you're too old\".",
+   "Suggest a check rather than a verdict: an eye test, a word with their GP, or a driving assessment.",
+   "Offer middle steps: daytime and local trips only, no motorways, and work out lifts, buses or taxis together.",
+   "Expect it to take more than one conversation; losing the car feels like losing independence."
+  ]
+ },
+ {
+  "id": "health.hay-fever",
+  "area": "health",
+  "needs": [
+   "\\b(?:hay ?fever|pollen|sneez\\w*|antihistamines?|allergic rhinitis)\\b",
+   ".*"
+  ],
+  "points": [
+   "Ask a pharmacist about a non-drowsy antihistamine (cetirizine, loratadine or fexofenadine are common ones; people react differently to each).",
+   "A steroid nasal spray, started a couple of weeks before the season and used every day, works well for many people; antihistamine eye drops help itchy eyes.",
+   "Cut your exposure: shower and change clothes after being outside, keep windows shut on high-pollen days, and wear wraparound sunglasses.",
+   "A little petroleum jelly around the nostrils can trap pollen.",
+   "If nothing over the counter works, a GP can prescribe stronger treatment or refer you for immunotherapy."
+  ]
+ },
+ {
+  "id": "health.skin",
+  "area": "health",
+  "needs": [
+   "\\b(?:eczema|dermatitis|dry skin|cracked (?:skin|hands|heels|lips)|itchy skin|psoriasis)\\b",
+   ".*"
+  ],
+  "points": [
+   "Use a thick emollient (ointment rather than lotion) many times a day, especially after washing, even when the skin looks fine.",
+   "Swap soap for an emollient wash, and wear cotton gloves under rubber ones for washing up and cleaning.",
+   "Protect your hands from cold and wind with gloves outside; winter air dries skin out.",
+   "Ask a pharmacist about a short course of a mild steroid cream for flare-ups.",
+   "If it doesn't improve, a GP can prescribe stronger treatment or check for an allergy or infection."
+  ]
+ },
+ {
+  "id": "child.teen-screens",
+  "area": "child",
+  "needs": [
+   "\\b(?:teen\\w*|son|daughter|kids?|child|1[0-8])\\b",
+   "\\b(?:phone|screens?|gaming|games|online|tiktok|social media|youtube|console)\\b",
+   "\\b(?:night|bed|bedtime|tired|sleep\\w*|late|dinner|table|meals?|always on (?:her|his|their|the) phone)\\b"
+  ],
+  "points": [
+   "Agree a family rule together, such as phones charging downstairs (or outside the bedroom) from a set time; it's easier to stick to if the adults do it too.",
+   "Explain the why: sleep affects mood, concentration and sport, not just school.",
+   "Use the phone's own tools or the router to set downtime overnight, and tell them you're doing it rather than doing it secretly.",
+   "Offer something in return: more freedom at weekends, or screen time earned after homework.",
+   "Talk to the school if tiredness is affecting lessons; they often see it too."
+  ]
+ },
+ {
+  "id": "travel.baby-travel",
+  "area": "travel",
+  "needs": [
+   "\\b(?:baby|babies|infant|toddler|newborn|\\d{1,2}[- ]month[- ]old)\\b",
+   "\\b(?:fly\\w*|flight|plane|airport|long drive|car journey|road trip|travel\\w*|train journey)\\b"
+  ],
+  "points": [
+   "Feed or give a dummy during take-off and landing; swallowing helps their ears.",
+   "Ask the airline for a bassinet seat (bulkhead) when you book, and check the baby baggage allowance (pushchair, car seat).",
+   "Pack a change bag for the cabin: plenty of nappies (about one an hour), wipes, two spare outfits for the baby and a spare top for you.",
+   "Keep to their usual sleep cues (sleeping bag, white noise, a familiar toy), and walk the aisle when they get restless.",
+   "Book a seat near the toilets if you can, and board when it suits you, not first; less time sitting on the plane."
+  ]
+ },
+ {
+  "id": "car.car-trouble",
+  "area": "car",
+  "needs": [
+   "\\b(?:car|brakes?|engine|tyres?|tires?|clutch|gearbox|exhaust|battery|dashboard)\\b",
+   "\\b(?:noise|squeal\\w*|grind\\w*|rattl\\w*|knock\\w*|warning light|won't start|smell|vibrat\\w*|pulls?|leak\\w*|flat|started)\\b"
+  ],
+  "points": [
+   "Note exactly when it happens (braking, turning, cold starts, speed) and whether it's getting worse; it helps a mechanic a lot.",
+   "Book it into a garage soon rather than waiting for the next service; most problems are cheaper caught early.",
+   "Stop driving and get help straight away if braking feels different, a red warning light comes on, or you smell burning.",
+   "Check the simple things yourself: tyre pressures, oil and coolant levels, and the warning lights in the handbook."
+  ],
+  "broad": true
+ },
+ {
+  "id": "health.neck-sleep",
+  "area": "health",
+  "needs": [
+   "\\b(?:neck|shoulders?)\\b",
+   "\\b(?:sleep\\w*|pillows?|front|wak\\w*|morning|stiff|desk|screen)\\b"
+  ],
+  "points": [
+   "Try to sleep on your back or side: front sleeping twists your neck for hours. A pillow behind your back stops you rolling over.",
+   "Use one pillow that keeps your head level with your spine, not two that push it up.",
+   "Gentle neck stretches and shoulder rolls in the morning and through the day ease stiffness.",
+   "A warm shower or heat pack in the morning helps; if pain spreads down an arm or doesn't settle in a few weeks, see a GP or physio."
+  ]
+ },
+ {
+  "id": "pet.dog-lead",
+  "area": "pet",
+  "needs": [
+   "\\b(?:dogs?|pupp(?:y|ies)|labrador|spaniel|terrier|collie|retriever)\\b",
+   "\\b(?:pulls?|pulling|lead|leash|lunges?|on walks|walks? (?:him|her|them))\\b"
+  ],
+  "points": [
+   "Stop still the moment the lead goes tight, and only move on when it slackens; he learns that pulling gets him nowhere.",
+   "Reward him with a treat at your leg whenever he walks beside you, often at first.",
+   "A front-clip harness (clipped at the chest) reduces pulling while he learns.",
+   "Burn some energy first with play in the garden, and practise in short, quiet sessions before busy walks.",
+   "Be consistent: everyone who walks him should do the same thing every time."
+  ]
+ },
+ {
+  "id": "people.friend-drift",
+  "area": "people",
+  "needs": [
+   "\\b(?:friend|friends|mate|best friend)\\b",
+   "\\b(?:repl\\w*|messages?|texts?|ignor\\w*|distant|drift\\w*|quiet|cancel\\w*|never (?:calls|rings|replies)|ghost\\w*|stopped (?:talking|speaking|replying) to me|(?:isn't|not|won't) (?:talking|speaking) to me|blank\\w* me|cut me off)\\b"
+  ],
+  "points": [
+   "Send one low-pressure message: \"Miss our chats, hope you're OK. No pressure to reply.\"",
+   "If you're close, ask directly and kindly whether something's up, between you or in their life.",
+   "Suggest something specific and easy (a call, a coffee) rather than a general \"we should catch up\".",
+   "Try not to keep score; friendships go through quiet patches, and people often go silent when they're struggling.",
+   "Meanwhile, put some energy into other friendships too, so this one isn't carrying everything."
+  ],
+  "avoid": [
+   "\\b(?:meant for|wrong (?:person|chat|group)|to (?:my boss|the work group|the group chat)|by mistake)\\b"
+  ]
+ },
+ {
+  "id": "work.career-move",
+  "area": "work",
+  "needs": [
+   "\\b(?:promotion|promoted|job offer|offered (?:a|the) (?:job|role|position)|new job|new role|manager role|managing (?:a team|people|my (?:old )?(?:team|colleagues|friends))|(?:become|becoming|be) (?:a )?team lead\\w*|team lead(?:er)? (?:role|position|job))\\b",
+   ".*"
+  ],
+  "points": [
+   "Look past the title: the pay difference after tax, the hours, stress and what the day-to-day work will actually be.",
+   "Ask what support comes with it: training, a mentor, and how success will be judged in the first six months.",
+   "Managing former teammates is very common: set expectations early, have one-to-ones with each person, and be fair and consistent.",
+   "Think about where it leads in two or three years, and whether that's where you want to go.",
+   "If you're unsure, ask whether you could try parts of the role first, or agree a review after a few months."
+  ],
+  "avoid": [
+   "\\b(?:abroad|overseas|another country|relocat\\w*)\\b"
+  ]
+ },
+ {
+  "id": "health.back-pain",
+  "area": "health",
+  "needs": [
+   "\\b(?:back|neck|shoulder|knee|hip)\\b",
+   "\\b(?:ach\\w*|pain\\w*|hurt\\w*|sore|stiff|strain\\w*|pulled|twinge)\\b"
+  ],
+  "points": [
+   "Keep gently moving: walking and normal activity help more than bed rest.",
+   "Heat (a warm bath or heat pack) and simple painkillers from a pharmacist can ease it.",
+   "Avoid heavy lifting for now; when you do lift, bend your knees and keep the load close.",
+   "Most strains settle within a few weeks."
+  ],
+  "broad": true
+ },
+ {
+  "id": "garden.garden-water",
+  "area": "garden",
+  "needs": [
+   "\\b(?:garden|lawn|grass|yard)\\b",
+   "\\b(?:flood\\w*|soggy|waterlogged|mud|muddy|puddl\\w*|boggy|clay|drain\\w*|wet)\\b"
+  ],
+  "points": [
+   "Check where the water comes from first: a downpipe emptying onto the lawn, a neighbour's run-off, or simply heavy clay soil.",
+   "Aerate the lawn in autumn: push a garden fork in deep every 10 to 15 cm, then brush sharp sand or grit into the holes.",
+   "For a spot that always floods, a French drain or soakaway (a gravel-filled trench) carries the water away.",
+   "Redirect downpipes into a water butt or rain garden, and plant moisture-loving plants in the wettest corner.",
+   "Keep off the lawn when it's waterlogged; walking on it compacts the soil and makes it worse."
+  ]
+ },
+ {
+  "id": "child.teen-outing",
+  "area": "child",
+  "needs": [
+   "\\b(?:teen\\w*|1[3-8]|1[3-8]-year-old|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen)\\b",
+   "\\b(?:festival|concert|gig|party|parties|sleepover|go out|going out|stay out|nightclub|holiday with (?:friends|mates)|trip with friends)\\b"
+  ],
+  "points": [
+   "Find out the plan: who's going, how they'll get there and back, where they'll stay, and which adults (if any) are around.",
+   "Agree check-in times, a charged phone and a power bank, enough money, and a meeting point if they get separated.",
+   "Talk honestly about alcohol, drugs and looking after friends, without lecturing.",
+   "Promise a no-questions-asked pick-up if anything goes wrong.",
+   "If you're unsure, a middle way can work: a day ticket, a closer event, or you nearby."
+  ]
+ },
+ {
+  "id": "fitness.running",
+  "area": "fitness",
+  "needs": [
+   "\\b(?:running|runner|jog\\w*|5k|10k|half marathon|marathon|parkrun|run (?:a|5k|10k|the)|go for a run)\\b",
+   "\\b(?:train\\w*|race|start\\w*|beginner|km|miles|5k|10k|marathon|weeks?|fit\\w*|shoes|old|\\d\\d)\\b"
+  ],
+  "points": [
+   "Build up slowly: add no more than about 10 percent to your weekly distance, and keep most runs at an easy, chatty pace.",
+   "From a comfortable 5k, most people need around 10 to 12 weeks to get ready for a half marathon, with one longer run each week building up to about 16 to 18 km.",
+   "Three or four runs a week with rest days in between is plenty; rest is when you get stronger.",
+   "Get properly fitted running shoes, and back off if something hurts sharply rather than just aches."
+  ],
+  "broad": true
+ },
+ {
+  "id": "people.speech",
+  "area": "people",
+  "needs": [
+   "\\b(?:eulogy|speech|toast|speak\\w* (?:in public|at|in front))\\b",
+   ".*"
+  ],
+  "points": [
+   "Start by jotting down memories and stories, then pick two or three that show who the person is.",
+   "Keep it short: three to five minutes is plenty. A simple shape works: who they are to you, the stories, a warm closing line.",
+   "Write it out in full in a large font, and practise reading it aloud several times, ideally to someone you trust.",
+   "Nerves are normal; speak slowly, pause, and it's fine to look at your notes or get emotional.",
+   "Have a glass of water nearby, and for a eulogy, ask someone to be ready to read it if you can't."
+  ]
+ },
+ {
+  "id": "people.neighbour",
+  "area": "people",
+  "needs": [
+   "\\b(?:neighbou?rs?)\\b",
+   "\\b(?:park\\w*|driveway|drive|gate|bins?|fence|hedge|tree|access|blocks?|blocking|nosy|nosey|gossip\\w*|watch(?:es|ing) (?:us|me|everything)|always (?:looking|asking|peering))\\b"
+  ],
+  "points": [
+   "Put it in writing: a short, polite note saying what happens, how it affects you and what you'd like instead.",
+   "Keep a record with dates and photos each time it happens.",
+   "If it carries on, contact the council: they deal with blocked access, bins on the pavement and many boundary problems.",
+   "A community mediation service can help if relations are getting strained."
+  ],
+  "avoid": [
+   "\\b(?:on (?:our|my|the) car|branch (?:fell|dropped)|dropped a branch|dent\\w*)\\b"
+  ]
+ },
+ {
+  "id": "child.child-social",
+  "area": "child",
+  "needs": [
+   "{CHILD}",
+   "\\b(?:left out|leaves? (?:her|him) out|bullied|bully\\w*|no friends|lonely|excluded|picked on|teased)\\b"
+  ],
+  "points": [
+   "Listen first and tell them the feelings make sense, before trying to fix anything.",
+   "Ask gently what happens at break times, so you know if it's a falling-out or something that keeps happening.",
+   "Help them build one or two friendships outside school: invite a classmate over, or try a club or activity.",
+   "Talk to the class teacher; they see the playground and can quietly help.",
+   "If it's bullying or it carries on, ask the school what they will do and follow up."
+  ]
+ },
+ {
+  "id": "health.sleep",
+  "area": "health",
+  "needs": [
+   "\\b(?:sleep\\w*|insomnia|waking|wake up|awake|3am|4am|night)\\b",
+   "\\b(?:can't|trouble|problems?|difficult\\w*|struggl\\w*|poor|bad|badly|help\\w*|remed\\w*|keep|keeps|waking|mind|racing|worry\\w*|tired|back to sleep|insomnia)\\b"
+  ],
+  "points": [
+   "If you've been awake for about 20 minutes, get up and do something dull in dim light until you feel sleepy.",
+   "Don't check the time or your phone in the night.",
+   "Keep the same wake-up time every day, and cut caffeine after midday and alcohol in the evening.",
+   "If worries race, write them down with one next step each before bed, so your mind can let go of them.",
+   "If it goes on for weeks, a GP can help; CBT for insomnia works well."
+  ],
+  "broad": true
+ },
+ {
+  "id": "health.lifestyle-health",
+  "area": "health",
+  "needs": [
+   "\\b(?:blood pressure|cholesterol|diabetes|prediabet\\w*|overweight|heart)\\b",
+   ".*"
+  ],
+  "points": [
+   "Cut down on salt: less processed food, ready meals, crisps, cured meats and added salt at the table; taste buds adjust within a few weeks.",
+   "More fruit, vegetables, wholegrains and fish; fewer fatty and sugary foods.",
+   "Move every day: brisk walking for 30 minutes most days makes a real difference.",
+   "Keep alcohol low, stop smoking, and lose a little weight if needed.",
+   "Take any prescribed medication as directed, and get checked regularly by your GP or practice nurse; a home monitor helps."
+  ],
+  "broad": true
+ },
+ {
+  "id": "child.child-behaviour",
+  "area": "child",
+  "needs": [
+   "{CHILD}",
+   "\\b(?:hit|hits|hitting|bite|bites|biting|tantrums?|lying|lies|won't listen|doesn't listen|snaps|rude|moody|aggressive|kicks|kicking|throws|screams|screaming|refuses|whines|whining|jealous)\\b"
+  ],
+  "points": [
+   "Stay calm and keep it short: a firm, simple rule (\"we don't hit\") and move them away from the situation.",
+   "Name the feeling behind it (\"you're cross because...\") and show them what to do instead.",
+   "Notice and praise the behaviour you want; children repeat what gets attention.",
+   "Be consistent: everyone who looks after them should respond the same way every time.",
+   "Look for triggers: tiredness, hunger, a new sibling or changes at home make it much more likely."
+  ],
+  "broad": true
+ },
+ {
+  "id": "child.child-fear-sleep",
+  "area": "child",
+  "needs": [
+   "{CHILD}",
+   "\\b(?:scared|afraid|frightened|fear|nightmares?|dark|won't sleep|sleep|bedtime)\\b"
+  ],
+  "points": [
+   "Take the fear seriously without feeding it: \"I know it feels scary, and you're safe.\"",
+   "Keep a calm, predictable bedtime routine every night.",
+   "Small steps help: a night light, a door left open, a favourite toy, then slowly less.",
+   "Praise brave tries, however small, and avoid scary screens before bed."
+  ]
+ },
+ {
+  "id": "child.child-activities",
+  "area": "child",
+  "needs": [
+   "{CHILD}",
+   "\\b(?:screens?|bored|instead|do together|activities|stay|staying|holiday|half-term|weekend)\\b"
+  ],
+  "points": [
+   "Outdoor things: parks, bike rides, a nature walk with something to find, den building.",
+   "Making things: baking, Lego, crafts, a simple science experiment, a comic or a story.",
+   "Games: board games, card games, hide and seek, a treasure hunt round the house.",
+   "Trips: a museum, library, swimming pool, farm or a picnic.",
+   "Give them a bit of choice and a little responsibility; kids engage more with what they picked."
+  ],
+  "broad": true
+ },
+ {
+  "id": "pet.pet-behaviour",
+  "area": "pet",
+  "needs": [
+   "{PET}",
+   "\\b(?:cries|crying|barks|barking|whines|whining|howls|chews|chewing|scratch\\w*|bites|biting|pees|peeing|poops|anxious|nervous|aggressive|jumps|pulls|won't|keeps|crate|litter)\\b"
+  ],
+  "points": [
+   "Check the basics first: enough exercise, play, food, water and toilet breaks.",
+   "Don't reward the behaviour with attention; reward the calm, quiet moments instead.",
+   "Keep a steady routine and build up new things (crates, being alone, other animals) in small, gradual steps.",
+   "Give them a cosy, safe spot of their own.",
+   "Patience: most new or nervous animals settle within a few weeks."
+  ],
+  "broad": true
+ },
+ {
+  "id": "pet.pet-new",
+  "area": "pet",
+  "needs": [
+   "{PET}",
+   "\\b(?:adopt\\w*|rescue|new|getting|get a|first time|never had)\\b"
+  ],
+  "points": [
+   "The basics: food and water bowls, a bed, a carrier or lead, toys, and (for a cat) a litter tray and scratching post.",
+   "Register with a vet early, and check vaccinations, microchip and neutering.",
+   "Give them one quiet room to settle in first, then let them explore at their own pace.",
+   "Keep routines steady for the first few weeks: feeding times, play and quiet time."
+  ],
+  "broad": true
+ },
+ {
+  "id": "people.elder-care",
+  "area": "people",
+  "needs": [
+   "\\b(?:elderly|grandmother|grandfather|grandma|grandad|grandpa|mum|mom|dad|father|mother|parent|aunt|uncle)\\b",
+   "\\b(?:dementia|forget\\w*|memory|confused|driving|eyesight|falls?|fell|tablets|medication|lives alone|care|coming to live|move in|elderly|8\\d|9\\d|frail|unsteady|slowing down|struggling|can't manage)\\b"
+  ],
+  "points": [
+   "Talk with them, not about them: keep their dignity and choices at the centre.",
+   "Make the home safe and simple: good lighting, clear walkways, rails where needed, labels and a big clock or calendar.",
+   "Keep routines steady and familiar; change is hardest for older people and people with memory problems.",
+   "Involve their GP early, and ask about local support services, carers' groups and assessments.",
+   "Look after yourself too: share the load with family and take breaks."
+  ],
+  "broad": true
+ }
+]

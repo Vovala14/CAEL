@@ -1,0 +1,140 @@
+[
+ {
+  "id": "tech.locked-out",
+  "area": "tech",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:forgot(?:ten)? (?:my |the )?(?:\\w+ )?(?:pin|password|passcode|pattern)|locked out|can't (?:get|log) in|factory reset|reset (?:my|the) (?:phone|tablet|password)|verify your account)\\b",
+   ".*"
+  ],
+  "points": [
+   "Use the official recovery route: 'Forgot password' on the account page, or Find My Device / Find My iPhone to reset a locked phone.",
+   "A factory reset wipes the phone; afterwards you'll need the Google or Apple account that was on it, which is the anti-theft lock working as designed.",
+   "If you've lost access to the account too, use the provider's account recovery form, with proof of purchase ready.",
+   "Avoid sites or tools offering to 'bypass' locks; many are scams or malware. A phone shop or the manufacturer can help with proof of ownership."
+  ],
+  "yes": [
+   "I forgot my phone PIN.",
+   "I'm locked out of my Google account after a factory reset."
+  ],
+  "no": []
+ },
+ {
+  "id": "tech.app-crash",
+  "area": "tech",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:app|apps|play store|app store|google play services|whatsapp|instagram|facebook|youtube|netflix|game)\\b",
+   "\\b(?:keeps (?:stopping|crashing|closing)|has stopped|crash\\w*|won't (?:open|load|update|download)|not (?:working|loading|opening)|freez\\w*|error)\\b"
+  ],
+  "points": [
+   "Restart the phone, then check for app and system updates.",
+   "Clear the app's cache (Android: Settings > Apps > the app > Storage), or offload and reinstall it (iPhone).",
+   "Check you have free storage and a working internet connection; many 'won't download' errors are just space or wifi.",
+   "If it's a widespread outage, waiting is the fix; a quick search for the app's status page shows it."
+  ],
+  "yes": [
+   "WhatsApp keeps crashing on my phone.",
+   "Google Play Services has stopped popping up all the time."
+  ],
+  "no": []
+ },
+ {
+  "id": "tech.new-phone-transfer",
+  "area": "tech",
+  "goal": [
+   "plan",
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:new phone|switch(?:ing)? (?:from|to) (?:iphone|android)|transfer\\w*|move (?:my )?(?:photos|contacts|whatsapp)|old phone)\\b",
+   "\\b(?:contacts|photos|whatsapp|data|messages|apps|everything|chats|android|iphone|transfer\\w*)\\b"
+  ],
+  "points": [
+   "Back up the old phone first (Google or iCloud backup, plus WhatsApp's own chat backup).",
+   "Use the built-in transfer tool during setup: Quick Start between iPhones, Google's setup or Samsung Smart Switch for Android, and 'Move to iOS' or 'Switch to Android' between them.",
+   "Check contacts are saved to your account rather than the SIM or phone only.",
+   "Keep the old phone until you've checked everything arrived, then sign out and factory reset it before selling."
+  ],
+  "yes": [
+   "How do I transfer WhatsApp chats to my new phone?",
+   "I'm switching from iPhone to Android."
+  ],
+  "no": []
+ },
+ {
+  "id": "tech.whatsapp-privacy",
+  "area": "tech",
+  "goal": [
+   "fix",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:whatsapp|messenger|signal|telegram|text(?:s|ing)?|messages?)\\b",
+   "\\b(?:delete (?:a |the )?message|unsend|blue ticks|read receipts|last seen|block\\w*|privacy|online status|profile (?:photo|picture))\\b"
+  ],
+  "points": [
+   "You can delete a sent WhatsApp message for everyone for a limited time after sending; the recipient may already have seen it.",
+   "Turn off read receipts and hide 'last seen' and your profile photo in Settings > Privacy.",
+   "Blocking stops their messages and calls and hides your updates; they aren't told directly.",
+   "Assume anything you send can be screenshotted; for sensitive things, say them in person."
+  ],
+  "yes": [
+   "Can I unsend a WhatsApp message?",
+   "How do I hide my last seen on WhatsApp?"
+  ],
+  "no": []
+ },
+ {
+  "id": "tech.hotspot-data",
+  "area": "tech",
+  "goal": [
+   "fix",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:hotspot|tether\\w*|mobile data|data allowance|roaming|4g|5g|no signal|signal)\\b",
+   "\\b(?:phone|laptop|share|use|run(?:ning)? out|abroad|expensive|slow|not working|won't connect|bars?)\\b"
+  ],
+  "avoid": [
+   "\\b(?:wi-?fi|router|broadband)\\b"
+  ],
+  "points": [
+   "Hotspot: turn on Personal Hotspot (iPhone) or Mobile Hotspot (Android) and connect your laptop to it; check your plan allows tethering.",
+   "Running out of data: check which apps use the most in Settings, set apps and photos to update on wifi only, and lower video quality.",
+   "Abroad, check your roaming deal before you go; a local or travel eSIM is often much cheaper.",
+   "Poor signal indoors: use wifi calling, and try restarting the phone or toggling airplane mode."
+  ],
+  "yes": [
+   "How do I use my phone as a hotspot for my laptop?",
+   "I keep running out of mobile data."
+  ],
+  "no": []
+ },
+ {
+  "id": "tech.notifications",
+  "area": "tech",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:phone|iphone|android|notifications?|alarm|ringtone|calls?)\\b",
+   "\\b(?:not ringing|isn't ringing|won't ring|doesn't ring|silent|no notifications|notifications (?:not|aren't|don't)|missing (?:calls|notifications)|didn't go off|too many notifications|keeps buzzing)\\b"
+  ],
+  "points": [
+   "Check Do Not Disturb / Focus mode, the ring switch, and that the volume isn't muted.",
+   "Check the app's notification settings, and turn off battery-saving restrictions for apps you need to hear from.",
+   "Too many notifications: switch off the ones you don't need app by app, or use a scheduled summary.",
+   "Restart the phone; if calls still don't ring, check call forwarding and blocked numbers."
+  ],
+  "yes": [
+   "My phone isn't ringing when people call.",
+   "My alarm didn't go off."
+  ],
+  "no": []
+ }
+]

@@ -1,0 +1,51 @@
+FAILED tests/test_local_contract.py::test_billing_unit_forms[sheep-sheep] - a...
+FAILED tests/test_price_relations.py::test_independent_quantities - Assertion...
+2 failed, 1035 passed, 4 warnings in 129.13s (0:02:09)
+guards P33 374 P34 374 lost [] won []
+test33 changed vs P33: 10
+   a03-lift-share t2 
+    P33: I don't have reliable facts about best way to get mud off football boots offline, so I can't explain it without guessing. What's missing is  
+    P34: Hi Tom,  I can give you a lift to the match on Saturday. Leaving at half 12.  Thanks, [Your name]
+   b02-tiles t0 
+    P33: **3 boxes**.  Working: 2 m × 1.5 m = 3 m²; 3 ÷ 1 = 3. 
+    P34: **3 boxes**.  Working: 3 ÷ 1 = 3 (from 2m by 1.5m; a box of tiles covers 1 square metre)  Cost: 3 × £18.00 = **£54.00**.
+   b03-pizza-split t1 
+    P33: Here's what usually helps:  - Contact the seller, not the courier: in the UK the seller is responsible until the parcel reaches you. - Check 
+    P34: **£14.00 each** with 4 paying (it was £11.20 with 5).  Working: £56.00 ÷ 4 = £14.00.
+   b05-fuel-trip t0 
+    P33: I couldn't work this out reliably. 
+    P34: **£84.00**.  Working: 240 × 7 × 2 ÷ 40 = 84 (from 240 miles each way; 40 miles per gallon; £7 a gallon; there and back = 2 ways)
+   c01-dog-walker t0 
+    P33: I'd choose Paws because it costs £12. 
+    P34: **Tails** is cheaper, by £5.00: - Paws: £12 × 5 walks = £60.00 a week - Tails: £55.00 a week flat
+   c02-venue-size t1 
+    P33: Congratulations, that's wonderful news! How are you feeling about it: mostly excited, or a mix of everything? 
+    P34: I'd choose Barn because it seats 120, which meets the minimum seating of 100. I ruled out Lodge because it seats 90, outside the minimum sea
+   c03-flight t0 
+    P33: Good luck with your meeting! Would you like a few quick tips for it? 
+    P34: I'd take **the 6:40** (£89.00): it gets in at 9:10, before 11. The 9:15 is £64.00 but gets in at 11:45, after 11.
+   c03-flight t1 
+    P33: What options should I choose between? 
+    P34: I'd take **the 6:40** (£89.00): it gets in at 9:10, before 11. The 9:15 is £64.00 but gets in at 11:45, after 11.
+   c04-bike t1 
+    P33: Thanks, that helps. What would help most right now: some practical ideas, or talking it through? 
+    P34: You said you live somewhere really hilly. Breeze is the one with gears, and Atlas isn't said to have anything like that, so if gears cover i
+   d04-lost-job t0 
+    P33: That's brilliant news, congratulations! You must be really pleased. How are you going to celebrate? 
+    P34: I'm really sorry, that's a horrible shock, and it's fine to feel knocked sideways by it.  - Don't sign anything today: ask for the terms in 
+   e03-roofer t0 
+    P33: Ouch, that's annoying. Is it fixable, or a lost cause? 
+    P34: - Message them in writing today (text or email, so there's a record): say they didn't come or call, and ask them to confirm a new time or ca
+test31 changed vs P33: 1
+   b05-loan t0 
+    P33: **12 months**.  Working: 900 ÷ 75 = 12 (from £900; £75 a month) 
+    P34: **12 months**.  Working: £900 ÷ 75 = 12 months.
+test30 changed vs P33: 0
+test29 changed vs P33: 0
+test28 changed vs P33: 0
+test27 changed vs P33: 0
+dev29 changed vs P33: 0
+dev28 changed vs P33: 0
+dev27 changed vs P33: 0
+dev19 changed vs P33: 0
+smoke19 changed vs P33: 0

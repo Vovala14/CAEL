@@ -1,3 +1,9 @@
+# CAEL 0.4.6 preview (not blind-tested; 0.4.5 remains stable)
+
+Multi-turn choices and budgets with a shared record of prices, limits, opening hours and later changes; the Astra
+asteroid pipeline; chess. Details: RELEASE_0_4_6_PREVIEW.md. Older tests whose expected reply or route differs in the
+preview are listed, with reasons, in tests/known_differences_0_4_6.json.
+
 # CAEL 0.4.5: chess, a story world model, question-guided arithmetic, and a wider ARC solver
 
 **Exact skills run first** (`Assistant.respond`; switch them off with `CAEL_EXACT_SKILLS=0`). Each one stays silent unless

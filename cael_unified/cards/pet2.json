@@ -1,0 +1,213 @@
+[
+ {
+  "id": "pet.dog-toilet",
+  "area": "pet",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:dog|puppy|pup)\\b",
+   "\\b(?:pee\\w*|poo\\w*|wee\\w*|accidents?|toilet train\\w*|house ?train\\w*|potty|soil\\w*|mess(?:es)? (?:inside|indoors|in the house))\\b"
+  ],
+  "points": [
+   "Take them out often: after waking, eating, playing and every couple of hours for a puppy, always to the same spot.",
+   "Praise and reward within seconds of them going outside; that timing is what teaches them.",
+   "Never punish accidents; clean them with an enzyme cleaner so the smell doesn't draw them back.",
+   "A sudden change in an adult dog (more often, straining, blood) needs a vet: it can be an infection."
+  ],
+  "yes": [
+   "My puppy keeps peeing in the house.",
+   "How do I house train my dog?"
+  ],
+  "no": []
+ },
+ {
+  "id": "pet.cat-litter",
+  "area": "pet",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:cat|kitten)\\b",
+   "\\b(?:pee\\w*|poo\\w*|wee\\w*|litter|toilet\\w*|spraying|sprays (?:urine|indoors|everywhere|the)|soil\\w*|outside the tray)\\b"
+  ],
+  "points": [
+   "Keep the tray very clean (scoop daily), in a quiet spot away from food, and have one tray per cat plus one.",
+   "Try an unscented, fine litter; many cats dislike scented litter, liners and covered trays.",
+   "Clean accident spots with an enzyme cleaner, not bleach or ammonia, which smell like urine to a cat.",
+   "See a vet first if it's sudden, or the cat strains or goes often: urinary problems are common and a blocked male cat is an emergency."
+  ],
+  "yes": [
+   "My cat keeps peeing outside the litter tray.",
+   "Our cat has started spraying indoors."
+  ],
+  "no": []
+ },
+ {
+  "id": "pet.not-eating",
+  "area": "pet",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "{PET}|\\b(?:hamster|guinea pig|parrot|budgie|fish)\\b",
+   "\\b(?:not eating|won't eat|stopped eating|stops eating|hasn't eaten|not eaten|hasn't touched (?:his|her|its|their) food|off (?:his|her|its) food|refuses (?:to eat|food)|isn't eating|hiding|letharg\\w*|vomit\\w*|(?:being|been|was|keeps being|be|is being) sick (?:after|every|again|all|on|in)|throwing up|threw up)\\b"
+  ],
+  "points": [
+   "One skipped meal in an otherwise bright pet is usually not a worry; offer fresh food and water and watch.",
+   "Call a vet the same day if a cat hasn't eaten for 24 hours, a dog for more than a day or two, or a rabbit or guinea pig for even a few hours.",
+   "Go sooner for repeated vomiting, blood, a swollen tummy, trouble breathing, or if they've eaten something toxic.",
+   "Note what's changed: new food, stress, a move, or anything they might have chewed."
+  ],
+  "yes": [
+   "My cat has stopped eating and is hiding.",
+   "My dog is off his food."
+  ],
+  "no": [],
+  "avoid": [
+   "\\b(?:on|off|out of) the (?:carpet|rug|sofa|bed|floor|mattress|car seat)\\b"
+  ]
+ },
+ {
+  "id": "pet.toxic-food",
+  "area": "pet",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "{PET}",
+   "\\b(?:ate|eaten|eat|swallowed|chewed|got into)\\b.{0,40}\\b(?:chocolate|grapes?|raisins?|onions?|garlic|xylitol|lilies|lily|ibuprofen|paracetamol|medicine|tablets|antifreeze|rat poison|chewing gum|corn cobs?|bones?|socks?)\\b"
+  ],
+  "points": [
+   "Call your vet or an emergency vet now, even if they seem fine; many poisonings show symptoms late.",
+   "Have the packet or the amount and time ready; don't try to make them sick unless the vet tells you to.",
+   "Chocolate, grapes and raisins, onions and garlic, xylitol (in sugar-free gum), lilies (for cats), human painkillers and antifreeze are all dangerous.",
+   "Swallowed objects like corn cobs or socks can block the gut: watch for vomiting, no appetite or no poo, and get them seen."
+  ],
+  "yes": [
+   "My dog just ate a bar of chocolate.",
+   "My cat chewed a lily."
+  ],
+  "no": [],
+  "urgent": true
+ },
+ {
+  "id": "pet.cat-behaviour",
+  "area": "pet",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:cats?|kittens?)\\b",
+   "\\b(?:scratch\\w*|bit\\w*|bites|attack\\w*|meow\\w*|yowl\\w*|knead\\w*|night|wakes? (?:me|us)|furniture|sofa|aggressive|hiss\\w*|zoomies|fight\\w*(?! for (?:his|her|its|their) li(?:fe|ves))|don't get on|hate each other)\\b"
+  ],
+  "avoid": [
+   "\\b(?:pee\\w*|wee\\w*|poo\\w*|litter|spraying (?:urine|indoors)|sprays (?:urine|indoors))\\b"
+  ],
+  "points": [
+   "Give them a proper outlet: two short play sessions a day with a wand toy, ideally before meals and before bed.",
+   "Provide tall, sturdy scratching posts next to the furniture they target, and reward them for using them.",
+   "Don't play with hands or feet; it teaches biting. Redirect to a toy and walk away calmly if they bite.",
+   "A sudden change in behaviour can mean pain, so a vet check is worth it if it's new."
+  ],
+  "yes": [
+   "My cat scratches the sofa.",
+   "Our kitten bites our hands all the time."
+  ],
+  "no": []
+ },
+ {
+  "id": "pet.dog-alone",
+  "area": "pet",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:dog|puppy|pup)\\b",
+   "\\b(?:alone|left (?:alone|on (?:his|her|its) own|at home)|leave (?:him|her|them|it)|separation|when (?:i|we) (?:go out|leave|go to work)|while (?:i'm|we're) (?:out|at work))\\b"
+  ],
+  "points": [
+   "Build up slowly: leave for a minute or two, come back calmly, and lengthen the time over days and weeks.",
+   "Give a long-lasting chew or stuffed food toy as you leave, and walk them before you go.",
+   "Keep goodbyes and hellos low-key, and leave a radio on.",
+   "If they're very distressed (howling for long, destroying things, toileting), ask your vet about a qualified behaviourist; a dog walker or daycare helps on long days."
+  ],
+  "yes": [
+   "My dog howls when we leave him alone.",
+   "My puppy cries when I go out."
+  ],
+  "no": []
+ },
+ {
+  "id": "pet.fish-tank",
+  "area": "pet",
+  "goal": [
+   "fix",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:fish|aquarium|fish tank|tank|betta|goldfish|guppies|tetras?)\\b",
+   "\\b(?:cloudy|green|algae|dying|died|dead|sick|water|clean\\w*|change|bottom|gasping|new tank|cycle|cycling)\\b"
+  ],
+  "avoid": [
+   "\\b(?:petrol|fuel|septic|water tank|tank top)\\b"
+  ],
+  "points": [
+   "Test the water (ammonia, nitrite, nitrate) with a kit; most fish problems are water quality.",
+   "Change 20 to 25 percent of the water weekly with dechlorinated water at the same temperature, and rinse the filter in old tank water, not tap water.",
+   "Don't overfeed: only what they eat in a couple of minutes; algae and cloudy water usually mean too much food or light.",
+   "A new tank needs to 'cycle' for several weeks before adding many fish; add a few at a time."
+  ],
+  "yes": [
+   "My fish tank water is cloudy.",
+   "My goldfish keeps dying."
+  ],
+  "no": []
+ },
+ {
+  "id": "pet.rabbit-care",
+  "area": "pet",
+  "goal": [
+   "plan",
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:rabbits?|bunny|bunnies|guinea pigs?)\\b",
+   ".*"
+  ],
+  "points": [
+   "Hay should be most of their diet (unlimited, fresh daily), plus a handful of leafy greens and a small amount of pellets.",
+   "They're social: rabbits and guinea pigs do best in neutered pairs, with plenty of space to run, not just a hutch.",
+   "Check teeth, nails and bottoms regularly, especially in summer (flystrike).",
+   "A rabbit or guinea pig that stops eating or pooing is an emergency: see a vet the same day."
+  ],
+  "yes": [
+   "We're getting a rabbit.",
+   "How do I look after guinea pigs?"
+  ],
+  "no": []
+ },
+ {
+  "id": "pet.cost-insurance",
+  "area": "pet",
+  "goal": [
+   "plan",
+   "choose"
+  ],
+  "needs": [
+   "{PET}",
+   "\\b(?:insurance|vet bills?|cost\\w*|afford|expensive|how much)\\b"
+  ],
+  "points": [
+   "Budget for food, vaccinations, flea and worm treatment, neutering, and yearly check-ups, plus boarding or a sitter for holidays.",
+   "Lifetime pet insurance covers ongoing conditions year after year; cheaper time-limited policies stop paying after a set period.",
+   "If you don't insure, put a monthly amount aside for emergencies; one operation can cost thousands.",
+   "Charities and vet schools often offer lower-cost care if money is tight."
+  ],
+  "yes": [
+   "Is pet insurance worth it for my dog?",
+   "How much does a cat cost per month?"
+  ],
+  "no": []
+ }
+]

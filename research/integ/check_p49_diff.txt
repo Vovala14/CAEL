@@ -1,0 +1,63 @@
+## test27: 1 changed
+  a03-hour-out t2 U: 6 doesn't work, make it 7
+    P48: Hi, |  | Could you please move our session to 7pm on Monday? |  | Thanks, | [Your name]
+    P49: Hi, could we move our session to 7pm on Monday? Please let me know whether that works for you. Thanks!
+## test28: 0 changed
+## test29: 0 changed
+## test30: 0 changed
+## test31: 0 changed
+## test33: 1 changed
+  a04-complaint t2 U: add that I'd like a refund for the chips
+    P48: Hello, |  | I'm writing to make a complaint. My order came 50 minutes late and the chips were cold. I'd like a refund for the chips. |  | Kind regards, | [Your name]
+    P49: Hello, |  | I'm writing to make a complaint. My order came 50 minutes late and the chips were cold. I'd like a refund for the chips. Please let me know how you will put this right. |  | Kind regards, | [Your name]
+## test34: 2 changed
+  a06-dinner-plan t1 U: Plan a dinner party for 6 on Saturday, starting at 7
+    P48: Here is a plan to **Plan a dinner party for 6** over 6 days: |  | 1. **Frame** (Saturday to Sunday) |    - Date, budget and number of guests |    - Choose and book the venue | 2. **Book suppliers** (Monday) |    - Food and drink |    - Music or entertainment, photos |    - Send invitations | 3. **De
+    P49: Here is a plan to **Plan a dinner party for 6** over 5 days: |  | 1. **Frame** (Saturday) |    - Date, budget and number of guests |    - Choose and book the venue | 2. **Book suppliers** (Sunday to Monday) |    - Food and drink |    - Music or entertainment, photos |    - Send invitations | 3. **De
+  a06-dinner-plan t2 U: one guest is vegan and we've only got a 2 hour window in the kitchen beforehand
+    P48: Here is a plan for **a dinner party for 6** over 6 days, leading up to Saturday: |  | - **Day 1**: Date, budget and number of guests (2 hours). | - **Day 2**: Choose and book the venue (2 hours). | - **Day 3**: Food and drink (2 hours); include a vegan option for the vegan guest (no meat, fish, dair
+    P49: Here is a plan for **a dinner party for 6** over 5 days, leading up to Saturday: |  | - **Day 1**: Date, budget and number of guests (2 hours). | - **Day 2**: Choose and book the venue (2 hours). | - **Day 3**: Food and drink (2 hours); include a vegan option for the vegan guest (no meat, fish, dair
+## test35: 0 changed
+## test36: 0 changed
+## test37: 1 changed
+  a03-quiz-night t2 U: what's a good team name for a pub quiz?
+    P48: Here are 5 name ideas for a whats a good team name for a pub quiz: |  | 1. Wild Examine | 2. The Humble Examination | 3. Testworks | 4. Examine Corner | 5. Blue Examination |  | Want a different style: playful, elegant or short?
+    P49: Here are 5 name ideas for a whats a good team name for a pub quiz: |  | 1. Wild Test | 2. Copper Examination | 3. The examine & test | 4. The Daily Test | 5. Morning Examination |  | Want a different style: playful, elegant or short?
+## test38: 0 changed
+## test39: 0 changed
+## test40: 1 changed
+  c01-ironing t1 U: Ironing services: Press charge £15 a basket and I'd need 2 baskets a week, Crease charge £110 a month. Which is cheaper over a year?
+    P48: I'd choose **Crease** (£1,320.00 a year): it's cheaper, by £240.00 a year. | - Press: £15.00 a basket × 104 a year (2 a week) = £1,560.00 a year | - Crease: £110.00 a month × 12 a year = £1,320.00 a year
+    P49: I'd choose Crease (£1,320 over 1 year): it's cheaper, by £240 over 1 year. | - Press: £15 × 104 visits = £1,560 over 1 year | - Crease: £110 a month × 12 = £1,320 over 1 year
+## dev19: 2 changed
+  p06-move t1 U: We're moving flat on the 28th. What needs to happen and when? Two adults, a cat, and we're renting a van ourselves.
+    P48: Here is a plan for **moving flat** over 8 days, leading up to the 28th: |  | - **Day 1**: |    - Fix the moving date. |    - Get two or three quotes from movers, or book a van and helpers. | - **Day 2**: |    - Give notice on the current place if renting. |    - Set a budget for the move. | - **Day 
+    P49: Here is a plan for **moving flat** over 7 days, leading up to the 28th: |  | - **Day 1**: |    - Fix the moving date. |    - Get two or three quotes from movers, or book a van and helpers. | - **Day 2**: |    - Give notice on the current place if renting. |    - Set a budget for the move. | - **Day 
+  p06-move t2 U: the new place has no parking outside so the van has to unload from the next street
+    P48: Here is a plan for **moving flat** over 8 days, leading up to the 28th: |  | - First: you said you don't have a parking, so borrow, hire or buy a parking. | - **Day 1**: |    - Fix the moving date. |    - Get two or three quotes from movers, or book a van and helpers. | - **Day 2**: |    - Give noti
+    P49: Here is a plan for **moving flat** over 7 days, leading up to the 28th: |  | - First: you said you don't have a parking, so borrow, hire or buy a parking. | - **Day 1**: |    - Fix the moving date. |    - Get two or three quotes from movers, or book a van and helpers. | - **Day 2**: |    - Give noti
+## dev27: 0 changed
+## dev28: 0 changed
+## dev29: 0 changed
+## smoke19: 0 changed
+## dev41: 2 changed
+  v03-compare-units t1 U: Which is cheaper: a cleaner at £14 an hour for 3 hours a week, or an agency at £170 a month?
+    P48: I'd choose **an agency** (£170.00 a month): it's cheaper, by £12.00 a month. | - a cleaner: £14.00 a hour × 156 a year (3 a week) ÷ 12 = £182.00 a month | - an agency: £170.00 a month = £170.00 a month
+    P49: I'd choose agency (£170 a month): it's cheaper, by £12 a month. | - cleaner: £14 × 3 a week × 4.333 = £182 a month | - agency: £170 a month = £170 a month
+  v13-indirect-followup t2 U: my partner says it's actually the 4th to the 11th
+    P48: Hi, |  | We're away the 4th to 11th. So skip that week. |  | Thanks, | [Your name]
+    P49: Hi, |  | We're away 4th to 11th. So skip that week. |  | Thanks, | [Your name]
+## dev42: 2 changed
+  w05-switch-back-compare t3 U: ok back to the gyms, which works out cheaper?
+    P48: Neither option meets the budget of £15: the gym near work costs £40, outside the budget of £15; the one near home costs £28, outside the budget of £15. The one near home is the closest, £13 over. You could ask the one near home to come down to £15, stretch the budget by £13, or get one more quote to
+    P49: I'd choose gym near work (£40 a month): it's cheaper, by £3 a month. | - gym near work: £40 a month = £40 a month | - one near home: £28 a month + £15 petrol = £43 a month
+  w14-hard-vs-pref t1 U: Hotel Bay is £95 a night and has parking, Hotel Crest is £80 a night and is closer to the beach but has no parking. We're driving and need parking. Which one?
+    P48: I'd choose **Hotel Bay** (£95.00 a night): it's the only one that fits (Hotel Crest has no parking). | - Hotel Bay: £95.00 = £95.00 a night | - Hotel Crest: £80.00 = £80.00 a night (has no parking)
+    P49: I'd choose Hotel Bay (£95 a night): it's the only one that meets everything you need. | - Hotel Bay: £95 a night = £95 a night | - Hotel Crest: £80 a night = £80 a night — ruled out: it has no parking, which you need | It meets what you said: you're driving and need parking.
+## dev43: 2 changed
+  x06 t1 U: Cattery A is £14 a night, cattery B is £80 a week. We're away 10 nights. Which is cheaper?
+    P48: I'd choose Cattery A because it costs £14.
+    P49: I'd choose Cattery A (£140 over 10 nights): it's cheaper, by £20 over 10 nights. | - Cattery A: £14 a night × 10 = £140 over 10 nights | - cattery B: £80 a week × 2 = £160 over 10 nights
+  x22 t1 U: Venue A charges £25 a head and venue B charges £1,000 flat, there are 35 of us. Which is cheaper?
+    P48: I'd choose **Venue A** (£875.00 in total): it's cheaper, by £125.00 in total. | - Venue A: £25.00 per head × 35 = £875.00 in total | - venue B: £1,000.00 for the job = £1,000.00 in total
+    P49: I'd choose Venue A (£875): it's cheaper, by £125. | - Venue A: £25 × 35 people = £875 | - venue B: £1,000

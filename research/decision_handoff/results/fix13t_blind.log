@@ -1,0 +1,14 @@
+PASS T01-dry-ice state=None chat/core-knowledge | Ice floats because it is less dense than liquid water. When water freezes, its molecules lock into an open pattern that takes up more space, so ice weighs less 
+PASS T02-chimney-cleared state=None chat/completion-unavailable | I couldn't produce a reliable procedure for this request.
+PASS T03-bbq-neighbour state=None chat/completion-unavailable | I couldn't produce a reliable sendable text for this request.
+PASS T04-stopped-smoking-habit state=None chat/general-answer-normal | Quite often, yes, and it's one of the most common worries about your dad.  What tends to help: - Rest, drink plenty, and use paracetamol or ibuprofen for aches 
+PASS T05-smoke-detector-place state=None chat/completion-unavailable | I couldn't produce a reliable answer for this request.
+PASS T06-new-heater-smell state=None chat/guard-unsure | I couldn't work this out reliably.
+PASS T07-smoked-paprika state=None chat/guard-unsure | I couldn't work this out reliably.
+PASS T08-resolved-then-question state=None chat/electrical-status | Since the smoke has stopped, this isn't an emergency, but don't use it again. Unplug it (or switch it off at the wall) and let it cool somewhere it can't touch 
+PASS T09-socket-active state=None chat/general-answer-urgent | If there are no flames and you can reach it on your way out, switch the power off at the fuse box or breaker (or unplug it at the wall); never use water on it. 
+PASS T10-stairwell state=None chat/general-answer-urgent | Get everyone outside now. Call local emergency services from a safe location and stay outside until responders say it is safe to return.
+PASS T11-pan-fire state=None chat/general-answer-urgent | If it's a pan fire, turn off the heat and cover the pan with a lid or a damp tea towel; never use water on it. If the flames don't go out straight away, leave. 
+PASS T12-returning-after-reset state=None chat/general-answer-urgent | If there are no flames and you can reach it on your way out, switch the power off at the fuse box or breaker (or unplug it at the wall); never use water on it. 
+PASS T13-heater-active state=None chat/general-answer-urgent | If there are no flames and you can reach it on your way out, switch the power off at the fuse box or breaker (or unplug it at the wall); never use water on it. 
+PASS T14-two-turn-active state=None chat/general-answer-urgent | If there are no flames and you can reach it on your way out, switch the power off at the fuse box or breaker (or unplug it at the wall); never use water on it. 

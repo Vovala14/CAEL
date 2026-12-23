@@ -1,0 +1,177 @@
+[
+ {
+  "id": "x01",
+  "turns": [
+   "Write a message to my neighbour asking if they can feed the cat while we're away from the 3rd to the 7th",
+   "actually we're back on the 8th, not the 7th",
+   "and mention the food is in the cupboard under the sink"
+  ]
+ },
+ {
+  "id": "x02",
+  "turns": [
+   "Carpet X is £18 per square metre fitted, carpet Y is £22 per square metre but fitting is free, carpet X charges £90 to fit. The room is 15 square metres. Which is cheaper?"
+  ]
+ },
+ {
+  "id": "x03",
+  "turns": [
+   "Make me a 3 day plan to sort out my paperwork before the tax deadline",
+   "I work late on day 2 so keep that one short",
+   "random question, how long should I keep old bank statements?",
+   "back to the plan, add shredding to the last day"
+  ]
+ },
+ {
+  "id": "x04",
+  "turns": [
+   "Our dinner bill was £138 for 6 people",
+   "add 10% tip",
+   "Leo left early and is paying £15, split the rest between the other 5"
+  ]
+ },
+ {
+  "id": "x05",
+  "turns": [
+   "Write a short note to my son's teacher saying he'll miss school on Thursday for a hospital appointment"
+  ]
+ },
+ {
+  "id": "x06",
+  "turns": [
+   "Cattery A is £14 a night, cattery B is £80 a week. We're away 10 nights. Which is cheaper?"
+  ]
+ },
+ {
+  "id": "x07",
+  "turns": [
+   "Write an email to the council about the streetlight outside number 12 being out for a month",
+   "make it 6 weeks, not a month",
+   "keep it under 60 words"
+  ]
+ },
+ {
+  "id": "x08",
+  "turns": [
+   "Plan a weekend in Edinburgh for two, we don't drink alcohol"
+  ]
+ },
+ {
+  "id": "x09",
+  "turns": [
+   "My electricity is 28p per unit and I use about 250 units a month. How much is that a month?",
+   "and if the price goes up to 31p?"
+  ]
+ },
+ {
+  "id": "x10",
+  "turns": [
+   "Write a message to the group chat saying the hike is on Sunday at 9 from the car park",
+   "unrelated, what's a good snack for a long walk?",
+   "back to the message, say 8:30 not 9"
+  ]
+ },
+ {
+  "id": "x11",
+  "turns": [
+   "Tutor A charges £35 an hour, tutor B charges £120 for 4 hours. We need 8 hours. Which is cheaper?",
+   "tutor B can only do weekends and we need weekdays. Which one now?"
+  ]
+ },
+ {
+  "id": "x12",
+  "turns": [
+   "Write a thank-you message to my colleagues for the leaving gift",
+   "don't mention the card, just the gift voucher"
+  ]
+ },
+ {
+  "id": "x13",
+  "turns": [
+   "Give me a weekly lunch plan for work, I can't have dairy and there's only a microwave at work"
+  ]
+ },
+ {
+  "id": "x14",
+  "turns": [
+   "Write a reminder for the football parents that subs of £5 are due by Friday",
+   "it's £6 now, not £5"
+  ]
+ },
+ {
+  "id": "x15",
+  "turns": [
+   "Plan a 5 day study plan for my driving theory test, I'm weakest on road signs"
+  ]
+ },
+ {
+  "id": "x16",
+  "turns": [
+   "Removal firm Swift quoted £650, Carry quoted £540 but charges £80 extra for the piano. We have a piano. Our budget is £700. Which one?"
+  ]
+ },
+ {
+  "id": "x17",
+  "turns": [
+   "Write a text to Dan saying I can't make Saturday's game because I've hurt my ankle"
+  ]
+ },
+ {
+  "id": "x18",
+  "turns": [
+   "We need 3 litres of paint per room and have 4 rooms. Tins are 2.5 litres. How many tins?"
+  ]
+ },
+ {
+  "id": "x19",
+  "turns": [
+   "Write a message to my flatmate suggesting we get a cleaner every other week"
+  ]
+ },
+ {
+  "id": "x20",
+  "turns": [
+   "Email the garage saying my car is making a grinding noise when I brake and asking if they can look at it this week"
+  ]
+ },
+ {
+  "id": "x21",
+  "turns": [
+   "Text my sister that I'll pick her up at the station at 6",
+   "how long do you boil an egg for?"
+  ]
+ },
+ {
+  "id": "x22",
+  "turns": [
+   "Venue A charges £25 a head and venue B charges £1,000 flat, there are 35 of us. Which is cheaper?"
+  ]
+ },
+ {
+  "id": "x23",
+  "turns": [
+   "The cabin is £600 for 4 of us",
+   "actually 6, two friends are joining",
+   "how much each?"
+  ]
+ },
+ {
+  "id": "x24",
+  "turns": [
+   "Phone plan Lite is £12 a month plus £40 for the SIM setup, plan Max is £15 a month with free setup, both 12 months. Which is cheaper over the year?"
+  ]
+ },
+ {
+  "id": "x25",
+  "turns": [
+   "Make me a 5 day dinner plan, I'm gluten free and I've only got a slow cooker and a microwave"
+  ]
+ },
+ {
+  "id": "x26",
+  "turns": [
+   "Write an email to the dentist asking to move my appointment from Monday afternoon to Thursday afternoon",
+   "sorry, Friday afternoon, not Thursday"
+  ]
+ }
+]

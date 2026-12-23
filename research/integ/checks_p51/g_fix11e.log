@@ -1,0 +1,24 @@
+PASS E01-draft-change-day state=None chat/task-draft-revised | Dear Mr. Patel,  Could you let me know if the plumber can come on Thursday afternoon to fix the kitchen sink?  Kind regards, [Your name]
+PASS E02-draft-add-detail state=None chat/state-draft+revised | Hi team,  The Friday meeting moves to 3pm. It's in room 204 now.  Thanks, [Your name]
+PASS E03-draft-tone state=None chat/task-draft-revised | Hi Dana,  I'm really sorry. I can't make dinner tonight. How about next week instead? Sorry again for the short notice.  Thanks, [Your name]
+PASS E04-draft-remove state=None chat/task-draft-revised | Hi neighbours,  We're having a party Saturday from 7pm to 11pm. Sorry for the noise.  Thanks, [Your name]
+PASS E05-draft-missing-time state=None chat/task-draft | Hi,  You're invited to my daughter's 8th birthday party at Sunnyside Park on Saturday. It starts at [time]. Please let me know if you can come.  Thanks, [Your n
+PASS E06-draft-recipient state=None chat/task-draft-revised | Dear Mr. Grant,  Thank you for meeting with me for the job interview on Monday. Actually it was Mr. Grant who interviewed me. I really appreciate your time.  Ki
+PASS E07-plan-shorter-trip state=None chat/task-plan-revised | **2 days in Lisbon**  **Day 1**: **Old Lisbon**: tram 28 through Alfama, São Jorge Castle and the viewpoints (miradouros). **Day 2**: **Belém**: the Jerónimos M
+PASS E08-plan-fewer-weeks state=None chat/task-plan-revised | Here is a plan to **prepare for a driving theory test, 30 minutes a day** over 2 weeks:  **Week 1** - **Day 1**: Get the syllabus or the official checklist and 
+FAIL E09-plan-more-days state=None chat/task-plan-revised | **20-minute home workout**  - **Warm-up (5 min)**: march on the spot, arm circles, gentle hip circles - **Main (10 min)**: 2 rounds of 40 s on, 20 s rest:   - s
+PASS E10-plan-missing-guests state=None chat/task-plan | Here's a menu that works for most dinner parties:  **Starter**: a simple seasonal soup or a salad with a sharp dressing; both can be made ahead. **Main**: one d
+PASS E11-plan-earlier-leave state=None chat/task-plan-revised | **Morning routine for school days** (7:00 to 7:45):  1. **7:00**: Wake up, wash and get dressed 2. **7:15**: Breakfast 3. **7:30**: Brush teeth 4. **7:35**: Pac
+PASS E12-plan-rain state=None chat/task-plan-revised | Camping packing list:  - **Sleep**: tent, sleeping bag for the night temperature, sleeping mat, pillow - **Clothes**: layers, waterproof jacket, warm layer for 
+PASS E13-explain-simpler state=None chat/task-explain-revised | A vaccine shows your immune system a harmless version or piece of a germ, such as a weakened virus, a protein or instructions to make one.  A vaccine shows your
+PASS E14-explain-two-sentences state=None chat/task-explain-revised | Sunlight contains all colours. As it passes through the air, tiny gas molecules scatter short (blue) wavelengths much more than long (red) ones, so blue light g
+PASS E15-explain-example state=None chat/task-explain-revised | Example: $1,000 at 5% a year for 3 years, with the interest added each year:  - Year 1: $1,000 earns $50, so you have $1,050. - Year 2: $1,050 earns $52.50, so 
+PASS E16-explain-city state=None chat/task-explain-revised | In Chicago, weather is what the air is doing now or this week: rain, sun, wind, temperature today.  In Chicago, climate is the average pattern of weather in a p
+PASS E17-choice-budget-change state=None chat/record-decision | With your budget now $1,000, I'd choose Vela because it costs $900, which meets the budget of $1,000. I ruled out Nimbus because it costs $1,100, outside the bu
+PASS E18-choice-option-fact state=None chat/local-decide | I'd choose Brightstart because it has the lowest unit price. Little Oaks: $1200 per month (it is open at 7:30 am). Brightstart: $1050 per month (it is open at 7
+PASS E19-choice-new-option state=None chat/local-decide | I'd choose Ironworks because it has the lowest unit price. FitHub: $40 per month (it costs $40, which meets the budget of $50). Corepower: $55 per month (it cos
+PASS E20-choice-missing state=None chat/task-choose | I can't fairly pick between the Orchard Hotel and the Riverside Inn for my parents' visit yet: nothing you've told me sets them apart. Compare them on price, on
+PASS E21-draft-shorter state=None chat/task-draft-revised | I'm happy to share that I've started a new job as a data analyst at Hartwell Foods.
+PASS E22-plan-vegetarian state=None chat/task-plan-revised | **Prep day (Sunday, about 2 hours)**: cook chickpea and spinach curry with rice and lentil bolognese with pasta; prep lentil soup and overnight oats with fruit 
+PASS E23-explain-worked state=None chat/task-explain-revised | 25°C = **77°F**  Working: 25 × 9/5 + 32 = 77.
+PASS E24-draft-signoff state=None chat/task-draft-revised | Dear Jordan,  I'm so sorry your order arrived late. Thank you for your patience, and please let me know if there's anything I can do to put this right.  Kind re

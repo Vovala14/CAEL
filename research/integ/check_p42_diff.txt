@@ -1,0 +1,74 @@
+## test27: 0 changed
+## test28: 2 changed
+  a08-lessons t0 U: Message the swimming coach asking to book 6 lessons for my daughter starting in May
+    P41: Hi, |  | Would it be all right if I book 6 lessons for my daughter starting in May? |  | Thanks, | [Your name]
+    P42: Hi, |  | Could you please book 6 lessons for my daughter starting in May? |  | Thanks, | [Your name]
+  a08-lessons t1 U: let's do 10 instead
+    P41: Hi, |  | Would it be all right if I book 10 lessons for my daughter starting in May? |  | Thanks, | [Your name]
+    P42: Hi, |  | Could you please book 10 lessons for my daughter starting in May? |  | Thanks, | [Your name]
+## test29: 0 changed
+## test30: 3 changed
+  a04-van-hire t0 U: Draft an email to the van hire place asking to book a van for Friday the 14th for one day
+    P41: Hi, |  | Would it be all right if I book a van for Friday the 14th for one day? |  | Thanks, | [Your name]
+    P42: Hi, |  | Could you please book a van for Friday the 14th for one day? |  | Thanks, | [Your name]
+  a04-van-hire t1 U: make that two days, we won't finish in one
+    P41: Hi, |  | Would it be all right if I book a van for Friday the 14th for two days? |  | Thanks, | [Your name]
+    P42: Hi, |  | Could you please book a van for Friday the 14th for two days? |  | Thanks, | [Your name]
+  c03-broadband t0 U: Broadband deals: Swift is £28 a month for 18 months, Beam is £24 a month for 24 months. Which is cheaper overa
+    P41: I'd choose **Beam** (£24.00 a month): it's cheaper, by £4.00 a month. | - Swift: £28.00 a month = £28.00 a month | - Beam: £24.00 a month = £24.00 a month
+    P42: **Swift** is cheaper overall, by £72.00 even though its monthly price is higher, because the Beam contract runs longer: | - Swift: £28.00 × 18 months = £504.00 | - Beam: £24.00 × 24 months = £576.00
+## test31: 1 changed
+  c01-phone t0 U: Phone contracts: Nova is £18 a month for 24 months, Pulse is £22 a month for 12 months. Which costs less overa
+    P41: I'd choose **Nova** (£18.00 a month): it's cheaper, by £4.00 a month. | - Nova: £18.00 a month = £18.00 a month | - Pulse: £22.00 a month = £22.00 a month
+    P42: **Pulse** is cheaper overall, by £168.00 even though its monthly price is higher, because the Nova contract runs longer: | - Nova: £18.00 × 24 months = £432.00 | - Pulse: £22.00 × 12 months = £264.00
+## test33: 0 changed
+## test34: 1 changed
+  c01-broadband t0 U: Broadband: Fibrely is £28 a month on an 18 month contract, Netco is £32 a month on a 12 month contract. Which 
+    P41: I'd choose **Fibrely** (£28.00 a month): it's cheaper, by £4.00 a month. | - Fibrely: £28.00 a month = £28.00 a month | - Netco: £32.00 a month = £32.00 a month
+    P42: I'd choose Netco: it's cheaper, by £120.00. | - Fibrely: £28 × 18 month = £504.00 | - Netco: £32 × 12 month = £384.00
+## test35: 1 changed
+  c04-energy t0 U: Energy deals: Bright is £95 a month fixed for 12 months, Volt is £88 a month for 12 months but has a £60 exit 
+    P41: I'd choose **Volt** (£88.00 a month): it's cheaper, by £7.00 a month. | - Bright: £95.00 a month = £95.00 a month | - Volt: £88.00 a month = £88.00 a month
+    P42: I'd choose Bright: it's cheaper, by £18.00 over the time you expect. | - Bright: £95 × 6 = £570.00 for the 6 months you expect | - Volt: £88 × 6 + £60 exit fee = £588.00 for the 6 months you expect
+## test36: 1 changed
+  a03-book-club t2 U: back to the message, change the time to 8
+    P41: Hi everyone, |  | We're meeting at mine on the 3rd at 7:30. |  | Thanks, | [Your name]
+    P42: Hi everyone, |  | We're meeting at mine on the 3rd at 8. |  | Thanks, | [Your name]
+## test37: 2 changed
+  a03-quiz-night t1 U: what's a good team name for a pub quiz?
+    P41: Here are 5 name ideas for a whats a good team name for a pub quiz: |  | 1. The Daily Examination | 2. Examine Street | 3. The Humble Test | 4. Golden Examination | 5. The Examine Room |  | Want a different style: playful, elegant 
+    P42: Here are 5 name ideas for a whats a good team name for a pub quiz: |  | 1. Examination Corner | 2. Examineworks | 3. The Test Room | 4. The Humble Examination | 5. Golden Examine |  | Want a different style: playful, elegant or sh
+  c04-broadband2 t0 U: Broadband: Swift is £25 a month for 24 months, Beam is £30 a month for 12 months with a £50 setup fee. We're o
+    P41: I'd choose **Swift** (£600.00 over 24 months): it's cheaper, by £170.00 over 24 months. | - Swift: £25.00 a month × 24 = £600.00 over 24 months | - Beam: £30.00 a month × 24 + £50.00 upfront = £770.00 over 24 months
+    P42: I'd choose Beam: it's cheaper, by £190.00 overall. | - Swift: £25 × 24 = £600.00 | - Beam: £50 + £30 × 12 = £410.00
+## test38: 1 changed
+  c04-energy-move t0 U: Energy: Spark is £110 a month fixed for 12 months with a £75 exit fee, Glow is £118 a month with no exit fee. 
+    P41: I'd choose **Spark** (£110.00 a month): it's cheaper, by £8.00 a month. | - Spark: £110.00 a month = £110.00 a month | - Glow: £118.00 a month = £118.00 a month
+    P42: I'd choose Glow: it's cheaper, by £43.00 over the time you expect. | - Spark: £110 × 4 + £75 exit fee = £515.00 for the 4 months you expect | - Glow: £118 × 4 = £472.00 for the 4 months you expect
+## test39: 1 changed
+  c04-gym-move t0 U: Gyms: Flex is £25 a month on a 12 month contract with a £50 cancellation fee, Move is £32 a month with no cont
+    P41: I'd choose **Flex** (£25.00 a month): it's cheaper, by £7.00 a month. | - Flex: £25.00 a month = £25.00 a month | - Move: £32.00 a month = £32.00 a month
+    P42: I'd choose Move: it's cheaper, by £15.00 over the time you expect. | - Flex: £25 × 5 + £50 exit fee = £175.00 for the 5 months you expect | - Move: £32 × 5 = £160.00 for the 5 months you expect
+## test40: 2 changed
+  a03-street-party t2 U: back to the flyer, add that the road will be closed from noon
+    P41: Hi, |  | For our street party on Saturday 21st from noon. Everyone bring a dish. |  | Thanks, | [Your name]
+    P42: Hi, |  | For our street party on Saturday 21st from 1pm. Everyone bring a dish. The road will be closed from noon. |  | Thanks, | [Your name]
+  c04-broadband-move t0 U: Broadband: Fibre1 is £28 a month on an 18 month contract with an £80 exit fee, NetGo is £33 a month with no co
+    P41: I'd choose **Fibre1** (£28.00 a month): it's cheaper, by £5.00 a month. | - Fibre1: £28.00 a month = £28.00 a month | - NetGo: £33.00 a month = £33.00 a month
+    P42: I'd choose NetGo: it's cheaper, by £50.00 over the time you expect. | - Fibre1: £28 × 6 + £80 exit fee = £248.00 for the 6 months you expect | - NetGo: £33 × 6 = £198.00 for the 6 months you expect
+## dev19: 0 changed
+## dev27: 2 changed
+  e05-swap-day t0 U: Email the dentist asking to move my check-up to Wednesday
+    P41: Hi, |  | Would it be all right if I move my check-up to Wednesday? |  | Thanks, | [Your name]
+    P42: Hi, |  | Could you please move my check-up to Wednesday? |  | Thanks, | [Your name]
+  e05-swap-day t1 U: swap Wednesday for Friday please
+    P41: Hi, |  | Would it be all right if I move my check-up to Friday? |  | Thanks, | [Your name]
+    P42: Hi, |  | Could you please move my check-up to Friday? |  | Thanks, | [Your name]
+## dev28: 0 changed
+## dev29: 0 changed
+## smoke19: 0 changed
+## dev41: 0 changed
+## dev42: 1 changed
+  w01-phone-contract t0 U: Phone A is £30 a month with no upfront cost, phone B is £22 a month plus £150 upfront, both on 24 month contra
+    P41: I'd choose B because it costs £22.
+    P42: I'd choose **phone B** (£678.00 over 24 months): it's cheaper, by £42.00 over 24 months. | - Phone A: £30.00 a month × 24 = £720.00 over 24 months | - phone B: £22.00 a month × 24 + £150.00 upfront = £678.00 over 24 months

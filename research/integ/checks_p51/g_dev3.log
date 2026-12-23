@@ -1,0 +1,7 @@
+PASS C01-cap-noun state=None chat/local-decide | I'd choose Pulse because only it qualifies. Ironhouse: $55 per month (it costs $55, outside the budget of $45). Pulse: $38 per month (it costs $38, which meets 
+PASS C02-cap-the state=None chat/structured-message-tasks | I'd choose Papyr because it costs $120, which meets the budget of $140.
+PASS C03-cap-correct state=None chat/record-decision | With your budget now $45, I'd choose Brightnet because both fit the $45 budget and it has more data (20gb against 8gb for the Tello Plus).
+PASS C04-cap-raise state=None chat/offer-solver | With a budget of $1,000: I'd choose Haven sofa ($900): both fit, and you said you prefer it, though it costs $250 more than Loft sofa. - Haven sofa: $900 - Loft
+PASS C05-cap-lower state=None chat/local-decide | I'd choose Harbor Inn because only it qualifies. Seabreeze: $180 per night (it costs $180, outside the budget of $150). Harbor Inn: $140 per night (it costs $14
+PASS C06-ceiling state=None chat/structured-message-tasks | I'd choose Trailmate because it costs $275, which meets the budget of $300.
+PASS C07-max-label state=None chat/structured-message-tasks | I'd choose Beam because it costs $49, which meets the budget of $60.

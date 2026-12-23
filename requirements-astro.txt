@@ -1,0 +1,6 @@
+astropy>=6.0
+scipy>=1.11
+numpy>=1.26,<3
+# optional, for the archive-image and data tools only:
+pillow>=10
+fastavro>=1.9

@@ -1,0 +1,120 @@
+[
+ {
+  "id": "garden.fruit-trees",
+  "area": "garden",
+  "goal": [
+   "fix",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:apple|pear|plum|cherry|fig|lemon|orange|fruit|citrus|peach) trees?\\b|\\bfruit trees?\\b",
+   ".*"
+  ],
+  "points": [
+   "Most fruit trees need full sun, regular watering in dry spells, and a feed in spring.",
+   "Prune apples and pears in winter and plums and cherries in summer, removing dead, crossing and crowded branches.",
+   "Poor fruiting is often due to young age, lack of pollination (some need a partner tree nearby), frost at blossom time, or too much nitrogen feed.",
+   "Thin heavy crops in early summer so the remaining fruit is bigger and branches don't break; trees grown from pips rarely fruit true to type."
+  ],
+  "yes": [
+   "My apple tree isn't producing fruit.",
+   "How should I prune my plum tree?"
+  ],
+  "no": []
+ },
+ {
+  "id": "garden.trees-roots",
+  "area": "garden",
+  "goal": [
+   "fix",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:tree|trees|stump|stumps|tree roots?)\\b",
+   "\\b(?:roots?|stump|remove\\w*|cut (?:it )?down|fell\\w*|dying|dead|lean\\w*|too big|foundations|drains|subsidence|shade)\\b"
+  ],
+  "avoid": [
+   "\\b(?:fruit|apple|pear|plum|cherry|lemon|family tree|christmas tree|neighbou?r\\w*|overhang\\w*)\\b",
+   "\\b(?:android|phone|rooting|root access|root folder|root shell|root privileges)\\b",
+   "\\b(?:on (?:our|my|the) car|car (?:roof|bonnet)|dent\\w*)\\b"
+  ],
+  "points": [
+   "Check for tree preservation orders or conservation-area rules before cutting down or heavily pruning a tree.",
+   "Large trees near buildings, leaning or dead trees should be handled by a qualified tree surgeon (arborist), not with a ladder and a chainsaw.",
+   "Stumps can be ground out by a hired stump grinder or left to rot after drilling holes; new planting is hard right where a tree stood.",
+   "Cutting big roots can kill or destabilise a tree; ask an arborist, and a surveyor if you're worried about foundations or drains."
+  ],
+  "yes": [
+   "How do I get rid of a tree stump?",
+   "The roots of our tree are near the house foundations."
+  ],
+  "no": []
+ },
+ {
+  "id": "garden.plant-id",
+  "area": "garden",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:what (?:is|kind of|type of) (?:this|that) (?:plant|flower|tree|weed|bush|mushroom)|identify (?:a|this|my) (?:plant|flower|tree)|name of (?:this|a) plant)\\b",
+   ".*"
+  ],
+  "points": [
+   "Plant ID apps (many free) are good at common garden plants from a clear photo of the leaves and flowers.",
+   "Note the shape and arrangement of the leaves, flower colour and petal count, height, and where it's growing; that narrows it down a lot.",
+   "Local gardening groups and forums are quick to identify plants from photos.",
+   "Never eat a plant or mushroom based on an app's identification; some look-alikes are deadly."
+  ],
+  "yes": [
+   "What is this plant with pink flowers in my garden?"
+  ],
+  "no": []
+ },
+ {
+  "id": "garden.pruning",
+  "area": "garden",
+  "goal": [
+   "fix",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:prun\\w*|cut back|trim\\w*|deadhead\\w*)\\b",
+   "\\b(?:roses?|shrubs?|bush\\w*|hedge|hydrangeas?|lavender|clematis|wisteria|buddleia|plants?)\\b"
+  ],
+  "points": [
+   "Use clean, sharp secateurs and cut just above a bud facing outwards.",
+   "Timing depends on when it flowers: shrubs that flower on new growth are cut in late winter or spring; those that flower early are cut straight after flowering.",
+   "Deadhead roses and bedding through summer for more flowers; cut lavender after flowering but not into the old wood.",
+   "Hedges are best trimmed outside nesting season (typically after August in the UK); check for nests first."
+  ],
+  "yes": [
+   "When should I prune my roses?",
+   "How do I cut back lavender?"
+  ],
+  "no": []
+ },
+ {
+  "id": "garden.compost",
+  "area": "garden",
+  "goal": [
+   "plan",
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:compost\\w*|wormery|food waste|garden waste)\\b",
+   "\\b(?:compost\\w*|heap|bin|smell\\w*|start\\w*|how|turn\\w*|worms?|rats?|slimy)\\b"
+  ],
+  "points": [
+   "Mix 'greens' (veg peelings, grass cuttings, coffee grounds) with 'browns' (cardboard, dry leaves, twigs) in roughly equal amounts.",
+   "Keep it moist like a wrung-out sponge and turn it every few weeks to add air.",
+   "Avoid meat, dairy, cooked food and pet waste in a normal heap; they attract rats and smell.",
+   "Smelly and slimy means too many greens: add browns. Dry and slow means add water and greens."
+  ],
+  "yes": [
+   "How do I start composting?",
+   "My compost heap smells bad."
+  ],
+  "no": []
+ }
+]

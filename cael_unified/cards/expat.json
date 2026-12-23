@@ -1,0 +1,96 @@
+[
+ {
+  "id": "expat.moving-abroad",
+  "area": "travel",
+  "goal": [
+   "plan",
+   "decide"
+  ],
+  "needs": [
+   "\\b(?:move|moving|relocat\\w*|emigrat\\w*|live|living)\\b",
+   "\\b(?:abroad|overseas|another country|to (?:spain|france|germany|portugal|canada|australia|the us|america|the uk|italy|netherlands|ireland|new zealand))\\b"
+  ],
+  "points": [
+   "Check the visa or residency route first: work, family, study, retirement or digital nomad visas all have different rules.",
+   "Visit for a longer stay before committing, and research cost of living, healthcare access, tax and job prospects.",
+   "Sort practical things early: bank account, health insurance, driving licence exchange, and what happens to your pension and tax back home.",
+   "Expect culture shock after the honeymoon months; learning the language and joining local or expat groups helps a lot."
+  ],
+  "yes": [
+   "We're thinking about moving to Spain.",
+   "How do I emigrate to Canada?"
+  ],
+  "no": [],
+  "avoid": [
+   "\\b(?:homesick\\w*|culture shock)\\b"
+  ]
+ },
+ {
+  "id": "expat.bank-address",
+  "area": "travel",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:bank account|open an account|proof of address|national insurance number|ni number|social security number|tax number)\\b",
+   "\\b(?:new (?:country|arrival)|just moved|moved to|abroad|without|no|first|uk|immigrant|expat|foreigner)\\b"
+  ],
+  "points": [
+   "Many app-based banks open accounts with just ID and a phone; that can tide you over until you have proof of address.",
+   "Traditional banks may accept an employment letter, tenancy agreement or university letter instead of a utility bill; ask what they'll take.",
+   "Apply for your national insurance or tax number as soon as you can work; you can often start work while it's being issued.",
+   "Keep copies of every document; one usually unlocks the next."
+  ],
+  "yes": [
+   "How do I open a UK bank account without proof of address?",
+   "I just moved here and need a national insurance number."
+  ],
+  "no": []
+ },
+ {
+  "id": "expat.licence-exchange",
+  "area": "travel",
+  "goal": [
+   "fix",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:driving licen[cs]e|driver'?s licen[cs]e|licence)\\b",
+   "\\b(?:exchange|foreign|abroad|from another country|eu licen[cs]e|us licen[cs]e|moved|convert|valid|how long can i drive|change of address)\\b"
+  ],
+  "points": [
+   "Most countries let new residents drive on a foreign licence for a limited time (often 6 to 12 months), then require an exchange or local test.",
+   "Some licences can be swapped without a test thanks to agreements between countries; others need the full test.",
+   "Update the address on your licence when you move; in the UK it's free and required.",
+   "Check the official licensing agency's site for your exact licence and country."
+  ],
+  "yes": [
+   "Can I drive in the UK with my EU licence?",
+   "How do I exchange my foreign driving licence?"
+  ],
+  "no": []
+ },
+ {
+  "id": "expat.culture-shock",
+  "area": "travel",
+  "goal": [
+   "cope",
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:culture shock|homesick\\w*|adjust\\w* to (?:life|living|the climate|the heat|a new country)|new country|living abroad|expat)\\b",
+   ".*"
+  ],
+  "points": [
+   "Homesickness and culture shock are normal, usually worst a few months in; they ease as routines form.",
+   "Build a routine and a social circle: language classes, clubs, expat groups and colleagues.",
+   "Keep some home comforts and regular calls, but don't spend all your time in home-country media.",
+   "Adjusting to heat or a new climate takes a couple of weeks; drink plenty and adapt your day to the cooler hours."
+  ],
+  "yes": [
+   "I'm really homesick after moving abroad.",
+   "How do I deal with culture shock?"
+  ],
+  "no": []
+ }
+]

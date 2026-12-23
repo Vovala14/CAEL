@@ -392,9 +392,135 @@ def occasion_note(kind, person, seed=0):
                'note', 'Written from CAEL\'s hand-written message templates for common occasions. No neural model.')
 
 
+# ---------------------------------------------------------------- "write <kind of text> to <someone> about <topic>"
+
+ASK_LETTER = re.compile(
+    r"(?is)^\s*(?:please\s+|can you\s+|could you\s+|would you\s+|help me\s+|i need (?:you )?to\s+|i need help to\s+)?(?:please\s+)?"
+    r"(?:write|draft|compose|put together)\s+(?:me\s+)?(?:an?\s+|some\s+)?(?P<doc>[a-z'-]+(?:\s+[a-z'-]+){0,3}?)\s+"
+    r"(?:to|for)\s+(?P<who>[^,.?!]{2,60}?)\s+(?:about|regarding|re|on|for|after|because of)\s+(?P<topic>[^?!]{3,120}?)\s*(?:please)?\s*[.!?]*$")
+DOC_PURPOSE = [
+    ('complain', r'\bcomplain\w*\b'), ('apologise', r'\b(?:apolog\w*|sorry)\b'), ('thank', r'\bthank\w*|\bthanks\b'),
+    ('remind', r'\bremind\w*\b'), ('request', r'\brequest\b'), ('invite', r'\binvit\w*\b'), ('decline', r'\b(?:polite )?no\b|\bdeclin\w*'),
+    ('review', r'\breview\b'), ('congratulate', r'\bcongrat\w*'), ('sympathy', r'\b(?:sympathy|condolence\w*)\b'),
+    ('birthday', r'\bbirthday\b'), ('speech', r'\bspeech|toast\b'), ('cover', r'\bcover letter\b'), ('away', r'\bout[- ]of[- ]office\b'),
+    ('welcome', r'\bwelcome\b'),
+]
+TOPIC_PURPOSE = [
+    ('sick', r'\b(?:off sick|being sick|unwell|ill today|not feeling well|a sick day|calling in sick)\b'),
+    ('absence', r'\b(?:absence|absent|missing school|a day off school)\b'),
+    ('cancel', r'^(?:cancel\w*|calling off)\b'), ('decline', r'^(?:declin\w*|turning down|saying no)\b'),
+    ('apologise', r'^(?:being late|missing|forgetting|breaking|losing|not)\b'),
+    ('thank', r'^thank\w*'),
+    ('problem', r'\b(?:broken|leak\w*|not working|stopped working|damp|mould|mold|noise|noisy|repair\w*|faulty|blocked|no hot water|'
+                r'late delivery|missing parcel|damaged|overcharg\w*|wrong order|refund)\b'),
+]
+ORGS = r'(?:restaurant|hotel|cafe|café|shop|store|company|council|bank|airline|bakery|school|gym|landlord|letting agent|agency|supplier|' \
+       r'manager of \w+|customer service|insurer|energy supplier|university|college|garage|hospital|surgery|clinic|business|firm|office)'
+
+
+def _you(text):
+    """Turn the person the text is to into "you": "forgetting her birthday" -> "forgetting your birthday"."""
+    text = re.sub(r'\blosing (?:her|his|their) ', 'the loss of your ', text)
+    return re.sub(r'\b(?:her|his|their)\b', 'your', re.sub(r'\b(?:she|he|they)\b', 'you', text))
+
+
+def letter(text):
+    m = ASK_LETTER.match(text.strip())
+    if not m:
+        return None
+    doc, who, topic = m['doc'].lower().strip(), m['who'].strip(), m['topic'].strip().rstrip('.')
+    if len(doc.split()) > 3 or re.search(r'\b(?:code|program|function|script|essay|story|poem|song|list|summary|report on)\b', doc):
+        return None
+    purpose = next((p for p, pat in DOC_PURPOSE if re.search(pat, doc)), None)
+    if not purpose or purpose in ('remind', 'request', 'invite') and re.match(r'(?:cancel|declin|forgetting|being late)', topic, re.I):
+        purpose = next((p for p, pat in TOPIC_PURPOSE if re.search(pat, topic, re.I)), purpose)
+    if not purpose and re.search(r'\b(?:e-?mail|letter|message|note|text|card|reply|post)\b', doc):
+        purpose = 'about'
+    if not purpose:
+        return None
+    lw = who.lower()
+    org = bool(re.search(r'\b' + ORGS + r'\b', lw)) and not re.match(r'(?:my|our)\s+(?!landlord|bank|school|gym|insurer)', lw)
+    group = re.search(r'\b(?:team|neighbours|neighbors|clients|customers|everyone|class|parents|colleagues|friends|family|staff)\b', lw)
+    texting = re.search(r'\b(?:text|whatsapp|dm)\b', doc)
+    place = re.sub(r'^(?:a|an|my|our)\s+', 'the ', who) if org else who
+    t = topic
+    tv = _you(t)
+    obj = re.sub(r'^(?:cancel\w*|calling off|declin\w*|turning down|saying no to)\s+', '', t)
+    bodies = {
+        'complain': f"I'm writing to complain about {t}. [Add the date, what happened and any order or booking reference.] "
+                    "This wasn't what I expected, and I'd appreciate it if you could look into it and let me know how you'll put it right "
+                    "[a refund, a replacement or an apology].",
+        'problem': f"I'm writing to let you know about {t}. It started [date], and [say what you've noticed or tried]. "
+                   "Could you arrange for it to be looked at as soon as possible? Please let me know when someone can come, or what you need from me.",
+        'apologise': f"I'm really sorry for {tv}. There's no good excuse, and I can imagine how it felt. "
+                     "You matter a lot to me, and I'd love to make it up to you [suggest something specific, like a meal or a day out].",
+        'thank': f"Thank you so much for {re.sub(r'^thank\w*\s+(?:you\s+)?(?:for\s+)?', '', tv)}. It really made a difference, and I'm very grateful. "
+                 "Let me know if I can ever return the favour.",
+        'remind': f"Just a friendly reminder about {tv}. [Add the date or amount.] Thanks so much!",
+        'request': f"I'd like to ask about {tv}. I think it would work well because [give your main reason], and I'm happy to talk through "
+                   "how it would work in practice or to try it for a few weeks first. Please let me know what you think.",
+        'invite': f"We'd love you to come to {tv}! It's on [date] at [time], at [place]. [Say what to bring, if anything.] "
+                  "Please let us know if you can make it.",
+        'decline': ("Thank you so much for the offer, and for your time. After a lot of thought, I've decided not to accept it this time. "
+                    "I really appreciate it, and I hope we can stay in touch."
+                    if re.search(r'\b(?:offer|job|role|position|place)\b', obj) else
+                    f"Thank you so much for thinking of me. I'm afraid I'll have to say no to {_you(obj)}. "
+                    "I hope you understand, and I really appreciate you asking."),
+        'cancel': f"I'm really sorry, but I need to cancel {_you(obj)}. [Give a short reason if you like.] "
+                  "Could we find another date? I'd still love to do it.",
+        'sick': "I'm afraid I'm unwell today and won't be able to work. I'll rest and keep an eye on messages if anything urgent comes up, "
+                "and I'll let you know how I'm feeling tomorrow. [Mention anything that needs covering.]",
+        'absence': f"I'm writing to let you know about {tv}. [Child's name] was / will be absent on [date] because [reason]. "
+                   "Please let me know if there's any work they should catch up on.",
+        'review': f"I had {t} at {place}. [Mention one or two specific things you liked: the staff, the room, the food.] "
+                  "I'd happily recommend it and hope to come back.",
+        'congratulate': f"Congratulations on {re.sub(r'^(?:a|an|the) ', 'your ', tv)}! This is wonderful news, and I'm so happy for you. "
+                        "Wishing you all the best.",
+        'sympathy': f"I was so sorry to hear about {tv}. I'm thinking of you, and if there's anything at all I can do, please let me know.",
+        'birthday': f"Happy birthday! {('Congratulations on ' + tv + '! ') if re.match(r'[a-z]+ing\b', t) else ''}"
+                    "Wishing you a wonderful day surrounded by the people you love, and a very happy year ahead.",
+        'speech': f"Thank you all for being here. We're here today because of {t}. [Share one short story or memory.] "
+                  "We're grateful for everything, and we wish you every happiness in what comes next. Please raise a glass!",
+        'cover': f"I'm writing to apply for {t} at {place}. [Say what draws you to them.] I'm reliable, friendly and keen to learn, "
+                 "and [mention relevant experience]. I'd love the chance to talk about how I could help.",
+        'away': f"Thank you for your email. I'm away ({t}) from [date] to [date] with limited access to email. "
+                "I'll reply when I'm back; for anything urgent, please contact [name and email].",
+        'welcome': f"Welcome to the team! We're really glad you're here. For {tv}, [say who will show them around and what's planned]. "
+                   "Don't hesitate to ask anyone if you need anything.",
+        'about': f"I'm writing about {tv}. [Add the main detail: what, when, and what you'd like to happen next.] "
+                 "Please let me know if you need anything else from me.",
+    }
+    body = bodies[purpose]
+    if purpose == 'speech':
+        return out(body, 'letter', 'A short speech from CAEL\'s written templates, built around what you asked for. Fill in the [bracketed] parts. No neural model.')
+    if purpose == 'review':
+        return out(f"**{place[0].upper() + place[1:]} review**\n\n{body}", 'letter',
+                   'A review from CAEL\'s written templates. Fill in the [bracketed] parts. No neural model.')
+    greeting = 'Dear Sir or Madam,' if org and not re.search(r'landlord|manager', lw) else 'Dear [Name],' if org else \
+        'Hello,' if re.search(r'\bclients|customers\b', lw) else 'Hi everyone,' if group else 'Hi [Name],'
+    formal = org or purpose in ('complain', 'problem', 'cover', 'request', 'away')
+    if texting:
+        text_out = body
+    else:
+        subject = {'complain': f'Complaint: {t}', 'problem': f'Problem: {t}', 'apologise': 'Sorry', 'thank': 'Thank you',
+                   'request': f'Request: {t}', 'invite': f'Invitation: {t}', 'away': 'Out of office', 'cover': f'Application: {t}',
+                   'sick': 'Off sick today', 'absence': 'Absence'}.get(purpose)
+        closing = 'Kind regards,\n[Your name]' if formal else 'Best wishes,\n[Your name]' if purpose != 'apologise' else 'Love,\n[Your name]'
+        text_out = (f'**Subject:** {subject}\n\n' if subject and re.search(r'e-?mail|letter|complaint|request|reply|cover', doc + ' ' + purpose) else '') \
+            + f'{greeting}\n\n{body}\n\n{closing}'
+    return out(text_out, 'letter', f'A {doc} from CAEL\'s written templates, built around what you asked for. '
+               'Edit the [bracketed] parts. No neural model.')
+
+
 def reply(text, seed=0):
     if len(text) > 4000 or '```' in text:
         return None
+    m = ASK_LETTER.match(text.strip())
+    if m:
+        e = ASK_EMAIL.match(text)
+        answer = (email(e[1]) if e else None) or letter(text)
+        if answer:
+            return answer
     m = ASK_NOTE.match(text)
     if m:
         answer = occasion_note(m[1], m[2], seed)
@@ -404,6 +530,9 @@ def reply(text, seed=0):
     if m:
         count = 2 if m[1] and m[1].startswith(('sentences', 'lines')) else 1
         body = summary(m[2], count)
+        parts = [s for s in re.split(r'(?<=[.!?])\s+', m[2].strip()) if s]
+        if body and count == 1 and len(parts) >= 3 and not body.startswith(parts[0][:30]) and len(parts[0].split()) <= 25:
+            body = parts[0].rstrip() + ' ' + body       # the opening sentence says what it is about; the key one says what happened
         if body:
             return out(f'**Summary:** {body}', 'summary', 'Extractive summary: the sentence carrying most of the text\'s key words, '
                        'with pronouns replaced from the opening sentence. No neural model.')

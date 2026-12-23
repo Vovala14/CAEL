@@ -1,0 +1,98 @@
+[
+ {
+  "id": "garden.grow-veg",
+  "area": "garden",
+  "goal": [
+   "plan",
+   "learn"
+  ],
+  "needs": [
+   "\\b(?:grow|grows|growing|plant|planting|sow\\w*|vegetable patch|veg patch|allotment|raised beds?)\\b",
+   "\\b(?:vegetables?|veg|tomatoes|potatoes|herbs|salad|lettuce|strawberries|beans|courgettes|carrots|allotment|food|balcony|what can i grow)\\b"
+  ],
+  "points": [
+   "Start small: a raised bed or a few large pots in the sunniest spot, with easy crops like salad leaves, herbs, courgettes, beans and tomatoes.",
+   "Good soil matters most: add compost each year, and water deeply rather than a little every day.",
+   "Sow little and often (every few weeks) so you don't get everything at once.",
+   "Follow the seed packet timings for your area, and protect seedlings from slugs and late frosts."
+  ],
+  "yes": [
+   "I want to start growing vegetables.",
+   "We got an allotment; what should we grow?"
+  ],
+  "no": []
+ },
+ {
+  "id": "garden.houseplant-care",
+  "area": "garden",
+  "goal": [
+   "fix",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:houseplants?|house plants?|monstera|succulents?|cactus|peace lily|orchid|spider plant|fiddle leaf|pothos|snake plant)\\b",
+   ".*"
+  ],
+  "avoid": [
+   "\\b(?:yellow\\w*|brown\\w*|droop\\w*|wilt\\w*|dying)\\b"
+  ],
+  "points": [
+   "Most houseplants die from overwatering: water when the top few centimetres of soil are dry, and use pots with drainage holes.",
+   "Match the plant to the light: succulents and cacti want bright sun; ferns, peace lilies and snake plants cope with less.",
+   "Feed every few weeks in spring and summer, and repot when roots come out of the bottom.",
+   "Wipe dusty leaves and check underneath for pests now and then."
+  ],
+  "yes": [
+   "How often should I water my succulents?",
+   "I just bought a monstera."
+  ],
+  "no": []
+ },
+ {
+  "id": "garden.weeds",
+  "area": "garden",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:weeds?|weeding|dandelions|bindweed|brambles|ivy|japanese knotweed|nettles|overgrown)\\b",
+   ".*"
+  ],
+  "avoid": [
+   "\\b(?:lawn|grass)\\b"
+  ],
+  "points": [
+   "Pull or hoe annual weeds while they're small, ideally on a dry day, and before they set seed.",
+   "Dig out perennial weeds (dandelions, docks) with the whole root; bindweed and brambles need repeated removal.",
+   "Mulch beds with 5 to 8 cm of bark or compost to stop new weeds coming up; ground-cover plants help too.",
+   "Japanese knotweed needs professional treatment; don't dig or move it yourself."
+  ],
+  "yes": [
+   "My garden is full of weeds.",
+   "How do I get rid of brambles?"
+  ],
+  "no": []
+ },
+ {
+  "id": "garden.pests-wildlife",
+  "area": "garden",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:aphids|greenfly|whitefly|caterpillars|foxes|squirrels|pigeons|moles|cats? (?:using|pooing|digging)|deer|rabbits eating)\\b",
+   "\\b(?:garden|plants?|lawn|beds?|veg\\w*|eating|digging|ruining|destroy\\w*|roses?|flowers?|shrubs?|crops?|tomato\\w*|beans|leaves|all over)\\b"
+  ],
+  "points": [
+   "Aphids: squash or spray them off with water, and encourage ladybirds and birds; avoid broad pesticides.",
+   "Caterpillars on brassicas: fine netting stops butterflies laying eggs.",
+   "Squirrels, pigeons and cats: netting, chicken wire over newly dug soil, and prickly cuttings on beds deter them.",
+   "Moles and foxes are hard to remove; deterrents have mixed results, so focus on protecting what matters most."
+  ],
+  "yes": [
+   "Aphids are all over my roses' plants.",
+   "Squirrels keep digging up my plants."
+  ],
+  "no": []
+ }
+]

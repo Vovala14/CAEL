@@ -1,0 +1,239 @@
+[
+ {
+  "id": "people.partner-argue",
+  "area": "people",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:partner|husband|wife|boyfriend|girlfriend|fiancée?|spouse|other half)\\b",
+   "\\b(?:argu\\w*|fight\\w*|row\\w*|bicker\\w*|snap\\w*|shout\\w*|doesn't listen|never listens|distant|drift\\w* apart|not talking)\\b"
+  ],
+  "points": [
+   "Pick a calm moment, not mid-argument, and talk about one issue at a time.",
+   "Use \"I\" statements about how it affects you (\"I feel left out when...\") rather than \"you always\".",
+   "Listen to understand: repeat back what you heard before replying.",
+   "If the same arguments keep coming back, couples counselling helps many people; and if you ever feel afraid or controlled, contact a domestic abuse helpline."
+  ],
+  "yes": [
+   "My partner and I keep arguing about money.",
+   "My husband never listens to me."
+  ],
+  "no": []
+ },
+ {
+  "id": "people.breakup",
+  "area": "people",
+  "goal": [
+   "cope"
+  ],
+  "needs": [
+   "\\b(?:broke up|break-?up|split up|dumped|left me|divorce\\w*|separat\\w*|ex(?:-?(?:boyfriend|girlfriend|husband|wife))?)\\b",
+   "\\b(?:i|we|my|me|us)\\b"
+  ],
+  "avoid": [
+   "\\b(?:ex(?:pect|cept|tra|act|am))\\w*\\b"
+  ],
+  "points": [
+   "It's normal to feel a mix of sadness, anger and relief; let yourself grieve rather than rushing past it.",
+   "Lean on friends and family, keep a basic routine, and look after sleep, food and exercise.",
+   "Limit contact and checking their social media for a while; it keeps the wound open.",
+   "If you're struggling to cope for weeks, or have dark thoughts, talk to a GP or a support line."
+  ],
+  "yes": [
+   "My girlfriend broke up with me.",
+   "We're getting divorced."
+  ],
+  "no": []
+ },
+ {
+  "id": "people.family-conflict",
+  "area": "people",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:mum|mom|dad|mother|father|parents|sister|brother|sibling|in-laws?|mother-in-law|family)\\b",
+   "\\b(?:argu\\w*|fell out|falling out|not speaking|criticis\\w*|interfer\\w*|controlling|guilt\\w*|toxic|rude|ignor\\w*|always (?:tells|says)|boundaries|(?:aren't|are not|isn't|not|stopped) (?:speaking|talking))\\b"
+  ],
+  "points": [
+   "Decide what you want: a better relationship, less contact, or just to stop one behaviour.",
+   "Set one clear, kind boundary (\"I'm not going to discuss my weight; if it comes up I'll leave\") and follow through calmly.",
+   "Talk privately, about specifics, and listen to their side; family patterns run deep on both sides.",
+   "It's OK to limit contact with family who are hurtful; a counsellor can help you work out what's right for you."
+  ],
+  "yes": [
+   "My mother-in-law keeps interfering.",
+   "My sister and I aren't speaking."
+  ],
+  "no": []
+ },
+ {
+  "id": "people.grief",
+  "area": "people",
+  "goal": [
+   "cope"
+  ],
+  "needs": [
+   "\\b(?:died|passed away|passed|death|lost (?:my|our) (?:\\w+ )?(?:mum|mom|mother|dad|father|parents?|wife|husband|partner|son|daughter|child|children|baby|brother|sister|grandma|grandmother|grandad|granddad|grandfather|grandpa|nan|nana|aunt|uncle|cousin|niece|nephew|friend|best friend|dog|cat|pet|puppy|kitten|horse|rabbit|pregnancy|twin|fianc\\w*|boyfriend|girlfriend|colleague|teacher)|funeral|grief|griev\\w*|bereave\\w*|miss (?:him|her) so much)\\b",
+   "\\b(?:my|our|i|we)\\b"
+  ],
+  "avoid": [
+   "\\b(?:passed (?:my|the|an?) (?:test|exam|driving)|lost (?:my|our) (?:\\w+ )?(?:keys|phone|wallet|purse|job|way|card|passport|luggage|bag|suitcase|money|voice|sense|appetite|temper|confidence|weight|hair|tooth|teeth|password|photos|files|data|signal))\\b"
+  ],
+  "points": [
+   "I'm so sorry. Grief has no right way or timetable; waves of sadness, numbness, anger or guilt are all normal.",
+   "Keep some small routines and let people help with practical things.",
+   "Talk about them: with friends, family, or by writing; it often helps more than staying strong.",
+   "Bereavement charities offer free support, and a GP can help if it's affecting sleep, eating or daily life for a long time."
+  ],
+  "yes": [
+   "My dad passed away last month.",
+   "We lost our grandmother and I'm struggling."
+  ],
+  "no": [
+   "I passed my driving test.",
+   "I lost my keys."
+  ]
+ },
+ {
+  "id": "people.make-friends",
+  "area": "people",
+  "goal": [
+   "plan",
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:make friends|making friends|new friends|meet (?:new )?people|no friends|moved to a new (?:city|town|area)|don't know anyone)\\b",
+   ".*"
+  ],
+  "points": [
+   "Do something regular with the same people: a class, club, sports team, choir or volunteering; repeated contact builds friendships.",
+   "Say yes to invitations, and be the one who suggests a specific plan (\"coffee on Saturday?\").",
+   "Apps for meeting friends and local events (Meetup groups, parkrun, community centres) are normal now.",
+   "Give it time: most friendships take a few months of regular contact to form."
+  ],
+  "yes": [
+   "I moved to a new city and don't know anyone.",
+   "How do I make friends as an adult?"
+  ],
+  "no": [],
+  "avoid": [
+   "\\b(?:new job|at work|colleagues?|coworkers?|my team|the office|lunch groups?)\\b"
+  ]
+ },
+ {
+  "id": "people.say-no",
+  "area": "people",
+  "goal": [
+   "fix",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:say no|saying no|can't say no|people[- ]pleas\\w*|turn (?:it|them|him|her) down|set boundaries|boundaries|pushover|always say yes)\\b",
+   ".*"
+  ],
+  "points": [
+   "Buy time: \"Let me check and get back to you\" stops the automatic yes.",
+   "Keep it short and kind; you don't need a long excuse: \"Thanks for thinking of me, but I can't this time.\"",
+   "Offer an alternative only if you want to.",
+   "Start with small noes; people usually take it far better than you fear, and it gets easier."
+  ],
+  "yes": [
+   "I can't say no to people.",
+   "How do I set boundaries with my friends?"
+  ],
+  "no": []
+ },
+ {
+  "id": "people.wedding-guest",
+  "area": "people",
+  "goal": [
+   "plan",
+   "choose"
+  ],
+  "needs": [
+   "\\b(?:wedding|christening|funeral|party|bar mitzvah|graduation)\\b",
+   "\\b(?:wear|outfit|dress|suit|gift|present|how much|give|bring|speech|plus one|invite\\w*)\\b"
+  ],
+  "points": [
+   "Check the invitation for a dress code; if there's none, smart is a safe choice, and avoid white at a wedding.",
+   "Gifts: the couple's list or money is fine; spend what you can genuinely afford.",
+   "Reply by the date given, and don't bring a guest unless they're named on the invitation.",
+   "For a funeral, dark, simple clothes are usual unless the family asks otherwise."
+  ],
+  "yes": [
+   "What should I wear to a wedding?",
+   "How much money should we give as a wedding gift?"
+  ],
+  "no": []
+ },
+ {
+  "id": "people.apology",
+  "area": "people",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:apologi[sz]\\w*|say sorry|said something (?:hurtful|mean|stupid)|upset (?:her|him|them|my)|hurt (?:her|his|their) feelings|messed up|i forgot (?:her|his|their|our|my \\w+'s) (?:birthday|anniversary))\\b",
+   ".*"
+  ],
+  "points": [
+   "Apologise soon and simply: what you did, that it was wrong, and that you're sorry, without \"but\".",
+   "Acknowledge how it affected them, and listen without defending yourself.",
+   "Say what you'll do differently, and then do it.",
+   "Give them time; an apology opens the door, but they decide when to walk through it."
+  ],
+  "yes": [
+   "I upset my friend and want to apologise.",
+   "I forgot our anniversary."
+  ],
+  "no": []
+ },
+ {
+  "id": "people.lonely-elderly",
+  "area": "people",
+  "goal": [
+   "fix",
+   "plan"
+  ],
+  "needs": [
+   "{OLDER}",
+   "\\b(?:lonely|alone|isolated|doesn't go out|on (?:her|his) own|no one to talk to|widow\\w*)\\b"
+  ],
+  "points": [
+   "Regular, predictable contact helps most: a set day for a call or visit gives them something to look forward to.",
+   "Look for local groups: lunch clubs, community centres, faith groups, walking groups or U3A-style learning groups.",
+   "Befriending services (Age UK's telephone friendship service in the UK) match volunteers for weekly chats.",
+   "Help with practical barriers: transport, hearing aids, a simple video-call setup."
+  ],
+  "yes": [
+   "My mum is lonely since dad died.",
+   "My grandad lives alone and is isolated."
+  ],
+  "no": []
+ },
+ {
+  "id": "people.social-anxiety",
+  "area": "people",
+  "goal": [
+   "fix",
+   "cope"
+  ],
+  "needs": [
+   "\\b(?:socially awkward|social anxiety|i'm (?:really |very |quite )?(?:shy|awkward)|don't know what to say|small talk|nervous around people|awkward at parties|hate parties)\\b",
+   ".*"
+  ],
+  "points": [
+   "Ask open questions (\"how do you know the host?\", \"what's keeping you busy?\") and follow up on the answers; people enjoy being asked.",
+   "Arrive early when groups are small, and give yourself a task (helping, taking photos).",
+   "Notice that most people are thinking about themselves, not judging you.",
+   "If anxiety stops you doing things you want to do, talking therapy (CBT) works well; a GP can refer you."
+  ],
+  "yes": [
+   "I'm really awkward at parties.",
+   "I never know what to say in small talk."
+  ],
+  "no": []
+ }
+]

@@ -1,0 +1,188 @@
+{
+ "a01-seats": {
+  "045": false,
+  "sol": false,
+  "p28": true,
+  "p29": true
+ },
+ "a02-cakes": {
+  "045": false,
+  "sol": false,
+  "p28": true,
+  "p29": true
+ },
+ "a03-later-time": {
+  "045": false,
+  "sol": true,
+  "p28": true,
+  "p29": true
+ },
+ "a04-midday": {
+  "045": false,
+  "sol": false,
+  "p28": false,
+  "p29": true
+ },
+ "a05-guests": {
+  "045": false,
+  "sol": false,
+  "p28": false,
+  "p29": false
+ },
+ "a06-day": {
+  "045": false,
+  "sol": true,
+  "p28": true,
+  "p29": true
+ },
+ "a07-nights": {
+  "045": false,
+  "sol": false,
+  "p28": false,
+  "p29": false
+ },
+ "b01-cafe-shut": {
+  "045": false,
+  "sol": false,
+  "p28": true,
+  "p29": true
+ },
+ "b02-and-pub": {
+  "045": false,
+  "sol": false,
+  "p28": false,
+  "p29": true
+ },
+ "b03-moved-class": {
+  "045": false,
+  "sol": false,
+  "p28": false,
+  "p29": false
+ },
+ "b04-pickup": {
+  "045": false,
+  "sol": false,
+  "p28": false,
+  "p29": false
+ },
+ "b05-venue-flood": {
+  "045": false,
+  "sol": true,
+  "p28": true,
+  "p29": true
+ },
+ "b06-start-point": {
+  "045": false,
+  "sol": false,
+  "p28": true,
+  "p29": true
+ },
+ "c01-seats-up": {
+  "045": false,
+  "sol": false,
+  "p28": false,
+  "p29": false
+ },
+ "c02-budget-cut": {
+  "045": false,
+  "sol": false,
+  "p28": true,
+  "p29": true
+ },
+ "c03-garden-later": {
+  "045": false,
+  "sol": false,
+  "p28": false,
+  "p29": false
+ },
+ "c04-online": {
+  "045": false,
+  "sol": false,
+  "p28": false,
+  "p29": false
+ },
+ "c05-head-down": {
+  "045": false,
+  "sol": false,
+  "p28": false,
+  "p29": false
+ },
+ "c06-quiet": {
+  "045": false,
+  "sol": false,
+  "p28": true,
+  "p29": true
+ },
+ "d01-new-job": {
+  "045": true,
+  "sol": true,
+  "p28": true,
+  "p29": true
+ },
+ "d02-accepted": {
+  "045": false,
+  "sol": false,
+  "p28": true,
+  "p29": true
+ },
+ "d03-twins": {
+  "045": false,
+  "sol": false,
+  "p28": false,
+  "p29": false
+ },
+ "d04-debt-free": {
+  "045": false,
+  "sol": false,
+  "p28": false,
+  "p29": false
+ },
+ "d05-chosen": {
+  "045": false,
+  "sol": false,
+  "p28": false,
+  "p29": true
+ },
+ "d06-pass-exam": {
+  "045": false,
+  "sol": true,
+  "p28": true,
+  "p29": true
+ },
+ "f01-plaster": {
+  "045": false,
+  "sol": false,
+  "p28": false,
+  "p29": false
+ },
+ "f02-mould-window": {
+  "045": false,
+  "sol": true,
+  "p28": true,
+  "p29": true
+ },
+ "f03-wrong-post": {
+  "045": false,
+  "sol": false,
+  "p28": false,
+  "p29": false
+ },
+ "f04-sister-forgot": {
+  "045": false,
+  "sol": false,
+  "p28": true,
+  "p29": true
+ },
+ "f05-unknown-firm": {
+  "045": false,
+  "sol": true,
+  "p28": true,
+  "p29": true
+ },
+ "f06-mould-cheese": {
+  "045": false,
+  "sol": false,
+  "p28": false,
+  "p29": false
+ }
+}

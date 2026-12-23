@@ -1,0 +1,31 @@
+[
+ {
+  "id": "people.elder-memory",
+  "area": "people",
+  "goal": [
+   "fix",
+   "plan",
+   "cope"
+  ],
+  "needs": [
+   "{OLDER}|\\b(?:grand\\w*|gran|nan)\\b",
+   "\\b(?:repeat\\w* (?:herself|himself|themselves|things|questions)|forget\\w*|forgetful|memory|confus\\w*|getting lost|muddled|losing track|dementia)\\b"
+  ],
+  "points": [
+   "Repeating herself or new forgetfulness is worth a GP appointment soon: many causes are treatable (infections, medication side effects, low B12 or thyroid, low mood, poor hearing).",
+   "Go with her if you can, and write down examples beforehand: what happens, since when, and anything else that's changed.",
+   "Living alone, check the basics: is she eating, taking medicines correctly, managing money and keeping safe with cooking and doors?",
+   "If it is dementia, an early diagnosis opens up support, treatment and time to plan together; memory services and dementia charities can help the whole family."
+  ],
+  "yes": [
+   "My grandmother has started repeating herself a lot.",
+   "My dad keeps forgetting things and getting confused."
+  ],
+  "no": [
+   "I keep forgetting things at work."
+  ],
+  "avoid": [
+   "\\b(?:caring for|carer|look(?:ing)? after (?:my|her|him))\\b"
+  ]
+ }
+]

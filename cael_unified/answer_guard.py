@@ -55,10 +55,11 @@ def content_words(s):
     return {w for w in re.findall(r"[a-z]{3,}", s.lower()) if w not in stop}
 
 
+UNAVAILABLE = "I couldn't work this out reliably."
+
+
 def refuse(messages, draft, why):
-    q = question(messages)
-    text = ("I can't work this one out reliably from what you've told me, so I won't guess. "
-            f"You're asking: \"{q}\" — if you can restate the key facts as short separate sentences, I'll try again.")
+    text = UNAVAILABLE
     return dict(route='chat/guard-unsure', response=text, sources=[], replaced_route=draft.get('route'),
                 details=f'answer guard: {why} (answer_guard.py)')
 
@@ -105,9 +106,7 @@ def shares_enough(request, reply):
 
 
 def decline(messages, draft, why, text=None):
-    q = question(messages)
-    text = text or ("I can't do this one reliably, so I won't give you a made-up answer. "
-                    f'You asked: "{q[:160]}". If you break it into a short, specific question, I can try again.')
+    text = text or UNAVAILABLE
     return dict(route='chat/guard-unsure', response=text, sources=[], replaced_route=draft.get('route'),
                 details=f'answer guard: {why} (answer_guard.py)')
 

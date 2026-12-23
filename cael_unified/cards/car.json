@@ -1,0 +1,286 @@
+[
+ {
+  "id": "car.wont-start",
+  "area": "car",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:car|van|engine|motorbike)\\b",
+   "\\b(?:won't start|wont start|doesn't start|not starting|won't turn over|just clicks|clicking (?:noise|sound)|dead battery|flat battery|battery (?:is )?(?:dead|flat))\\b"
+  ],
+  "points": [
+   "Clicking or nothing at all usually means a flat battery: check whether the dashboard lights come on and how bright the headlights are.",
+   "Try a jump start (red to both positive terminals, black to the good battery's negative and to bare metal on the flat car), then drive for 30 minutes to recharge.",
+   "If it cranks but won't fire, check you have fuel and try once or twice more without holding the key for too long.",
+   "If the battery keeps going flat, have it tested (many parts shops do it free); batteries usually last four to six years."
+  ],
+  "yes": [
+   "My car won't start this morning.",
+   "The car just clicks when I turn the key."
+  ],
+  "no": [
+   "My car started fine."
+  ]
+ },
+ {
+  "id": "car.warning-light",
+  "area": "car",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:warning light|engine light|check engine|light (?:on|came on|has come on)|dashboard (?:light|symbol|warning)|oil light|abs light|tyre pressure light|battery light)\\b",
+   ".*"
+  ],
+  "points": [
+   "Look the symbol up in the handbook: red usually means stop as soon as it's safe, amber means get it checked soon.",
+   "Red oil pressure, temperature, brake or battery warnings: pull over safely and turn the engine off; driving on can cause serious damage.",
+   "An amber engine light with the car driving normally: book it in; a garage can read the fault code in minutes.",
+   "A flashing engine light, or the car losing power, means stop and get help rather than drive on."
+  ],
+  "yes": [
+   "A warning light came on in my car.",
+   "The check engine light is on."
+  ],
+  "no": []
+ },
+ {
+  "id": "car.overheating",
+  "area": "car",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:car|engine|van)\\b",
+   "\\b(?:overheat\\w*|temperature (?:gauge )?(?:is )?high|steam\\w*|coolant|antifreeze|temperature warning)\\b"
+  ],
+  "points": [
+   "Pull over safely and turn the engine off; turning the heater to full hot can help shed heat on the way.",
+   "Don't open the radiator cap while it's hot; wait at least 30 minutes.",
+   "Once cool, check the coolant level and top up with the right coolant (water in an emergency).",
+   "If it keeps losing coolant or overheating, get it checked soon: a leak, thermostat or water pump problem can wreck the engine."
+  ],
+  "yes": [
+   "My car is overheating.",
+   "Steam is coming out of the engine."
+  ],
+  "no": []
+ },
+ {
+  "id": "car.tyres",
+  "area": "car",
+  "goal": [
+   "fix",
+   "choose"
+  ],
+  "needs": [
+   "\\b(?:tyres?|tires?|punctures?|punctured)\\b",
+   "\\b(?:flat|puncture\\w*|losing air|low pressure|tread|bald|worn|bulge|nail|screw|sidewall|pressure|change)\\b"
+  ],
+  "points": [
+   "Check pressures monthly when the tyres are cold; the right figures are in the door frame or the handbook.",
+   "Tread must be at least the legal minimum (1.6 mm in the UK and EU); replace well before that for wet-weather grip.",
+   "A nail or screw in the tread can often be repaired cheaply; damage, bulges or cuts in the sidewall mean a new tyre.",
+   "With a flat, stop somewhere safe, hazards on, and use the spare or the repair kit; don't drive far on a flat tyre."
+  ],
+  "yes": [
+   "I've got a puncture.",
+   "My tyre keeps losing pressure."
+  ],
+  "no": [],
+  "avoid": [
+   "\\b(?:bike|bicycle|inner tube|cycling)\\b"
+  ]
+ },
+ {
+  "id": "car.brakes",
+  "area": "car",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:brakes?|braking|brake pedal)\\b",
+   "\\b(?:squeal\\w*|grind\\w*|spongy|soft|pull\\w*|vibrat\\w*|shak\\w*|judder\\w*|noise|click\\w*|scrap\\w*|burning smell)\\b"
+  ],
+  "points": [
+   "Squealing is often the pads' wear indicator or surface rust after rain; grinding usually means the pads are worn to metal and need doing now.",
+   "A soft or spongy pedal, or the car pulling to one side, needs checking straight away; don't keep driving on it.",
+   "A shake through the wheel or pedal when braking usually means warped discs.",
+   "Brakes are a safety system: book a garage soon, and stop driving if braking feels different or a brake warning light comes on."
+  ],
+  "yes": [
+   "My brakes squeal when I stop.",
+   "The brake pedal feels spongy."
+  ],
+  "no": []
+ },
+ {
+  "id": "car.service-mot",
+  "area": "car",
+  "goal": [
+   "plan",
+   "choose"
+  ],
+  "needs": [
+   "\\b(?:service|serviced|servicing|MOT|inspection|oil change)\\b",
+   "\\b(?:car|van|due|overdue|how often|cost|need|skip)\\b"
+  ],
+  "avoid": [
+   "\\b(?:customer service|service (?:charge|station)|church service|streaming service)\\b"
+  ],
+  "points": [
+   "Follow the manufacturer's schedule in the handbook: usually a service every year or 10,000 to 12,000 miles, whichever comes first.",
+   "An oil change is the most important part; low or old oil wears the engine fast.",
+   "In the UK, a car over three years old needs an MOT every year; driving without a valid one is illegal and can void insurance.",
+   "Independent garages are often cheaper than main dealers and can still keep the service history."
+  ],
+  "yes": [
+   "My car service is overdue.",
+   "How often should I get an oil change for my car?"
+  ],
+  "no": [
+   "The customer service was awful."
+  ]
+ },
+ {
+  "id": "car.fuel-economy",
+  "area": "car",
+  "goal": [
+   "fix",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:fuel|petrol|diesel|gas mileage|mpg|fuel economy)\\b",
+   "\\b(?:save|saving|cost|expensive|use|using|economy|efficien\\w*|less|better|mileage)\\b"
+  ],
+  "points": [
+   "Drive smoothly: gentle acceleration, early gear changes and looking ahead to avoid hard braking.",
+   "Keep tyres at the right pressure and take off roof racks and extra weight when you don't need them.",
+   "Slow down on motorways: 70 mph uses noticeably more fuel than 60.",
+   "Turn off air conditioning when you don't need it, and combine short trips; a cold engine uses far more."
+  ],
+  "yes": [
+   "How can I use less fuel?",
+   "Petrol is so expensive, how do I save on fuel?"
+  ],
+  "no": []
+ },
+ {
+  "id": "car.buy-used",
+  "area": "car",
+  "goal": [
+   "choose",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:used|second-?hand|first) car\\b|\\bbuy(?:ing)? (?:a|my first) car\\b|\\bcar (?:to buy|buying)\\b",
+   ".*"
+  ],
+  "points": [
+   "Set a total budget that includes insurance, tax, fuel and a repair fund, not just the price.",
+   "Check the history: service record, MOT history (free online in the UK) and a history check for finance or write-offs.",
+   "View it in daylight, start it from cold, check for warning lights, and take a proper test drive including faster roads.",
+   "If you're unsure, pay for an independent inspection, and walk away from any pressure to decide on the spot."
+  ],
+  "yes": [
+   "I'm buying my first car.",
+   "What should I check when buying a used car?"
+  ],
+  "no": []
+ },
+ {
+  "id": "car.learner-test",
+  "area": "car",
+  "goal": [
+   "learn",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:driving test|driving lessons?|learn(?:ing)? to drive|learner driver|theory test|failed my test)\\b",
+   ".*"
+  ],
+  "points": [
+   "Regular lessons (once or twice a week) with practice between them make progress much faster than occasional long sessions.",
+   "Most people need around 40 to 45 hours of lessons plus some private practice.",
+   "Practise the theory with hazard perception clips, and ask your instructor for a mock test before the real one.",
+   "On the day, nerves are normal: a lesson just before, slow breathing, and remember examiners expect small mistakes."
+  ],
+  "yes": [
+   "I'm learning to drive.",
+   "I failed my driving test again."
+  ],
+  "no": []
+ },
+ {
+  "id": "car.noise",
+  "area": "car",
+  "goal": [
+   "fix"
+  ],
+  "needs": [
+   "\\b(?:car|engine|van|exhaust|wheel)\\b",
+   "\\b(?:rattl\\w*|knock\\w*|clunk\\w*|whin\\w*|hum\\w*|ticking|tapping|grinding noise|whistl\\w*|strange noise|weird noise|loud exhaust)\\b"
+  ],
+  "avoid": [
+   "\\b(?:brakes?|braking)\\b"
+  ],
+  "points": [
+   "Note when it happens: at idle, speeding up, turning, over bumps, or at a certain speed; that narrows it down a lot.",
+   "Clunks over bumps are often suspension parts; a hum that rises with speed is often a wheel bearing or tyres; a ticking engine may be low on oil.",
+   "Check the oil level first; it's quick and free.",
+   "Get a garage to listen soon; a short recording on your phone helps if the noise comes and goes."
+  ],
+  "yes": [
+   "My car makes a rattling noise over bumps.",
+   "There's a knocking sound from the engine."
+  ],
+  "no": []
+ },
+ {
+  "id": "car.accident",
+  "area": "car",
+  "goal": [
+   "fix",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:accident|crash\\w*|bump(?:ed|ing)?\\b|hit (?:a|another|my|the) car|reversed into|scraped|collision|someone hit)\\b",
+   "\\b(?:car|cars|van|parked|driver|insurance|road|bumper)\\b"
+  ],
+  "points": [
+   "Stop, check everyone is OK, and call emergency services if anyone is hurt or the road is blocked.",
+   "Swap names, addresses, registration numbers and insurance details, and take photos of the cars, the scene and any damage.",
+   "Don't admit fault at the scene; just stick to the facts.",
+   "Tell your insurer promptly even if you don't claim; if you hit a parked car and can't find the owner, leave a note and report it to the police."
+  ],
+  "yes": [
+   "I had a small accident in a car park.",
+   "Someone hit my car while it was parked."
+  ],
+  "no": []
+ },
+ {
+  "id": "car.winter",
+  "area": "car",
+  "goal": [
+   "fix",
+   "plan"
+  ],
+  "needs": [
+   "\\b(?:car|windscreen|windshield)\\b",
+   "\\b(?:frost\\w*|ic(?:e|y)|frozen|snow\\w*|mist\\w*|steam\\w* up|fog(?:s|gy|ging|ged)?|condensation|de-?ic\\w*)\\b"
+  ],
+  "points": [
+   "Use a scraper and de-icer, never boiling water (it can crack the glass); run the engine with the heater on the screen.",
+   "For a misty, fogged-up or steamed-up windscreen, use the air conditioning with the heat on and the vents on the screen; it dries the air fast.",
+   "Keep the inside of the glass clean; dirt makes misting worse.",
+   "In winter keep a scraper, de-icer, blanket, torch and phone charger in the car, and check the screenwash has antifreeze."
+  ],
+  "yes": [
+   "My windscreen keeps misting up.",
+   "The car is covered in ice every morning."
+  ],
+  "no": []
+ }
+]

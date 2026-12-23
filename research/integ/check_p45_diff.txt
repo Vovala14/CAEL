@@ -1,0 +1,45 @@
+## test27: 0 changed
+## test28: 0 changed
+## test29: 0 changed
+## test30: 0 changed
+## test31: 1 changed
+  f01-mixed t0 U: Write a text to Dad saying I'll pick him up at 4 on Sunday for lunch
+    P44: What options should I choose between? |  | Hi Dad, I'll pick you up at 4 on Sunday for lunch.
+    P45: Hi Dad, I'll pick you up at 4 on Sunday for lunch.
+## test33: 0 changed
+## test34: 0 changed
+## test35: 0 changed
+## test36: 0 changed
+## test37: 1 changed
+  a03-quiz-night t1 U: what's a good team name for a pub quiz?
+    P44: Here are 5 name ideas for a whats a good team name for a pub quiz: |  | 1. The Humble Examination | 2. The Examine Room | 3. The Daily Test | 4. Wild Examination | 5. Golden Examin
+    P45: Here are 5 name ideas for a whats a good team name for a pub quiz: |  | 1. Morning Examination | 2. Test Street | 3. The examine & examination | 4. Copper Examination | 5. Test Hou
+## test38: 0 changed
+## test39: 0 changed
+## test40: 1 changed
+  c01-ironing t0 U: Ironing services: Press charge £15 a basket and I'd need 2 baskets a week, Crease charge £110 a mont
+    P44: I'd choose **Crease** (£1,320.00 a year): it's cheaper, by £240.00 a year. | - Press: £15.00 a basket × 2 a week × 52 = £1,560.00 a year | - Crease: £110.00 a month × 12 = £1,320.0
+    P45: I'd choose **Crease** (£1,320.00 a year): it's cheaper, by £240.00 a year. | - Press: £15.00 a basket × 104 a year (2 a week) = £1,560.00 a year | - Crease: £110.00 a month × 12 a 
+## dev19: 0 changed
+## dev27: 0 changed
+## dev28: 0 changed
+## dev29: 0 changed
+## smoke19: 0 changed
+## dev41: 2 changed
+  v03-compare-units t0 U: Which is cheaper: a cleaner at £14 an hour for 3 hours a week, or an agency at £170 a month?
+    P44: I'd choose **an agency** (£170.00 a month): it's cheaper, by £12.00 a month. | - a cleaner: £14.00 a hour × 3 a week × 4.333 = £182.00 a month | - an agency: £170.00 a month = £170
+    P45: I'd choose **an agency** (£170.00 a month): it's cheaper, by £12.00 a month. | - a cleaner: £14.00 a hour × 156 a year (3 a week) ÷ 12 = £182.00 a month | - an agency: £170.00 a mo
+  v12-calc-per-week-vs-month t0 U: Childminder A is £6.50 an hour and I need 20 hours a week. Childminder B is £560 a month. Which is c
+    P44: I'd choose **Childminder B** (£560.00 a month): it's cheaper, by £3.33 a month. | - Childminder A: £6.50 a hour × 20 a week × 4.333 = £563.33 a month | - Childminder B: £560.00 a m
+    P45: I'd choose **Childminder B** (£560.00 a month): it's cheaper, by £3.33 a month. | - Childminder A: £6.50 a hour × 1040 a year (20 a week) ÷ 12 = £563.33 a month | - Childminder B: 
+## dev42: 2 changed
+  w12-rates-compare t0 U: Dog walker A charges £12 a walk and we need 5 walks a week, dog walker B is £220 a month for weekday
+    P44: I'd choose **dog walker B** (£220.00 a month): it's cheaper, by £40.00 a month. | - Dog walker A: £12.00 a walk × 5 a week × 4.333 = £260.00 a month | - dog walker B: £220.00 a mon
+    P45: I'd choose **dog walker B** (£220.00 a month): it's cheaper, by £40.00 a month. | - Dog walker A: £12.00 a walk × 260 a year (5 a week) ÷ 12 = £260.00 a month | - dog walker B: £22
+  w14-hard-vs-pref t0 U: Hotel Bay is £95 a night and has parking, Hotel Crest is £80 a night and is closer to the beach but 
+    P44: I'd choose **Hotel Bay** (£95.00 a night): it's the only one that fits (Hotel Crest doesn't have parking). | - Hotel Bay: £95.00 = £95.00 a night | - Hotel Crest: £80.00 = £80.00 a
+    P45: I'd choose **Hotel Bay** (£95.00 a night): it's the only one that fits (Hotel Crest has no parking). | - Hotel Bay: £95.00 = £95.00 a night | - Hotel Crest: £80.00 = £80.00 a night
+## dev43: 1 changed
+  x13 t0 U: Give me a weekly lunch plan for work, I can't have dairy and there's only a microwave at work
+    P44: **Lunch plan, Monday to Sunday** |  | - **Monday**: Pasta salad with sweetcorn and tuna | - **Tuesday**: Hummus and veggie sticks with pitta | - **Wednesday**: Chicken and rice box
+    P45: **Lunch plan, Monday to Friday** |  | - **Monday**: Pasta salad with sweetcorn and tuna | - **Tuesday**: Chicken and rice box with peas | - **Wednesday**: Lentil soup heated in the

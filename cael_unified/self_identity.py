@@ -166,7 +166,7 @@ def reply(messages):
     if k in ('changes', 'version') and version and version != VERSION:
         text = f"I'm running CAEL {VERSION}. I don't have confirmed release details for CAEL {version} in my installed metadata, so I won't invent its changes."
     elif k == 'version':
-        text = f"I'm running CAEL {VERSION}. That's the application/runtime version. The unchanged public resource bundle is version {BUNDLE_VERSION}; it is versioned separately."
+        text = f"I'm running CAEL {VERSION}. That's the application/runtime version. My resource bundle (the data files the engines read) is version {BUNDLE_VERSION}."
     elif k in ('about', 'acronym', 'person', 'architecture'):
         text = {'about': ABOUT, 'acronym': ACRONYM + ABOUT, 'person': NOT_A_PERSON + ABOUT,
                 'architecture': ABOUT + ' Qwen and Transformers are not part of my runtime.'}[k]

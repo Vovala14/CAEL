@@ -19,6 +19,10 @@ def guard(text):
         return None
     # These constraints have no complete contract in the current description
     # composer. A plain recipe must not quietly answer a different task.
+    # A structured tool specification ("Steps:" lines) has its own step grammar and refuses unresolved modifiers
+    # itself (task_tools.py, route code-task-tool-clarify), so it is not judged here.
+    if re.search(r'(?im)^\s*steps\s*:\s*$', text):
+        return None
     if re.search(r'(?i)\b(?:except|excluding|unless)\b|\bwhile preserving\b', text):
         return dict(route='chat/code-contract-clarify', sources=[],
                     response='I have not resolved that exception or preservation rule, so I will not emit a simpler function that drops it. Please give contrasting input/output examples covering the extra rule.',

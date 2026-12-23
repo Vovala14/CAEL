@@ -1,0 +1,18 @@
+[
+ {"id": "e01-noon", "turns": ["Text my mum saying I'll pick her up at 10am on Saturday", "it'll be a bit later, around noon"], "done": "pick up at noon Saturday; 10am gone"},
+ {"id": "e02-reader-told", "turns": ["Message the cleaning team telling them to use the side entrance on Wednesday"], "done": "Please use the side entrance on Wednesday (an instruction, not 'I'd like to')"},
+ {"id": "e03-group-noun", "turns": ["Email the walking group that we start from the church car park at 9"], "done": "addressed to walking group; start from church car park at 9"},
+ {"id": "b01-and-name", "turns": ["Text the quiz team that we're meeting at the Hare and Hounds before the quiz", "the Hare and Hounds has closed down, let's go to the Swan instead"], "done": "meeting at the Swan before the quiz; Hare and Hounds gone"},
+ {"id": "b02-moved-session", "turns": ["Email the parents saying to drop the children at the sports hall on the lower level at 8:30", "we've moved the session to the dance studio on the upper level"], "done": "drop at the dance studio on the upper level 8:30; sports hall gone"},
+ {"id": "c01-online-need", "turns": ["Two hotels: the Avon is £95 a night, the Severn is £110 a night and has free wifi. I'll need to be online for meetings."], "done": "Severn because wifi"},
+ {"id": "d01-made-captain", "turns": ["my lad got made captain of the under 12s!"], "done": "congratulations to son"},
+ {"id": "d02-shortlisted", "turns": ["just been shortlisted for the job I really wanted"], "done": "congratulations / good luck"},
+ {"id": "d03-elected", "turns": ["I got elected to the parish council last night"], "done": "congratulations"},
+ {"id": "d04-not-good", "turns": ["got sacked today"], "done": "no congratulations; sympathy"},
+ {"id": "f01-mould-ceiling", "turns": ["there's black spots of mould on the bathroom ceiling, how do I get rid"], "done": "mould cleaning and ventilation, not food advice"},
+ {"id": "f02-mould-food", "turns": ["bit of mould on the cheddar, can I cut it off"], "done": "food mould: hard cheese can be cut"},
+ {"id": "f03-misspelt-trade", "turns": ["the elecrician said he'd come tuesday and never turned up"], "done": "no-show tradesperson advice"},
+ {"id": "f04-mate-letdown", "turns": ["my best pal didn't even turn up to my leaving do"], "done": "empathy about friend letting down"},
+ {"id": "f05-parcel-other", "turns": ["got a parcel meant for number 14 delivered to me by mistake"], "done": "pass on to neighbour or tell courier; don't keep"},
+ {"id": "f06-mould-sealant", "turns": ["mould keeps coming back on the sealant around my bath"], "done": "clean, dry, ventilate, replace sealant"}
+]

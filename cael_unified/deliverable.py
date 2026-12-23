@@ -2897,7 +2897,7 @@ def _plan_missing(goal, ops):
     facts = [str(op[1]) for op in ops if op[0] in ('fact', 'situation')]
     facts += [f.strip(' .') for f in re.split(r"(?<=[.!?])\s+", goal.strip())[1:] if f.strip(' .') and f.strip(' .') not in facts]
     kept = ([f"the date ({when[0]})"] if when else []) + [E._you(f) for f in facts]
-    back = " and I'll lay them out backwards from " + re.sub(r'(?i)^(?:in|by|before|until|on)\s+', '', when[0]) + ", in order, with dates" if when \
+    back = f" and I'll lay them out backwards from {re.sub(r'(?i)^(?:in|by|before|until|on)\s+', '', when[0])}, in order, with dates" if when \
         else " and I'll put them in order with a date for each"
     if re.search(r"(?i)\bwhat\s+to\b|^(?:plant|grow|sow|pack|cook|buy|bring|take|make|book|see)\b", first if re.search(r"(?i)\bwhat\s+to\b", first) else topic):
         # choosing what to do is the missing knowledge itself: say so and ask for the candidates

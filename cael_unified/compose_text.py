@@ -454,7 +454,7 @@ def letter(text):
                    "Could you arrange for it to be looked at as soon as possible? Please let me know when someone can come, or what you need from me.",
         'apologise': f"I'm really sorry for {tv}. There's no good excuse, and I can imagine how it felt. "
                      "You matter a lot to me, and I'd love to make it up to you [suggest something specific, like a meal or a day out].",
-        'thank': "Thank you so much for " + re.sub(r'^thank\w*\s+(?:you\s+)?(?:for\s+)?', '', tv) + ". It really made a difference, and I'm very grateful. "
+        'thank': f"Thank you so much for {re.sub(r'^thank\w*\s+(?:you\s+)?(?:for\s+)?', '', tv)}. It really made a difference, and I'm very grateful. "
                  "Let me know if I can ever return the favour.",
         'remind': f"Just a friendly reminder about {tv}. [Add the date or amount.] Thanks so much!",
         'request': f"I'd like to ask about {tv}. I think it would work well because [give your main reason], and I'm happy to talk through "
@@ -477,7 +477,7 @@ def letter(text):
         'congratulate': f"Congratulations on {re.sub(r'^(?:a|an|the) ', 'your ', tv)}! This is wonderful news, and I'm so happy for you. "
                         "Wishing you all the best.",
         'sympathy': f"I was so sorry to hear about {tv}. I'm thinking of you, and if there's anything at all I can do, please let me know.",
-        'birthday': "Happy birthday! " + (f"Congratulations on {tv}! " if re.match(r'[a-z]+ing\b', t) else '') +
+        'birthday': f"Happy birthday! {('Congratulations on ' + tv + '! ') if re.match(r'[a-z]+ing\b', t) else ''}"
                     "Wishing you a wonderful day surrounded by the people you love, and a very happy year ahead.",
         'speech': f"Thank you all for being here. We're here today because of {t}. [Share one short story or memory.] "
                   "We're grateful for everything, and we wish you every happiness in what comes next. Please raise a glass!",

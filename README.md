@@ -78,7 +78,7 @@ python datasets/verified_reasoning/generate.py --out mydata --n 100000 --seed 12
 
 ## Quick start
 
-Use Python 3.12. From this checkout (the 0.4.6 preview):
+Use Python 3.12 or newer (3.11 no longer works). From this checkout (the 0.4.6 preview):
 
 ```bash
 python -m pip install -r requirements-unified.txt -r requirements-astro.txt
